@@ -347,26 +347,32 @@ function CardShot() {
   );
 }
 
-/** The special roles: a wall of every one of them flowing in, then "...and more". */
+/** The special roles: three rows of role cards gliding past, alternating direction, then "...and more". */
 function SpecialsShot() {
-  useCues([[0.6, () => sfx.cardDeal()], [1.6, () => sfx.cardDeal()], [2.6, () => sfx.cardDeal()], [6.2, () => sfx.reveal()]]);
-  // a mix of all three sides; the rest is "...and more"
+  useCues([[0.6, () => sfx.whoosh()], [6.2, () => sfx.reveal()]]);
   const by = (tm: string) => SPECIALS.filter((r) => ROLES[r].team === tm);
-  const list = [...by('town').slice(0, 14), ...by('mafia').slice(0, 5), ...by('neutral').slice(0, 5)];
+  const town = by('town');
+  const half = Math.ceil(town.length / 2);
+  const rows: RoleId[][] = [town.slice(0, half), [...by('mafia'), ...by('neutral')], town.slice(half)];
+  const item = (r: RoleId, k: number) => (
+    <div key={k} className="flex shrink-0 flex-col items-center" style={{ width: cq(10.5) }}>
+      <span className="flex items-center justify-center rounded-[0.9cqw] border-2" style={{ width: cq(5.6), height: cq(5.6), borderColor: `${ROLES[r].color}aa`, background: `${ROLES[r].color}1c`, boxShadow: `0 0 ${cq(1.6)} ${ROLES[r].color}33` }}><Ico role={r} size={3.4} /></span>
+      <span className="mt-[0.3cqw] whitespace-nowrap text-center font-bold uppercase" style={{ fontSize: cq(0.95), color: ROLES[r].color }}>{t(ROLES[r].name)}</span>
+    </div>
+  );
   return (
     <>
       <div className="absolute inset-0" style={{ background: 'radial-gradient(70% 70% at 50% 45%, #22143a, #06050c 75%)' }} />
       <Embers n={18} color="#c48cff" seed={4} />
-      <motion.div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ width: cq(60), height: cq(60), background: 'repeating-conic-gradient(#c48cff1c 0 6deg, transparent 6deg 18deg)', WebkitMaskImage: 'radial-gradient(circle, black 20%, transparent 70%)' }} animate={{ rotate: 360 }} transition={{ duration: 40, repeat: Infinity, ease: 'linear' }} />
-      <div className="absolute left-1/2 top-[44%] grid -translate-x-1/2 -translate-y-1/2 grid-cols-8" style={{ gap: cq(1.1) }}>
-        {list.map((r, k) => (
-          <motion.div key={r} className="flex flex-col items-center" style={{ width: cq(9.2) }} initial={{ opacity: 0, scale: 0.3, rotateY: 90 }} animate={{ opacity: 1, scale: 1, rotateY: 0 }} transition={{ delay: 0.5 + k * 0.12, type: 'spring', stiffness: 200, damping: 16 }}>
-            <motion.span className="flex items-center justify-center rounded-[0.8cqw] border-2" style={{ width: cq(6.6), height: cq(6.6), borderColor: `${ROLES[r].color}aa`, background: `${ROLES[r].color}1c` }} animate={{ y: [0, -3, 0] }} transition={{ duration: 2.4, repeat: Infinity, delay: k * 0.17 }}><Ico role={r} size={4} /></motion.span>
-            <span className="mt-[0.3cqw] w-full truncate text-center font-bold uppercase" style={{ fontSize: cq(0.9), color: ROLES[r].color }}>{t(ROLES[r].name)}</span>
+      <div className="absolute inset-x-0 top-[23%] flex flex-col" style={{ gap: cq(1.1), WebkitMaskImage: 'linear-gradient(90deg, transparent, black 12%, black 88%, transparent)', maskImage: 'linear-gradient(90deg, transparent, black 12%, black 88%, transparent)' }}>
+        {rows.map((row, k) => (
+          <motion.div key={k} className="flex w-max" initial={{ opacity: 0, x: k % 2 ? '-50%' : '0%' }} animate={{ opacity: 1, x: k % 2 ? ['-50%', '0%'] : ['0%', '-50%'] }}
+            transition={{ opacity: { delay: 0.3 + k * 0.3, duration: 0.6 }, x: { duration: 22 + k * 3, repeat: Infinity, ease: 'linear' } }}>
+            {[...row, ...row].map(item)}
           </motion.div>
         ))}
       </div>
-      <motion.div className="title absolute right-[7%] top-[72%] text-white" style={{ fontSize: cq(4.2) }} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 6.2, type: 'spring' }}>{t('…and more')}</motion.div>
+      <motion.div className="title absolute inset-x-0 top-[68%] text-center text-white" style={{ fontSize: cq(3) }} initial={{ opacity: 0, y: 20, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: 6, type: 'spring' }}>{t('…and more')}</motion.div>
     </>
   );
 }
