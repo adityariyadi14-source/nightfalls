@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mergeSave } from './cloudMerge';
+import { mergeSave, pickSave, sameSave } from './cloudMerge';
 
 describe('cloud save merge', () => {
   it('coins spent on one phone stay spent when an old phone syncs', () => {
@@ -24,5 +24,14 @@ describe('cloud save merge', () => {
   });
   it('a balance never goes below zero', () => {
     expect(mergeSave({ coins: 200 }, { coins: 40 }, { coins: 40 }).coins).toBe(0);
+  });
+
+  it('takes edits made by hand in the console, even with numbers typed as text and keys in another order', () => {
+    const base = { coins: 500, owned: ['a'], name: 'Vale' };
+    const cloud = pickSave({ owned: ['a', 'galaxy'], name: 'Vale', coins: '9000' });
+    const out = mergeSave(base, { coins: 400, owned: ['a'], name: 'Vale' }, cloud);
+    expect(out.coins).toBe(8900);
+    expect(out.owned).toEqual(['a', 'galaxy']);
+    expect(sameSave({ a: 1, b: [1, { c: 2, d: 3 }] }, { b: [1, { d: 3, c: 2 }], a: 1 })).toBe(true);
   });
 });

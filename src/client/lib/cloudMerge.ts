@@ -16,8 +16,16 @@ const NUMBER_MAPS = new Set(['stellas', 'cons', 'levels']);
 /** Lists that only grow: everything from both sides. */
 const SETS = new Set(['owned', 'achClaimed', 'paidGames']);
 
-const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
-const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+// a number typed into the Firebase console as text ("5000") still counts
+const num = (v: unknown) => { const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v; return typeof n === 'number' && Number.isFinite(n) ? n : 0; };
+/** JSON with object keys sorted, so the same save always reads the same (Firestore does not keep key order). */
+export function stable(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(stable).join(',')}]`;
+  if (v && typeof v === 'object') return `{${Object.keys(v as object).filter((k) => (v as Record<string, unknown>)[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${stable((v as Record<string, unknown>)[k])}`).join(',')}}`;
+  return JSON.stringify(v ?? null);
+}
+export const sameSave = (a: unknown, b: unknown) => stable(a ?? null) === stable(b ?? null);
+const same = sameSave;
 
 /** Puts this device's changes since `base` on top of `cloud`. */
 export function mergeSave(base: Save, local: Save, cloud: Save): Save {
@@ -56,7 +64,7 @@ export function mergeSave(base: Save, local: Save, cloud: Save): Save {
 /** The saved part of the prefs. */
 export function pickSave(p: Record<string, unknown>): Save {
   const out: Save = {};
-  for (const k of SAVED) if (p[k] !== undefined) out[k] = p[k];
+  for (const k of SAVED) if (p[k] !== undefined) out[k] = NUMBERS.has(k) ? num(p[k]) : p[k];
   return out;
 }
 

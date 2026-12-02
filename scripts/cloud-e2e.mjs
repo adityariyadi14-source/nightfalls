@@ -82,6 +82,20 @@ try {
   assert((await coins(P2)) === 4840 && docs.acctB.coins === 4840, 'after reloading phone 2 the coins stay spent: ' + (await coins(P2)) + ' / ' + docs.acctB.coins);
   await A.reload(); await sleep(3000);
   assert((await coins(A)) === 4840, 'phone 1 after reload: ' + (await coins(A)));
+  // 5. an edit made by hand in the Firebase console (no new rev) reaches both phones and is not overwritten
+  docs.acctB = { ...docs.acctB, coins: 99999, fates: '7', owned: [...(docs.acctB.owned ?? []), 'galaxy'] };
+  await sleep(3000);
+  assert((await coins(A)) === 99999 && (await coins(P2)) === 99999, 'a console edit shows up live on both phones: ' + (await coins(A)) + ' / ' + (await coins(P2)));
+  assert((await A.evaluate(() => JSON.parse(localStorage.getItem('nightfall.prefs.v1')).owned ?? [])).includes('galaxy'), 'an item added in the console is owned');
+  assert((await A.evaluate(() => JSON.parse(localStorage.getItem('nightfall.prefs.v1')).fates)) === 7, 'a number typed as text in the console still counts');
+  await buy(A); await sleep(2500);
+  assert(docs.acctB.coins === 99839 && (await coins(P2)) === 99839, 'spending after the edit keeps it: ' + docs.acctB.coins);
+  // the same edit while the app is closed is picked up on the next start
+  await P2.close();
+  docs.acctB = { ...docs.acctB, coins: 12345 };
+  const P3 = await phone('Ben'); await signIn(P3, 'acctB');
+  await A.reload(); await sleep(3500);
+  assert((await coins(A)) === 12345, 'a console edit made while the app was closed is there on the next start: ' + (await coins(A)));
 } catch (e) { failed = true; console.error(e); }
 await b.close(); srv.close();
 console.log(failed ? 'CLOUD FAILED' : 'CLOUD OK');

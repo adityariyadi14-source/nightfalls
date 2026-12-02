@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { FIREBASE_CONFIG } from './firebaseConfig';
 import { getPrefs, onPrefs, setPrefs } from './prefs';
 import { syncProfile } from './cosmetics';
-import { blankSave, mergeSave, pickSave, type Save } from './cloudMerge';
+import { blankSave, mergeSave, pickSave, sameSave, type Save } from './cloudMerge';
 
 /* Google / email accounts and a cloud save, on Firebase. The SDK is only downloaded when the
    player opens the account screen or is already signed in, so the game itself stays light. */
@@ -203,10 +203,16 @@ function syncCloud(): Promise<void> {
         // first time this account is on this device: the account wins, nothing here is added to it
         data = cloud;
         write = false;
-      } else if (rev === base.rev) {
+      } else if (rev === base.rev && sameSave(cloud, base.data)) {
+        // nothing changed in the cloud since this device last saw it
         data = local;
-        write = JSON.stringify(local) !== JSON.stringify(base.data);
-      } else data = mergeSave(base.data, local, cloud);
+        write = !sameSave(local, base.data);
+      } else {
+        // the cloud changed: another device, or an edit made by hand in the Firebase console (which does not
+        // touch `rev`). Its changes go under this device's, so neither is lost.
+        data = mergeSave(base.data, local, cloud);
+        write = !sameSave(data, cloud);
+      }
       const nextRev = write ? rev + 1 : rev;
       if (write) tx.set(ref, { ...data, rev: nextRev, email: u.email ?? null, updatedAt: F.serverTimestamp() }, { merge: true });
       result = { uid: u.uid, rev: nextRev, data };
@@ -217,7 +223,7 @@ function syncCloud(): Promise<void> {
     saveBase(r);
     // anything played while this sync was on its way is kept on top of the result, for the next sync to send
     const now = pickSave(getPrefs() as unknown as Record<string, unknown>);
-    if (JSON.stringify(now) === JSON.stringify(local)) applySave(blankSave(r.data));
+    if (sameSave(now, local)) applySave(blankSave(r.data));
     else { applySave(blankSave(mergeSave(local, now, r.data))); again = true; }
   })().finally(() => {
     syncing = null;
@@ -234,7 +240,9 @@ async function listen() {
   unlisten = F.onSnapshot(F.doc(db, 'users', u.uid), (snap: any) => {
     if (snap.metadata?.hasPendingWrites || !snap.exists()) return;
     const rev = Number(snap.data().rev ?? 0);
-    if (rev > (loadBase(u.uid)?.rev ?? -1)) void syncCloud();
+    const base = loadBase(u.uid);
+    // a newer revision from another device, or the same revision edited by hand in the console
+    if (!base || rev > base.rev || !sameSave(pickSave(snap.data()), base.data)) void syncCloud();
   }, () => {});
 }
 function stopListening() { if (unlisten) { unlisten(); unlisten = null; } }
