@@ -384,3 +384,157 @@ export function Santa({ id, small }: { id: string; small: boolean }) {
     </>
   );
 }
+
+/* ---------------------------------------------------------------- Mythical: Frostlight wreath (Silent Night) */
+/** A full evergreen wreath with frosted tips, a gold ribbon wound round it, baubles swinging, pine cones, a chase of
+ *  fairy lights, a turning frost-crystal halo behind, a star crowned with light, a velvet bow with flowing tails,
+ *  a little cardinal hopping on the branch and a comet of gold circling the whole thing. */
+export function FrostlightWreath({ id, small }: { id: string; small: boolean }) {
+  // the needles: three layers (dark under, mid, frosted tips on top)
+  const r = (() => { let h = 29 >>> 0; return () => ((h = (Math.imul(h ^ (h >>> 15), 2246822507) + 0x9e3779b9) >>> 0) / 4294967296); })();
+  const n = small ? 80 : 210;
+  const needles = Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2 + r() * 0.05;
+    const rad = 58 + r() * 22;
+    const tilt = a + (r() - 0.5) * 1.8;
+    const len = 6 + r() * 7;
+    const x = 50 + Math.cos(a) * rad, y = 50 + Math.sin(a) * rad;
+    return { x, y, x2: x + Math.cos(tilt) * len, y2: y + Math.sin(tilt) * len, c: ['#0b4a24', '#13663a', '#0a3f1f', '#1d8048', '#16733f'][i % 5], frost: i % 4 === 0 };
+  });
+  const lights = Array.from({ length: small ? 14 : 26 }, (_, i) => {
+    const a = (i / (small ? 14 : 26)) * Math.PI * 2 - Math.PI / 2;
+    const wob = i % 2 ? 4 : -4;
+    return { x: 50 + Math.cos(a) * (69 + wob), y: 50 + Math.sin(a) * (69 + wob), c: ['#ff4d5a', '#ffd24a', '#4dd68a', '#5ab4ff', '#ff8af0'][i % 5] };
+  });
+  const lightsDur = 2.6;
+  const baubles = [
+    { a: 200, c1: '#ff6a78', c2: '#9a0f20' }, { a: 245, c1: '#ffe6a0', c2: '#a87512' }, { a: 315, c1: '#9fd8ff', c2: '#1e5a9a' },
+    { a: 20, c1: '#ff6a78', c2: '#9a0f20' }, { a: 160, c1: '#d6b0ff', c2: '#5a2a9a' }, { a: 340, c1: '#ffe6a0', c2: '#a87512' }
+  ].slice(0, small ? 4 : 6);
+  const cones = small ? [130, 50] : [130, 50, 280, 175];
+  const frost = Array.from({ length: 12 }, (_, i) => i * 30);
+  return (
+    <>
+      <defs>
+        <radialGradient id={`${id}-glow`} cx="50%" cy="50%" r="50%"><stop offset="50%" stopColor="#cfefff" stopOpacity="0" /><stop offset="66%" stopColor="#dff6ff" stopOpacity="0.45" /><stop offset="82%" stopColor="#ffe9a8" stopOpacity="0.28" /><stop offset="100%" stopColor="#ffe9a8" stopOpacity="0" /></radialGradient>
+        <linearGradient id={`${id}-ribbon`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff2b8" /><stop offset="0.5" stopColor="#e0b23a" /><stop offset="1" stopColor="#8a5a10" /></linearGradient>
+        <linearGradient id={`${id}-velvet`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ff4a5c" /><stop offset="0.6" stopColor="#c8102e" /><stop offset="1" stopColor="#6a0612" /></linearGradient>
+        <linearGradient id={`${id}-ice`} x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#9fd8ff" stopOpacity="0" /><stop offset="1" stopColor="#ffffff" stopOpacity="0.9" /></linearGradient>
+        <linearGradient id={`${id}-comet`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#ffe08a" stopOpacity="0" /><stop offset="1" stopColor="#fff6d0" stopOpacity="1" /></linearGradient>
+        {baubles.map((b, k) => <radialGradient key={k} id={`${id}-b${k}`} cx="35%" cy="30%" r="70%"><stop offset="0" stopColor="#fff" /><stop offset="0.25" stopColor={b.c1} /><stop offset="1" stopColor={b.c2} /></radialGradient>)}
+      </defs>
+      {/* frost halo and crystal shards turning slowly behind */}
+      <circle cx="50" cy="50" r="100" fill={`url(#${id}-glow)`}><animate attributeName="opacity" values="0.65;1;0.65" dur="3.4s" repeatCount="indefinite" /></circle>
+      {!small && (
+        <g opacity="0.8">
+          {spin(60)}
+          {frost.map((a, k) => { const [x, y] = P(a, 86); const len = k % 2 ? 12 : 19; return <path key={a} d={`M0 0 L-2.6 -${len * 0.35} L0 -${len} L2.6 -${len * 0.35} Z`} fill={`url(#${id}-ice)`} transform={`translate(${x} ${y}) rotate(${a + 90})`} />; })}
+        </g>
+      )}
+      {/* a comet of gold circling the wreath */}
+      <g>
+        {spin(5.5)}
+        <path d={`M${P(-150, 92)[0]} ${P(-150, 92)[1]} A92 92 0 0 1 ${P(-92, 92)[0]} ${P(-92, 92)[1]}`} fill="none" stroke={`url(#${id}-comet)`} strokeWidth="2.2" strokeLinecap="round" />
+        <circle cx={P(-92, 92)[0]} cy={P(-92, 92)[1]} r="2.6" fill="#fff6d0" style={{ filter: 'drop-shadow(0 0 4px #ffe08a)' }} />
+      </g>
+      {/* the evergreen */}
+      <circle cx="50" cy="50" r="69" fill="none" stroke="#062e16" strokeWidth="22" />
+      {needles.map((l, i) => <line key={i} x1={l.x} y1={l.y} x2={l.x2} y2={l.y2} stroke={l.c} strokeWidth="2.4" strokeLinecap="round" />)}
+      {needles.filter((l) => l.frost).map((l, i) => <circle key={`f${i}`} cx={l.x2} cy={l.y2} r="1.1" fill="#f4fbff" opacity="0.9" />)}
+      {/* a gold ribbon wound round it, its shine sliding along */}
+      <circle cx="50" cy="50" r="69" fill="none" stroke={`url(#${id}-ribbon)`} strokeWidth="4.2" strokeDasharray="10 12" />
+      <circle cx="50" cy="50" r="69" fill="none" stroke="#fff8d8" strokeWidth="1" strokeDasharray="3 19" opacity="0.9">
+        <animate attributeName="stroke-dashoffset" values="0;-44" dur="2.2s" repeatCount="indefinite" />
+      </circle>
+      {/* inner gold rim against the photo */}
+      <circle cx="50" cy="50" r="52.2" fill="none" stroke={`url(#${id}-ribbon)`} strokeWidth="3.4" />
+      <circle cx="50" cy="50" r="50.4" fill="none" stroke="#fff6d0" strokeWidth="0.8" />
+      {/* pine cones */}
+      {cones.map((a) => { const [x, y] = P(a, 75); return (
+        <g key={a} transform={`translate(${x} ${y}) rotate(${a + 90})`}>
+          <ellipse rx="4.6" ry="7" fill="#7a4a22" stroke="#3a200a" strokeWidth="0.7" />
+          {[-3.5, 0, 3.5].map((dy) => <path key={dy} d={`M-4 ${dy} Q0 ${dy + 2.6} 4 ${dy}`} fill="none" stroke="#c08a4a" strokeWidth="0.8" />)}
+          <circle cx="1" cy="-5.6" r="0.9" fill="#fff" opacity="0.9" />
+        </g>
+      ); })}
+      {/* fairy lights: a chase running round */}
+      <circle cx="50" cy="50" r="69" fill="none" stroke="#1a1a1a" strokeWidth="0.5" strokeDasharray="1.6 1.6" opacity="0.8" />
+      {lights.map((l, i) => (
+        <g key={i}>
+          <circle cx={l.x} cy={l.y} r="4.6" fill={l.c} opacity="0.35"><animate attributeName="opacity" values="0.08;0.55;0.08" dur={`${lightsDur}s`} begin={`${(i / lights.length) * lightsDur}s`} repeatCount="indefinite" /></circle>
+          <circle cx={l.x} cy={l.y} r="2.2" fill={l.c}><animate attributeName="opacity" values="0.45;1;0.45" dur={`${lightsDur}s`} begin={`${(i / lights.length) * lightsDur}s`} repeatCount="indefinite" /></circle>
+        </g>
+      ))}
+      {/* baubles, each swinging on its hook */}
+      {baubles.map((b, k) => { const [x, y] = P(b.a, 68); return (
+        <g key={k} transform={`translate(${x} ${y})`}>
+          <g>{swing(9, 0, -6, 2.2 + k * 0.3, k * 0.3)}
+            <line x1="0" y1="-6" x2="0" y2="-1" stroke="#e0b23a" strokeWidth="0.8" />
+            <rect x="-1.8" y="-1.6" width="3.6" height="2.2" rx="0.6" fill="#e0b23a" />
+            <circle cx="0" cy="4.6" r="5.4" fill={`url(#${id}-b${k})`} stroke="rgba(0,0,0,0.35)" strokeWidth="0.5" />
+            <path d="M-4.6 4.6 Q0 6.6 4.6 4.6" fill="none" stroke="#fff" strokeOpacity="0.55" strokeWidth="0.7" />
+            <circle cx="-1.8" cy="2.6" r="1" fill="#fff"><animate attributeName="opacity" values="0.4;1;0.4" dur="1.8s" begin={`${k * 0.25}s`} repeatCount="indefinite" /></circle>
+          </g>
+        </g>
+      ); })}
+      {/* holly clusters */}
+      {[100, 70, 290].slice(0, small ? 1 : 3).map((a) => { const [x, y] = P(a, 76); return (
+        <g key={a} transform={`translate(${x} ${y}) rotate(${a})`}>
+          <path d="M0 0 C-5 -6 -11 -5 -12 -2 C-9 -2 -9 1 -11 3 C-7 4 -3 3 0 0 Z" fill="#1f8a48" stroke="#0b4422" strokeWidth="0.6" />
+          <path d="M0 0 C5 -6 11 -5 12 -2 C9 -2 9 1 11 3 C7 4 3 3 0 0 Z" fill="#26a056" stroke="#0b4422" strokeWidth="0.6" />
+          <circle cx="-1.8" cy="1.4" r="2.2" fill="#d0142c" /><circle cx="1.8" cy="1.8" r="2" fill="#e8323c" /><circle cx="0" cy="-1" r="1.9" fill="#b3102a" />
+        </g>
+      ); })}
+      {/* a cardinal on the branch, hopping and bobbing its head */}
+      {!small && (
+        <g transform="translate(-14 82) rotate(-14)">
+          <g>
+            <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 -5;0 0;0 0" keyTimes="0;0.6;0.68;0.76;1" dur="4s" repeatCount="indefinite" />
+            <path d="M-9 2 L-15 6 L-13 0 Z" fill="#9a0f20" />
+            <ellipse cx="0" cy="0" rx="8.5" ry="6" fill="#d0142c" stroke="#7a0a18" strokeWidth="0.6" />
+            <path d="M-3 -1 Q2 3 6 -1" fill="#b3102a" />
+            <g>
+              <animateTransform attributeName="transform" type="rotate" values="0 6 -5;-14 6 -5;0 6 -5;0 6 -5" keyTimes="0;0.15;0.3;1" dur="2.6s" repeatCount="indefinite" />
+              <circle cx="6.5" cy="-5" r="4.6" fill="#d0142c" stroke="#7a0a18" strokeWidth="0.6" />
+              <path d="M4 -9 L6.4 -13.4 L8.4 -8.6 Z" fill="#d0142c" />
+              <path d="M5.4 -6.6 L10 -5.4 L6.8 -2.6 Z" fill="#1a0a0a" />
+              <path d="M10 -5.6 L13.6 -4.4 L10 -3.4 Z" fill="#ff9a2a" />
+              <circle cx="7.6" cy="-6.2" r="0.9" fill="#fff" />
+            </g>
+          </g>
+        </g>
+      )}
+      {/* the velvet bow at the bottom, tails swaying */}
+      <g transform="translate(50 112) scale(0.88)">
+        <g>{swing(6, 0, 0, 3.2)}
+          <path d="M-3 2 C-8 12 -14 20 -18 30 L-11 27 L-8 33 C-5 22 -1 12 1 3 Z" fill={`url(#${id}-velvet)`} stroke="#5a0610" strokeWidth="0.6" />
+          <path d="M3 2 C8 12 14 20 18 30 L11 27 L8 33 C5 22 1 12 -1 3 Z" fill={`url(#${id}-velvet)`} stroke="#5a0610" strokeWidth="0.6" />
+        </g>
+        <path d="M0 0 C-8 -14 -28 -14 -27 -2 C-26 9 -9 7 0 0 Z" fill={`url(#${id}-velvet)`} stroke="#5a0610" strokeWidth="0.8" />
+        <path d="M0 0 C8 -14 28 -14 27 -2 C26 9 9 7 0 0 Z" fill={`url(#${id}-velvet)`} stroke="#5a0610" strokeWidth="0.8" />
+        <path d="M-6 -4 C-12 -9 -20 -9 -22 -4 M6 -4 C12 -9 20 -9 22 -4" fill="none" stroke="#ffb0b8" strokeOpacity="0.6" strokeWidth="1.2" strokeLinecap="round" />
+        <path d="M-27 -2 C-26 9 -9 7 0 0 C9 7 26 9 27 -2" fill="none" stroke="#e0b23a" strokeWidth="0.8" strokeDasharray="1.2 1.6" />
+        <circle r="5" fill={`url(#${id}-velvet)`} stroke="#e0b23a" strokeWidth="1.2" />
+      </g>
+      {/* the star on top, crowned with turning light */}
+      <g transform="translate(50 -26)">
+        <g opacity="0.75">{spin(10, false, 0, 0)}{Array.from({ length: 8 }, (_, k) => <path key={k} d="M-1.6 0 L0 -26 L1.6 0 Z" fill="#fff3b8" transform={`rotate(${k * 45})`} opacity={k % 2 ? 0.5 : 0.9} />)}</g>
+        <circle r="15" fill="#ffe08a" opacity="0.4"><animate attributeName="r" values="11;19;11" dur="2.2s" repeatCount="indefinite" /></circle>
+        <path d="M0 -15 L4 -4.5 L15 -4.5 L6 2.5 L9.5 13.5 L0 7 L-9.5 13.5 L-6 2.5 L-15 -4.5 L-4 -4.5 Z" fill="#ffd24a" stroke="#a87512" strokeWidth="1" />
+        <path d="M0 -15 L4 -4.5 L0 0 Z M15 -4.5 L6 2.5 L0 0 Z M9.5 13.5 L0 7 L0 0 Z" fill="#fff3b8" opacity="0.7" />
+      </g>
+      {/* snow crystals drifting down */}
+      {Array.from({ length: small ? 5 : 12 }, (_, k) => {
+        const x = -36 + ((k * 41) % 172);
+        const d = 5 + (k % 4) * 1.2;
+        return (
+          <g key={k} opacity="0.95">
+            <animateTransform attributeName="transform" type="translate" values={`0 0;${k % 2 ? 8 : -8} 190`} dur={`${d}s`} begin={`${-k * 0.9}s`} repeatCount="indefinite" />
+            <Flake x={x} y={-46} s={0.45 + (k % 3) * 0.2} />
+          </g>
+        );
+      })}
+      {Array.from({ length: small ? 5 : 10 }, (_, k) => { const [x, y] = P(k * 36 - 72, 88); return <Sparkle key={`s${k}`} x={x} y={y} s={k % 2 ? 2.6 : 4} c={k % 3 ? '#ffffff' : '#ffe9a8'} dur={1.6 + (k % 3) * 0.5} begin={k * 0.3} />; })}
+    </>
+  );
+}

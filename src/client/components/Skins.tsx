@@ -124,6 +124,7 @@ function CardCons({ level, color, compact }: { level: number; color: string; com
 function CardFace({ skin, footer, pulse, compact }: { skin: CardSkin; footer?: ReactNode; pulse?: boolean; compact?: boolean }) {
   const box = compact ? 26 : 96;
   if (skin.fx === 'absolute') return <AbsoluteBack skin={skin} footer={footer} compact={compact} />;
+  if (skin.fx === 'xmas') return <SceneBack skin={skin} footer={footer} compact={compact} title="Silent Night" tag="Legendary" font="Georgia, 'Times New Roman', serif"><SilentNightScene /></SceneBack>;
   if (skin.fx === 'math' || skin.fx === 'time') return (
     <SceneBack skin={skin} footer={footer} compact={compact} title={skin.fx === 'math' ? 'Math Professor' : 'Sign of Time'} font={skin.fx === 'math' ? "'Permanent Marker', cursive" : "Georgia, 'Times New Roman', serif"}>
       {skin.fx === 'math' ? <ChalkScene /> : <ClockScene />}
@@ -183,13 +184,13 @@ function AbsoluteBack({ skin, footer, compact }: { skin: CardSkin; footer?: Reac
 }
 
 /** A Mythical card whose whole face is an animated SVG scene, framed like the other cards. */
-function SceneBack({ skin, footer, compact, title, font, children }: { skin: CardSkin; footer?: ReactNode; compact?: boolean; title: string; font: string; children: ReactNode }) {
+function SceneBack({ skin, footer, compact, title, font, tag = 'Mythical', children }: { skin: CardSkin; footer?: ReactNode; compact?: boolean; title: string; font: string; tag?: string; children: ReactNode }) {
   return (
     <div className="card-face absolute inset-0 flex flex-col overflow-hidden" style={{ background: skin.back, border: `${compact ? 1 : 2}px solid ${skin.edge}`, boxShadow: `0 20px 40px -18px #000, inset 0 0 ${compact ? 8 : 26}px rgba(0,0,0,0.6)`, color: skin.ink }}>
       {!compact && (
         <div className="relative z-[1] flex items-center justify-between px-3 py-2 text-[11px] tracking-[0.12em]" style={{ borderBottom: `1px solid ${skin.edge}55`, fontFamily: font }}>
           <span>{t('Subject file')}</span>
-          <span>✦ {t('Mythical')}</span>
+          <span>✦ {t(tag)}</span>
         </div>
       )}
       <div className="relative min-h-0 flex-1">
@@ -243,6 +244,95 @@ function ChalkScene() {
         <circle key={k} cx={10 + ((k * 37) % 120)} cy={150} r="0.7" opacity="0.7">
           <animate attributeName="cy" values="160;20" dur={`${5 + (k % 4)}s`} begin={`-${k * 0.7}s`} repeatCount="indefinite" />
           <animate attributeName="opacity" values="0;0.7;0" dur={`${5 + (k % 4)}s`} begin={`-${k * 0.7}s`} repeatCount="indefinite" />
+        </circle>
+      ))}
+    </g>
+  );
+}
+
+/** Silent Night: a snowy village under the aurora, a tree whose lights chase round it, a sleigh crossing the moon,
+ *  windows glowing, chimney smoke, presents under the tree and snow falling over it all. */
+function SilentNightScene() {
+  const garland = [[62, 74], [76, 80], [58, 92], [82, 98], [54, 112], [86, 118]];
+  const bulbs = Array.from({ length: 16 }, (_, i) => {
+    const row = Math.floor(i / 4);
+    const y = 76 + row * 14 + (i % 4) * 2.2;
+    const half = 8 + row * 7.5;
+    return { x: 70 - half + ((i % 4) / 3) * half * 2, y, c: ['#ff4d5a', '#ffd24a', '#4dd68a', '#5ab4ff'][i % 4] };
+  });
+  return (
+    <g>
+      <defs>
+        <linearGradient id="sn-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#060a24" /><stop offset="0.6" stopColor="#0f2148" /><stop offset="1" stopColor="#1c3a6a" /></linearGradient>
+        <linearGradient id="sn-aur" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#3cf0c0" stopOpacity="0" /><stop offset="0.35" stopColor="#3cf0c0" stopOpacity="0.55" /><stop offset="0.7" stopColor="#8a6aff" stopOpacity="0.45" /><stop offset="1" stopColor="#8a6aff" stopOpacity="0" /></linearGradient>
+        <radialGradient id="sn-moon" cx="40%" cy="40%" r="60%"><stop offset="0" stopColor="#fffbe6" /><stop offset="1" stopColor="#f2dc9a" /></radialGradient>
+        <radialGradient id="sn-glow"><stop offset="0" stopColor="#ffe9a8" stopOpacity="0.55" /><stop offset="1" stopColor="#ffe9a8" stopOpacity="0" /></radialGradient>
+        <linearGradient id="sn-tree" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2fae5e" /><stop offset="1" stopColor="#0d5a2c" /></linearGradient>
+        <filter id="sn-blur"><feGaussianBlur stdDeviation="2.2" /></filter>
+      </defs>
+      <rect x="-10" y="-10" width="160" height="190" fill="url(#sn-sky)" />
+      {/* the aurora */}
+      <path d="M-10 40 C20 20 50 46 80 28 C105 14 125 30 150 20 L150 34 C125 44 105 28 80 42 C50 60 20 34 -10 54 Z" fill="url(#sn-aur)" filter="url(#sn-blur)">
+        <animate attributeName="d" dur="9s" repeatCount="indefinite" values="M-10 40 C20 20 50 46 80 28 C105 14 125 30 150 20 L150 34 C125 44 105 28 80 42 C50 60 20 34 -10 54 Z;M-10 34 C20 36 50 22 80 36 C105 46 125 18 150 28 L150 42 C125 32 105 60 80 50 C50 36 20 50 -10 48 Z;M-10 40 C20 20 50 46 80 28 C105 14 125 30 150 20 L150 34 C125 44 105 28 80 42 C50 60 20 34 -10 54 Z" />
+      </path>
+      {/* stars */}
+      {Array.from({ length: 22 }, (_, k) => <circle key={k} cx={(k * 37 + 5) % 140} cy={(k * 23 + 4) % 70} r={k % 5 ? 0.6 : 1.1} fill="#fff"><animate attributeName="opacity" values="0.2;1;0.2" dur={`${1.6 + (k % 4) * 0.7}s`} begin={`${k * 0.21}s`} repeatCount="indefinite" /></circle>)}
+      {/* the moon, and the sleigh crossing it */}
+      <circle cx="104" cy="30" r="26" fill="url(#sn-glow)" />
+      <circle cx="104" cy="30" r="14" fill="url(#sn-moon)" />
+      <circle cx="99" cy="26" r="2.4" fill="#e6cf86" opacity="0.6" /><circle cx="108" cy="34" r="1.6" fill="#e6cf86" opacity="0.6" />
+      <g fill="#0a1030">
+        <animateTransform attributeName="transform" type="translate" values="-60 18;40 -2;160 10;160 10" keyTimes="0;0.45;0.8;1" dur="9s" repeatCount="indefinite" />
+        <path d="M0 0 L12 0 Q16 0 16 -4 L16 -7 L5 -7 Q1 -7 0 -3 Z M-2 3 L16 3 Q19 3 19 0" stroke="#0a1030" strokeWidth="0.8" />
+        <circle cx="6" cy="-9.4" r="2.2" />
+        {[0, 1, 2].map((k) => <g key={k} transform={`translate(${24 + k * 10} -3)`}><ellipse rx="3.6" ry="1.8" /><path d="M2.6 -0.6 L4.6 -3.6 L5.6 -3.2 L4.2 -0.2 Z M4.6 -3.6 L4 -6 M5 -4 L6.6 -5.6" stroke="#0a1030" strokeWidth="0.6" /><path d="M-2.4 1 L-3.6 3.4 M2 1 L3 3.4" stroke="#0a1030" strokeWidth="0.7" /></g>)}
+        <path d="M18 -2 L52 -3" stroke="#0a1030" strokeWidth="0.4" />
+      </g>
+      {/* far hills, houses with glowing windows and chimney smoke */}
+      <path d="M-10 112 C20 98 40 104 70 100 C100 96 120 104 150 98 L150 180 L-10 180 Z" fill="#c9dcf2" />
+      {[[16, 104, 1], [118, 102, 0.9]].map(([x, y, sc], k) => (
+        <g key={k} transform={`translate(${x} ${y}) scale(${sc})`}>
+          <rect x="-11" y="-12" width="22" height="14" fill="#3a2a40" />
+          <path d="M-14 -11 L0 -22 L14 -11 Z" fill="#f4fbff" />
+          <rect x="5" y="-22" width="4" height="7" fill="#3a2a40" />
+          <rect x="-7" y="-8" width="5" height="5" fill="#ffd27a"><animate attributeName="opacity" values="1;0.65;1;0.9;1" dur={`${3 + k}s`} repeatCount="indefinite" /></rect>
+          <rect x="2" y="-8" width="5" height="5" fill="#ffb84a"><animate attributeName="opacity" values="0.8;1;0.7;1" dur={`${2.4 + k}s`} repeatCount="indefinite" /></rect>
+          {[0, 1].map((j) => <circle key={j} cx="7" cy="-24" r="2" fill="#dfe8f2" opacity="0"><animate attributeName="cy" values="-24;-44" dur="3.4s" begin={`${j * 1.7}s`} repeatCount="indefinite" /><animate attributeName="r" values="1.6;4" dur="3.4s" begin={`${j * 1.7}s`} repeatCount="indefinite" /><animate attributeName="opacity" values="0;0.7;0" dur="3.4s" begin={`${j * 1.7}s`} repeatCount="indefinite" /></circle>)}
+        </g>
+      ))}
+      <path d="M-10 128 C30 116 50 124 70 122 C95 120 115 128 150 120 L150 180 L-10 180 Z" fill="#f4fbff" />
+      {/* the tree, its glow breathing */}
+      <circle cx="70" cy="100" r="40" fill="url(#sn-glow)"><animate attributeName="opacity" values="0.5;1;0.5" dur="3s" repeatCount="indefinite" /></circle>
+      <rect x="66.5" y="128" width="7" height="8" fill="#5a3214" />
+      <path d="M70 60 L84 84 L78 84 L92 104 L84 104 L98 128 L42 128 L56 104 L48 104 L62 84 L56 84 Z" fill="url(#sn-tree)" stroke="#0a3f1f" strokeWidth="0.8" strokeLinejoin="round" />
+      <path d="M56 84 L84 84 M48 104 L92 104" stroke="#f4fbff" strokeWidth="1.6" strokeLinecap="round" opacity="0.85" />
+      <polyline points={garland.map((p) => p.join(' ')).join(' ')} fill="none" stroke="#e0b23a" strokeWidth="1" strokeDasharray="2 1.4">
+        <animate attributeName="stroke-dashoffset" values="0;-6.8" dur="1s" repeatCount="indefinite" />
+      </polyline>
+      {bulbs.map((b, i) => (
+        <g key={i}>
+          <circle cx={b.x} cy={b.y} r="3" fill={b.c} opacity="0.3"><animate attributeName="opacity" values="0.05;0.6;0.05" dur="2s" begin={`${(i / bulbs.length) * 2}s`} repeatCount="indefinite" /></circle>
+          <circle cx={b.x} cy={b.y} r="1.4" fill={b.c}><animate attributeName="opacity" values="0.4;1;0.4" dur="2s" begin={`${(i / bulbs.length) * 2}s`} repeatCount="indefinite" /></circle>
+        </g>
+      ))}
+      {/* the star on top */}
+      <g transform="translate(70 58)">
+        <g opacity="0.8"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="12s" repeatCount="indefinite" />{Array.from({ length: 8 }, (_, k) => <path key={k} d="M-1 0 L0 -16 L1 0 Z" fill="#fff3b8" transform={`rotate(${k * 45})`} opacity={k % 2 ? 0.45 : 0.9} />)}</g>
+        <path d="M0 -7 L2 -2 L7 -2 L3 1.2 L4.5 6.4 L0 3.3 L-4.5 6.4 L-3 1.2 L-7 -2 L-2 -2 Z" fill="#ffd24a" stroke="#a87512" strokeWidth="0.5"><animate attributeName="opacity" values="0.8;1;0.8" dur="1.4s" repeatCount="indefinite" /></path>
+      </g>
+      {/* presents under the tree */}
+      {[[50, 132, '#d0142c', '#ffd24a'], [88, 133, '#2a6fd6', '#fff'], [62, 136, '#ffd24a', '#1f7a3a'], [79, 137, '#8a4dff', '#ffd24a']].map(([x, y, c, r], k) => (
+        <g key={k} transform={`translate(${x} ${y})`}>
+          <rect x="-5" y="-6" width="10" height="8" rx="0.8" fill={c as string} stroke="rgba(0,0,0,0.3)" strokeWidth="0.4" />
+          <rect x="-0.8" y="-6" width="1.6" height="8" fill={r as string} />
+          <path d="M0 -6 C-3 -10 -6 -7 -0.6 -6 Z M0 -6 C3 -10 6 -7 0.6 -6 Z" fill={r as string} />
+        </g>
+      ))}
+      {/* snow falling */}
+      {Array.from({ length: 18 }, (_, k) => (
+        <circle key={k} cx={(k * 31 + 3) % 140} cy="-5" r={0.7 + (k % 3) * 0.35} fill="#fff">
+          <animate attributeName="cy" values="-5;175" dur={`${5 + (k % 5)}s`} begin={`-${k * 0.6}s`} repeatCount="indefinite" />
+          <animate attributeName="cx" values={`${(k * 31 + 3) % 140};${((k * 31 + 3) % 140) + 6};${((k * 31 + 3) % 140) - 3}`} dur={`${5 + (k % 5)}s`} begin={`-${k * 0.6}s`} repeatCount="indefinite" />
         </circle>
       ))}
     </g>
@@ -323,13 +413,7 @@ export function PolaroidExtras({ pol }: { pol?: PolSkin }) {
           <span className="pointer-events-none absolute inset-y-1 right-[1px] z-10 w-[4px]" style={{ background: 'repeating-linear-gradient(180deg, #f3ece0 0 3px, transparent 3px 8px)', opacity: 0.55 }} />
         </>
       )}
-      {pol.extra === 'xmas' && (
-        <>
-          <span className="pointer-events-none absolute -left-2 top-1 z-[6] h-3.5 w-11 -rotate-[35deg]" style={{ background: 'repeating-linear-gradient(45deg, #e8323c 0 5px, #fff 5px 10px)', boxShadow: '0 2px 3px rgba(0,0,0,0.35)' }} />
-          <span className="pointer-events-none absolute -right-2 top-1 z-[6] h-3.5 w-11 rotate-[35deg]" style={{ background: 'repeating-linear-gradient(-45deg, #e8323c 0 5px, #fff 5px 10px)', boxShadow: '0 2px 3px rgba(0,0,0,0.35)' }} />
-          <span className="pointer-events-none absolute -bottom-2 -right-2 z-[6]"><Holly /></span>
-        </>
-      )}
+      {pol.extra === 'xmas' && <XmasPolaroid />}
       {pol.extra === 'summer' && (
         <>
           <span className="pointer-events-none absolute -bottom-2 -left-2 z-[6] text-[0px]"><Starfish /></span>
@@ -408,6 +492,53 @@ function Wing({ flip }: { flip?: boolean }) {
       ))}
       </g>
     </svg>
+  );
+}
+
+/** Silent Night polaroid: a string of lights chasing along the top, Santa's hat on the corner, a swinging gift tag,
+ *  snow piled on the bottom edge, holly, a warm glow and twinkles. */
+function XmasPolaroid() {
+  const bulbs = Array.from({ length: 9 }, (_, i) => { const x = 5 + i * 11.2; const y = 5 + Math.sin((x / 100) * Math.PI * 2) * 3 + 3; return { x, y, c: ['#ff4d5a', '#ffd24a', '#4dd68a', '#5ab4ff'][i % 4] }; });
+  return (
+    <>
+      <span className="skin-breathe pointer-events-none absolute inset-0 z-[5]" style={{ boxShadow: 'inset 0 0 14px rgba(255,214,120,0.55), 0 0 16px rgba(255,214,120,0.35)' }} />
+      {/* lights along the top */}
+      <svg viewBox="0 0 100 16" className="pointer-events-none absolute -top-[5%] left-[-4%] z-[7] w-[108%] overflow-visible" aria-hidden>
+        <path d="M0 4 Q25 14 50 6 T100 6" fill="none" stroke="#1d3a24" strokeWidth="0.9" />
+        {bulbs.map((b, i) => (
+          <g key={i} transform={`translate(${b.x} ${b.y})`}>
+            <rect x="-1.1" y="-1.6" width="2.2" height="1.8" fill="#3a3a3a" />
+            <circle cy="2" r="4.2" fill={b.c} opacity="0.3"><animate attributeName="opacity" values="0.05;0.55;0.05" dur="1.8s" begin={`${i * 0.2}s`} repeatCount="indefinite" /></circle>
+            <ellipse cy="2" rx="1.8" ry="2.4" fill={b.c}><animate attributeName="opacity" values="0.45;1;0.45" dur="1.8s" begin={`${i * 0.2}s`} repeatCount="indefinite" /></ellipse>
+          </g>
+        ))}
+      </svg>
+      {/* Santa's hat hooked on the corner */}
+      <svg viewBox="0 0 60 50" className="pointer-events-none absolute -left-[17%] -top-[17%] z-[8] w-[46%] overflow-visible" aria-hidden style={{ transform: 'rotate(-26deg)', filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.4))' }}>
+        <path d="M6 38 C10 16 26 4 44 8 C50 10 54 16 52 24 C46 20 40 22 38 30 C36 34 40 38 46 38 Z" fill="#d0142c" stroke="#7a0a18" strokeWidth="1" />
+        <path d="M16 22 C22 14 30 10 40 10" fill="none" stroke="#ff8a96" strokeOpacity="0.6" strokeWidth="1.6" strokeLinecap="round" />
+        <rect x="2" y="34" width="48" height="10" rx="5" fill="#fff" stroke="#dfe6ea" strokeWidth="0.8" />
+        {[8, 16, 24, 32, 40].map((x) => <circle key={x} cx={x} cy={39} r="3.6" fill="#fff" />)}
+        <g><animateTransform attributeName="transform" type="rotate" values="-12 50 24;12 50 24;-12 50 24" dur="2.2s" repeatCount="indefinite" /><circle cx="50" cy="34" r="6" fill="#fff" stroke="#dfe6ea" strokeWidth="0.8" /><circle cx="48" cy="32" r="2.2" fill="#fff" /></g>
+      </svg>
+      {/* a gift tag swinging on the right */}
+      <svg viewBox="0 0 30 50" className="pointer-events-none absolute -right-[15%] top-[18%] z-[8] w-[24%] overflow-visible" aria-hidden>
+        <g><animateTransform attributeName="transform" type="rotate" values="-10 15 0;10 15 0;-10 15 0" dur="2.8s" repeatCount="indefinite" />
+          <path d="M15 0 L15 14" stroke="#e0b23a" strokeWidth="1.2" />
+          <path d="M6 18 L15 12 L24 18 L24 44 L6 44 Z" fill="#fff6e0" stroke="#b07a2a" strokeWidth="1" style={{ filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.35))' }} />
+          <circle cx="15" cy="18" r="1.8" fill="none" stroke="#b07a2a" strokeWidth="0.8" />
+          <text x="15" y="31" textAnchor="middle" fontSize="6.5" fontFamily="Georgia, serif" fontStyle="italic" fill="#b3161b">Noel</text>
+          <path d="M9 37 L21 37" stroke="#1f7a3a" strokeWidth="1" strokeDasharray="1.4 1.2" />
+        </g>
+      </svg>
+      {/* snow piled on the bottom edge */}
+      <svg viewBox="0 0 100 12" preserveAspectRatio="none" className="pointer-events-none absolute -bottom-[3%] left-[-3%] z-[6] h-[9%] w-[106%]" aria-hidden>
+        <path d="M0 12 L0 7 Q6 1 13 6 Q19 2 27 6 Q35 0 44 5 Q52 1 60 6 Q68 0 77 5 Q85 2 92 6 Q97 3 100 6 L100 12 Z" fill="#ffffff" />
+        <path d="M0 9 Q30 7 60 9 T100 9" fill="none" stroke="#cfe6f7" strokeWidth="1" />
+      </svg>
+      <span className="pointer-events-none absolute -bottom-[7%] -left-[6%] z-[7]"><Holly /></span>
+      <span className="pointer-events-none absolute inset-0 z-[5]"><SkinFx fx="stars" color="#ffe9a8" /></span>
+    </>
   );
 }
 

@@ -73,6 +73,33 @@ export function DocFx({ fx, accent, dense = 1 }: { fx?: DocFxKind; accent: strin
       ))}
     </span>
   );
+  if (fx === 'xmas') return (
+    <span className={box}>
+      {/* a warm glow, a sheen now and then, falling snow crystals, lights along the top, holly and a drift of snow */}
+      <motion.span className="absolute inset-0" style={{ boxShadow: `inset 0 0 0 2px ${accent}aa, inset 0 0 26px ${accent}55` }} animate={{ opacity: [0.55, 1, 0.55] }} transition={{ repeat: Infinity, duration: 3.2, ease: 'easeInOut' }} />
+      <motion.span className="absolute inset-0" style={{ background: 'linear-gradient(105deg, transparent 38%, rgba(255,240,200,0.35) 50%, transparent 62%)' }} initial={{ x: '-100%' }} animate={{ x: ['-100%', '100%'] }} transition={{ repeat: Infinity, duration: 2.6, repeatDelay: 4, ease: [0.4, 0, 0.2, 1] }} />
+      {Array.from({ length: Math.round(12 * dense) + 4 }, (_, k) => (
+        <motion.span key={k} className="absolute leading-none text-white" style={{ left: `${(k * 29 + 5) % 96}%`, fontSize: 7 + (k % 3) * 3, opacity: 0.85, textShadow: '0 0 4px rgba(200,230,255,0.9)' }} initial={{ top: '-8%' }} animate={{ top: ['-8%', '108%'], x: [0, 6, -5, 0], rotate: [0, 180] }} transition={{ repeat: Infinity, duration: 6 + (k % 5), delay: -(k * 0.9), ease: 'linear' }}>❄</motion.span>
+      ))}
+      <svg viewBox="0 0 100 14" preserveAspectRatio="none" className="absolute inset-x-0 top-0 h-[12%] max-h-6 w-full">
+        <path d="M0 2 Q12.5 10 25 4 T50 4 T75 4 T100 4" fill="none" stroke="#1d3a24" strokeWidth="0.7" vectorEffect="non-scaling-stroke" />
+      </svg>
+      {Array.from({ length: 8 }, (_, k) => (
+        <motion.span key={`b${k}`} className="absolute h-[6px] w-[5px] rounded-b-full" style={{ left: `${6 + k * 12.4}%`, top: `${k % 2 ? 6 : 3}%`, maxHeight: 8, background: ['#ff4d5a', '#ffd24a', '#4dd68a', '#5ab4ff'][k % 4], boxShadow: `0 0 8px 2px ${['#ff4d5a', '#ffd24a', '#4dd68a', '#5ab4ff'][k % 4]}` }} animate={{ opacity: [0.35, 1, 0.35] }} transition={{ repeat: Infinity, duration: 1.8, delay: k * 0.22 }} />
+      ))}
+      <svg viewBox="0 0 26 22" className="absolute right-[3%] top-[9%] w-[22%] max-w-[46px]" aria-hidden>
+        <path d="M13 12 C8 4 2 6 1 9 C4 9 4 12 2 14 C6 15 10 14 13 12 Z" fill="#1f7a3a" stroke="#0d4a21" strokeWidth="0.8" />
+        <path d="M13 12 C18 4 24 6 25 9 C22 9 22 12 24 14 C20 15 16 14 13 12 Z" fill="#26914a" stroke="#0d4a21" strokeWidth="0.8" />
+        <circle cx="11" cy="14" r="2.6" fill="#d0142c" /><circle cx="15" cy="14.5" r="2.4" fill="#e8323c" /><circle cx="13" cy="11" r="2.2" fill="#b3102a" />
+      </svg>
+      <svg viewBox="0 0 100 12" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-[9%] max-h-5 w-full">
+        <path d="M0 12 L0 7 Q6 1 13 6 Q19 2 27 6 Q35 0 44 5 Q52 1 60 6 Q68 0 77 5 Q85 2 92 6 Q97 3 100 6 L100 12 Z" fill="#ffffff" opacity="0.95" />
+      </svg>
+      {[[18, 30], [72, 58], [40, 76], [86, 34]].map(([x, y], k) => (
+        <motion.span key={`s${k}`} className="absolute text-[11px] leading-none" style={{ left: `${x}%`, top: `${y}%`, color: '#ffe9a8', textShadow: '0 0 6px #ffd24a' }} animate={{ opacity: [0, 1, 0], scale: [0.6, 1.1, 0.6] }} transition={{ repeat: Infinity, duration: 2.4, delay: k * 0.6 }}>✦</motion.span>
+      ))}
+    </span>
+  );
   if (fx === 'rain') return (
     <span className={box}>
       {Array.from({ length: Math.round(22 * dense) }, (_, k) => (

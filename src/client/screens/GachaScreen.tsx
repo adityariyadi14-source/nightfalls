@@ -770,7 +770,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
               <motion.div animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 3.4, ease: 'easeInOut' }}><Preview frame={worn} level={worn ? w.levels[worn.id] ?? 1 : 1} size={slot === 'frame' ? 96 : 112} /></motion.div>
               <div className="mt-4 text-[13px] font-semibold uppercase tracking-[0.06em]" style={{ color: worn ? RARITY[worn.rarity].color : IOS.label2 }}>{worn ? t(RARITY[worn.rarity].name) : t('Wearing')}</div>
               <div className="text-[22px] font-bold tracking-[-0.02em]" style={{ fontFamily: IOS.display }}>{worn ? t(worn.name) : t(NONE_LABEL[slot])}{worn && slot === 'frame' ? ` ${'★'.repeat(w.levels[worn.id] ?? 1)}` : ''}</div>
-              <p className="mt-1 max-w-[26rem] text-center text-[13px] leading-[18px]" style={{ color: IOS.label2 }}>{slot === 'frame' ? t('Tap a frame to wear it. Spend shards to raise it to ★{n}: each star adds more light.', { n: MAX_LEVEL }) : slot === 'polaroid' ? t('Your photo on the Undercover board. Everyone at the table sees it. From the Under the Lup banner.') : t(SLOT_HELP[slot])}</p>
+              <p className="mt-1 max-w-[26rem] text-center text-[13px] leading-[18px]" style={{ color: IOS.label2 }}>{slot !== 'frame' && isSilentNight(wornIn(slot)) ? t('A Christmas skin from the Silent Night banner.') : slot === 'frame' ? t('Tap a frame to wear it. Spend shards to raise it to ★{n}: each star adds more light.', { n: MAX_LEVEL }) : slot === 'polaroid' ? t('Your photo on the Undercover board. Everyone at the table sees it. From the Under the Lup banner.') : t(SLOT_HELP[slot])}</p>
               {worn && <IosButton className="mt-3" size="medium" kind="gray" tint={IOS.label} onClick={() => { equip(undefined, slot); sfx.click(); }}>{t('Take off')}</IosButton>}
             </motion.div>
 
@@ -886,6 +886,8 @@ function useCountdown(end?: number) {
   return { d, h, m, s: sec, over: ms <= 0 };
 }
 
+/** a Christmas skin from Silent Night (the slot's own banner text would name the wrong banner) */
+const isSilentNight = (id?: string | null) => !!id && BANNERS.find((b) => b.id === 'xmas')!.featured.includes(id);
 const BANNER_LOOK: Record<BannerId, { bg: string; glow: string; accent: string }> = {
   xmas: { bg: 'radial-gradient(60% 60% at 75% 25%, rgba(255,224,138,0.35), transparent 60%), radial-gradient(70% 70% at 15% 85%, rgba(224,27,56,0.38), transparent 65%), linear-gradient(160deg, #0f3d24, #0a1f14 60%, #040a06)', glow: '#ffe08a', accent: '#d0142c' },
   charm: { bg: 'radial-gradient(60% 60% at 75% 25%, rgba(255,190,210,0.45), transparent 60%), radial-gradient(70% 70% at 15% 85%, rgba(255,190,90,0.30), transparent 65%), linear-gradient(160deg, #5a2440, #2a1230 60%, #0e0814)', glow: '#ffc2d4', accent: '#ff8fb1' },
@@ -1000,7 +1002,7 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
             <BannerHeroes banner={banner} heroes={heroes} />
           </div>
           <div className="relative flex items-end justify-between gap-3 px-5 pb-4">
-            <div className="flex gap-3">
+            <div className="flex min-w-0 flex-wrap gap-x-3 gap-y-2">
               {rest.map((f, k) => (
                 <motion.div key={f.id} className="flex flex-col items-center" animate={{ y: [0, -4, 0] }} transition={{ repeat: Infinity, duration: 3, delay: k * 0.4 }}>
                   <Still><Preview frame={f} size={40} /></Still>
@@ -1417,7 +1419,7 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
               </div>
               <button type="button" onClick={() => { equip(undefined, slot); sfx.click(); }} className="rounded-full border border-white/20 px-3 py-1 text-[12px] text-[#c9bfe0]">{t(NONE_LABEL[slot])}</button>
             </div>
-            <p className="mb-3 text-[12px] text-[#c9bfe0]">{slot === 'frame' ? t('Tap a frame to wear it. Spend shards to raise it to ★{n}: each star adds more light.', { n: MAX_LEVEL }) : slot === 'polaroid' ? t('Your photo on the Undercover board. Everyone at the table sees it. From the Under the Lup banner.') : t(SLOT_HELP[slot])}</p>
+            <p className="mb-3 text-[12px] text-[#c9bfe0]">{slot !== 'frame' && isSilentNight(wornIn(slot)) ? t('A Christmas skin from the Silent Night banner.') : slot === 'frame' ? t('Tap a frame to wear it. Spend shards to raise it to ★{n}: each star adds more light.', { n: MAX_LEVEL }) : slot === 'polaroid' ? t('Your photo on the Undercover board. Everyone at the table sees it. From the Under the Lup banner.') : t(SLOT_HELP[slot])}</p>
             {[...ORDER].reverse().filter((r) => FRAMES.some((f) => f.rarity === r && slotOf(f) === slot)).map((r) => (
               <div key={r} className="mb-4">
                 <div className="mb-2 font-['Anton'] text-[15px] uppercase tracking-[0.15em]" style={{ color: RARITY[r].color }}>{t(RARITY[r].name)}</div>
@@ -1562,7 +1564,7 @@ function WishTabClassic({ game, setGame, bannerId, setBannerId, pity, mpity, gua
             <BannerHeroes banner={banner} heroes={heroes} classic />
           </div>
           <div className="relative flex items-end justify-between gap-3 px-5 pb-4">
-            <div className="flex gap-3">
+            <div className="flex min-w-0 flex-wrap gap-x-3 gap-y-2">
               {rest.map((f, k) => (
                 <motion.div key={f.id} className="flex flex-col items-center" animate={{ y: [0, -4, 0] }} transition={{ repeat: Infinity, duration: 3, delay: k * 0.4 }}>
                   <Preview frame={f} size={40} />

@@ -34,7 +34,7 @@ export interface FrameDef {
 /** Luna's colours: fore and hind wing gradient, wing edge, eye spots, body, eyes, the glow round her. */
 export interface MothSkin {
   w1: string; w2: string; edge: string; spot: string; body: string; eye: string; glow: string;
-  fx?: 'dust' | 'fire' | 'skull' | 'frost' | 'atlas' | 'owl' | 'firefly';
+  fx?: 'dust' | 'fire' | 'skull' | 'frost' | 'atlas' | 'owl' | 'firefly' | 'xmas';
   /** a different creature drawn in Luna's place */
   shape?: 'owl' | 'firefly';
   /** the colour the moon starts from (it still turns red case by case), for the Mythicals */
@@ -48,7 +48,7 @@ export const slotOf = (f: FrameDef): Slot => f.slot ?? 'frame';
 export const SLOT_FIELD = { frame: 'frame', card: 'cardSkin', polaroid: 'polaroid', dossier: 'ccSkin', sketchbook: 'skSkin', casefile: 'caseSkin', moth: 'lunaSkin' } as const;
 
 /** A paper skin: the Cold Case folder, the Sketch Artist sheet, the Case of the Day notebook. */
-export type DocFx = 'sheen' | 'snow' | 'pulse' | 'stars' | 'radar' | 'cipher' | 'swirl' | 'gold' | 'web' | 'rain';
+export type DocFx = 'sheen' | 'snow' | 'pulse' | 'stars' | 'radar' | 'cipher' | 'swirl' | 'gold' | 'web' | 'rain' | 'xmas';
 export interface DocSkin {
   /** the surface (CSS background) */
   bg: string;
@@ -70,7 +70,7 @@ export interface CardSkin {
   ink: string;
   stamp: string;
   emblem: 'eye' | 'moon' | 'skull' | 'crown' | 'key' | 'star4' | 'sun';
-  fx?: 'sheen' | 'stars' | 'embers' | 'absolute' | 'snow' | 'waves' | 'math' | 'time';
+  fx?: 'sheen' | 'stars' | 'embers' | 'absolute' | 'snow' | 'waves' | 'math' | 'time' | 'xmas';
 }
 /** An Undercover polaroid on the board. */
 export interface PolSkin {
@@ -117,7 +117,7 @@ export const MYTHIC_PITY = 90;
 export const XMAS_ENDS = Date.UTC(2026, 11, 31, 17, 0, 0);
 export const CHARM_ENDS = Date.UTC(2026, 11, 23, 17, 0, 0);
 export const BANNERS: Banner[] = [
-  { id: 'xmas', slot: 'frame', slots: ['frame', 'card', 'polaroid'], name: 'Silent Night', mythical: 0.2, endsAt: XMAS_ENDS, featured: ['xmas-wreath', 'card-xmas', 'pol-xmas'], blurb: 'Christmas set: a Mythical wreath frame, plus a Legendary Mafia card and Undercover photo. Every Mythical is a 50/50.' },
+  { id: 'xmas', slot: 'frame', name: 'Silent Night', mythical: 0.2, endsAt: XMAS_ENDS, slots: ['frame', 'card', 'polaroid', 'dossier', 'sketchbook', 'casefile', 'moth'], featured: ['xmas-wreath', 'card-xmas', 'pol-xmas', 'cc-xmas', 'sk-xmas', 'cf-xmas', 'moth-xmas'], blurb: 'The Christmas set: a Mythical wreath frame and a Legendary skin for every game, from the Mafia card to Luna. Every Mythical is a 50/50.' },
   { id: 'charm', slot: 'frame', name: 'Ribbon & Lace', mythical: 0.2, endsAt: CHARM_ENDS, featured: ['charm-kitten', 'charm-lace', 'charm-bunny', 'charm-gingham', 'charm-clover', 'charm-berry', 'charm-bakery', 'charm-citrus'], blurb: 'Cute frames with a round photo: two Mythicals (Sunny kitten, Black lace) and six Legendaries. Every Mythical is a 50/50.' },
   { id: 'limited', slot: 'frame', name: 'Galaxy Rift', mythical: 0.2, endsAt: LIMITED_ENDS, featured: ['galaxy', 'eclipse'] },
   { id: 'standard', slot: 'frame', name: 'Night’s Fate', mythical: 0.2, featured: ['astrolabe', 'constellation', 'gold', 'blood-moon'] },
@@ -136,10 +136,10 @@ export const WISH_GAMES: { id: WishGame; name: string; icon: string; banners: Ba
   { id: 'profile', name: 'Profile frames', icon: '🪞', banners: ['standard', 'charm', 'limited', 'xmas'] },
   { id: 'mafia', name: 'Mafia', icon: '🔪', banners: ['moon', 'xmas'] },
   { id: 'uc', name: 'Undercover', icon: '🕵️', banners: ['lup', 'xmas'] },
-  { id: 'cc', name: 'Cold Case', icon: '🗂️', banners: ['dusk'] },
-  { id: 'sk', name: 'Sketch Artist', icon: '✏️', banners: ['ink'] },
-  { id: 'cases', name: 'Case of the Day', icon: '🔍', banners: ['lamp'] },
-  { id: 'dc', name: 'Deep Cover', icon: '🦋', banners: ['luna', 'vigil'] }
+  { id: 'cc', name: 'Cold Case', icon: '🗂️', banners: ['dusk', 'xmas'] },
+  { id: 'sk', name: 'Sketch Artist', icon: '✏️', banners: ['ink', 'xmas'] },
+  { id: 'cases', name: 'Case of the Day', icon: '🔍', banners: ['lamp', 'xmas'] },
+  { id: 'dc', name: 'Deep Cover', icon: '🦋', banners: ['luna', 'vigil', 'xmas'] }
 ];
 export const bannerOpen = (b: Banner, now = Date.now()) => !b.endsAt || now < b.endsAt;
 /** Another screen can open WISH on a given banner (e.g. the Christmas event on Silent Night). */
@@ -246,8 +246,12 @@ export const FRAMES: FrameDef[] = [
 
   // ---- limited theme sets
   { id: 'xmas-wreath', name: 'Frostlight wreath', rarity: 'mythical', ring: {}, art: 'wreath', pool: 'limited', round: true },
-  { id: 'card-xmas', slot: 'card', name: 'Silent night', rarity: 'legendary', pool: 'limited', ring: {}, card: { back: 'linear-gradient(90deg, transparent 45%, #e0b23a 45% 55%, transparent 55%), linear-gradient(0deg, transparent 45%, #e0b23a 45% 55%, transparent 55%), repeating-linear-gradient(90deg, rgba(0,0,0,0.2) 0 2px, transparent 2px 20px), repeating-linear-gradient(0deg, rgba(200,30,40,0.25) 0 3px, transparent 3px 20px), linear-gradient(160deg, #14592f, #0a2e19)', edge: '#e0b23a', ink: '#ffe08a', stamp: '#e8323c', emblem: 'star4', fx: 'snow' } },
+  { id: 'card-xmas', slot: 'card', name: 'Silent night', rarity: 'legendary', pool: 'limited', ring: {}, card: { back: 'linear-gradient(180deg, #060a24, #1c3a6a)', edge: '#e0b23a', ink: '#ffe9a8', stamp: '#e8323c', emblem: 'star4', fx: 'xmas' } },
   { id: 'pol-xmas', slot: 'polaroid', name: 'Candy cane', rarity: 'legendary', pool: 'limited', ring: {}, pol: { paper: 'linear-gradient(180deg, #fbfaf6, #e9f1ea)', ink: '#b3161b', pin: '#1f7a3a', extra: 'xmas', fx: 'snow' } },
+  { id: 'cc-xmas', slot: 'dossier', name: 'Naughty or nice', rarity: 'legendary', pool: 'limited', ring: {}, doc: { bg: 'radial-gradient(80% 60% at 50% 0%, rgba(255,214,120,0.28), transparent 70%), repeating-linear-gradient(135deg, rgba(255,255,255,0.05) 0 6px, transparent 6px 14px), linear-gradient(170deg, #b3102a, #5a0612)', ink: '#fff3d6', accent: '#ffd27a', edge: '#1f7a3a', fx: 'xmas' } },
+  { id: 'sk-xmas', slot: 'sketchbook', name: 'Christmas card', rarity: 'legendary', pool: 'limited', ring: {}, doc: { bg: 'radial-gradient(120% 90% at 50% 50%, transparent 62%, rgba(31,122,58,0.35) 100%), radial-gradient(60% 40% at 50% 0%, rgba(255,214,120,0.35), transparent 70%), linear-gradient(180deg, #fffaf0, #f4ead2)', ink: '#2a1a0a', accent: '#d0142c', edge: '#1f7a3a', fx: 'xmas' } },
+  { id: 'cf-xmas', slot: 'casefile', name: 'North Pole ledger', rarity: 'legendary', pool: 'limited', ring: {}, doc: { bg: 'radial-gradient(70% 50% at 50% 0%, rgba(255,214,120,0.25), transparent 70%), linear-gradient(180deg, #14502c, #072a16)', ink: '#fff3d6', accent: '#ffd27a', line: 'rgba(255,214,120,0.18)', fx: 'xmas' } },
+  { id: 'moth-xmas', slot: 'moth', name: 'Snow-dusted Luna', rarity: 'legendary', pool: 'limited', ring: {}, moth: { w1: '#ffffff', w2: '#d0142c', edge: '#7a0a18', spot: '#ffd24a', body: '#fff6f0', eye: '#2a0a10', glow: '#ffd98a', fx: 'xmas' } },
   // Sunburn (its banner has ended; owned copies stay in the Closet)
   { id: 'summer-sun', name: 'Midsummer sun', rarity: 'mythical', ring: {}, art: 'sun', pool: 'limited', round: true },
   { id: 'card-summer', slot: 'card', name: 'Golden hour', rarity: 'legendary', pool: 'limited', ring: {}, card: { back: 'radial-gradient(circle at 50% 60%, #fff0b0 0 30px, rgba(255,210,110,0.55) 31px 44px, transparent 45px), linear-gradient(180deg, #ffb35c 0%, #ff6a7e 40%, #8a3aa8 60%, #1f5a96 60.5%, #0c2c5a 100%)', edge: '#ffd27a', ink: '#fff3d6', stamp: '#ff5e7a', emblem: 'sun', fx: 'waves' } },

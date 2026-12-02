@@ -5,6 +5,8 @@ import { setPrefs, usePrefs } from '../lib/prefs';
 import { ADVENT, PRESENTS_PER_DAY, presentsLeft, XMAS_SHOP, adventToday, boughtCount, buyXmas, claimAdvent, useXmas, xmasOn, type ShopItem, type XmasReward } from '../lib/xmas';
 import { BANNERS, XMAS_ENDS, bannerOpen, itemById, openWishOn, wallet } from '../lib/cosmetics';
 import { MiniCard, MiniPolaroid } from '../components/Skins';
+import { MiniDoc } from '../components/DocSkins';
+import { MiniMoth } from '../components/Luna';
 import { Avatar } from '../components/Avatar';
 import { Snowfall, XmasLights } from '../components/XmasFx';
 import { sfx } from '../lib/audio';
@@ -16,6 +18,8 @@ import { t } from '../lib/i18n';
  * hunt and the Christmas shop where candy canes buy event-only frames. */
 
 const RED = '#d0142c', GREEN = '#1f7a3a', GOLD = '#ffd98a';
+/** the Legendary half of the Silent Night set, one per game */
+const SN_SET: [string, string][] = [['card-xmas', 'Mafia card'], ['pol-xmas', 'Undercover photo'], ['cc-xmas', 'Cold Case folder'], ['sk-xmas', 'Sketch Artist paper'], ['cf-xmas', 'Case of the Day notebook'], ['moth-xmas', 'Luna']];
 const RARITY_COL: Record<string, string> = { epic: '#c77dff', legendary: '#ffc94a', mythical: '#ff8a9a', rare: '#5ab0ff', common: '#cccccc' };
 
 function rewardBits(r: XmasReward) {
@@ -102,14 +106,18 @@ export function XmasEvent() {
               <span className="text-[11px] text-white/70">{t('Ends in {n} days', { n: Math.max(1, Math.ceil((XMAS_ENDS - Date.now()) / 86400000)) })}</span>
             </div>
             <h2 className="title mt-2 text-[clamp(1.8rem,7vw,2.4rem)] leading-none" style={{ color: GOLD, textShadow: '0 0 18px rgba(255,224,138,0.5)' }}>Silent Night</h2>
-            <p className="mt-1 text-[13px] text-white/75">{t('The Christmas WISH banner: a Mythical wreath frame, a Legendary Mafia card and a Legendary Undercover photo.')}</p>
-            <div className="mt-3 flex items-end justify-around gap-2">
+            <p className="mt-1 text-[13px] text-white/75">{t('The Christmas WISH banner: a Mythical wreath frame and a Legendary Christmas skin for every game.')}</p>
+            <div className="mt-3 flex flex-wrap items-end justify-center gap-x-4 gap-y-3">
               <div className="flex flex-col items-center">
-                <span className="relative mx-5 my-6 flex h-[64px] w-[64px] items-center justify-center"><Avatar index={prefs.avatar} photo={prefs.photo} frame="xmas-wreath" size={64} ring={false} /></span>
+                <span className="relative mx-5 mb-9 mt-6 flex h-[64px] w-[64px] items-center justify-center"><Avatar index={prefs.avatar} photo={prefs.photo} frame="xmas-wreath" size={64} ring={false} /></span>
                 <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: '#ff8a9a' }}>{t('Mythical')}</span>
               </div>
-              <div className="flex flex-col items-center gap-2">{itemById('card-xmas') && <MiniCard def={itemById('card-xmas')!} size={84} />}<span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: '#ffc94a' }}>{t('Mafia card')}</span></div>
-              <div className="flex flex-col items-center gap-2">{itemById('pol-xmas') && <MiniPolaroid def={itemById('pol-xmas')!} size={84} />}<span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: '#ffc94a' }}>{t('Undercover photo')}</span></div>
+              {SN_SET.map(([id, label]) => { const def = itemById(id); return def ? (
+                <div key={id} className="flex w-[84px] flex-col items-center gap-1.5">
+                  <span className="flex h-[84px] w-[84px] items-center justify-center">{def.card ? <MiniCard def={def} size={84} /> : def.pol ? <MiniPolaroid def={def} size={72} /> : def.doc ? <MiniDoc def={def} size={80} /> : def.moth ? <MiniMoth def={def} size={84} /> : null}</span>
+                  <span className="text-center text-[10px] font-bold uppercase leading-tight tracking-wider" style={{ color: '#ffc94a' }}>{t(label)}</span>
+                </div>
+              ) : null; })}
             </div>
             <motion.button type="button" data-wish-xmas whileTap={{ scale: 0.96 }} onClick={() => { sfx.click(); openWishOn('xmas'); navigate('/wish'); }} className="mt-4 w-full rounded-[12px] py-3 text-[15px] font-bold text-[#2a1a04]" style={{ background: `linear-gradient(90deg, ${GOLD}, #ffe9b8, ${GOLD})`, boxShadow: '0 0 20px rgba(255,224,138,0.45)' }}>✨ {t('Wish on Silent Night')}</motion.button>
           </section>

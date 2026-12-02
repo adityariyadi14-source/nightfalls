@@ -13,7 +13,7 @@ export const LUNA_DEFAULT: MothSkin = { w1: '#f1ecff', w2: '#b8c6ff', edge: '#8e
 
 /** the skins that put on an idle show and leave a trail */
 export const hasShow = (s?: MothSkin) => s?.fx === 'skull' || s?.fx === 'fire' || s?.fx === 'owl';
-export const hasTrail = (s?: MothSkin) => hasShow(s) || s?.fx === 'firefly';
+export const hasTrail = (s?: MothSkin) => hasShow(s) || s?.fx === 'firefly' || s?.fx === 'xmas';
 
 /** A small skull, for the Death's-head. */
 const SKULL = 'M0 -5 C3 -5 5 -3 5 0 C5 2 4 3 3 3.5 L3 5 L-3 5 L-3 3.5 C-4 3 -5 2 -5 0 C-5 -3 -3 -5 0 -5 Z M-2.2 -0.8 a1.3 1.4 0 1 0 0.01 0 Z M2.2 -0.8 a1.3 1.4 0 1 0 0.01 0 Z';
@@ -51,6 +51,18 @@ function Moth({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fly
       <circle cx="-24" cy="24" r="4" fill={s.spot} opacity="0.75" />
       <path d="M-4 -2 C-20 -16 -36 -26 -54 -26 M-4 0 C-22 -6 -40 -8 -58 -16" stroke={s.edge} strokeWidth="0.7" fill="none" opacity="0.45" />
       {s.fx === 'atlas' && <path d="M-46 -22 l6 -4 l2 7 z M-30 20 l5 -3 l2 6 z" fill="#fff6d6" opacity="0.9" />}
+      {s.fx === 'xmas' && (
+        <>
+          {/* candy stripes, a frosted edge, and fairy lights along the wing */}
+          <path d="M-10 -10 L-46 -32 M-14 -4 L-56 -20 M-10 8 L-34 30 M-6 14 L-22 42" stroke="#fff" strokeWidth="2.2" opacity="0.55" strokeLinecap="round" />
+          <path d="M0 -6 C-18 -34 -52 -40 -58 -24" fill="none" stroke="#f4fbff" strokeWidth="2.4" strokeDasharray="2 2.6" strokeLinecap="round" />
+          {[[-50, -30, '#ff4d5a'], [-40, -34, '#ffd24a'], [-28, -31, '#4dd68a'], [-16, -22, '#5ab4ff'], [-36, 34, '#ffd24a'], [-24, 44, '#ff4d5a']].map(([x, y, c], k) => (
+            <circle key={k} cx={x as number} cy={y as number} r="2.1" fill={c as string} style={{ filter: `drop-shadow(0 0 2px ${c})` }}>
+              <animate attributeName="opacity" values="0.35;1;0.35" dur="1.6s" begin={`${k * 0.27}s`} repeatCount="indefinite" />
+            </circle>
+          ))}
+        </>
+      )}
     </>
   );
   return (
@@ -76,6 +88,21 @@ function Moth({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fly
             {[0, 1, 2, 3, 4].map((k) => <path key={k} d={`M${4 + k * 3} ${-24 - k * 3.6} l4 -1.5 M${4 + k * 3} ${-24 - k * 3.6} l1.5 3`} stroke={s.edge} strokeWidth="0.8" opacity="0.7" />)}
           </g>
         ))}
+        {s.fx === 'xmas' && (
+          <>
+            {/* a striped scarf with a tail that flutters */}
+            <path d="M-7.5 -8.5 Q0 -4.5 7.5 -8.5 L7.5 -5 Q0 -1 -7.5 -5 Z" fill="#d0142c" stroke="#7a0a18" strokeWidth="0.6" />
+            <path d="M-5 -7 L-3.6 -3.4 M-1 -6.2 L0.2 -2.6 M3 -6.6 L4.2 -3.2" stroke="#fff" strokeWidth="1.1" />
+            <g><animateTransform attributeName="transform" type="rotate" values="-8 5 -5;14 5 -5;-8 5 -5" dur="1.4s" repeatCount="indefinite" />
+              <path d="M4 -5.6 L12 6 L8.6 7.4 L1.6 -4 Z" fill="#d0142c" stroke="#7a0a18" strokeWidth="0.6" />
+              <path d="M7 -0.8 L9.6 -1.8 M9.4 3 L11.6 2" stroke="#fff" strokeWidth="1" />
+            </g>
+            {/* a Santa hat, the tip flopping over, its pompom swinging */}
+            <path d="M-7.6 -18.6 C-6 -30 4 -34 12 -30 C15 -28 16 -24 15 -21 C12 -23 9 -22 8 -18.6 Z" fill="#d0142c" stroke="#7a0a18" strokeWidth="0.7" />
+            <rect x="-9" y="-20.6" width="19" height="4.4" rx="2.2" fill="#fff" stroke="#dfe6ea" strokeWidth="0.5" />
+            <g><animateTransform attributeName="transform" type="rotate" values="-14 14 -24;14 14 -24;-14 14 -24" dur="1.8s" repeatCount="indefinite" /><circle cx="15.4" cy="-19.4" r="3" fill="#fff" stroke="#dfe6ea" strokeWidth="0.5" /></g>
+          </>
+        )}
         {/* the shows */}
         {showing && s.fx === 'skull' && (
           <>
@@ -93,6 +120,7 @@ function Moth({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fly
       </g>
       {s.fx === 'fire' && [0, 1, 2, 3, 4, 5].map((k) => <circle key={k} className="luna-ember" cx={(k - 2.5) * 8} cy="40" r={1.6 + (k % 2)} fill={k % 2 ? '#ffd27a' : '#ff5a1a'} style={{ animationDelay: `${k * 0.25}s` }} />)}
       {s.fx === 'frost' && [0, 1, 2, 3].map((k) => <circle key={k} className="luna-ember" cx={(k - 1.5) * 14} cy="30" r="1.4" fill="#e6f6ff" style={{ animationDelay: `${k * 0.4}s` }} />)}
+      {s.fx === 'xmas' && [0, 1, 2, 3, 4, 5].map((k) => <circle key={k} className="luna-ember" cx={(k - 2.5) * 10} cy="34" r={k % 2 ? 1.2 : 1.8} fill={k % 3 ? '#ffffff' : '#ffd24a'} style={{ animationDelay: `${k * 0.3}s` }} />)}
       {s.fx === 'dust' && [0, 1, 2, 3, 4].map((k) => <circle key={k} className="luna-ember" cx={(k - 2) * 10} cy="34" r="1.2" fill={s.glow} style={{ animationDelay: `${k * 0.3}s` }} />)}
     </svg>
   );

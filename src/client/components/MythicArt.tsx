@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef } from 'react';
-import { CandyCane, Gingerbread, Reindeer, Santa, SnowGlobe } from './XmasFrames';
+import { CandyCane, FrostlightWreath, Gingerbread, Reindeer, Santa, SnowGlobe } from './XmasFrames';
 import { Bakery, BerryRibbon, BunnyLace, Citrus, CreamScallop, Gingham, Kitten, KittyCloud, Lace, LuckyClover, PearlBlossom, Sprinkles } from './CuteFrames';
 
 /*
@@ -238,76 +238,6 @@ function Constellation({ id }: { id: string }) {
   );
 }
 
-/** Christmas: a pine wreath with berries, a string of twinkling lights, a gold star on top, a bow below, falling snow. */
-function Wreath({ id, small }: { id: string; small: boolean }) {
-  const needles = useMemo(() => {
-    const r = seeded(29);
-    const n = small ? 70 : 170;
-    return Array.from({ length: n }, (_, i) => {
-      const a = (i / n) * Math.PI * 2 + r() * 0.06;
-      const rad = 64 + r() * 16;
-      const tilt = a + (r() - 0.5) * 1.6;
-      const len = 5 + r() * 6;
-      return { x: 50 + Math.cos(a) * rad, y: 50 + Math.sin(a) * rad, x2: 50 + Math.cos(a) * rad + Math.cos(tilt) * len, y2: 50 + Math.sin(a) * rad + Math.sin(tilt) * len, c: ['#0f5a2c', '#16733a', '#0b4422', '#1f8a48'][i % 4] };
-    });
-  }, [small]);
-  const berries = Array.from({ length: 9 }, (_, i) => {
-    const a = (i / 9) * Math.PI * 2 + 0.3;
-    return { x: 50 + Math.cos(a) * 74, y: 50 + Math.sin(a) * 74 };
-  });
-  const lights = Array.from({ length: small ? 12 : 20 }, (_, i) => {
-    const a = (i / (small ? 12 : 20)) * Math.PI * 2;
-    return { x: 50 + Math.cos(a) * 70, y: 50 + Math.sin(a) * 70, c: ['#ff4d5a', '#ffd24a', '#4dd68a', '#5ab4ff'][i % 4], d: 0.9 + (i % 5) * 0.25 };
-  });
-  const flakes = useMemo(() => {
-    const r = seeded(7);
-    return Array.from({ length: small ? 8 : 18 }, () => ({ x: -40 + r() * 180, d: 4 + r() * 5, b: -r() * 6, s: 0.8 + r() * 1.6 }));
-  }, [small]);
-  return (
-    <>
-      <defs>
-        <radialGradient id={`${id}-glow`} cx="50%" cy="50%" r="50%"><stop offset="55%" stopColor="#fff6d0" stopOpacity="0" /><stop offset="70%" stopColor="#ffe9a8" stopOpacity="0.35" /><stop offset="100%" stopColor="#ffe9a8" stopOpacity="0" /></radialGradient>
-      </defs>
-      <circle cx="50" cy="50" r="98" fill={`url(#${id}-glow)`}><animate attributeName="opacity" values="0.6;1;0.6" dur="3s" repeatCount="indefinite" /></circle>
-      <circle cx="50" cy="50" r="71" fill="none" stroke="#083a1c" strokeWidth="14" />
-      {needles.map((l, i) => <line key={i} x1={l.x} y1={l.y} x2={l.x2} y2={l.y2} stroke={l.c} strokeWidth="2.2" strokeLinecap="round" />)}
-      {/* the wire of lights */}
-      <circle cx="50" cy="50" r="70" fill="none" stroke="#2a2a2a" strokeWidth="0.6" strokeDasharray="2 2" />
-      {lights.map((l, i) => (
-        <circle key={i} cx={l.x} cy={l.y} r="2.6" fill={l.c} style={{ filter: `drop-shadow(0 0 3px ${l.c})` }}>
-          <animate attributeName="opacity" values="1;0.25;1" dur={`${l.d}s`} begin={`${(i % 4) * 0.3}s`} repeatCount="indefinite" />
-        </circle>
-      ))}
-      {berries.map((b, i) => (
-        <g key={i}>
-          <circle cx={b.x - 2} cy={b.y} r="2.6" fill="#c8102e" /><circle cx={b.x + 2} cy={b.y + 1.5} r="2.4" fill="#e01b38" /><circle cx={b.x} cy={b.y - 2.4} r="2.2" fill="#a80d25" />
-        </g>
-      ))}
-      {/* the bow */}
-      <g transform="translate(50 124)">
-        <path d="M0 0 C-14 -12 -26 -4 -22 6 C-18 14 -6 6 0 0 Z" fill="#d0142c" stroke="#7a0a18" strokeWidth="0.8" />
-        <path d="M0 0 C14 -12 26 -4 22 6 C18 14 6 6 0 0 Z" fill="#d0142c" stroke="#7a0a18" strokeWidth="0.8" />
-        <path d="M-2 2 L-10 22 L-4 19 L0 24 Z M2 2 L10 22 L4 19 L0 24 Z" fill="#b3102a" />
-        <circle r="4" fill="#e8323c" stroke="#7a0a18" strokeWidth="0.8" />
-        <animateTransform attributeName="transform" type="rotate" values="-4 50 124;4 50 124;-4 50 124" dur="3s" additive="sum" repeatCount="indefinite" />
-      </g>
-      {/* the star on top */}
-      <g transform="translate(50 -24)">
-        <circle r="14" fill="#ffe08a" opacity="0.35"><animate attributeName="r" values="10;17;10" dur="2s" repeatCount="indefinite" /></circle>
-        <path d="M0 -15 L4 -4.5 L15 -4.5 L6 2.5 L9.5 13.5 L0 7 L-9.5 13.5 L-6 2.5 L-15 -4.5 L-4 -4.5 Z" fill="#ffd24a" stroke="#a87512" strokeWidth="1">
-          <animateTransform attributeName="transform" type="rotate" values="-8;8;-8" dur="4s" repeatCount="indefinite" />
-        </path>
-      </g>
-      {flakes.map((f, i) => (
-        <circle key={i} cx={f.x} cy="-45" r={f.s} fill="#ffffff" opacity="0.9">
-          <animate attributeName="cy" values="-45;145" dur={`${f.d}s`} begin={`${f.b}s`} repeatCount="indefinite" />
-          <animate attributeName="cx" values={`${f.x};${f.x + 6};${f.x - 4};${f.x}`} dur={`${f.d}s`} begin={`${f.b}s`} repeatCount="indefinite" />
-        </circle>
-      ))}
-    </>
-  );
-}
-
 /** Summer: a blazing sun behind the photo, two rings of rays turning against each other, waves rolling below, gulls overhead. */
 function Sun({ id, small }: { id: string; small: boolean }) {
   const rays = (n: number, r1: number, r2: number, w: number) => Array.from({ length: n }, (_, i) => {
@@ -365,7 +295,7 @@ export function MythicArt({ kind, size, still }: { kind: Kind; size: number; sti
       {kind === 'eclipse' && <Eclipse id={id} small={small} />}
       {kind === 'astrolabe' && <Astrolabe id={id} />}
       {kind === 'constellation' && <Constellation id={id} />}
-      {kind === 'wreath' && <Wreath id={id} small={small} />}
+      {kind === 'wreath' && <FrostlightWreath id={id} small={small} />}
       {kind === 'kitten' && <Kitten id={id} small={small} />}
       {kind === 'lace' && <Lace id={id} small={small} />}
       {kind === 'bunny' && <BunnyLace id={id} small={small} />}
