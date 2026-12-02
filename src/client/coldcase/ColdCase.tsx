@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { XmasGameFx } from '../components/XmasFx';
 import type { ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Avatar } from '../components/Avatar';
@@ -39,6 +40,7 @@ const NOISE = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/
 export function CcScene({ children }: { children: ReactNode }) {
   return (
     <div className="cc relative min-h-full overflow-hidden pb-16" style={{ color: INK, fontFamily: "'Special Elite', 'Courier New', monospace" }}>
+      <XmasGameFx game="cc" />
       <div className="pointer-events-none fixed inset-0" style={{ backgroundImage: `${NOISE}, radial-gradient(60% 45% at 50% 30%, rgba(255,217,138,0.16), transparent 70%), linear-gradient(180deg, #1d2833 0%, #141c25 55%, #0b1016 100%)` }} />
       {/* the one-way mirror */}
       <div className="pointer-events-none fixed left-1/2 top-[7vh] h-[22vh] w-[86vw] max-w-3xl -translate-x-1/2 rounded-[4px] border-[6px] border-[#2a333d]" style={{ background: 'linear-gradient(115deg, rgba(255,255,255,0.06) 0 18%, transparent 18% 30%, rgba(255,255,255,0.04) 30% 34%, transparent 34%), linear-gradient(180deg, #0b1118, #121b24)', boxShadow: 'inset 0 0 40px rgba(0,0,0,0.8), 0 10px 30px rgba(0,0,0,0.5)' }} />

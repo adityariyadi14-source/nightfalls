@@ -56,8 +56,6 @@ function bump(keys: string[]) {
 
 /** Called once per finished game (from rewardGame). */
 export function recordGame(info: GameInfo) {
-  // the Christmas event: every finished game in December pays five candy canes
-  { const d = new Date(); if (d.getFullYear() === 2026 && d.getMonth() === 11) { const x = getPrefs().xmas ?? { advent: [], candy: 0, found: {}, bought: [] }; setPrefs({ xmas: { ...x, candy: x.candy + 5 } }); } }
   const s = stats();
   const mafiaTeam = info.game === 'mafia' && info.team === 'mafia';
   const ucCiv = info.game === 'uc' && info.role === 'civilian';

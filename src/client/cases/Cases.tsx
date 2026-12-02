@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { XmasGameFx } from '../components/XmasFx';
 import type { ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Icon } from '../components/Icon';
@@ -9,6 +10,7 @@ import { t } from '../lib/i18n';
 import { toast } from '../lib/toast';
 import { getPrefs, setPrefs, usePrefs } from '../lib/prefs';
 import { grant } from '../lib/progress';
+import { candyForGame, snCoins } from '../lib/xmas';
 import { docSkin, giveFates } from '../lib/cosmetics';
 import { DocFx } from '../components/DocSkins';
 import { clueText, culpritOf, seedOf, dailyPuzzle, DAILY_REWARD, MAX_MISTAKES, SIZE, solutionLines, todayKey } from '../../cases/engine';
@@ -30,6 +32,7 @@ const NOISE = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/
 export function DeskScene({ children }: { children: ReactNode }) {
   return (
     <div className="relative min-h-full overflow-hidden pb-16" style={{ color: INK, fontFamily: "'Special Elite', 'Courier New', monospace" }}>
+      <XmasGameFx game="cases" />
       <div className="pointer-events-none fixed inset-0" style={{ backgroundImage: `${NOISE}, radial-gradient(55% 40% at 18% 8%, rgba(120,220,150,0.18), transparent 70%), radial-gradient(70% 60% at 50% 40%, rgba(255,210,140,0.07), transparent 70%), repeating-linear-gradient(92deg, rgba(0,0,0,0.12) 0 3px, transparent 3px 28px), linear-gradient(180deg, #2b1d14, #1a110b 70%, #120b07)` }} />
       {/* the banker's lamp */}
       <div className="pointer-events-none fixed left-[6%] top-0 hidden sm:block">
@@ -255,12 +258,12 @@ export function CaseRun({ id }: { id: string }) {
       if (spec.kind === 'story') {
         const first = !(pr.story[spec.ch.id] > 0);
         setPrefs({ cases: { ...pr, story: { ...pr.story, [spec.ch.id]: Math.max(st, pr.story[spec.ch.id] ?? 0) } } });
-        if (first) { grant(spec.ch.reward); giveFates('lamp', 2); setTimeout(() => toast(`+${spec.ch.reward.coins} ${t('coins')}${spec.ch.reward.std ? ` · +${spec.ch.reward.std} Standard Fate` : ''}`, 'success'), 800); }
+        if (first) { const rw = { ...spec.ch.reward, coins: snCoins('cases', spec.ch.reward.coins ?? 0) }; grant(rw); giveFates('lamp', 2); candyForGame('cases'); setTimeout(() => toast(`+${rw.coins} ${t('coins')}${spec.ch.reward.std ? ` · +${spec.ch.reward.std} Standard Fate` : ''}`, 'success'), 800); }
       } else {
         const day = pr.daily[spec.date] ?? {};
         const first = !day[spec.d];
         setPrefs({ cases: { ...pr, daily: { ...pr.daily, [spec.date]: { ...day, [spec.d]: { stars: Math.max(st, day[spec.d]?.stars ?? 0), ms: now - started } } } } });
-        if (first) { grant(DAILY_REWARD[spec.d]); giveFates('lamp', 1); const r = DAILY_REWARD[spec.d]; setTimeout(() => toast(`+${r.coins} ${t('coins')}${r.std ? ` · +${r.std} Standard Fate` : ''}`, 'success'), 800); }
+        if (first) { const r = { ...DAILY_REWARD[spec.d], coins: snCoins('cases', DAILY_REWARD[spec.d].coins ?? 0) }; grant(r); giveFates('lamp', 1); candyForGame('cases'); setTimeout(() => toast(`+${r.coins} ${t('coins')}${r.std ? ` · +${r.std} Standard Fate` : ''}`, 'success'), 800); }
       }
       setStage('solved');
     } else {

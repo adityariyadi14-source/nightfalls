@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { XmasGameFx } from '../components/XmasFx';
 import { GmScreen } from './GmScreen';
 import { preloadVoice, say } from '../lib/voice';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -102,6 +103,7 @@ export function GameShell({ view, actions, conn, roomCode, children }: { view: C
   return (
     <div className="min-h-full">
       <Background theme={view.settings.theme} day={isDay} inGame />
+      <XmasGameFx game="mafia" />
       <PhaseTransition phase={view.phase} day={view.day} lighthouse={view.phase === 'dayAnnounce' && !!view.lastNight?.floodlit} />
       <DeathOverlay open={!!dying} cause={dying ?? ''} onDone={() => setDying(null)} />
       <GhostLayer on={actions.mode === 'online' && !!me && !me.alive && view.phase !== 'gameOver' && !dying} />

@@ -2,7 +2,8 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { motion } from 'framer-motion';
 import type { FrameDef, MothSkin } from '../lib/cosmetics';
-import { RARITY } from '../lib/cosmetics';
+import { consOf, consTheme } from '../lib/cosmetics';
+import { ConsAura } from './ConsAura';
 
 /* Luna, the moth who flies to the moon. Drawn in SVG so every skin is just a set of colours and a
  * pattern; her wings beat on the compositor (CSS), faster when she climbs. Some skins change her shape
@@ -246,13 +247,15 @@ export function useIdleShow(enabled: boolean) {
 
 /** A small Luna wearing a skin, for the Closet and the WISH screen. A big Mythical preview plays its show once. */
 export function MiniMoth({ def, size }: { def: FrameDef; size: number }) {
-  const glow = def.rarity === 'mythical' ? '#ff8a9a' : RARITY[def.rarity].color;
+  const th = consTheme(def);
+  const glow = th.color;
   const [idle, setIdle] = useState(0);
   useEffect(() => { if (size < 80 || !hasShow(def.moth)) return; const tm = setTimeout(() => setIdle(1), 700); return () => clearTimeout(tm); }, [size, def.id]);
   return (
     <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
       <div className="absolute inset-[10%] rounded-full" style={{ background: `radial-gradient(circle, ${glow}33, transparent 70%)` }} />
       <Luna skin={def.moth} size={size} beat={def.rarity === 'mythical' ? 0.45 : 0.8} idle={idle} />
+      <span className="absolute inset-[16%]"><ConsAura level={consOf(def.id)} size={size * 0.68} color={th.color} charm={th.charm} /></span>
     </div>
   );
 }

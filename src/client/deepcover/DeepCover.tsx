@@ -9,6 +9,8 @@ import { BoardCard } from './Board';
 import { connect, send, useOnline } from '../online/socket';
 import { ROOMS_AVAILABLE } from '../lib/env';
 import { Luna, LunaTrail, hasShow, useIdleShow } from '../components/Luna';
+import { candyForGame, snCoins, snLevel } from '../lib/xmas';
+import { XmasGameFx, XmasMoonDress } from '../components/XmasFx';
 import { navigate } from '../lib/router';
 import { useLook } from '../lib/look';
 import { preloadVoice, say } from '../lib/voice';
@@ -105,6 +107,7 @@ export function Moon({ done, size, flash }: { done: number; size: number; flash:
         </motion.div>
       ))}
       {broken && <motion.div className="absolute inset-y-0 left-1/2 w-3 -translate-x-1/2" initial={{ opacity: 0 }} animate={{ opacity: [0.6, 1, 0.6] }} transition={{ repeat: Infinity, duration: 2 }} style={{ background: 'linear-gradient(180deg, transparent, #ff2a3a, #fff3c4, #ff2a3a, transparent)' }} />}
+      <XmasMoonDress size={size} />
       {/* cracks spreading */}
       {m.crack > 0 && !broken && (
         <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full">
@@ -325,6 +328,7 @@ function DeepCoverHubClassic() {
   return (
     <div className="relative min-h-full overflow-hidden pb-10" style={{ color: MOONLIGHT, background: skyFor(0, 0) }}>
       <Stars n={36} />
+      <XmasGameFx game="dc" z={5} />
       <div className="relative mx-auto max-w-md px-6 pt-4">
         <BackBtn to="/" />
         <div className="mt-2 flex justify-center"><Moon done={0} size={110} flash={0} /></div>
@@ -475,6 +479,7 @@ function DeepCoverHubModern() {
   return (
     <div className="relative min-h-full overflow-hidden" style={{ color: MOONLIGHT, background: skyFor(0, 0) }}>
       <Stars n={36} />
+      <XmasGameFx game="dc" z={5} />
       <IosPage wide>
         <NavBar back="/" backLabel="Nightfalls" tint={TINT} right={<CircleButton label={t('How to play')} onClick={() => setHow(true)} tint={TINT}>?</CircleButton>} />
         <div className="md:grid md:min-h-[calc(100dvh-80px)] md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:gap-8">
@@ -482,7 +487,7 @@ function DeepCoverHubModern() {
           <div className="md:sticky md:top-14 md:flex md:h-[calc(100dvh-96px)] md:flex-col md:justify-center md:self-start">
         {/* the moon and Luna, calm */}
         <div className="relative mt-2 flex flex-col items-center">
-          <SoftMoon size={104} />
+          <div className="relative"><SoftMoon size={104} tint={snLevel('dc') >= 0 && lunaSkin()?.moon ? lunaSkin()!.moon!.join(',') : undefined} /><XmasMoonDress size={104} /></div>
           <motion.div className="-mt-3" animate={{ y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 3.6, ease: 'easeInOut' }}><Luna skin={lunaSkin()} size={96} idle={hubIdle} /></motion.div>
         </div>
         <div className="mt-2 text-center">
@@ -654,6 +659,8 @@ export function DeepCoverRun({ run }: { run: Run }) {
     setLunaY(-Math.min(170, 90 + Math.log10(rise + 1) * 26));
     setTilt(skin?.fx === 'owl' ? -3 : rise >= 250 ? -8 : -5);
     setFlight((f) => ({ n: f.n + 1, dur }));
+    // in Silent Night, Luna flies a happy corkscrew, a second loop from C4
+    if (skin?.fx === 'xmas' && !calm) act.start({ rotate: [0, snLevel('dc') >= 4 ? 720 : 360], transition: { duration: dur * 0.85, ease: [0.4, 0, 0.2, 1] } });
     setTimeout(() => { setLunaY(0); setTilt(0); }, dur * 800);
     setTimeout(() => setClimb(0), dur * 1000);
     animate(alt, to, { duration: dur, ease: [0.3, 0, 0.2, 1] });
@@ -666,11 +673,12 @@ export function DeepCoverRun({ run }: { run: Run }) {
   const finish = (all: (Answer | null)[]) => {
     const tot = all.reduce((a, p) => a + (p ? depthOf(p) : 0), 0);
     setFinished(true);
+    candyForGame('dc');
     sfx.wishFanfare(tot >= 3000 ? 3 : 1);
     const s = saveOf();
     if (run.mode === 'daily') {
       if (s.daily[today]) return;
-      const coins = dailyReward(tot);
+      const coins = snCoins('dc', dailyReward(tot));
       const typedNow = all.map((p, k) => (p ? typed.current[k] ?? p.name : null));
       setPrefs({ deepcover: { ...s, daily: { ...s.daily, [today]: { depth: tot, picks: all.map((p) => p?.name ?? null), tiers: all.map((p) => (!p ? 0 : p.mole ? 6 : p.tier)), typed: typedNow } }, best: Math.max(s.best, tot) }, coins: wallet().coins + coins });
       // onto today's board: the Worker scores the answers itself
@@ -804,6 +812,7 @@ export function DeepCoverRun({ run }: { run: Run }) {
   return (
     <div className="relative h-[100dvh] overflow-hidden" style={{ color: MOONLIGHT, background: skyFor(height, m.red), transition: 'background 1.2s' }} onClick={() => { if (reveal !== undefined) advance(picks); }}>
       <Stars n={30 + Math.min(40, Math.floor(height / 150))} alt={1} />
+      <XmasGameFx game="dc" z={5} />
       <Stream speed={climb} />
       <City alt={alt} />
       <World alt={alt} top={lunaTop} clipTop={caseBottom - 24} vh={vh} base={height - (reveal ? depthOf(reveal) : 0)} aiming={!finished} />

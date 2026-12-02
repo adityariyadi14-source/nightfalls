@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { XmasGameFx } from '../components/XmasFx';
 import type { ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Avatar } from '../components/Avatar';
@@ -34,6 +35,7 @@ const H = 768;
 export function SkScene({ children }: { children: ReactNode }) {
   return (
     <div className="sk relative min-h-full overflow-hidden pb-14" style={{ color: INK, fontFamily: "'Special Elite', 'Courier New', monospace" }}>
+      <XmasGameFx game="sk" />
       <div className="pointer-events-none fixed inset-0" style={{ background: 'radial-gradient(70% 50% at 50% 20%, rgba(255,170,90,0.12), transparent 70%), repeating-linear-gradient(90deg, rgba(255,255,255,0.018) 0 2px, transparent 2px 60px), linear-gradient(180deg, #2a2420, #17120f)' }} />
       {/* pinned sketches on the wall */}
       {[{ l: '4%', t: '10%', r: -8 }, { l: '78%', t: '6%', r: 6 }, { l: '86%', t: '42%', r: -4 }, { l: '-2%', t: '55%', r: 5 }].map((p, k) => (

@@ -1,6 +1,6 @@
 import { getPrefs, setPrefs, usePrefs } from './prefs';
 import { grant, type Reward } from './progress';
-import { wallet } from './cosmetics';
+import { consOf, parseFrame, wallet } from './cosmetics';
 
 /* ============================================================ the Christmas event
  * December 1 to 31 (the event screen stays open until New Year's Eve):
@@ -68,11 +68,32 @@ export function openPresent(): number {
   saveXmas({ ...x, candy: x.candy + n, found: { [todayKey()]: (x.found[todayKey()] ?? 0) + 1 } });
   return n;
 }
-/** A finished game during the event pays a few candy canes. */
-export function candyForGame() {
-  if (!xmasOn()) return;
+/* ------------------------------------------------------------ Silent Night skins at work
+ * Wearing a game's Silent Night skin (or the Frostlight wreath, which shows everywhere) pays +50% candy
+ * and +10% coins in that game, and dresses the game up for Christmas, more with every constellation. */
+export type XGame = 'mafia' | 'uc' | 'cc' | 'sk' | 'cases' | 'dc';
+const FIELD: Record<XGame, 'cardSkin' | 'polaroid' | 'ccSkin' | 'skSkin' | 'caseSkin' | 'lunaSkin'> = { mafia: 'cardSkin', uc: 'polaroid', cc: 'ccSkin', sk: 'skSkin', cases: 'caseSkin', dc: 'lunaSkin' };
+export const SN_SKIN: Record<XGame, string> = { mafia: 'card-xmas', uc: 'pol-xmas', cc: 'cc-xmas', sk: 'sk-xmas', cases: 'cf-xmas', dc: 'moth-xmas' };
+const wreathOn = () => parseFrame(getPrefs().frame)?.def.id === 'xmas-wreath';
+/** Is the game's own Silent Night skin worn? */
+export const snSkinOn = (g: XGame) => getPrefs()[FIELD[g]] === SN_SKIN[g];
+/** The game's Christmas dressing: -1 when nothing Silent Night is worn for it, else the constellation level (0..6). */
+export function snLevel(g: XGame) {
+  const own = snSkinOn(g) ? consOf(SN_SKIN[g]) : -1;
+  const wreath = wreathOn() ? consOf('xmas-wreath') : -1;
+  return Math.max(own, wreath);
+}
+export const SN_COIN = 1.1, SN_CANDY = 1.5;
+export const snBonus = (g: XGame) => snLevel(g) >= 0;
+/** Coins for a game, with the Silent Night bonus. */
+export const snCoins = (g: XGame, n: number) => (snBonus(g) ? Math.round(n * SN_COIN) : n);
+/** A finished game during the event pays a few candy canes (half as many again in a Silent Night skin). */
+export function candyForGame(g?: XGame) {
+  if (!xmasOn()) return 0;
   const x = xmasState();
-  saveXmas({ ...x, candy: x.candy + 5 });
+  const n = g && snBonus(g) ? Math.round(5 * SN_CANDY) : 5;
+  saveXmas({ ...x, candy: x.candy + n });
+  return n;
 }
 
 export interface ShopItem { id: string; name: string; price: number; item?: string; reward?: Reward; limit?: number }

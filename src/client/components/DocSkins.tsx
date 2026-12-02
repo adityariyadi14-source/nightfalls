@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import type { CSSProperties } from 'react';
 import { SkinFx } from './Skins';
 import { ConsAura } from './ConsAura';
-import { consOf, RARITY, slotOf } from '../lib/cosmetics';
+import { consOf, consTheme, slotOf } from '../lib/cosmetics';
 import { useCalm } from '../lib/motion';
 import type { DocFx as DocFxKind, DocSkin, FrameDef } from '../lib/cosmetics';
 
@@ -121,7 +121,7 @@ export function MiniDoc({ def, size }: { def: FrameDef; size: number }) {
   const slot = slotOf(def);
   const w = Math.round(size * 0.78);
   const h = Math.round(size * 0.92);
-  const glow = def.rarity === 'mythical' ? '#ff8a9a' : RARITY[def.rarity].color;
+  const th = consTheme(def);
   if (slot === 'dossier') return (
     <div className="relative" style={{ width: w, height: h, transform: 'rotate(-3deg)' }}>
       <div className="absolute left-[10%] top-0 h-[12%] w-[40%] rounded-t-[4px]" style={{ background: d.edge ?? d.accent }} />
@@ -130,7 +130,7 @@ export function MiniDoc({ def, size }: { def: FrameDef; size: number }) {
         <div className="absolute left-1/2 top-[42%] whitespace-nowrap border-2 px-1 font-['Anton'] uppercase leading-tight" style={{ transform: 'translate(-50%,-50%) rotate(-8deg)', borderColor: d.accent, color: d.accent, fontSize: Math.max(7, size * 0.11) }}>Top secret</div>
         <div className="absolute inset-x-[14%] bottom-[18%] space-y-[3px]">{[0, 1].map((k) => <div key={k} className="h-[2px] rounded-full" style={{ background: d.ink, opacity: 0.35, width: k ? '60%' : '100%' }} />)}</div>
       </div>
-      <ConsAura level={consOf(def.id)} size={w} round={false} color={glow} />
+      <ConsAura level={consOf(def.id)} size={w} round={false} color={th.color} charm={th.charm} />
     </div>
   );
   if (slot === 'sketchbook') return (
@@ -140,7 +140,7 @@ export function MiniDoc({ def, size }: { def: FrameDef; size: number }) {
         <svg viewBox="0 0 60 60" className="absolute inset-[18%]"><path d="M8 40 C 16 18, 26 52, 34 26 S 50 30, 54 14" fill="none" stroke={d.ink} strokeWidth="3" strokeLinecap="round" /><circle cx="44" cy="42" r="6" fill="none" stroke={d.accent} strokeWidth="2.5" /></svg>
       </div>
       <div className="absolute -top-[5px] left-1/2 h-[9px] w-[36%] -translate-x-1/2 rounded-[2px] bg-gradient-to-b from-[#c9cdd2] to-[#7d838a]" />
-      <ConsAura level={consOf(def.id)} size={w} round={false} color={glow} />
+      <ConsAura level={consOf(def.id)} size={w} round={false} color={th.color} charm={th.charm} />
     </div>
   );
   return (
@@ -152,7 +152,7 @@ export function MiniDoc({ def, size }: { def: FrameDef; size: number }) {
         <div className="absolute left-[26%] right-[10%] top-[22%] space-y-[5px]">{[0, 1, 2].map((k) => <div key={k} className="h-[2px] rounded-full" style={{ background: d.ink, opacity: 0.55, width: `${90 - k * 22}%` }} />)}</div>
       </div>
       <div className="absolute inset-y-[6%] -left-[3px] flex flex-col justify-between">{Array.from({ length: 5 }, (_, k) => <span key={k} className="h-[4px] w-[7px] rounded-full bg-gradient-to-r from-[#8a8f96] to-[#e3e6ea]" />)}</div>
-      <ConsAura level={consOf(def.id)} size={w} round={false} color={glow} />
+      <ConsAura level={consOf(def.id)} size={w} round={false} color={th.color} charm={th.charm} />
     </div>
   );
 }

@@ -1,6 +1,9 @@
 import { getPrefs, setPrefs } from './prefs';
 import { send } from '../online/socket';
 import { claimStreak, recordGame, recordWishes } from './progress';
+import { candyForGame, snBonus, snCoins } from './xmas';
+import { toast } from './toast';
+import { t } from './i18n';
 import type { GameInfo } from './progress';
 
 export type Rarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythical';
@@ -251,7 +254,7 @@ export const FRAMES: FrameDef[] = [
   { id: 'cc-xmas', slot: 'dossier', name: 'Naughty or nice', rarity: 'legendary', pool: 'limited', ring: {}, doc: { bg: 'radial-gradient(80% 60% at 50% 0%, rgba(255,214,120,0.28), transparent 70%), repeating-linear-gradient(135deg, rgba(255,255,255,0.05) 0 6px, transparent 6px 14px), linear-gradient(170deg, #b3102a, #5a0612)', ink: '#fff3d6', accent: '#ffd27a', edge: '#1f7a3a', fx: 'xmas' } },
   { id: 'sk-xmas', slot: 'sketchbook', name: 'Christmas card', rarity: 'legendary', pool: 'limited', ring: {}, doc: { bg: 'radial-gradient(120% 90% at 50% 50%, transparent 62%, rgba(31,122,58,0.35) 100%), radial-gradient(60% 40% at 50% 0%, rgba(255,214,120,0.35), transparent 70%), linear-gradient(180deg, #fffaf0, #f4ead2)', ink: '#2a1a0a', accent: '#d0142c', edge: '#1f7a3a', fx: 'xmas' } },
   { id: 'cf-xmas', slot: 'casefile', name: 'North Pole ledger', rarity: 'legendary', pool: 'limited', ring: {}, doc: { bg: 'radial-gradient(70% 50% at 50% 0%, rgba(255,214,120,0.25), transparent 70%), linear-gradient(180deg, #14502c, #072a16)', ink: '#fff3d6', accent: '#ffd27a', line: 'rgba(255,214,120,0.18)', fx: 'xmas' } },
-  { id: 'moth-xmas', slot: 'moth', name: 'Snow-dusted Luna', rarity: 'legendary', pool: 'limited', ring: {}, moth: { w1: '#ffffff', w2: '#d0142c', edge: '#7a0a18', spot: '#ffd24a', body: '#fff6f0', eye: '#2a0a10', glow: '#ffd98a', fx: 'xmas' } },
+  { id: 'moth-xmas', slot: 'moth', name: 'Snow-dusted Luna', rarity: 'legendary', pool: 'limited', ring: {}, moth: { w1: '#ffffff', w2: '#d0142c', edge: '#7a0a18', spot: '#ffd24a', body: '#fff6f0', eye: '#2a0a10', glow: '#ffd98a', fx: 'xmas', moon: [255, 232, 176] } },
   // Sunburn (its banner has ended; owned copies stay in the Closet)
   { id: 'summer-sun', name: 'Midsummer sun', rarity: 'mythical', ring: {}, art: 'sun', pool: 'limited', round: true },
   { id: 'card-summer', slot: 'card', name: 'Golden hour', rarity: 'legendary', pool: 'limited', ring: {}, card: { back: 'radial-gradient(circle at 50% 60%, #fff0b0 0 30px, rgba(255,210,110,0.55) 31px 44px, transparent 45px), linear-gradient(180deg, #ffb35c 0%, #ff6a7e 40%, #8a3aa8 60%, #1f5a96 60.5%, #0c2c5a 100%)', edge: '#ffd27a', ink: '#fff3d6', stamp: '#ff5e7a', emblem: 'sun', fx: 'waves' } },
@@ -419,15 +422,18 @@ export const mythicTarget = (b: Banner) => { const id = getPrefs().mythicTargets
 export function setMythicTarget(bannerId: BannerId, id: string) { setPrefs({ mythicTargets: { ...(getPrefs().mythicTargets ?? {}), [bannerId]: id } }); }
 
 /** How a skin's constellation looks: its own colour and a little charm that suits it. */
-export type ConsCharm = 'star' | 'heart' | 'snow' | 'paw' | 'pearl' | 'clover' | 'flower' | 'sun' | 'moon' | 'planet' | 'bow' | 'berry' | 'flame';
+export type ConsCharm = 'star' | 'heart' | 'snow' | 'paw' | 'pearl' | 'clover' | 'flower' | 'sun' | 'moon' | 'planet' | 'bow' | 'berry' | 'flame' | 'bauble' | 'tree' | 'cane' | 'gift' | 'bell' | 'stocking';
+/** the Christmas charms: their constellations string fairy lights instead of a plain ring and, at C6, bring snow */
+export const XMAS_CHARMS: ConsCharm[] = ['bauble', 'tree', 'cane', 'gift', 'bell', 'stocking'];
 const CONS_BY_ART: Record<string, [string, ConsCharm]> = {
-  galaxy: ['#b48cff', 'planet'], eclipse: ['#ffe7a8', 'moon'], astrolabe: ['#f2c46b', 'star'], constellation: ['#9fd8ff', 'star'], wreath: ['#cfefff', 'snow'], sun: ['#ffcf4a', 'sun'],
+  galaxy: ['#b48cff', 'planet'], eclipse: ['#ffe7a8', 'moon'], astrolabe: ['#f2c46b', 'star'], constellation: ['#9fd8ff', 'star'], wreath: ['#ffd98a', 'bauble'], sun: ['#ffcf4a', 'sun'],
   kitten: ['#ffb347', 'paw'], lace: ['#f4f1ea', 'pearl'], bunny: ['#ff9ec0', 'bow'], gingham: ['#8fbbe6', 'heart'], clover: ['#8ddc7e', 'clover'], berry: ['#e0566a', 'berry'],
   bakery: ['#e7a85a', 'heart'], citrus: ['#ff9a1f', 'flower'], pearl: ['#f6a8bf', 'pearl'], kittycloud: ['#f7a8c4', 'paw'], cream: ['#f5a3bd', 'heart'], sprinkles: ['#ff7aa8', 'star'],
   xcane: ['#ff8a9a', 'heart'], xdeer: ['#e0a060', 'star'], xglobe: ['#cfefff', 'snow'], xginger: ['#e7a85a', 'heart'], xsanta: ['#ffd86b', 'star']
 };
 const CONS_BY_ID: Record<string, [string, ConsCharm]> = {
-  gold: ['#f2c94a', 'star'], 'blood-moon': ['#ff3b4e', 'moon'], ghost: ['#e8f4ff', 'star'], spy: ['#f2c94a', 'star'], fire: ['#ff7a1a', 'flame'], ice: ['#bfeaff', 'snow'], rose: ['#e86a92', 'flower']
+  gold: ['#f2c94a', 'star'], 'blood-moon': ['#ff3b4e', 'moon'], ghost: ['#e8f4ff', 'star'], spy: ['#f2c94a', 'star'], fire: ['#ff7a1a', 'flame'], ice: ['#bfeaff', 'snow'], rose: ['#e86a92', 'flower'],
+  'card-xmas': ['#ffd24a', 'tree'], 'pol-xmas': ['#ff6a78', 'cane'], 'cc-xmas': ['#ffd27a', 'gift'], 'sk-xmas': ['#ff5a6a', 'bell'], 'cf-xmas': ['#7fe0a0', 'stocking'], 'moth-xmas': ['#ffe9a8', 'bauble']
 };
 export function consTheme(f: FrameDef): { color: string; charm: ConsCharm } {
   const t = (f.art && CONS_BY_ART[f.art]) || CONS_BY_ID[f.id];
@@ -560,8 +566,12 @@ export function rewardGame(gameId: string, won: boolean, info?: Omit<GameInfo, '
   const p = getPrefs();
   const paid = p.paidGames ?? [];
   if (!gameId || paid.includes(gameId)) return 0;
-  const amount = PLAY_REWARD + (won ? WIN_REWARD : 0);
+  const g = info?.game ?? 'mafia';
+  // the Christmas event pays candy; a Silent Night skin adds 10% coins and 50% candy
+  const amount = snCoins(g, PLAY_REWARD + (won ? WIN_REWARD : 0));
   setPrefs({ coins: wallet().coins + amount, paidGames: [...paid, gameId].slice(-60) });
+  candyForGame(g);
+  if (snBonus(g)) setTimeout(() => toast(t('Silent Night: +10% coins, +50% candy canes'), 'success'), 1600);
   // every finished game also pays one shard for that game's own banner
   giveFates(info?.game === 'uc' ? 'lup' : info?.game === 'cc' ? 'dusk' : info?.game === 'sk' ? 'ink' : 'moon', GAME_SHARDS);
   recordGame({ game: 'mafia', ...info, won });

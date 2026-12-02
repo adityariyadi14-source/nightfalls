@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { XmasGameFx } from '../components/XmasFx';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { UcRole, UcView } from '../../undercover/engine';
 import type { UcAction } from '../../shared/protocol';
@@ -100,6 +101,7 @@ export function UndercoverGame({ view, actions, conn, roomCode, scores }: { view
   return (
     <div className="uc min-h-full">
       <Background uc />
+      <XmasGameFx game="uc" />
       <CorkBoard>
     <div key={view.phase === 'result' ? `shake-${view.round}` : 'calm'} className={`relative mx-auto w-full max-w-3xl px-3 pb-32 pt-3 landscape:max-w-6xl ${view.phase === 'result' && view.lastOut?.playerId ? 'uc-shake' : ''}`}>
       {view.phase !== 'reveal' && <TapeSweep text={t(ph.title)} k={`${view.phase}-${view.round}`} />}

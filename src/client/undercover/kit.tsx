@@ -4,7 +4,7 @@ import { t } from '../lib/i18n';
 import type { ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Avatar, BloodSplatter, FrameRing } from '../components/Avatar';
-import { parseFrame, parsePolaroid, polaroidCons, RARITY } from '../lib/cosmetics';
+import { consTheme, parseFrame, parsePolaroid, polaroidCons, RARITY } from '../lib/cosmetics';
 import { ConsAura } from '../components/ConsAura';
 import { PolaroidExtras, pinStyle, polaroidStyle } from '../components/Skins';
 
@@ -218,7 +218,7 @@ export function Suspect({ p, n, active, out, note, onClick, badge, dim, big, i =
       <div className="polaroid relative" style={{ ...polaroidStyle(pol), ...(active ? { boxShadow: '0 0 0 3px #d01f1f, 0 0 34px rgba(208,31,31,0.75), 0 10px 18px -6px rgba(0,0,0,0.75)' } : {}) }}>
         <span aria-hidden className="absolute -top-[7px] left-1/2 z-10 -ml-[7px] h-[14px] w-[14px] rounded-full" style={{ background: 'radial-gradient(circle at 35% 30%, #ff8a80 0 18%, #e0241b 40%, #8e0f0b 100%)', boxShadow: '0 3px 4px rgba(0,0,0,0.6)', ...pinStyle(pol) }} />
         <PolaroidExtras pol={pol} />
-        {polaroidCons(p.frame) > 0 && <ConsAura subtle level={polaroidCons(p.frame)} size={size + 12} round={false} color={parsePolaroid(p.frame)!.rarity === 'mythical' ? '#ff8a9a' : RARITY[parsePolaroid(p.frame)!.rarity].color} />}
+        {polaroidCons(p.frame) > 0 && <ConsAura subtle level={polaroidCons(p.frame)} size={size + 12} round={false} color={consTheme(parsePolaroid(p.frame)!).color} charm={consTheme(parsePolaroid(p.frame)!).charm} />}
         <div className="relative overflow-hidden bg-[#2a2624]" style={{ width: size, height: size }}>
           <div className={out ? 'grayscale brightness-75' : ''}><Avatar index={p.avatar} photo={p.photo} size={size} ring={false} /></div>
           <span className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(160deg, rgba(255,255,255,0.18), transparent 40%, rgba(0,0,0,0.15))' }} />

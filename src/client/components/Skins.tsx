@@ -1,5 +1,6 @@
 import { ConsAura } from './ConsAura';
-import { consOf, RARITY } from '../lib/cosmetics';
+import { consOf, consTheme } from '../lib/cosmetics';
+import { Charm } from './ConsAura';
 import type { CSSProperties, ReactNode } from 'react';
 import { Avatar } from './Avatar';
 import { Icon } from './Icon';
@@ -54,7 +55,7 @@ export function CardBack({ skin, footer, pulse, compact, cons = 0 }: { skin: Car
   return (
     <>
       <CardFace skin={skin} footer={footer} pulse={pulse} compact={compact} />
-      {cons > 0 && <CardCons level={cons} color={skin.edge} compact={compact} />}
+      {cons > 0 && <CardCons level={cons} color={skin.fx === 'xmas' ? '#ffd24a' : skin.edge} compact={compact} xmas={skin.fx === 'xmas'} />}
     </>
   );
 }
@@ -68,7 +69,9 @@ export function CardBack({ skin, footer, pulse, compact, cons = 0 }: { skin: Car
  *  C5 the whole card breathes with light from inside
  *  C6 six stars crown the emblem, a sheen sweeps the card and gold motes drift across it
  */
-function CardCons({ level, color, compact }: { level: number; color: string; compact?: boolean }) {
+function CardCons({ level, color, compact, xmas }: { level: number; color: string; compact?: boolean; xmas?: boolean }) {
+  // the Silent Night card: little trees instead of sparkles, and fairy lights round the border from C4
+  const Spark = ({ size }: { size: number }) => (xmas ? <Charm kind="tree" color={color} size={size} /> : <Sparkle size={size} color={color} />);
   const k = compact ? 0.42 : 1;
   const orbits = level >= 6 ? 6 : level >= 3 ? 2 : 1;
   const ring = compact ? 40 : 150; // orbit diameter round the emblem
@@ -80,12 +83,13 @@ function CardCons({ level, color, compact }: { level: number; color: string; com
       <span className="cons-breathe absolute left-1/2 top-[45%] rounded-full" style={{ width: ring * 1.15, height: ring * 1.15, transform: 'translate(-50%, -50%)', background: `radial-gradient(circle, ${color}cc, ${color}44 40%, transparent 70%)`, animationDuration: '2.2s' }} />
       {level >= 5 && <span className="cons-breathe absolute inset-0" style={{ boxShadow: `inset 0 0 ${50 * k}px ${color}, inset 0 0 ${110 * k}px ${color}88` }} />}
       {level >= 2 && <span className="cons-breathe absolute inset-0" style={{ boxShadow: `inset 0 0 0 ${Math.max(1.5, 3 * k)}px ${color}, inset 0 0 ${26 * k}px ${color}`, animationDuration: '3.2s' }} />}
-      {level >= 4 && <span className="cons-border absolute inset-0" style={{ ['--cc' as string]: color, padding: Math.max(2, 4 * k) }} />}
+      {level >= 4 && !xmas && <span className="cons-border absolute inset-0" style={{ ['--cc' as string]: color, padding: Math.max(2, 4 * k) }} />}
+      {level >= 4 && xmas && Array.from({ length: compact ? 12 : 24 }, (_, i) => { const f = i / (compact ? 12 : 24); const e = f * 4, q = Math.floor(e), r = e - q; const [x, y] = q === 0 ? [r * 100, 2] : q === 1 ? [98, r * 100] : q === 2 ? [100 - r * 100, 98] : [2, 100 - r * 100]; const c = ['#ff4d5a', '#ffd24a', '#4dd68a', '#5ab4ff'][i % 4]; return <span key={`l${i}`} className="cons-pop absolute rounded-full" style={{ left: `${x}%`, top: `${y}%`, width: 6 * k + 2, height: 8 * k + 2, transform: 'translate(-50%, -50%)', background: c, boxShadow: `0 0 ${12 * k + 3}px ${c}`, animationDelay: `${f * 2}s`, animationDuration: '2s' }} />; })}
       {level >= 2 && Array.from({ length: compact ? 9 : 22 }, (_, i) => (
         <span key={i} className="cons-rise absolute rounded-full" style={{ left: `${(i * 41 + 9) % 94 + 3}%`, width: (3 + (i % 3) * 1.5) * k + 1, height: (3 + (i % 3) * 1.5) * k + 1, background: i % 3 ? '#fff' : color, boxShadow: `0 0 ${10 * k}px ${color}, 0 0 ${3 * k}px #fff`, animationDelay: `${-((i * 0.47) % 4)}s`, animationDuration: `${3 + (i % 4) * 0.6}s` }} />
       ))}
       {level >= 3 && [[11, 9], [89, 9], [11, 91], [89, 91]].map(([x, y], i) => (
-        <span key={i} className="absolute" style={{ left: `${x}%`, top: `${y}%`, transform: 'translate(-50%, -50%)' }}><span className="cons-pop block" style={{ animationDelay: `${i * 0.4}s` }}><Sparkle size={compact ? 11 : 30} color={color} /></span></span>
+        <span key={i} className="absolute" style={{ left: `${x}%`, top: `${y}%`, transform: 'translate(-50%, -50%)' }}><span className="cons-pop block" style={{ animationDelay: `${i * 0.4}s` }}><Spark size={compact ? 11 : 30} /></span></span>
       ))}
       {level >= 3 && <span className="cons-ring absolute left-1/2 top-[45%] rounded-full" style={{ width: ring * 1.3, height: ring * 1.3, marginLeft: -ring * 0.65, marginTop: -ring * 0.65, border: `${compact ? 1 : 2}px dashed ${color}`, boxShadow: `0 0 ${10 * k}px ${color}` }} />}
       {level >= 4 && (
@@ -107,13 +111,14 @@ function CardCons({ level, color, compact }: { level: number; color: string; com
         const dur = level >= 6 ? 8 : 4.5 + i * 1.5;
         return (
           <span key={`o${i}`} className="cons-orbit absolute left-1/2 top-[45%]" style={{ width: ring, height: ring, marginLeft: -ring / 2, marginTop: -ring / 2, animationDuration: `${dur}s`, animationDelay: `${-(i / orbits) * dur}s` }}>
-            <span className="absolute left-1/2 top-0" style={{ transform: 'translate(-50%, -50%)' }}><Sparkle size={compact ? 12 : 30} color={color} /></span>
+            <span className="absolute left-1/2 top-0" style={{ transform: 'translate(-50%, -50%)' }}><Spark size={compact ? 12 : 30} /></span>
           </span>
         );
       })}
       {level >= 6 && (
         <>
           <span className="cons-sheen absolute inset-0" />
+          {xmas && Array.from({ length: compact ? 8 : 20 }, (_, i) => <span key={`sn${i}`} className="skin-snow" style={{ left: `${(i * 37 + 4) % 97}%`, width: 3 + (i % 3) * k * 2, height: 3 + (i % 3) * k * 2, animationDelay: `${-((i * 0.6) % 5)}s`, animationDuration: `${4 + (i % 4) * 0.7}s` }} />)}
           {Array.from({ length: compact ? 6 : 14 }, (_, i) => <span key={`g${i}`} className="cons-drift absolute rounded-full" style={{ top: `${(i * 29 + 7) % 92}%`, width: 4 * k + 1, height: 4 * k + 1, background: '#ffe08a', boxShadow: '0 0 10px #ffe08a', animationDelay: `${-i * 0.9}s` }} />)}
         </>
       )}
@@ -576,7 +581,7 @@ export function MiniPolaroid({ def, size }: { def: FrameDef; size: number }) {
       <div className="absolute inset-x-0 bottom-0 h-[3px]" />
       <span className="absolute inset-x-1 truncate text-center font-['Permanent_Marker'] leading-none" style={{ color: pol?.ink, bottom: Math.round(pad * 0.6), fontSize: Math.max(7, Math.round(size * 0.12)) }}>{prefs.name}</span>
       <PolaroidExtras pol={pol} />
-      <ConsAura level={consOf(def.id)} size={inner + pad * 2} round={false} color={def.rarity === 'mythical' ? '#ff8a9a' : RARITY[def.rarity].color} />
+      <ConsAura level={consOf(def.id)} size={inner + pad * 2} round={false} color={consTheme(def).color} charm={consTheme(def).charm} />
     </div>
   );
 }
