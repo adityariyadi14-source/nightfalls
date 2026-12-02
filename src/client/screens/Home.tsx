@@ -186,7 +186,7 @@ export function Home() {
 
       <IosPage wide>
         {/* top bar: profile on the left, wallet and menu on the right */}
-        <motion.div className="flex items-center justify-between pt-[env(safe-area-inset-top)]" style={{ height: 'calc(52px + env(safe-area-inset-top))' }} initial={false} animate={{ y: revealed ? 0 : -70 }} transition={SPRING}>
+        <motion.div className="relative z-10 flex items-center justify-between pt-[env(safe-area-inset-top)]" style={{ height: 'calc(52px + env(safe-area-inset-top))' }} initial={false} animate={{ y: revealed ? 0 : -70 }} transition={SPRING}>
           <button type="button" onClick={() => { sfx.click(); navigate('/profile'); }} className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 active:opacity-60" style={{ background: IOS.fill2 }} aria-label={t('Profile')}>
             <Avatar index={prefs.avatar} photo={prefs.photo} frame={prefs.frame} size={28} ring={false} />
             <span className="max-w-[8rem] truncate text-[15px] font-medium">{prefs.name}</span>
