@@ -2253,6 +2253,7 @@ export const ID: Record<string, string> = {
   "Trust me!": "Percaya aku!",
   "as many Mafia as town": "jumlah Mafia = jumlah warga",
   "every Mafia caught": "semua Mafia tertangkap",
+  "…and more": "…dan masih banyak lagi",
   "Sunny kitten": "Kucing mentari",
   "Black lace": "Renda hitam",
   "Bunny lace": "Renda kelinci",

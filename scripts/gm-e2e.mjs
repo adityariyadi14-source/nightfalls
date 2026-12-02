@@ -72,7 +72,8 @@ try {
   assert((await host.locator('[data-gm-role]').count()) === 1, 'tapping a player shows only their role');
   if (shots) await host.screenshot({ path: shots + '/gm-reveal.png' });
   await host.locator('[data-gm-player]').first().click();
-  await sleep(400);
+  // the role flips away with a short animation: wait for it to finish
+  await host.waitForFunction(() => document.querySelectorAll('[data-gm-role]').length === 0, null, { timeout: 3000 }).catch(() => {});
   assert((await host.locator('[data-gm-role]').count()) === 0, 'tapping again covers it');
   // the guests play: through the reveal and the first morning, into the night
   for (const p of guests) { if (await p.locator('.cursor-pointer').count()) await p.locator('.cursor-pointer').first().click({ force: true }); }

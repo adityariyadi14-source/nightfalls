@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { LINES, type LineId } from '../../shared/voice';
 import { Avatar } from '../components/Avatar';
 import { RoleIcon } from '../components/Icon';
-import { ROLES, type GameSettings, type RoleId, type Team } from '../../engine';
+import { ROLES, type GameSettings, type RoleId } from '../../engine';
 import { getPrefs } from '../lib/prefs';
 import { playLine, preloadVoice, stopLine } from '../lib/voice';
 import { sfx } from '../lib/audio';
@@ -17,39 +17,29 @@ import { t } from '../lib/i18n';
  * Sizes use cqw (1% of the picture's width), so it looks the same on a phone or a TV. */
 
 const RED = '#e0303f', BLUE = '#5aa8ff', GOLD = '#f2c94a', GREEN = '#8fdcaa';
-const CARD_SECS = 3.6;
 
-type Shot = { line: LineId; chapter: string; roles?: RoleId[]; team?: Team };
+type Shot = { line: LineId; chapter: string; specials?: boolean };
 
 const caption = (id: LineId) => (getPrefs().lang === 'en' ? LINES[id].en : LINES[id].id);
 
-/** The special roles in this game, grouped by side (Citizen and plain Mafia are explained elsewhere). */
-function specialsOf(settings?: GameSettings): Record<Team, RoleId[]> {
-  const picked = Object.entries(settings?.roles ?? {}).filter(([, n]) => (n ?? 0) > 0).map(([r]) => r as RoleId);
-  const list = picked.length ? picked : (['doctor', 'detective', 'sheriff', 'godfather', 'silencer', 'jester'] as RoleId[]);
-  const out: Record<Team, RoleId[]> = { town: [], mafia: [], neutral: [] };
-  for (const r of list) if (ROLES[r] && r !== 'citizen' && r !== 'mafia') out[ROLES[r].team].push(r);
-  return out;
-}
+/** Every special role (everyone but the plain Citizen and Mafia), town first, then Mafia, then neutral. */
+const SPECIALS: RoleId[] = (Object.keys(ROLES) as RoleId[]).filter((r) => r !== 'citizen' && r !== 'mafia').sort((a, b) => ['town', 'mafia', 'neutral'].indexOf(ROLES[a].team) - ['town', 'mafia', 'neutral'].indexOf(ROLES[b].team));
 
 function shotsFor(settings?: GameSettings): Shot[] {
-  const sp = specialsOf(settings);
   const s: Shot[] = [
     { line: 'tut_1', chapter: 'Nightfalls' },
     { line: 'tut_2', chapter: 'Two sides' },
-    { line: 'tut_3', chapter: 'Your card' }
+    { line: 'tut_3', chapter: 'Your card' },
+    { line: 'tut_specials', chapter: 'Special roles', specials: true },
+    { line: 'tut_4', chapter: 'The night' }
   ];
-  if (sp.town.length) s.push({ line: 'tut_town', chapter: 'Town roles', roles: sp.town.slice(0, 6), team: 'town' });
-  if (sp.mafia.length) s.push({ line: 'tut_mafia', chapter: 'Mafia roles', roles: sp.mafia.slice(0, 5), team: 'mafia' });
-  if (sp.neutral.length) s.push({ line: 'tut_neutral', chapter: 'Neutral roles', roles: sp.neutral.slice(0, 5), team: 'neutral' });
-  s.push({ line: 'tut_4', chapter: 'The night' });
   if (settings?.playMode !== 'classic') s.push({ line: 'tut_5', chapter: 'Tasks & moves' });
   s.push({ line: 'tut_6', chapter: 'The morning' }, { line: 'tut_7', chapter: 'The talk' }, { line: 'tut_8', chapter: 'The vote' }, { line: 'tut_9', chapter: 'Winning' }, { line: 'tut_10', chapter: 'Ready?' });
   return s;
 }
 
 /** Seconds a shot needs: the narration, the time to read it, and the role cards. */
-const minSecs = (s: Shot) => Math.max(caption(s.line).length * 0.062 + 2.2, s.roles ? 1.6 + s.roles.length * CARD_SECS : 0, 6.5);
+const minSecs = (s: Shot) => Math.max(caption(s.line).length * 0.062 + 2.2, s.specials ? 9.5 : 0, 7.5);
 
 export function TutorialVideo({ onDone, settings }: { onDone: () => void; settings?: GameSettings }) {
   const shots = useMemo(() => shotsFor(settings), [settings]);
@@ -223,15 +213,18 @@ function Dealing() {
 
 // ------------------------------------------------------------------ cast
 function Face({ i, size = 7, style }: { i: number; size?: number; style?: CSSProperties }) {
-  return <div className="overflow-hidden rounded-full border-[0.2cqw] border-white/20 [&>div]:!h-full [&>div]:!w-full" style={{ width: cq(size), height: cq(size), ...style }}><Avatar index={i} size={96} ring={false} /></div>;
+  return <div className="overflow-hidden rounded-[0.6cqw] border-[0.2cqw] border-white/25 [&>div]:!h-full [&>div]:!w-full" style={{ width: cq(size), height: cq(size), boxShadow: '0 0.6cqw 1.6cqw rgba(0,0,0,0.6)', ...style }}><Avatar index={i} size={96} ring={false} /></div>;
 }
-/** A villager standing in the street: a gentle idle bob, a soft shadow. */
-function Person({ i, x, y, size = 7, delay = 0, children }: { i: number; x: number; y: number; size?: number; delay?: number; children?: ReactNode }) {
+/** A villager: a gentle idle bob and a soft shadow. `over` is drawn centred on the face (a shield, a mark, a count). */
+function Person({ i, x, y, size = 7, delay = 0, over, above }: { i: number; x: number; y: number; size?: number; delay?: number; over?: ReactNode; above?: ReactNode }) {
   return (
-    <motion.div className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${x}%`, top: `${y}%` }} initial={{ opacity: 0, y: '30%' }} animate={{ opacity: 1, y: '-50%' }} transition={{ delay, type: 'spring', stiffness: 140, damping: 16 }}>
-      <motion.div animate={{ y: [0, -4, 0] }} transition={{ duration: 2.4 + (i % 3) * 0.4, repeat: Infinity, ease: 'easeInOut', delay: i * 0.2 }}><Face i={i} size={size} /></motion.div>
-      <div className="mx-auto mt-[0.4cqw] h-[0.6cqw] rounded-full bg-black/50 blur-[2px]" style={{ width: cq(size * 0.8) }} />
-      {children}
+    <motion.div className="absolute" style={{ left: `${x}%`, top: `${y}%`, width: 0, height: 0 }} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay, type: 'spring', stiffness: 140, damping: 16 }}>
+      <motion.div className="absolute" style={{ left: cq(-size / 2), top: cq(-size / 2) }} animate={{ y: [0, -4, 0] }} transition={{ duration: 2.4 + (i % 3) * 0.4, repeat: Infinity, ease: 'easeInOut', delay: i * 0.2 }}>
+        <Face i={i} size={size} />
+        {over && <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">{over}</div>}
+        {above && <div className="pointer-events-none absolute left-1/2 -translate-x-1/2" style={{ bottom: `calc(100% + ${cq(1.2)})` }}>{above}</div>}
+      </motion.div>
+      <div className="absolute h-[0.6cqw] rounded-full bg-black/50 blur-[2px]" style={{ width: cq(size * 0.8), left: cq(-size * 0.4), top: cq(size / 2 + 0.6) }} />
     </motion.div>
   );
 }
@@ -246,7 +239,7 @@ function useCues(cues: [number, () => void][]) {
 
 // ------------------------------------------------------------------ the shots
 function ShotScene({ shot, dur }: { shot: Shot; dur: number }) {
-  if (shot.roles && shot.team) return <RolesShot roles={shot.roles} team={shot.team} />;
+  if (shot.specials) return <SpecialsShot />;
   switch (shot.line) {
     case 'tut_1': return <TownShot />;
     case 'tut_2': return <SidesShot />;
@@ -354,76 +347,61 @@ function CardShot() {
   );
 }
 
-/** One special role at a time: a big glowing card with what the role does; the others wait in a row below. */
-function RolesShot({ roles, team }: { roles: RoleId[]; team: Team }) {
-  const [i, setI] = useState(-1);
-  useEffect(() => {
-    const ts: ReturnType<typeof setTimeout>[] = [];
-    roles.forEach((_, k) => ts.push(setTimeout(() => { setI(k); sfx.cardSpin(); }, (1.2 + k * CARD_SECS) * 1000)));
-    return () => ts.forEach(clearTimeout);
-  }, []);
-  const tint = team === 'town' ? BLUE : team === 'mafia' ? RED : '#c48cff';
-  const r = i >= 0 ? ROLES[roles[i]] : null;
+/** The special roles: a wall of every one of them flowing in, then "...and more". */
+function SpecialsShot() {
+  useCues([[0.6, () => sfx.cardDeal()], [1.6, () => sfx.cardDeal()], [2.6, () => sfx.cardDeal()], [6.2, () => sfx.reveal()]]);
+  // a mix of all three sides; the rest is "...and more"
+  const by = (tm: string) => SPECIALS.filter((r) => ROLES[r].team === tm);
+  const list = [...by('town').slice(0, 14), ...by('mafia').slice(0, 5), ...by('neutral').slice(0, 5)];
   return (
     <>
-      <div className="absolute inset-0" style={{ background: `radial-gradient(70% 70% at 50% 45%, ${tint}26, #06050c 75%)` }} />
-      <Embers n={16} color={tint} seed={team.length} />
-      {/* rotating rays behind the card */}
-      <motion.div className="absolute left-1/2 top-[44%] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ width: cq(46), height: cq(46), background: `repeating-conic-gradient(${tint}22 0 6deg, transparent 6deg 18deg)`, WebkitMaskImage: 'radial-gradient(circle, black 20%, transparent 70%)' }} animate={{ rotate: 360 }} transition={{ duration: 30, repeat: Infinity, ease: 'linear' }} />
-      <AnimatePresence mode="wait">
-        {r && (
-          <motion.div key={r.id} className="absolute left-1/2 top-[44%] flex -translate-x-1/2 -translate-y-1/2 items-center overflow-hidden rounded-[1.4cqw] border-2" style={{ width: cq(60), height: cq(22), gap: cq(2.4), padding: cq(2.2), borderColor: r.color, background: 'linear-gradient(135deg, rgba(10,10,20,0.92), rgba(20,16,32,0.92))', boxShadow: `0 0 ${cq(5)} ${r.color}55` }}
-            initial={{ x: '40%', opacity: 0, rotateY: -40 }} animate={{ x: '-50%', opacity: 1, rotateY: 0 }} exit={{ x: '-140%', opacity: 0, rotateY: 40 }} transition={{ type: 'spring', stiffness: 110, damping: 16 }}>
-            <div className="relative flex shrink-0 items-center justify-center" style={{ width: cq(13), height: cq(13) }}>
-              <motion.span className="absolute inset-0 rounded-full border-2 border-dashed" style={{ borderColor: `${r.color}aa` }} animate={{ rotate: 360 }} transition={{ duration: 8, repeat: Infinity, ease: 'linear' }} />
-              <motion.span className="absolute inset-[12%] rounded-full" style={{ background: `${r.color}22` }} animate={{ scale: [1, 1.08, 1] }} transition={{ duration: 1.8, repeat: Infinity }} />
-              <motion.span initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.2, type: 'spring', stiffness: 260, damping: 12 }}><Ico role={r.id} size={7} glow /></motion.span>
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="font-bold uppercase tracking-[0.25em]" style={{ fontSize: cq(0.9), color: tint }}>{t(team === 'town' ? 'Town' : team === 'mafia' ? 'Mafia' : 'Neutral')}</div>
-              <div className="title leading-none" style={{ fontSize: cq(3.6), color: r.color }}>{t(r.name)}</div>
-              <div className="mt-[0.8cqw] leading-snug text-white/90" style={{ fontSize: cq(1.8) }}>
-                {t(r.short).split(' ').map((w, k) => <motion.span key={k} className="inline-block" style={{ marginRight: '0.3em' }} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 + k * 0.06 }}>{w}</motion.span>)}
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-      {/* the line-up */}
-      <div className="absolute bottom-[19%] left-1/2 flex -translate-x-1/2" style={{ gap: cq(1.2) }}>
-        {roles.map((id, k) => (
-          <motion.div key={id} className="flex items-center justify-center rounded-full border-2" style={{ width: cq(4.4), height: cq(4.4), borderColor: k === i ? ROLES[id].color : 'rgba(255,255,255,0.15)', background: k === i ? `${ROLES[id].color}33` : 'rgba(0,0,0,0.4)' }} initial={{ opacity: 0, y: 20 }} animate={{ opacity: k <= i ? 1 : 0.45, y: 0, scale: k === i ? 1.2 : 1 }} transition={{ delay: k * 0.08 }}>
-            <Ico role={id} size={2.4} color={k <= i ? undefined : 'rgba(255,255,255,0.5)'} />
+      <div className="absolute inset-0" style={{ background: 'radial-gradient(70% 70% at 50% 45%, #22143a, #06050c 75%)' }} />
+      <Embers n={18} color="#c48cff" seed={4} />
+      <motion.div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ width: cq(60), height: cq(60), background: 'repeating-conic-gradient(#c48cff1c 0 6deg, transparent 6deg 18deg)', WebkitMaskImage: 'radial-gradient(circle, black 20%, transparent 70%)' }} animate={{ rotate: 360 }} transition={{ duration: 40, repeat: Infinity, ease: 'linear' }} />
+      <div className="absolute left-1/2 top-[44%] grid -translate-x-1/2 -translate-y-1/2 grid-cols-8" style={{ gap: cq(1.1) }}>
+        {list.map((r, k) => (
+          <motion.div key={r} className="flex flex-col items-center" style={{ width: cq(9.2) }} initial={{ opacity: 0, scale: 0.3, rotateY: 90 }} animate={{ opacity: 1, scale: 1, rotateY: 0 }} transition={{ delay: 0.5 + k * 0.12, type: 'spring', stiffness: 200, damping: 16 }}>
+            <motion.span className="flex items-center justify-center rounded-[0.8cqw] border-2" style={{ width: cq(6.6), height: cq(6.6), borderColor: `${ROLES[r].color}aa`, background: `${ROLES[r].color}1c` }} animate={{ y: [0, -3, 0] }} transition={{ duration: 2.4, repeat: Infinity, delay: k * 0.17 }}><Ico role={r} size={4} /></motion.span>
+            <span className="mt-[0.3cqw] w-full truncate text-center font-bold uppercase" style={{ fontSize: cq(0.9), color: ROLES[r].color }}>{t(ROLES[r].name)}</span>
           </motion.div>
         ))}
       </div>
+      <motion.div className="title absolute right-[7%] top-[72%] text-white" style={{ fontSize: cq(4.2) }} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 6.2, type: 'spring' }}>{t('…and more')}</motion.div>
     </>
   );
 }
 
 function NightShot() {
-  useCues([[0.3, () => sfx.night()], [3.2, () => sfx.knife()], [3.6, () => sfx.shield()], [5.6, () => sfx.oracle()], [6.6, () => sfx.reveal()]]);
+  useCues([[0.3, () => sfx.night()], [3, () => sfx.knife()], [3.5, () => sfx.shield()], [5.4, () => sfx.oracle()], [6.6, () => sfx.reveal()]]);
   const xs = [20, 35, 50, 65, 80];
+  const victim = 2, seen = 3;
+  const slash = (
+    <svg viewBox="0 0 100 100" style={{ width: cq(12), height: cq(12), overflow: 'visible' }}>
+      <motion.path d="M15 15 L85 85" stroke={RED} strokeWidth="6" strokeLinecap="round" fill="none" initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: [0, 1, 1], opacity: [0, 1, 0] }} transition={{ delay: 3, duration: 0.9, times: [0, 0.35, 1] }} style={{ filter: `drop-shadow(0 0 4px ${RED})` }} />
+    </svg>
+  );
+  const shield = (
+    <div className="relative" style={{ width: cq(11), height: cq(11) }}>
+      <motion.div className="absolute inset-0 rounded-full border-[0.35cqw]" style={{ borderColor: GREEN, boxShadow: `0 0 ${cq(3)} ${GREEN}, inset 0 0 ${cq(2)} ${GREEN}` }} initial={{ scale: 0, opacity: 0 }} animate={{ scale: [0, 1.15, 1], opacity: 1 }} transition={{ delay: 3.4, duration: 0.6 }} />
+      {[0, 1].map((k) => <motion.div key={k} className="absolute inset-0 rounded-full border" style={{ borderColor: GREEN }} initial={{ scale: 1, opacity: 0 }} animate={{ scale: [1, 1.8], opacity: [0.8, 0] }} transition={{ delay: 3.6 + k * 0.4, duration: 1 }} />)}
+    </div>
+  );
   return (
     <>
       <NightSky red />
       <Skyline lit={0.9} out />
       <motion.div className="absolute inset-0 bg-black" initial={{ opacity: 0 }} animate={{ opacity: 0.45 }} transition={{ delay: 1.2, duration: 1.4 }} />
       <Fog color="rgba(120,90,160,0.12)" />
-      {xs.map((x, i) => <Person key={i} i={i + 2} x={x} y={60} size={6.4} delay={0.2 + i * 0.1} />)}
-      {/* the Mafia's slash on the middle one... */}
-      <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 56.25" preserveAspectRatio="none">
-        <motion.path d="M44 26 L56 41" stroke={RED} strokeWidth="0.7" strokeLinecap="round" fill="none" initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: [0, 1, 1, 0] }} transition={{ delay: 3.1, duration: 0.9 }} style={{ filter: `drop-shadow(0 0 1px ${RED})` }} />
-      </svg>
-      <motion.div className="absolute left-1/2 top-[27%] -translate-x-1/2" initial={{ opacity: 0, y: '-60%' }} animate={{ opacity: [0, 1, 1, 0.8], y: 0 }} transition={{ delay: 2.4, duration: 0.8 }}><Ico role="mafia" size={4} color={RED} glow /></motion.div>
-      {/* ...stopped by the Doctor's shield */}
-      <motion.div className="absolute rounded-full border-[0.3cqw]" style={{ left: '50%', top: '60%', width: cq(10), height: cq(10), marginLeft: cq(-5), marginTop: cq(-6), borderColor: GREEN, boxShadow: `0 0 ${cq(3)} ${GREEN}, inset 0 0 ${cq(2)} ${GREEN}` }} initial={{ scale: 0, opacity: 0 }} animate={{ scale: [0, 1.15, 1], opacity: 1 }} transition={{ delay: 3.5, duration: 0.6 }} />
-      {[0, 1].map((k) => <motion.div key={k} className="absolute rounded-full border" style={{ left: '50%', top: '60%', width: cq(10), height: cq(10), marginLeft: cq(-5), marginTop: cq(-6), borderColor: GREEN }} initial={{ scale: 1, opacity: 0 }} animate={{ scale: [1, 1.8], opacity: [0.8, 0] }} transition={{ delay: 3.7 + k * 0.4, duration: 1 }} />)}
-      {/* the Detective's lens sweeping along the street, stopping on one */}
-      <motion.div className="absolute" style={{ top: '46%' }} initial={{ left: '12%', opacity: 0 }} animate={{ left: ['12%', '80%', '73%'], opacity: 1 }} transition={{ delay: 4.6, duration: 1.8, times: [0, 0.75, 1] }}>
+      {xs.map((x, i) => (
+        <Person key={i} i={i + 2} x={x} y={62} size={6.4} delay={0.2 + i * 0.1}
+          over={i === victim ? <div className="relative flex items-center justify-center">{shield}<div className="absolute">{slash}</div></div> : undefined}
+          above={i === victim ? <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: [0, 1, 1, 0], y: 0 }} transition={{ delay: 2.2, duration: 2 }}><Ico role="mafia" size={3.6} color={RED} glow /></motion.div>
+            : i === seen ? <motion.div className="whitespace-nowrap rounded-[0.4cqw] border-2 px-[0.8cqw] font-bold uppercase" style={{ fontSize: cq(1.2), borderColor: RED, color: RED, rotate: '-8deg' }} initial={{ scale: 2.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 6.6, type: 'spring', stiffness: 400, damping: 14 }}>{t('Suspicious')}</motion.div> : undefined} />
+      ))}
+      {/* the Detective's lens sweeps the street and stops on one face */}
+      <motion.div className="absolute" style={{ top: '62%', marginTop: cq(-2.5), marginLeft: cq(-2.5) }} initial={{ left: '8%', opacity: 0 }} animate={{ left: ['8%', '84%', `${xs[seen]}%`], opacity: 1 }} transition={{ delay: 4.6, duration: 1.9, times: [0, 0.7, 1], ease: 'easeInOut' }}>
         <Ico role="detective" size={5} glow />
       </motion.div>
-      <motion.div className="absolute rounded-[0.4cqw] border-2 px-[0.8cqw] font-bold uppercase" style={{ left: '74%', top: '37%', fontSize: cq(1.2), borderColor: RED, color: RED, rotate: '-8deg' }} initial={{ scale: 2.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 6.6, type: 'spring', stiffness: 400, damping: 14 }}>{t('Suspicious')}</motion.div>
     </>
   );
 }
@@ -493,10 +471,12 @@ function TalkShot() {
   return (
     <>
       <div className="absolute inset-0" style={{ background: 'radial-gradient(60% 55% at 50% 100%, #3a2412, #0c0806 75%)' }} />
-      {/* a lamp swinging over the table */}
-      <motion.div className="absolute left-1/2 top-0 origin-top" style={{ height: '30%' }} animate={{ rotate: [-6, 6, -6] }} transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}>
-        <div className="mx-auto h-full w-[0.15cqw] bg-white/30" />
-        <div className="-mt-[0.4cqw] rounded-b-full" style={{ width: cq(5), height: cq(2.4), marginLeft: cq(-2.4), background: '#2a2a2a', boxShadow: `0 ${cq(2)} ${cq(8)} ${GOLD}66` }} />
+      {/* a pendant lamp swinging over the table, its light swinging with it */}
+      <motion.div className="absolute left-1/2 top-0 origin-top" style={{ width: 0, height: '100%' }} animate={{ rotate: [-5, 5, -5] }} transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}>
+        <div className="absolute left-0 top-0 h-[24%] w-[0.15cqw] -translate-x-1/2 bg-white/35" />
+        <div className="absolute left-0 top-[24%] -translate-x-1/2" style={{ width: cq(9), height: cq(3.6), background: 'linear-gradient(180deg, #3a3a3a, #1c1c1c)', clipPath: 'polygon(32% 0, 68% 0, 100% 100%, 0 100%)' }} />
+        <div className="absolute left-0 -translate-x-1/2 rounded-full" style={{ top: `calc(24% + ${cq(3.2)})`, width: cq(2.2), height: cq(1.2), background: '#fff6c8', boxShadow: `0 0 ${cq(3)} ${GOLD}` }} />
+        <div className="absolute left-0 -translate-x-1/2" style={{ top: `calc(24% + ${cq(3.6)})`, width: cq(56), height: '58%', background: `linear-gradient(180deg, ${GOLD}33, transparent 85%)`, clipPath: 'polygon(46% 0, 54% 0, 100% 100%, 0 100%)' }} />
       </motion.div>
       <div className="absolute left-1/2 top-[74%] -translate-x-1/2 rounded-[50%]" style={{ width: cq(70), height: cq(12), background: 'radial-gradient(ellipse, #5a3a1e, #2a1a0c)' }} />
       {seats.map(([x, y], i) => <Person key={i} i={i + 6} x={x} y={y} size={6.4} delay={i * 0.1} />)}
@@ -511,26 +491,36 @@ function TalkShot() {
 }
 
 function VoteShot() {
-  useCues([[1, () => sfx.vote()], [1.4, () => sfx.vote()], [1.8, () => sfx.vote()], [2.2, () => sfx.vote()], [3.4, () => sfx.gavel()], [4.6, () => sfx.reveal()]]);
   const seats = [16, 33, 50, 67, 84];
   const target = 2;
+  const voters = [0, 1, 3, 4];
+  const Y = 64, TY = 50; // % of the height
+  const H = 56.25;       // the svg is 100 wide, 56.25 tall, like the picture
+  const at = (k: number) => 1 + k * 0.6;
+  useCues([...voters.map((_, k) => [at(k) + 0.45, () => sfx.vote()] as [number, () => void]), [4.2, () => sfx.gavel()], [5.2, () => sfx.reveal()]]);
+  const [n, setN] = useState(0);
+  useEffect(() => { const ts = voters.map((_, k) => setTimeout(() => setN(k + 1), (at(k) + 0.45) * 1000)); return () => ts.forEach(clearTimeout); }, []);
   return (
     <>
       <div className="absolute inset-0" style={{ background: 'radial-gradient(60% 60% at 50% 40%, #2a1016, #070407 75%)' }} />
-      {/* votes fly to the accused */}
-      <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 56.25" preserveAspectRatio="none">
-        {seats.map((x, i) => i !== target && <motion.path key={i} d={`M${x} 34 Q${(x + 50) / 2} ${22} 50 30`} stroke={GOLD} strokeWidth="0.35" strokeDasharray="1 1" fill="none" initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ delay: 1 + (i > target ? i - 1 : i) * 0.4, duration: 0.5 }} />)}
+      <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox={`0 0 100 ${H}`} preserveAspectRatio="none">
+        <defs><marker id="tv-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill={GOLD} /></marker></defs>
+        {voters.map((v, k) => {
+          const x1 = seats[v], y1 = (Y / 100) * H - 4.2, x2 = seats[target] + (v < target ? -3.6 : 3.6), y2 = (TY / 100) * H;
+          return <motion.path key={v} d={`M${x1} ${y1} Q${(x1 + x2) / 2} ${y1 - 9} ${x2} ${y2}`} stroke={GOLD} strokeWidth="0.45" strokeLinecap="round" fill="none" markerEnd="url(#tv-arrow)" initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ delay: at(k), duration: 0.5, ease: 'easeOut' }} />;
+        })}
       </svg>
       {seats.map((x, i) => (
-        <Person key={i} i={i + 10} x={x} y={i === target ? 52 : 62} size={i === target ? 8 : 6.2} delay={i * 0.08}>
-          {i === target && <motion.div className="absolute -right-[1cqw] -top-[1cqw] flex items-center justify-center rounded-full font-bold text-white" style={{ width: cq(3), height: cq(3), background: RED, fontSize: cq(1.4) }} initial={{ scale: 0 }} animate={{ scale: [0, 1.3, 1] }} transition={{ delay: 2.4 }}>4</motion.div>}
-        </Person>
+        <Person key={i} i={i + 10} x={x} y={i === target ? TY : Y} size={i === target ? 8 : 6.2} delay={i * 0.08}
+          over={voters.includes(i) ? <motion.div className="rounded-[0.6cqw] border-2" style={{ width: cq(7.4), height: cq(7.4), borderColor: GOLD }} initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0.5] }} transition={{ delay: at(voters.indexOf(i)), duration: 0.8 }} /> : undefined}
+          above={i === target ? (
+            <motion.div key={n} className="flex items-center justify-center rounded-full font-bold text-white" style={{ width: cq(3.4), height: cq(3.4), background: n ? RED : '#333', fontSize: cq(1.6) }} initial={{ scale: n ? 1.6 : 1 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 12 }}>{n}</motion.div>
+          ) : undefined} />
       ))}
-      {/* the gavel comes down; the screen shakes */}
-      <motion.div className="absolute inset-0" initial={{ x: 0 }} animate={{ x: [0, -8, 7, -4, 0] }} transition={{ delay: 3.4, duration: 0.35 }}>
-        <motion.div className="absolute right-[16%] top-[16%] origin-bottom-right" style={{ fontSize: cq(6) }} initial={{ rotate: -50, opacity: 0 }} animate={{ rotate: [-50, -50, 10, 0], opacity: 1 }} transition={{ delay: 2.8, duration: 0.7, times: [0, 0.5, 0.85, 1] }}>🔨</motion.div>
+      <motion.div className="absolute inset-0" initial={{ x: 0 }} animate={{ x: [0, -8, 7, -4, 0] }} transition={{ delay: 4.2, duration: 0.35 }}>
+        <motion.div className="absolute right-[14%] top-[16%] origin-bottom-right" style={{ fontSize: cq(6) }} initial={{ rotate: -50, opacity: 0 }} animate={{ rotate: [-50, -50, 10, 0], opacity: 1 }} transition={{ delay: 3.6, duration: 0.7, times: [0, 0.5, 0.85, 1] }}>🔨</motion.div>
       </motion.div>
-      <motion.div className="absolute left-1/2 top-[18%] flex -translate-x-1/2 items-center rounded-[0.6cqw] border-2 px-[1.6cqw] py-[0.6cqw]" style={{ gap: cq(1), borderColor: RED, color: RED, background: 'rgba(0,0,0,0.5)' }} initial={{ opacity: 0, scale: 2.2 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 4.6, type: 'spring', stiffness: 380, damping: 14 }}>
+      <motion.div className="absolute left-1/2 top-[18%] flex -translate-x-1/2 items-center rounded-[0.6cqw] border-2 px-[1.6cqw] py-[0.6cqw]" style={{ gap: cq(1), borderColor: RED, color: RED, background: 'rgba(0,0,0,0.5)' }} initial={{ opacity: 0, scale: 2.2 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 5.2, type: 'spring', stiffness: 380, damping: 14 }}>
         <Ico role="mafia" size={3} color={RED} glow /><span className="title" style={{ fontSize: cq(3) }}>{t('Mafia')}!</span>
       </motion.div>
     </>
@@ -538,29 +528,33 @@ function VoteShot() {
 }
 
 function WinShot() {
-  useCues([[0.6, () => sfx.angel()], [3.8, () => sfx.siren()]]);
+  useCues([[1.2, () => sfx.knife()], [1.8, () => sfx.knife()], [2.6, () => sfx.angel()], [4.6, () => sfx.death()], [5.2, () => sfx.death()], [6, () => sfx.siren()]]);
+  const panel = 'absolute top-[16%] bottom-[22%] flex w-[40%] flex-col items-center justify-center rounded-[1.4cqw] border-2';
+  const icon = (role: RoleId, color: string, gone: number | null, k: number) => (
+    <motion.span key={k} className="relative inline-flex" initial={{ opacity: 0, y: 10 }} animate={{ opacity: gone === null ? 1 : [1, 1, 0.25], y: 0 }} transition={gone === null ? { delay: 0.3 + k * 0.08 } : { delay: gone, duration: 0.5, times: [0, 0.4, 1] }}>
+      <Ico role={role} size={4.2} color={color} />
+      {gone !== null && <motion.span className="absolute inset-0 flex items-center justify-center font-black text-white" style={{ fontSize: cq(4) }} initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: gone, type: 'spring' }}>✕</motion.span>}
+    </motion.span>
+  );
   return (
     <>
       <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, #0b1a33, #0b0b18 50%, #2a0b12)' }} />
-      {/* a balance: who outweighs whom */}
-      <div className="absolute left-1/2 top-[22%] -translate-x-1/2" style={{ width: cq(52) }}>
-        <div className="mx-auto h-[24cqw] w-[0.5cqw] bg-white/25" />
-        <motion.div className="absolute left-0 right-0 top-[2cqw] origin-center" initial={{ rotate: 0 }} animate={{ rotate: [0, -10, -10, 0, 0] }} transition={{ duration: 7, times: [0, 0.15, 0.45, 0.6, 1] }}>
-          <div className="h-[0.5cqw] rounded-full bg-white/50" />
-          <div className="absolute left-0 top-0 flex flex-col items-center" style={{ width: cq(18), marginLeft: cq(-4) }}>
-            <div className="h-[5cqw] w-[0.15cqw] bg-white/30" />
-            <div className="flex justify-center rounded-b-full border-2 border-t-0 px-[1cqw] pb-[0.6cqw]" style={{ borderColor: BLUE, gap: cq(0.4) }}>{[0, 1, 2].map((k) => <Ico key={k} role="citizen" size={3.4} color={BLUE} />)}</div>
-          </div>
-          <div className="absolute right-0 top-0 flex flex-col items-center" style={{ width: cq(18), marginRight: cq(-4) }}>
-            <div className="h-[5cqw] w-[0.15cqw] bg-white/30" />
-            <div className="flex justify-center rounded-b-full border-2 border-t-0 px-[1cqw] pb-[0.6cqw]" style={{ borderColor: RED, gap: cq(0.4) }}>{[0, 1].map((k) => <motion.span key={k} initial={{ opacity: 1 }} animate={{ opacity: [1, 0.25, 0.25, 1] }} transition={{ duration: 7, times: [0, 0.12, 0.5, 0.6] }}><Ico role="mafia" size={3.4} color={RED} /></motion.span>)}</div>
-          </div>
-        </motion.div>
-      </div>
-      <motion.div className="title absolute left-[8%] top-[64%]" style={{ fontSize: cq(4), color: BLUE }} initial={{ opacity: 0, x: -30 }} animate={{ opacity: [0, 1, 1, 0.35] }} transition={{ duration: 7, times: [0.05, 0.12, 0.5, 0.6] }}>{t('Town wins')}</motion.div>
-      <motion.div className="title absolute right-[8%] top-[64%]" style={{ fontSize: cq(4), color: RED }} initial={{ opacity: 0, x: 30 }} animate={{ opacity: [0, 0, 1] }} transition={{ duration: 7, times: [0, 0.55, 0.62] }}>{t('Mafia wins')}</motion.div>
-      <motion.div className="absolute right-[8%] top-[76%] text-white/70" style={{ fontSize: cq(1.4) }} initial={{ opacity: 0 }} animate={{ opacity: [0, 0, 1] }} transition={{ duration: 7, times: [0, 0.6, 0.68] }}>{t('as many Mafia as town')}</motion.div>
-      <motion.div className="absolute left-[8%] top-[76%] text-white/70" style={{ fontSize: cq(1.4) }} initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 1, 0.35] }} transition={{ duration: 7, times: [0.08, 0.16, 0.5, 0.6] }}>{t('every Mafia caught')}</motion.div>
+      {/* the town wins: every Mafia crossed out */}
+      <motion.div className={`${panel} left-[7%]`} style={{ borderColor: `${BLUE}66`, background: `${BLUE}12` }} initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }}>
+        <div className="flex" style={{ gap: cq(1.4) }}>{[0, 1].map((k) => icon('mafia', RED, 1.2 + k * 0.6, k))}</div>
+        <div className="mt-[1.4cqw] text-white/70" style={{ fontSize: cq(1.4) }}>{t('every Mafia caught')}</div>
+        <motion.div className="title mt-[0.8cqw]" style={{ fontSize: cq(4), color: BLUE }} initial={{ opacity: 0, scale: 1.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 2.6, type: 'spring' }}>{t('Town wins')} 🏆</motion.div>
+      </motion.div>
+      {/* the Mafia wins: as many of them as there are townsfolk left */}
+      <motion.div className={`${panel} right-[7%]`} style={{ borderColor: `${RED}66`, background: `${RED}12` }} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 3.6 }}>
+        <div className="flex items-center" style={{ gap: cq(1.6) }}>
+          <div className="flex" style={{ gap: cq(0.6) }}>{[0, 1].map((k) => icon('mafia', RED, null, k))}</div>
+          <motion.span className="title text-white" style={{ fontSize: cq(4) }} initial={{ opacity: 0.3 }} animate={{ opacity: [0.3, 0.3, 1], scale: [1, 1, 1.3, 1] }} transition={{ delay: 4, duration: 2 }}>=</motion.span>
+          <div className="flex" style={{ gap: cq(0.6) }}>{[0, 1, 2, 3].map((k) => icon('citizen', BLUE, k >= 2 ? 4.6 + (k - 2) * 0.6 : null, k))}</div>
+        </div>
+        <div className="mt-[1.4cqw] text-white/70" style={{ fontSize: cq(1.4) }}>{t('as many Mafia as town')}</div>
+        <motion.div className="title mt-[0.8cqw]" style={{ fontSize: cq(4), color: RED }} initial={{ opacity: 0, scale: 1.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 6, type: 'spring' }}>{t('Mafia wins')} 🔪</motion.div>
+      </motion.div>
     </>
   );
 }
