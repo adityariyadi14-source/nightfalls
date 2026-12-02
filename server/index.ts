@@ -133,7 +133,7 @@ wss.on('connection', (ws) => {
         // Auto-reconnect to a room the player was in
         const prev = roomByPlayer.get(guestId);
         const room = prev ? rooms.get(prev) : undefined;
-        if (room && room.seat(guestId)) {
+        if (room && room.member(guestId)) {
           room.reconnect(client);
           client.roomCode = room.code;
           send(ws, { t: 'welcome', guestId, secret: secret!, roomCode: room.code, username: store.accountForGuest(guestId) });
@@ -280,7 +280,7 @@ wss.on('connection', (ws) => {
     if (client) {
       clients.delete(ws);
       const room = getRoom(client);
-      if (room && room.seat(client.guestId)?.socket === ws) leaveRoom(client, false);
+      if (room && room.member(client.guestId)?.socket === ws) leaveRoom(client, false);
     }
   });
 });

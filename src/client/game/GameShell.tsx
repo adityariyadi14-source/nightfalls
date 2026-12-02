@@ -30,7 +30,7 @@ const PHASE_LABEL: Record<ClientView['phase'], string> = {
 };
 
 /** Common chrome around a game in progress: background, header, phase transitions, phase screen routing. */
-export function GameShell({ view, actions, conn, roomCode, children }: { view: ClientView; actions: GameActions; conn?: ConnStatus; roomCode?: string; children?: React.ReactNode }) {
+export function GameShell({ view, actions, conn, roomCode, children, spectating }: { view: ClientView; actions: GameActions; conn?: ConnStatus; roomCode?: string; children?: React.ReactNode; spectating?: boolean }) {
   const prefs = usePrefs();
   const [menu, setMenu] = useState(false);
   const isDay = ['dayAnnounce', 'discussion', 'voting', 'defense', 'judgment', 'voteResult'].includes(view.phase);
@@ -126,7 +126,7 @@ export function GameShell({ view, actions, conn, roomCode, children }: { view: C
             <button className="flex h-8 w-8 items-center justify-center border border-line bg-ink/60 hover:border-accent hover:text-accent" onClick={() => { sfx.click(); setMenu(true); }} aria-label={t("Menu")}><Icon name="menu" size={16} /></button>
           </div>
         </div>
-        {!(view.gm && !view.me) && <PhaseGuide view={view} mode={actions.mode} isHost={actions.isHost} />}
+        {!(view.gm && !view.me) && !spectating && <PhaseGuide view={view} mode={actions.mode} isHost={actions.isHost} />}
         <AnimatePresence>
           {(lost || restored) && (
             <motion.div key={lost ? 'lost' : 'ok'} initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className={`overflow-hidden border-b ${lost ? 'border-danger/60 bg-danger/15' : 'border-accent2/60 bg-accent2/15'}`}>

@@ -203,7 +203,7 @@ export class HostServer {
   detach(sock: FakeSocket) {
     const c = this.clients.get(sock);
     this.clients.delete(sock);
-    if (c && this.room.seat(c.guestId)?.socket === (sock as unknown as WebSocket)) {
+    if (c && this.room.member(c.guestId)?.socket === (sock as unknown as WebSocket)) {
       this.room.markDisconnected(c.guestId);
       this.room.broadcast();
     }
@@ -218,7 +218,7 @@ export class HostServer {
       const guestId = typeof msg.guestId === 'string' && /^[a-z0-9]{6,24}$/.test(msg.guestId) ? msg.guestId : randomId(12);
       const client: Client = { ws, guestId, name: cleanName(msg.name), avatar: Math.max(0, Math.min(23, Number(msg.avatar) || 0)), photo: cleanPhoto(msg.photo), frame: cleanFrame(msg.frame), fid: cleanFid(msg.fid), roomCode: null, alive: true };
       this.clients.set(sock, client);
-      const seated = !!this.room.seat(guestId);
+      const seated = !!this.room.member(guestId);
       reply({ t: 'welcome', guestId, secret: 'p2p', roomCode: seated ? this.room.code : null, username: null, v: GAME_VERSION });
       if ((msg.v ?? 0) !== GAME_VERSION) this.room.systemToast(`${client.name} is on a different game version. Everyone should refresh the link before playing.`, 'warn');
       if (seated) {

@@ -14,6 +14,7 @@ import { navigate } from '../lib/router';
 import { toast } from '../lib/toast';
 import { isFriend, addFriend, recordRoom, setMyRoom, startFriendNet, useFriends } from '../lib/friends';
 import { InviteSheet } from './Friends';
+import { SpectatorScreen } from '../game/SpectatorScreen';
 import { setMusicMood } from '../lib/audio';
 import { connect, send, useOnline } from '../online/socket';
 import { t } from '../lib/i18n';
@@ -128,7 +129,7 @@ export function OnlineRoom() {
     return actions.isHost ? <TutorialVideo settings={room.settings} onDone={() => { send({ t: 'tutorial', on: false }); send({ t: 'startGame' }); }} /> : <TutorialWait />;
   }
   if (room.game && room.status !== 'lobby') {
-    return <GameShell view={room.game} actions={actions} conn={online.status} roomCode={room.code} />;
+    return <GameShell view={room.game} actions={actions} conn={online.status} roomCode={room.code} spectating={!!room.spectating}>{room.spectating && room.game.phase !== 'gameOver' ? <SpectatorScreen view={room.game} actions={actions} spectators={room.spectators} /> : undefined}</GameShell>;
   }
   return <Lobby />;
 }

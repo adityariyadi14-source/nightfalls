@@ -1,5 +1,5 @@
 /** Bump on every release: host and guests must run the same game rules. */
-export const GAME_VERSION = 142;
+export const GAME_VERSION = 143;
 
 import type { ChatMessage, ClientView, GameSettings, RoleId, Team } from '../engine/types';
 import type { NightActionKind } from '../engine/game';
@@ -38,6 +38,10 @@ export interface RoomView {
   /** Mafia: the host is showing the tutorial video; everyone else waits */
   tutorial?: boolean;
   players: LobbyPlayerInfo[];
+  /** watching a Mafia game that was already running when they came */
+  spectators?: LobbyPlayerInfo[];
+  /** this view is for a spectator */
+  spectating?: boolean;
   settings: GameSettings;
   game: ClientView | null;
   /** which of the two games this room plays */

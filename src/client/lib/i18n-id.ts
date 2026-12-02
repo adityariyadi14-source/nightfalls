@@ -3511,4 +3511,10 @@ export const ID: Record<string, string> = {
   "Invite friends": "Undang teman",
   "Friends show as online while Nightfalls is open on their phone. Others can still join with the code or the link.": "Teman terlihat online selama Nightfalls terbuka di HP mereka. Yang lain tetap bisa gabung lewat kode atau link.",
   "Your friend code, who is online, who you played with": "Kode temanmu, siapa yang online, siapa yang pernah main bareng",
+  "you join the next round": "kamu ikut di ronde berikutnya",
+  "The town sleeps. Secret moves are being made... only the recap at the end shows them.": "Kota sedang tidur. Gerakan rahasia sedang dilakukan... baru terungkap di rekap akhir.",
+  "Everyone is looking at their role card.": "Semua sedang melihat kartu role mereka.",
+  "hidden": "tersembunyi",
+  "Nobody has said anything yet.": "Belum ada yang bicara.",
+  "{name} is watching.": "{name} sedang menonton.",
 };

@@ -130,6 +130,8 @@ export class Room {
   /** Mafia: the host is showing the tutorial video before the cards are dealt */
   tutorial = false;
   seats: Seat[] = [];
+  /** people watching a Mafia game that started before they came; they take a seat when the next round starts */
+  spectators: Seat[] = [];
   settings: GameSettings;
   game: GameState | null = null;
   gameType: GameType = 'mafia';
@@ -163,14 +165,30 @@ export class Room {
   seat(id: string) {
     return this.seats.find((s) => s.id === id);
   }
+  spectator(id: string) {
+    return this.spectators.find((s) => s.id === id);
+  }
+  /** A player or a spectator. */
+  member(id: string) {
+    return this.seat(id) ?? this.spectator(id);
+  }
 
   get connectedCount() {
     return this.seats.filter((s) => s.connected).length;
   }
 
   addPlayer(c: Client): string | null {
-    if (this.seat(c.guestId)) return this.reconnect(c);
-    if (this.status !== 'lobby') return 'This game is already in progress.';
+    if (this.member(c.guestId)) return this.reconnect(c);
+    if (this.status !== 'lobby') {
+      // a Mafia game in progress can be watched; the next round seats the watcher
+      if (this.gameType === 'mafia' && this.game && this.spectators.length < 30) {
+        this.spectators.push({ id: c.guestId, name: c.name, avatar: c.avatar, photo: c.photo, frame: c.frame, fid: c.fid, connected: true, socket: c.ws, disconnectedAt: null });
+        this.touch();
+        this.systemToast(`${c.name} is watching.`, 'info', c.guestId);
+        return null;
+      }
+      return 'This game is already in progress.';
+    }
     if (this.seats.length >= MAX_ONLINE_PLAYERS) return 'This room is full.';
     if (this.gameType === 'deepcover' && this.seats.length >= DC_MAX_PLAYERS ) return 'This room is full.';
     if (this.gameType === 'alibi' && this.seats.length >= AL_MAX) return 'This room is full.';
@@ -181,6 +199,8 @@ export class Room {
   }
 
   reconnect(c: Client): string | null {
+    const sp = this.spectator(c.guestId);
+    if (sp) { sp.socket = c.ws; sp.connected = true; sp.disconnectedAt = null; this.touch(); return null; }
     const s = this.seat(c.guestId);
     if (!s) return 'Not in this room.';
     if (s.socket && s.socket !== c.ws) {
@@ -205,6 +225,8 @@ export class Room {
   }
 
   markDisconnected(guestId: string) {
+    const sp = this.spectator(guestId);
+    if (sp) { sp.connected = false; sp.socket = null; sp.disconnectedAt = Date.now(); return; }
     const s = this.seat(guestId);
     if (!s) return;
     s.connected = false;
@@ -222,6 +244,7 @@ export class Room {
   }
 
   removeSeat(guestId: string, reason: 'left' | 'kicked' | 'timeout') {
+    if (this.spectator(guestId)) { this.spectators = this.spectators.filter((x) => x.id !== guestId); this.touch(); return; }
     const s = this.seat(guestId);
     if (!s) return;
     this.seats = this.seats.filter((x) => x.id !== guestId);
@@ -575,6 +598,10 @@ export class Room {
     this.status = 'lobby';
     this.lobbyChat = [];
     this.seats = this.seats.filter((s) => s.connected);
+    // the watchers sit down for the new round
+    const room = Math.max(0, MAX_ONLINE_PLAYERS - this.seats.length);
+    this.seats.push(...this.spectators.filter((s) => s.connected).slice(0, room));
+    this.spectators = [];
     this.touch();
     return null;
   }
@@ -745,7 +772,10 @@ export class Room {
   view(forId: string): RoomView {
     const players: LobbyPlayerInfo[] = this.seats.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, fid: s.fid, isHost: s.id === this.hostId, connected: s.connected }));
     const game = this.game ? buildView(this.game, forId) : null;
+    const spectators: LobbyPlayerInfo[] = this.spectators.filter((s) => s.connected).map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, fid: s.fid, isHost: false, connected: true }));
     return {
+      spectators,
+      spectating: !!this.spectator(forId),
       gameType: this.gameType,
       ucSettings: this.effectiveUcSettings(),
       uc: this.uc ? buildUcView(this.uc, forId) : null,
@@ -773,13 +803,13 @@ export class Room {
   }
 
   broadcast() {
-    for (const s of this.seats) {
+    for (const s of [...this.seats, ...this.spectators]) {
       if (s.socket && s.connected) send(s.socket, { t: 'room', room: this.view(s.id) });
     }
   }
 
   systemToast(text: string, kind: 'info' | 'warn' | 'success', except?: string) {
-    for (const s of this.seats) {
+    for (const s of [...this.seats, ...this.spectators]) {
       if (s.socket && s.connected && s.id !== except) send(s.socket, { t: 'toast', text, kind });
     }
   }
