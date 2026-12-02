@@ -2,8 +2,8 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { motion } from 'framer-motion';
 import type { FrameDef, MothSkin } from '../lib/cosmetics';
-import { consOf, consTheme } from '../lib/cosmetics';
-import { ConsAura } from './ConsAura';
+import { consTheme } from '../lib/cosmetics';
+import { LunaCons } from './LunaCons';
 
 /* Luna, the moth who flies to the moon. Drawn in SVG so every skin is just a set of colours and a
  * pattern; her wings beat on the compositor (CSS), faster when she climbs. Some skins change her shape
@@ -255,7 +255,7 @@ export function MiniMoth({ def, size }: { def: FrameDef; size: number }) {
     <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
       <div className="absolute inset-[10%] rounded-full" style={{ background: `radial-gradient(circle, ${glow}33, transparent 70%)` }} />
       <Luna skin={def.moth} size={size} beat={def.rarity === 'mythical' ? 0.45 : 0.8} idle={idle} />
-      <span className="absolute inset-[16%]"><ConsAura level={consOf(def.id)} size={size * 0.68} color={th.color} charm={th.charm} /></span>
+      <span className="pointer-events-none absolute inset-0"><LunaCons id={def.id} size={size} /></span>
     </div>
   );
 }

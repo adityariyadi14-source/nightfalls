@@ -11,6 +11,7 @@ import { ROOMS_AVAILABLE } from '../lib/env';
 import { Luna, LunaTrail, hasShow, useIdleShow } from '../components/Luna';
 import { candyForGame, snCoins, snLevel } from '../lib/xmas';
 import { XmasGameFx, XmasMoonDress } from '../components/XmasFx';
+import { LunaCons } from '../components/LunaCons';
 import { navigate } from '../lib/router';
 import { useLook } from '../lib/look';
 import { preloadVoice, say } from '../lib/voice';
@@ -336,7 +337,7 @@ function DeepCoverHubClassic() {
           <div className="whitespace-nowrap text-[clamp(2.2rem,10.5vw,3.6rem)] uppercase leading-none tracking-[0.1em]" style={{ fontFamily: SERIF, textShadow: '0 0 30px rgba(207,227,255,0.35)' }}>Deep Cover</div>
           <p className="mx-auto mt-3 max-w-[19rem] text-[15px] italic leading-relaxed" style={{ fontFamily: SERIF, color: PALE }}>{t('Help Luna fly to the moon. The rarer your answer, the higher she climbs.')}</p>
         </div>
-        <motion.div className="mt-3 flex justify-center" animate={{ y: [0, -10, 0] }} transition={{ repeat: Infinity, duration: 3.2, ease: 'easeInOut' }}><Luna skin={lunaSkin()} size={104} idle={hubIdle} /></motion.div>
+        <motion.div className="mt-3 flex justify-center" animate={{ y: [0, -10, 0] }} transition={{ repeat: Infinity, duration: 3.2, ease: 'easeInOut' }}><div className="relative" style={{ width: 104, height: 104 }}><LunaCons id={getPrefs().lunaSkin} size={104} /><Luna skin={lunaSkin()} size={104} idle={hubIdle} /></div></motion.div>
 
         {/* daily */}
         <div className="mt-4 rounded-[18px] p-4 text-center" style={box}>
@@ -488,7 +489,7 @@ function DeepCoverHubModern() {
         {/* the moon and Luna, calm */}
         <div className="relative mt-2 flex flex-col items-center">
           <div className="relative"><SoftMoon size={104} tint={snLevel('dc') >= 0 && lunaSkin()?.moon ? lunaSkin()!.moon!.join(',') : undefined} /><XmasMoonDress size={104} /></div>
-          <motion.div className="-mt-3" animate={{ y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 3.6, ease: 'easeInOut' }}><Luna skin={lunaSkin()} size={96} idle={hubIdle} /></motion.div>
+          <motion.div className="-mt-3" animate={{ y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 3.6, ease: 'easeInOut' }}><div className="relative" style={{ width: 96, height: 96 }}><LunaCons id={getPrefs().lunaSkin} size={96} /><Luna skin={lunaSkin()} size={96} idle={hubIdle} /></div></motion.div>
         </div>
         <div className="mt-2 text-center">
           <h1 className="text-[34px] font-bold leading-[41px] tracking-[-0.025em]" style={{ fontFamily: IOS.display }}>Deep Cover</h1>
@@ -875,6 +876,7 @@ export function DeepCoverRun({ run }: { run: Run }) {
         <motion.div animate={act}>
         <motion.div animate={reveal === null ? { x: [0, -8, 7, -5, 0], y: [0, 14, 6, 0] } : { y: [0, -6, 0] }} transition={reveal === null ? { duration: 0.9 } : { repeat: Infinity, duration: 2.4, ease: 'easeInOut' }}>
           <LunaTrail skin={skin} run={flight.n} dur={flight.dur} calm={calm} />
+          <LunaCons id={getPrefs().lunaSkin} size={92} />
           <Luna skin={skin} size={92} idle={showN} flying={climb > 0 || roaming} beat={climb || roaming ? (skin?.fx === 'owl' ? 0.9 : 0.16) : left <= 5 && reveal === undefined ? 0.2 : reveal === undefined ? 0.55 : 0.32} />
         </motion.div>
         </motion.div>

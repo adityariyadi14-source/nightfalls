@@ -422,7 +422,7 @@ export const mythicTarget = (b: Banner) => { const id = getPrefs().mythicTargets
 export function setMythicTarget(bannerId: BannerId, id: string) { setPrefs({ mythicTargets: { ...(getPrefs().mythicTargets ?? {}), [bannerId]: id } }); }
 
 /** How a skin's constellation looks: its own colour and a little charm that suits it. */
-export type ConsCharm = 'star' | 'heart' | 'snow' | 'paw' | 'pearl' | 'clover' | 'flower' | 'sun' | 'moon' | 'planet' | 'bow' | 'berry' | 'flame' | 'bauble' | 'tree' | 'cane' | 'gift' | 'bell' | 'stocking';
+export type ConsCharm = 'star' | 'heart' | 'snow' | 'paw' | 'pearl' | 'clover' | 'flower' | 'sun' | 'moon' | 'planet' | 'bow' | 'berry' | 'flame' | 'bauble' | 'tree' | 'cane' | 'gift' | 'bell' | 'stocking' | 'skull' | 'feather';
 /** the Christmas charms: their constellations string fairy lights instead of a plain ring and, at C6, bring snow */
 export const XMAS_CHARMS: ConsCharm[] = ['bauble', 'tree', 'cane', 'gift', 'bell', 'stocking'];
 const CONS_BY_ART: Record<string, [string, ConsCharm]> = {
@@ -433,7 +433,8 @@ const CONS_BY_ART: Record<string, [string, ConsCharm]> = {
 };
 const CONS_BY_ID: Record<string, [string, ConsCharm]> = {
   gold: ['#f2c94a', 'star'], 'blood-moon': ['#ff3b4e', 'moon'], ghost: ['#e8f4ff', 'star'], spy: ['#f2c94a', 'star'], fire: ['#ff7a1a', 'flame'], ice: ['#bfeaff', 'snow'], rose: ['#e86a92', 'flower'],
-  'card-xmas': ['#ffd24a', 'tree'], 'pol-xmas': ['#ff6a78', 'cane'], 'cc-xmas': ['#ffd27a', 'gift'], 'sk-xmas': ['#ff5a6a', 'bell'], 'cf-xmas': ['#7fe0a0', 'stocking'], 'moth-xmas': ['#ffe9a8', 'bauble']
+  'card-xmas': ['#ffd24a', 'tree'], 'pol-xmas': ['#ff6a78', 'cane'], 'cc-xmas': ['#ffd27a', 'gift'], 'sk-xmas': ['#ff5a6a', 'bell'], 'cf-xmas': ['#7fe0a0', 'stocking'], 'moth-xmas': ['#ffe9a8', 'bauble'],
+  'moth-gold': ['#ffd96a', 'star'], 'moth-shadow': ['#ff2b3d', 'moon'], 'moth-deathshead': ['#ff4a5a', 'skull'], 'moth-phoenix': ['#ff8a3a', 'flame'], 'moth-aurora': ['#7affd4', 'snow'], 'moth-owl': ['#9fc2ff', 'feather'], 'moth-firefly': ['#e6ff7a', 'star']
 };
 export function consTheme(f: FrameDef): { color: string; charm: ConsCharm } {
   const t = (f.art && CONS_BY_ART[f.art]) || CONS_BY_ID[f.id];
