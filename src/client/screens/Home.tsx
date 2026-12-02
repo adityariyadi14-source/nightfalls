@@ -134,7 +134,8 @@ export function Home() {
   const titleScale = useTransform(scrollY, [0, 70], [1, 0.94]);
   const barOpacity = useTransform(scrollY, [50, 90], [0, 1]);
   const [scrolled, setScrolled] = useState(false);
-  useEffect(() => scrollY.on('change', (v) => setScrolled(v > 60)), [scrollY]);
+  const [barOn, setBarOn] = useState(false);
+  useEffect(() => scrollY.on('change', (v) => { setScrolled(v > 60); setBarOn(v > 50); }), [scrollY]);
   const wide = typeof window !== 'undefined' && window.innerWidth >= 640;
   const waiting = dailyWaiting();
   const events = BANNERS.filter((b) => b.endsAt && bannerOpen(b) && b.endsAt > Date.now());
@@ -174,7 +175,8 @@ export function Home() {
       </motion.div>
 
       {/* the compact bar that takes over when the big title scrolls away, like iOS */}
-      <motion.div className="fixed inset-x-0 top-0 z-40 pt-[env(safe-area-inset-top)]" style={{ opacity: barOpacity, pointerEvents: scrolled ? 'auto' : 'none', background: 'rgba(10,10,14,0.72)', backdropFilter: 'saturate(180%) blur(20px)', WebkitBackdropFilter: 'saturate(180%) blur(20px)', boxShadow: '0 0.5px 0 rgba(255,255,255,0.1)' }}>
+      {/* not drawn at all until the page scrolls: Safari keeps blurring behind a see-through bar, which shows in the installed app */}
+      <motion.div className="fixed inset-x-0 top-0 z-40 pt-[env(safe-area-inset-top)]" style={{ opacity: barOpacity, visibility: barOn ? 'visible' : 'hidden', pointerEvents: scrolled ? 'auto' : 'none', background: 'rgba(10,10,14,0.72)', backdropFilter: barOn ? 'saturate(180%) blur(20px)' : 'none', WebkitBackdropFilter: barOn ? 'saturate(180%) blur(20px)' : 'none', boxShadow: '0 0.5px 0 rgba(255,255,255,0.1)' }}>
         <div className="mx-auto grid h-11 max-w-[1040px] grid-cols-[1fr_auto_1fr] items-center px-4 sm:px-5">
           <span />
           <span className="text-[17px] font-semibold tracking-[-0.02em]" style={{ fontFamily: IOS.display }}>Nightfalls</span>
@@ -184,7 +186,7 @@ export function Home() {
 
       <IosPage wide>
         {/* top bar: profile on the left, wallet and menu on the right */}
-        <motion.div className="flex h-[52px] items-center justify-between pt-[env(safe-area-inset-top)]" initial={false} animate={{ y: revealed ? 0 : -70 }} transition={SPRING}>
+        <motion.div className="flex items-center justify-between pt-[env(safe-area-inset-top)]" style={{ height: 'calc(52px + env(safe-area-inset-top))' }} initial={false} animate={{ y: revealed ? 0 : -70 }} transition={SPRING}>
           <button type="button" onClick={() => { sfx.click(); navigate('/profile'); }} className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 active:opacity-60" style={{ background: IOS.fill2 }} aria-label={t('Profile')}>
             <Avatar index={prefs.avatar} photo={prefs.photo} frame={prefs.frame} size={28} ring={false} />
             <span className="max-w-[8rem] truncate text-[15px] font-medium">{prefs.name}</span>
