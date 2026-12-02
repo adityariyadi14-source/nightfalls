@@ -16,7 +16,7 @@ export interface FrameDef {
   /** a small ornament on top (emoji or text) */
   crown?: string;
   /** Mythicals are drawn as full illustrations instead of a ring */
-  art?: 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry';
+  art?: 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles';
   /** the photo inside is cut round to match a round frame */
   round?: boolean;
   /** which banner a Mythical belongs to */
@@ -118,7 +118,7 @@ export const XMAS_ENDS = Date.UTC(2026, 11, 31, 17, 0, 0);
 export const CHARM_ENDS = Date.UTC(2026, 11, 23, 17, 0, 0);
 export const BANNERS: Banner[] = [
   { id: 'xmas', slot: 'frame', slots: ['frame', 'card', 'polaroid'], name: 'Silent Night', mythical: 0.2, endsAt: XMAS_ENDS, featured: ['xmas-wreath', 'card-xmas', 'pol-xmas'], blurb: 'Christmas set: a Mythical wreath frame, plus a Legendary Mafia card and Undercover photo. Every Mythical is a 50/50.' },
-  { id: 'charm', slot: 'frame', name: 'Ribbon & Lace', mythical: 0.2, endsAt: CHARM_ENDS, featured: ['charm-kitten', 'charm-lace', 'charm-bunny', 'charm-gingham', 'charm-clover', 'charm-berry'], blurb: 'Cute frames with a round photo: two Mythicals (Sunny kitten, Black lace) and four Legendaries. Every Mythical is a 50/50.' },
+  { id: 'charm', slot: 'frame', name: 'Ribbon & Lace', mythical: 0.2, endsAt: CHARM_ENDS, featured: ['charm-kitten', 'charm-lace', 'charm-bunny', 'charm-gingham', 'charm-clover', 'charm-berry', 'charm-bakery', 'charm-citrus'], blurb: 'Cute frames with a round photo: two Mythicals (Sunny kitten, Black lace) and six Legendaries. Every Mythical is a 50/50.' },
   { id: 'limited', slot: 'frame', name: 'Galaxy Rift', mythical: 0.2, endsAt: LIMITED_ENDS, featured: ['galaxy', 'eclipse'] },
   { id: 'standard', slot: 'frame', name: 'Night’s Fate', mythical: 0.2, featured: ['astrolabe', 'constellation', 'gold', 'blood-moon'] },
   { id: 'moon', slot: 'card', name: 'Moonlit Deck', mythical: 0.2, featured: ['card-math', 'card-time', 'card-absolute', 'card-midnight'] },
@@ -235,7 +235,7 @@ export const FRAMES: FrameDef[] = [
   { id: 'pol-royal', slot: 'polaroid', name: 'Royal seal', rarity: 'legendary', ring: {}, pol: { paper: 'linear-gradient(45deg, transparent 46%, rgba(242,201,107,0.35) 46% 54%, transparent 54%) 0 0/14px 14px, linear-gradient(160deg, #4a1c86, #200a42)', ink: '#f2d58a', pin: '#f2c96b', fx: 'pulse' } },
 
   // ---- limited theme sets
-  { id: 'xmas-wreath', name: 'Frostlight wreath', rarity: 'mythical', ring: {}, art: 'wreath', pool: 'limited' },
+  { id: 'xmas-wreath', name: 'Frostlight wreath', rarity: 'mythical', ring: {}, art: 'wreath', pool: 'limited', round: true },
   { id: 'card-xmas', slot: 'card', name: 'Silent night', rarity: 'legendary', pool: 'limited', ring: {}, card: { back: 'linear-gradient(90deg, transparent 45%, #e0b23a 45% 55%, transparent 55%), linear-gradient(0deg, transparent 45%, #e0b23a 45% 55%, transparent 55%), repeating-linear-gradient(90deg, rgba(0,0,0,0.2) 0 2px, transparent 2px 20px), repeating-linear-gradient(0deg, rgba(200,30,40,0.25) 0 3px, transparent 3px 20px), linear-gradient(160deg, #14592f, #0a2e19)', edge: '#e0b23a', ink: '#ffe08a', stamp: '#e8323c', emblem: 'star4', fx: 'snow' } },
   { id: 'pol-xmas', slot: 'polaroid', name: 'Candy cane', rarity: 'legendary', pool: 'limited', ring: {}, pol: { paper: 'linear-gradient(180deg, #fbfaf6, #e9f1ea)', ink: '#b3161b', pin: '#1f7a3a', extra: 'xmas', fx: 'snow' } },
   // Ribbon & Lace (limited): the photo turns round to fit
@@ -245,6 +245,13 @@ export const FRAMES: FrameDef[] = [
   { id: 'charm-gingham', name: 'Gingham bloom', rarity: 'legendary', ring: {}, art: 'gingham', pool: 'limited', round: true },
   { id: 'charm-clover', name: 'Lucky clover', rarity: 'legendary', ring: {}, art: 'clover', pool: 'limited', round: true },
   { id: 'charm-berry', name: 'Berry ribbon', rarity: 'legendary', ring: {}, art: 'berry', pool: 'limited', round: true },
+  { id: 'charm-bakery', name: 'Bakery bow', rarity: 'legendary', ring: {}, art: 'bakery', pool: 'limited', round: true },
+  { id: 'charm-citrus', name: 'Citrus pop', rarity: 'legendary', ring: {}, art: 'citrus', pool: 'limited', round: true },
+  // cute round frames on every frame banner (Epic and Rare)
+  { id: 'cute-pearl', name: 'Pearl blossom', rarity: 'epic', ring: {}, art: 'pearl', round: true },
+  { id: 'cute-kitty', name: 'Kitty cloud', rarity: 'epic', ring: {}, art: 'kittycloud', round: true },
+  { id: 'cute-cream', name: 'Cream scallop', rarity: 'rare', ring: {}, art: 'cream', round: true },
+  { id: 'cute-sprinkles', name: 'Sprinkle ring', rarity: 'rare', ring: {}, art: 'sprinkles', round: true },
 
   // ---- Mafia role cards (standard banner only)
   { id: 'card-kraft', slot: 'card', name: 'Kraft file', rarity: 'common', ring: {}, card: { back: 'repeating-linear-gradient(0deg, rgba(0,0,0,0.06) 0 1px, transparent 1px 14px), linear-gradient(160deg, #c49a64, #9a7040)', edge: '#5e3d18', ink: '#3b2610', stamp: '#8e1b12', emblem: 'eye' } },

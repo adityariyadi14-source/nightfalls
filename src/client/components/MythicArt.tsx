@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef } from 'react';
-import { BerryRibbon, BunnyLace, Gingham, Kitten, Lace, LuckyClover } from './CuteFrames';
+import { Bakery, BerryRibbon, BunnyLace, Citrus, CreamScallop, Gingham, Kitten, KittyCloud, Lace, LuckyClover, PearlBlossom, Sprinkles } from './CuteFrames';
 
 /*
  * Mythical frames are illustrations, not rings: they spill out past the avatar and keep moving.
@@ -7,7 +7,7 @@ import { BerryRibbon, BunnyLace, Gingham, Kitten, Lace, LuckyClover } from './Cu
  * The avatar square sits at 0..100 in a -45..145 view box.
  */
 
-type Kind = 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry';
+type Kind = 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles';
 
 function seeded(seed: number) {
   let h = seed >>> 0;
@@ -333,6 +333,12 @@ export function MythicArt({ kind, size, still }: { kind: Kind; size: number; sti
       {kind === 'gingham' && <Gingham id={id} small={small} />}
       {kind === 'clover' && <LuckyClover id={id} small={small} />}
       {kind === 'berry' && <BerryRibbon id={id} small={small} />}
+      {kind === 'bakery' && <Bakery id={id} small={small} />}
+      {kind === 'citrus' && <Citrus id={id} small={small} />}
+      {kind === 'pearl' && <PearlBlossom id={id} small={small} />}
+      {kind === 'kittycloud' && <KittyCloud id={id} small={small} />}
+      {kind === 'cream' && <CreamScallop id={id} small={small} />}
+      {kind === 'sprinkles' && <Sprinkles id={id} small={small} />}
     </svg>
   );
 }

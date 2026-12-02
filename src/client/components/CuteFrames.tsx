@@ -293,3 +293,157 @@ export function BerryRibbon({ id, small }: { id: string; small: boolean }) {
     </>
   );
 }
+
+/* ---------------------------------------------------------------- Legendary: Bakery bow */
+/** A warm brown ring with a checked bow, a cookie, a little loaf and a glass of milk, plus a speech bubble saying hi. */
+export function Bakery({ id, small }: { id: string; small: boolean }) {
+  return (
+    <>
+      <defs>
+        <pattern id={`${id}-chk`} width="5" height="5" patternUnits="userSpaceOnUse">
+          <rect width="5" height="5" fill="#e9d6bf" /><rect width="2.5" height="5" fill="#8a5a3a" opacity="0.55" /><rect width="5" height="2.5" fill="#8a5a3a" opacity="0.55" />
+        </pattern>
+        <linearGradient id={`${id}-crust`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#e7a85a" /><stop offset="1" stopColor="#a8652a" /></linearGradient>
+      </defs>
+      <circle cx="50" cy="50" r="56" fill="none" stroke="#6b4226" strokeWidth="10" />
+      <circle cx="50" cy="50" r="51" fill="none" stroke="#a7784f" strokeWidth="1" />
+      {/* cookie, top */}
+      <g transform="translate(70 -6)">
+        <circle r="7" fill="#d9a35f" stroke="#8a5a2a" strokeWidth="1" />
+        {[[-3, -2], [2, -3], [3, 2], [-2, 3], [0, 0]].map(([x, y], k) => <circle key={k} cx={x} cy={y} r="1.1" fill="#4a2a14" />)}
+      </g>
+      {/* milk glass, right */}
+      <g transform="translate(110 38)">
+        <path d="M-7 -12 L7 -12 L5.5 14 L-5.5 14 Z" fill="#ffffff" stroke="#c9c9c9" strokeWidth="1" />
+        <path d="M-6.5 -4 L6.5 -4 L5.5 14 L-5.5 14 Z" fill="#f4f1ea" />
+        <path d="M-4 -9 L-4 10" stroke="#ffffff" strokeWidth="1.6" opacity="0.9" />
+      </g>
+      {/* a loaf and a pretzel at the bottom */}
+      <g transform="translate(70 108) rotate(-20)">
+        <ellipse rx="15" ry="7" fill={`url(#${id}-crust)`} stroke="#7a4a1e" strokeWidth="1" />
+        {[-7, 0, 7].map((x) => <path key={x} d={`M${x - 2} -4 Q${x} 0 ${x - 2} 4`} fill="none" stroke="#fff0d8" strokeWidth="1.3" strokeLinecap="round" />)}
+      </g>
+      <g transform="translate(40 112)">
+        <path d="M0 4 C-12 -8 -10 -12 -2 -6 C2 -3 6 -12 10 -8 C14 -4 8 2 0 4 Z" fill="none" stroke="#b06a2a" strokeWidth="3" strokeLinejoin="round" />
+      </g>
+      {/* the bow, top left */}
+      <g>
+        {swing(4, 6, 6, 3.2)}
+        <Bow x={6} y={6} s={1.25} fill={`url(#${id}-chk)`} dark="#6b4226" rot={-35} />
+      </g>
+      {/* a speech bubble, top right */}
+      {!small && (
+        <g transform="translate(118 -14)">
+          <animateTransform attributeName="transform" type="translate" values="118 -14;118 -18;118 -14" dur="2.6s" repeatCount="indefinite" />
+          <path d="M-16 -12 Q-16 -18 -10 -18 L10 -18 Q16 -18 16 -12 L16 2 Q16 8 10 8 L-4 8 L-12 15 L-9 8 L-10 8 Q-16 8 -16 2 Z" fill="#fff6e0" stroke="#6b4226" strokeWidth="1.2" />
+          <text x="0" y="-1" textAnchor="middle" fontSize="9" fontWeight="700" fill="#6b4226" fontFamily="ui-rounded, system-ui, sans-serif">hi!</text>
+        </g>
+      )}
+    </>
+  );
+}
+
+/* ---------------------------------------------------------------- Legendary: Citrus pop */
+/** Orange slices and whole oranges ringed round the photo, with gold stars twinkling between them. */
+export function Citrus({ small }: { id: string; small: boolean }) {
+  const slice = (x: number, y: number, r: number, rot: number) => (
+    <g transform={`translate(${x} ${y}) rotate(${rot})`}>
+      <circle r={r} fill="#ff9a1f" />
+      <circle r={r * 0.84} fill="#ffd27a" />
+      {Array.from({ length: 8 }, (_, k) => {
+        const a = (k * Math.PI) / 4;
+        return <path key={k} d={`M0 0 L${Math.cos(a - 0.3) * r * 0.75} ${Math.sin(a - 0.3) * r * 0.75} L${Math.cos(a + 0.3) * r * 0.75} ${Math.sin(a + 0.3) * r * 0.75} Z`} fill="#ffb53d" />;
+      })}
+      <circle r={r * 0.12} fill="#fff3d0" />
+    </g>
+  );
+  const orange = (x: number, y: number, r: number) => (
+    <g transform={`translate(${x} ${y})`}>
+      <circle r={r} fill="#ff8a1a" stroke="#d96a0a" strokeWidth="0.8" />
+      <circle cx={-r * 0.35} cy={-r * 0.35} r={r * 0.25} fill="#ffc06a" opacity="0.8" />
+      <path d={`M0 ${-r} q4 -6 9 -4 q-4 5 -9 4`} fill="#4caf50" />
+    </g>
+  );
+  const items = around(small ? 10 : 14, 60);
+  return (
+    <>
+      <circle cx="50" cy="50" r="56" fill="none" stroke="#ff9a1f" strokeWidth="6" />
+      {items.map(([x, y], k) => (k % 2 ? orange(x, y, 8) : slice(x, y, 9, k * 20)))}
+      <circle cx="50" cy="50" r="51" fill="none" stroke="#fff3d0" strokeWidth="1.5" />
+      {around(5, 80, -60).map(([x, y], k) => <Sparkle key={k} x={x} y={y} s={4} c="#ffd83a" dur={2 + (k % 2)} begin={k * 0.5} />)}
+    </>
+  );
+}
+
+/* ---------------------------------------------------------------- Epic: Pearl blossom */
+/** Pink petals round a band of pearls, with four little hearts. */
+export function PearlBlossom({ id, small }: { id: string; small: boolean }) {
+  return (
+    <>
+      <defs>
+        <radialGradient id={`${id}-pp`} cx="35%" cy="30%" r="75%"><stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#e8c9d2" /></radialGradient>
+      </defs>
+      {around(small ? 14 : 22, 62).map(([x, y], k) => <ellipse key={k} cx={x} cy={y} rx="8" ry="5" transform={`rotate(${-90 + (k * 360) / (small ? 14 : 22) + 90} ${x} ${y})`} fill={k % 2 ? '#f6a8bf' : '#f9c3d3'} stroke="#e083a0" strokeWidth="0.6" />)}
+      <circle cx="50" cy="50" r="56" fill="none" stroke="#e8a4b8" strokeWidth="5" />
+      {around(small ? 20 : 30, 56).map(([x, y], k) => <circle key={k} cx={x} cy={y} r="2.6" fill={`url(#${id}-pp)`} />)}
+      {around(4, 64, -60).map(([x, y], k) => <Heart key={k} x={x} y={y - 5} s={0.8} fill="#ffffff" stroke="#e083a0" />)}
+    </>
+  );
+}
+
+/* ---------------------------------------------------------------- Epic: Kitty cloud */
+/** A pink ring on a cloud-lace backing, with cat ears, a curled tail round the bottom and paw prints. */
+export function KittyCloud({ small }: { id: string; small: boolean }) {
+  return (
+    <>
+      {around(small ? 10 : 14, 64).map(([x, y], k) => <circle key={k} cx={x} cy={y} r="12" fill="#ffffff" stroke="#bdb3b7" strokeWidth="1" />)}
+      <circle cx="50" cy="50" r="60" fill="none" stroke="#ffffff" strokeWidth="10" />
+      {[-125, -55].map((a) => {
+        const [x, y] = P(a, 55);
+        return (
+          <g key={a} transform={`translate(${x} ${y}) rotate(${a + 90})`}>
+            <path d="M-13 6 L-3 -20 Q0 -23 3 -20 L13 6 Z" fill="#f7a8c4" stroke="#d9789e" strokeWidth="1.2" strokeLinejoin="round" />
+            <path d="M-6 4 L0 -11 L6 4 Z" fill="#ffffff" opacity="0.85" />
+          </g>
+        );
+      })}
+      <circle cx="50" cy="50" r="54" fill="none" stroke="#f7a8c4" strokeWidth="6" />
+      <path d="M20 96 C35 112 70 112 92 92 C100 84 106 92 98 98" fill="none" stroke="#f7a8c4" strokeWidth="6" strokeLinecap="round">
+        <animate attributeName="d" values="M20 96 C35 112 70 112 92 92 C100 84 106 92 98 98;M20 96 C35 112 70 112 92 92 C102 86 110 90 104 98;M20 96 C35 112 70 112 92 92 C100 84 106 92 98 98" dur="2.8s" repeatCount="indefinite" />
+      </path>
+      {[[-12, 60], [-8, 76], [-2, 90]].map(([x, y], k) => (
+        <g key={k} transform={`translate(${x} ${y}) rotate(-30)`} fill="#5a4a50">
+          <ellipse rx="3.2" ry="2.6" /><circle cx="-3.2" cy="-3.4" r="1.2" /><circle cx="0" cy="-4.4" r="1.2" /><circle cx="3.2" cy="-3.4" r="1.2" />
+        </g>
+      ))}
+      <Bow x={96} y={14} s={0.75} fill="#ffffff" dark="#e0b84a" knot="#ffd65a" rot={20} />
+    </>
+  );
+}
+
+/* ---------------------------------------------------------------- Rare: Cream scallop */
+/** A soft beige scalloped ring with a few pink patches. */
+export function CreamScallop({ small }: { id: string; small: boolean }) {
+  return (
+    <>
+      <path d={lobes(small ? 12 : 16, 58, 64) + HOLE} fillRule="evenodd" fill="#e4d6c8" stroke="#bfae9c" strokeWidth="1" />
+      <circle cx="50" cy="50" r="51.5" fill="none" stroke="#f7efe6" strokeWidth="3" />
+      {[30, 160, 250].map((a, k) => { const [x, y] = P(a, 58); return <ellipse key={k} cx={x} cy={y} rx="6" ry="4" transform={`rotate(${a + 90} ${x} ${y})`} fill="#f5a3bd" />; })}
+      {(() => { const [x, y] = P(-100, 59); return <circle cx={x} cy={y} r="3" fill="#5a4a40" />; })()}
+    </>
+  );
+}
+
+/* ---------------------------------------------------------------- Rare: Sprinkle heart */
+/** A sugar-pink ring dusted with sprinkles. */
+export function Sprinkles({ small }: { id: string; small: boolean }) {
+  const cols = ['#ff7aa8', '#7ad3ff', '#ffe36b', '#9be28a', '#c89bff'];
+  return (
+    <>
+      <circle cx="50" cy="50" r="56" fill="none" stroke="#ffd3e2" strokeWidth="10" />
+      <circle cx="50" cy="50" r="61" fill="none" stroke="#f3a9c3" strokeWidth="1.2" />
+      {around(small ? 18 : 30, 56, -83).map(([x, y], k) => <rect key={k} x={x - 2.4} y={y - 0.9} width="4.8" height="1.8" rx="0.9" fill={cols[k % cols.length]} transform={`rotate(${k * 47} ${x} ${y})`} />)}
+      <Heart x={50} y={-14} s={1.2} fill="#ff7aa8" stroke="#ffffff" />
+    </>
+  );
+}
