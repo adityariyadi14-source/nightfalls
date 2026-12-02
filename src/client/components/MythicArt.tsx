@@ -7,7 +7,7 @@ import { Bakery, BerryRibbon, BunnyLace, Citrus, CreamScallop, Gingham, Kitten, 
  * The avatar square sits at 0..100 in a -45..145 view box.
  */
 
-type Kind = 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles';
+type Kind = 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles' | 'sun';
 
 function seeded(seed: number) {
   let h = seed >>> 0;
@@ -307,6 +307,44 @@ function Wreath({ id, small }: { id: string; small: boolean }) {
   );
 }
 
+/** Summer: a blazing sun behind the photo, two rings of rays turning against each other, waves rolling below, gulls overhead. */
+function Sun({ id, small }: { id: string; small: boolean }) {
+  const rays = (n: number, r1: number, r2: number, w: number) => Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2;
+    const b = Math.PI / n * w;
+    return `M${50 + Math.cos(a - b) * r1} ${50 + Math.sin(a - b) * r1} L${50 + Math.cos(a) * r2} ${50 + Math.sin(a) * r2} L${50 + Math.cos(a + b) * r1} ${50 + Math.sin(a + b) * r1} Z`;
+  }).join(' ');
+  return (
+    <>
+      <defs>
+        <radialGradient id={`${id}-sun`} cx="50%" cy="50%" r="50%"><stop offset="66%" stopColor="#ffd24a" stopOpacity="0" /><stop offset="72%" stopColor="#ffd24a" stopOpacity="0.95" /><stop offset="84%" stopColor="#ff9a3c" stopOpacity="0.55" /><stop offset="100%" stopColor="#ff5e7a" stopOpacity="0" /></radialGradient>
+        <linearGradient id={`${id}-sea`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#4fd2e8" /><stop offset="1" stopColor="#1a6fb0" /></linearGradient>
+        <clipPath id={`${id}-bay`}><ellipse cx="50" cy="128" rx="78" ry="26" /></clipPath>
+      </defs>
+      <circle cx="50" cy="50" r="100" fill={`url(#${id}-sun)`}><animate attributeName="r" values="94;104;94" dur="4s" repeatCount="indefinite" /></circle>
+      <path d={rays(small ? 12 : 18, 72, 112, 0.5)} fill="#ffb347" opacity="0.85">{spin(40)}</path>
+      <path d={rays(small ? 12 : 18, 72, 94, 0.35)} fill="#fff0a0" opacity="0.9">{spin(26, true)}</path>
+      <circle cx="50" cy="50" r="71" fill="none" stroke="#ffcf4a" strokeWidth="3.5" />
+      <circle cx="50" cy="50" r="75" fill="none" stroke="#fff3c4" strokeWidth="0.8" strokeDasharray="1 3" />
+      {/* the sea, a small bay under the sun */}
+      <g clipPath={`url(#${id}-bay)`}>
+        <path d="M-60 122 Q-45 114 -30 122 T0 122 T30 122 T60 122 T90 122 T120 122 T150 122 T180 122 L180 150 L-60 150 Z" fill={`url(#${id}-sea)`} opacity="0.92">
+          <animateTransform attributeName="transform" type="translate" values="0 0;-30 0;0 0" dur="5s" repeatCount="indefinite" />
+        </path>
+        <path d="M-60 130 Q-45 124 -30 130 T0 130 T30 130 T60 130 T90 130 T120 130 T150 130 T180 130" fill="none" stroke="#ffffff" strokeWidth="1.4" opacity="0.8">
+          <animateTransform attributeName="transform" type="translate" values="-30 0;0 0;-30 0" dur="4s" repeatCount="indefinite" />
+        </path>
+      </g>
+      {/* gulls */}
+      {[0, 1].map((k) => (
+        <path key={k} d="M0 0 Q4 -4 8 0 Q12 -4 16 0" fill="none" stroke="#5a2a10" strokeWidth="1.4" strokeLinecap="round">
+          <animateTransform attributeName="transform" type="translate" values={`${-40 + k * 30} ${-30 + k * 12};${150 + k * 10} ${-38 + k * 10}`} dur={`${9 + k * 3}s`} repeatCount="indefinite" />
+        </path>
+      ))}
+    </>
+  );
+}
+
 /** `still`: the standard Mythicals hold their pose; only the limited ones move. */
 export function MythicArt({ kind, size, still }: { kind: Kind; size: number; still?: boolean }) {
   const id = `m${useId().replace(/[^a-z0-9]/gi, '')}`;
@@ -339,6 +377,7 @@ export function MythicArt({ kind, size, still }: { kind: Kind; size: number; sti
       {kind === 'kittycloud' && <KittyCloud id={id} small={small} />}
       {kind === 'cream' && <CreamScallop id={id} small={small} />}
       {kind === 'sprinkles' && <Sprinkles id={id} small={small} />}
+      {kind === 'sun' && <Sun id={id} small={small} />}
     </svg>
   );
 }

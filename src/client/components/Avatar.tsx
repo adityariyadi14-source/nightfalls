@@ -59,7 +59,7 @@ export function FrameRing({ def, size, level = 1, cons = 0, subtle }: { def: Fra
   const col = RARITY[def.rarity].color;
   return (
     <>
-      {level >= 2 && <span aria-hidden className="fx-lv2 pointer-events-none absolute" style={{ inset: -pad - Math.max(3, size * 0.07), ['--lv' as string]: col }} />}
+      {level >= 2 && <span aria-hidden className="fx-lv2 pointer-events-none absolute" style={{ inset: -pad - Math.max(3, size * 0.07), ['--lv' as string]: col, borderRadius: def.round ? '50%' : undefined }} />}
       {level >= 3 && <span aria-hidden className="fx-lv3 pointer-events-none absolute" style={{ inset: -pad - Math.max(5, size * 0.11), ['--lv' as string]: col }} />}
       {def.art ? <MythicArt kind={def.art} size={size} still={def.pool === 'standard'} /> : <span aria-hidden className={`pointer-events-none absolute ${def.anim ?? ''}`} style={{ inset: -pad, ...def.ring }} />}
       {level >= 2 && size >= 34 && <span aria-hidden className="pointer-events-none absolute -bottom-1 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full px-1 leading-none text-[#1c1816]" style={{ background: col, fontSize: Math.max(8, size * 0.15), boxShadow: '0 1px 3px rgba(0,0,0,0.6)' }}>{'★'.repeat(level)}</span>}
