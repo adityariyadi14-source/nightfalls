@@ -1,3 +1,4 @@
+import { NY_YEAR, exchangeOn, giftReady, nyOn } from '../lib/newyear';
 import { XmasLights } from '../components/XmasFx';
 import { adventClaimable, xmasOn } from '../lib/xmas';
 import { motion } from 'framer-motion';
@@ -45,6 +46,11 @@ export function Landing() {
           {xmasOn() && (
             <motion.button type="button" data-xmas-entry onClick={() => { sfx.click(); navigate('/christmas'); }} className="relative mx-auto mt-3 flex items-center gap-2 border-2 px-4 py-2 text-[13px] font-bold uppercase tracking-[0.2em]" style={{ borderColor: '#ffd98a', color: '#ffd98a', background: 'linear-gradient(90deg, rgba(208,20,44,0.5), rgba(31,122,58,0.5))' }} animate={{ boxShadow: ['0 0 0px #ffd98a', '0 0 18px #ffd98a', '0 0 0px #ffd98a'] }} transition={{ duration: 2, repeat: Infinity }}>
               🎄 {t('Christmas event')}{adventClaimable() && <span className="ml-1 h-2 w-2 rounded-full bg-[#ff3b4e]" />}
+            </motion.button>
+          )}
+          {(nyOn() || exchangeOn()) && (
+            <motion.button type="button" data-ny-entry onClick={() => { sfx.click(); navigate('/newyear'); }} className="relative mx-auto mt-3 flex items-center gap-2 border-2 px-4 py-2 text-[13px] font-bold uppercase tracking-[0.2em]" style={{ borderColor: '#b48cff', color: '#ffe6a8', background: 'linear-gradient(90deg, rgba(58,42,122,0.7), rgba(255,138,58,0.4))' }} animate={{ boxShadow: ['0 0 0px #b48cff', '0 0 18px #b48cff', '0 0 0px #b48cff'] }} transition={{ duration: 2.4, repeat: Infinity }}>
+              🎆 {nyOn() ? t('New Year {y}', { y: NY_YEAR }) : t('Year-end exchange')}{giftReady() && <span className="ml-1 h-2 w-2 rounded-full bg-[#ff3b4e]" />}
             </motion.button>
           )}
           <button id="look-modern" type="button" onClick={() => setLook('modern')} className="mt-3 rounded-full border border-white/15 bg-black/40 px-3 py-1 text-[11px] uppercase tracking-[0.2em] text-[#c9bfae] hover:text-white">✦ {t('Try the modern look')}</button>

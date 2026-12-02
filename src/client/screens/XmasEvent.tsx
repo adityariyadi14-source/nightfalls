@@ -1,3 +1,4 @@
+import { exchangeOn } from '../lib/newyear';
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { navigate } from '../lib/router';
@@ -61,6 +62,13 @@ export function XmasEvent() {
           <p className="mt-2 text-[14px] text-white/75">{!xmasOn() ? t('The Christmas event is over. See you next year!') : daysToXmas ? t('{n} days until Christmas. Open a door every day!', { n: daysToXmas }) : today === 25 ? t('Merry Christmas! The last door is open.') : t('Christmas is here. The shop stays open until New Year’s Eve.')}</p>
         </motion.div>
 
+        {exchangeOn() && (
+          <button type="button" data-ny-link onClick={() => { sfx.click(); navigate('/newyear'); }} className="mt-5 flex w-full items-center gap-3 rounded-[14px] border border-[#b48cff]/50 p-3 text-left" style={{ background: 'linear-gradient(90deg, rgba(58,42,122,0.6), rgba(255,138,58,0.25))' }}>
+            <span className="text-[28px]">🎆</span>
+            <span className="min-w-0 flex-1"><span className="block text-[14px] font-bold">{t('Year-end exchange')}</span><span className="block text-[12px] text-white/70">{t('Leftover candy canes turn into coins and Fates until 7 January.')}</span></span>
+            <span className="text-[18px]">›</span>
+          </button>
+        )}
         {/* the advent calendar */}
         <section className="mt-7 rounded-[18px] border-2 p-4" style={{ borderColor: `${GOLD}55`, background: 'linear-gradient(160deg, rgba(208,20,44,0.25), rgba(31,122,58,0.2))' }}>
           <div className="mb-3 flex items-center justify-between">

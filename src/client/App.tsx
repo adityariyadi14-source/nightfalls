@@ -1,4 +1,5 @@
 import { XmasEvent } from './screens/XmasEvent';
+import { NewYear, NewYearLayer } from './screens/NewYear';
 import { XmasGameFx, XmasIntroLayer, XmasLayer } from './components/XmasFx';
 import { useEffect, useState } from 'react';
 import { MotionConfig, motion } from 'framer-motion';
@@ -112,14 +113,16 @@ export default function App() {
           {route.name === 'account' && <ProfileScreen />}
           {route.name === 'rewards' && <RewardsScreen />}
           {route.name === 'christmas' && <XmasEvent />}
+          {route.name === 'newyear' && <NewYear />}
           {route.name === 'undercover-join' && <JoinRoom back="/undercover" />}
     </>
   );
   return (
     <MotionConfig reducedMotion={calm ? 'always' : 'never'}>
-      {!inGame && route.name !== 'landing' && route.name !== 'deepcover' && route.name !== 'local-setup' && route.name !== 'gacha' && route.name !== 'closet' && route.name !== 'profile' && route.name !== 'admin' && route.name !== 'alibi' && route.name !== 'alibi-daily' && route.name !== 'join' && route.name !== 'undercover-join' && route.name !== 'shop' && route.name !== 'account' && route.name !== 'rewards' && route.name !== 'christmas' && <Background uc={ucRoute} rain={route.name === 'menu'} />}
+      {!inGame && route.name !== 'landing' && route.name !== 'deepcover' && route.name !== 'local-setup' && route.name !== 'gacha' && route.name !== 'closet' && route.name !== 'profile' && route.name !== 'admin' && route.name !== 'alibi' && route.name !== 'alibi-daily' && route.name !== 'join' && route.name !== 'undercover-join' && route.name !== 'shop' && route.name !== 'account' && route.name !== 'rewards' && route.name !== 'christmas' && route.name !== 'newyear' && <Background uc={ucRoute} rain={route.name === 'menu'} />}
       <Toasts />
       <XmasLayer route={route.name} inGame={inGame} />
+      <NewYearLayer inGame={inGame} />
       {route.name === 'undercover-local' && <XmasGameFx game="uc" />}
       {initialRoute === 'landing' && <><Intro /><XmasIntroLayer /></>}
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.28, ease: 'easeOut' }} key={route.name + ('table' in route ? route.table ?? '' : '') + ('mode' in route ? `${route.mode ?? ''}${'n' in route ? route.n ?? '' : ''}` : '')} className={`min-h-full ${ucRoute ? 'uc' : ''}`}>
