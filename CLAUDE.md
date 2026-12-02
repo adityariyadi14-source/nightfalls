@@ -7,7 +7,7 @@ English in code and add the Indonesian text to `src/client/lib/i18n-id.ts`.
 ## Repositories
 - **this repo (`nightfalls`)**: the source code. Public, so never commit secrets or the admin answer sheet.
 - **`nightfallz`**: the live site (GitHub Pages, CNAME nightfalls.my.id). It only holds the built `index.html`,
-  `CNAME` and the narrator/Luna recordings in `voice/<lang>/<line>.mp3`. Deploy = copy `docs/index.html` there and push.
+  `CNAME` and the narrator/Luna recordings in `voice/<lang>/<line>.mp3`. Deploy = copy `docs/index.html` and everything in `pages-static/` (manifest, service worker `sw.js`, app icons) there and push.
 
 ## Stack
 Vite + React 18 + TypeScript + Tailwind + framer-motion. One self-contained HTML file is built for the site.
@@ -47,3 +47,6 @@ ElevenLabs voice fallback. The owner deploys it by pasting a bundled copy into t
   one opens `MoveScreen` (full-screen card) in `NightScreen.tsx`.
 - Minigames (`components/Minigames.tsx`) should stay easy; every task offers "skip" after 20 s (`TaskShell`).
 - Voice lines are fixed (`src/shared/voice.ts`); recordings on the site come first, then the Worker.
+- Installable app (`src/client/lib/pwa.ts`): the service worker in `pages-static/sw.js` shows the daily reminder on Chrome's
+  periodic background sync; the app writes what it should say to the `nf-state` cache. Headless Chromium never shows
+  notifications, so test the message by stubbing `showNotification` in the worker.

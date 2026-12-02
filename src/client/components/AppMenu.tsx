@@ -13,6 +13,7 @@ import { wallet } from '../lib/cosmetics';
 import { GAME_VERSION } from '../../shared/protocol';
 import { setLook } from '../lib/look';
 import { voiceAvailable } from '../lib/voice';
+import { AppGroup } from './AppInstall';
 
 /* ============================================================ the menu
  * Everything that is not a game lives behind the ☰ button: your profile, the closet, WISH, the shop,
@@ -78,6 +79,8 @@ export function AppMenu({ open, onClose }: { open: boolean; onClose: () => void 
                 <Row title={t('Haptics')} subtitle={t('Vibrate on taps (phones that support it)')} chevron={false}><Toggle label={t('Haptics')} on={prefs.haptics !== false} onChange={(v) => setPrefs({ haptics: v })} /></Row>
                 <Row title={t('Reduce motion')} chevron={false}><Toggle label={t('Reduce motion')} on={!!prefs.calm} onChange={(v) => setPrefs({ calm: v })} /></Row>
               </Group>
+
+              <AppGroup />
 
               <Group header={t('Help')}>
                 <Row icon="📖" iconBg="#0a84ff" title={t('How to play')} subtitle={t('A short lesson for each game')} onClick={() => setHowList(true)} />

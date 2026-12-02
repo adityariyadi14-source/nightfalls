@@ -64,6 +64,8 @@ export interface Prefs {
   xmas?: { advent: number[]; candy: number; found: Record<string, number>; bought: string[] };
   /** snow and lights during the event (on unless turned off) */
   xmasFx?: boolean;
+  /** a daily reminder from the installed app (this device only) */
+  reminders?: boolean;
   /** New Year 2027: the gift taken, what the exchange sold, whether the fireworks played */
   ny?: { gift?: boolean; bought?: string[]; seenFireworks?: boolean };
   achClaimed?: string[];

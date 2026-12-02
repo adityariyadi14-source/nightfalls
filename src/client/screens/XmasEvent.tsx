@@ -1,4 +1,5 @@
 import { exchangeOn } from '../lib/newyear';
+import { ReminderCard } from '../components/AppInstall';
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { navigate } from '../lib/router';
@@ -130,6 +131,8 @@ export function XmasEvent() {
             <motion.button type="button" data-wish-xmas whileTap={{ scale: 0.96 }} onClick={() => { sfx.click(); openWishOn('xmas'); navigate('/wish'); }} className="mt-4 w-full rounded-[12px] py-3 text-[15px] font-bold text-[#2a1a04]" style={{ background: `linear-gradient(90deg, ${GOLD}, #ffe9b8, ${GOLD})`, boxShadow: '0 0 20px rgba(255,224,138,0.45)' }}>✨ {t('Wish on Silent Night')}</motion.button>
           </section>
         )}
+
+        <ReminderCard />
 
         {/* the present hunt */}
         <section className="mt-5 rounded-[18px] border border-white/15 bg-black/35 p-4">
