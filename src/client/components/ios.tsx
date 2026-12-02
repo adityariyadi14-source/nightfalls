@@ -39,8 +39,10 @@ export function IosPage({ children, wide, className = '', style }: { children: R
 /** Navigation bar: 44 px tall, back chevron with its label in the tint colour, a centred inline title, optional trailing item. */
 export function NavBar({ back, backLabel, title, right, tint = IOS.blue, onBack }: { back?: string; backLabel?: string; title?: ReactNode; right?: ReactNode; tint?: string; onBack?: () => void }) {
   return (
-    <div className="sticky top-0 z-30 -mx-4 mb-2 px-2 pt-[env(safe-area-inset-top)] sm:-mx-5 sm:px-3" style={{ background: 'linear-gradient(180deg, rgba(0,0,0,0.35), transparent)' }}>
-      <div className="grid h-11 grid-cols-[1fr_auto_1fr] items-center">
+    <div className="sticky top-0 z-30 -mx-4 mb-2 px-2 pt-[env(safe-area-inset-top)] sm:-mx-5 sm:px-3">
+      {/* the shade spans the whole window, so no lighter box shows on a wide screen */}
+      <span aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 w-screen -translate-x-1/2" style={{ background: 'linear-gradient(180deg, rgba(0,0,0,0.35), transparent)' }} />
+      <div className="relative grid h-11 grid-cols-[1fr_auto_1fr] items-center">
         <div className="flex">
           {(back || onBack) && (
             <button type="button" onClick={() => { sfx.click(); onBack ? onBack() : navigate(back!); }} className="flex h-11 items-center gap-0.5 rounded-lg pl-1 pr-2 text-[17px] active:opacity-50" style={{ color: tint }} aria-label={backLabel ?? t('Back')}>

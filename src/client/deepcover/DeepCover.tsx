@@ -475,8 +475,11 @@ function DeepCoverHubModern() {
   return (
     <div className="relative min-h-full overflow-hidden" style={{ color: MOONLIGHT, background: skyFor(0, 0) }}>
       <Stars n={36} />
-      <IosPage>
+      <IosPage wide>
         <NavBar back="/" backLabel="Nightfalls" tint={TINT} right={<CircleButton label={t('How to play')} onClick={() => setHow(true)} tint={TINT}>?</CircleButton>} />
+        <div className="md:grid md:min-h-[calc(100dvh-80px)] md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:gap-8">
+          {/* left on a wide screen: the moon, Luna and the title, staying put while the cards scroll */}
+          <div className="md:sticky md:top-14 md:flex md:h-[calc(100dvh-96px)] md:flex-col md:justify-center md:self-start">
         {/* the moon and Luna, calm */}
         <div className="relative mt-2 flex flex-col items-center">
           <SoftMoon size={104} />
@@ -487,9 +490,11 @@ function DeepCoverHubModern() {
           <p className="mx-auto mt-1 max-w-[22rem] text-[17px] leading-[22px]" style={{ color: IOS.label2 }}>{t('Help Luna fly to the moon. The rarer your answer, the higher she climbs.')}</p>
         </div>
 
-        <div className="mt-7 grid gap-4 md:grid-cols-2">
+          </div>
+          <div className="md:py-4">
+        <div className="mt-7 grid gap-4 sm:grid-cols-2 md:mt-0">
           {/* daily */}
-          <motion.section className={card} style={cardStyle} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.05 }}>
+          <motion.section className={`${card} flex flex-col`} style={cardStyle} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.05 }}>
             <div className={caption} style={{ color: TINT }}>{t('Daily')} · {dateLabel(today)}</div>
             {done ? (
               <>
@@ -501,6 +506,7 @@ function DeepCoverHubModern() {
               <>
                 <div className="mt-2 text-[22px] font-semibold leading-7 tracking-[-0.02em]">{t('Seven cases')}</div>
                 <p className="mt-1 text-[15px] leading-5" style={{ color: IOS.label2 }}>{t('The same for everyone today. Reach the red moon.')}</p>
+                <div className="flex-1" />
                 <IosButton id="dc-daily" className="mt-4 w-full" tint={TINT} ink={INK} onClick={() => navigate('/deepcover-daily')}>{t('Fly')}</IosButton>
               </>
             )}
@@ -515,8 +521,8 @@ function DeepCoverHubModern() {
               <>
                 <input id="dc-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder={t('Your name')} aria-label={t('Your name')} className="mt-4 h-11 w-full rounded-[10px] px-3 text-[17px] outline-none" style={{ background: IOS.fill, color: IOS.label }} />
                 <div className="mt-3 grid grid-cols-2 gap-3">
-                  <IosButton id="dc-create" tint={TINT} ink={INK} disabled={!ready || !!busy} onClick={create}>{busy === 'create' ? t('Creating…') : t('Create room')}</IosButton>
-                  <IosButton id="dc-join" kind="gray" tint={TINT} disabled={!ready || !!busy} onClick={() => setJoining(true)}>{t('Join')}</IosButton>
+                  <IosButton id="dc-create" tint={TINT} ink={INK} disabled={!ready || !!busy} onClick={create}><span className="whitespace-nowrap">{busy === 'create' ? t('Creating…') : t('Create room')}</span></IosButton>
+                  <IosButton id="dc-join" kind="gray" tint={TINT} disabled={!ready || !!busy} onClick={() => setJoining(true)}><span className="whitespace-nowrap">{t('Join')}</span></IosButton>
                 </div>
               </>
             ) : <p className="mt-3 text-[13px]" style={{ color: IOS.label2 }}>{t('Rooms need an internet connection.')}</p>}
@@ -545,6 +551,8 @@ function DeepCoverHubModern() {
             </>
           )}
         </motion.section>
+          </div>
+        </div>
       </IosPage>
 
       <AnimatePresence>
