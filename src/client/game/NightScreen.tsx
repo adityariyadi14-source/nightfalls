@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import type { ClientView, NightPrompt, PublicPlayer } from '../../engine';
 import { ROLES, EVENTS } from '../../engine';
 import type { NightActionKind } from '../../engine/game';
@@ -71,8 +71,28 @@ const PROMPT_TITLE: Record<NightPrompt['kind'], { title: string; verb: string }>
   tracker: { title: 'Follow a player', verb: 'Following' },
   veteran: { title: 'Go on alert tonight?', verb: 'On alert' },
   journalist: { title: 'Investigate a story', verb: 'Story filed' },
+  truearrow: { title: 'Arrow of truth', verb: 'Shot' },
+  crumbs: { title: 'Bread crumbs', verb: 'Baked' },
+  lineup: { title: 'Line-up', verb: 'Examining' },
+  gps: { title: 'Plant a GPS', verb: 'Planted' },
+  daylight: { title: 'Shoot at sunrise', verb: 'Aimed' },
+  live: { title: 'Live broadcast', verb: 'On air' },
+  seance: { title: 'Séance', verb: 'Calling' },
+  martial: { title: 'Martial law', verb: 'Declared' },
+  wire: { title: 'Strap the explosives', verb: 'Wired' },
+  curfew: { title: 'Curfew', verb: 'Locked down' },
+  gag: { title: 'Permanent gag', verb: 'Gagged' },
+  hijack: { title: 'Hijack a device', verb: 'Hijacked' },
+  fakedeath: { title: 'Fake your death', verb: 'Staged' },
+  erase: { title: 'Wipe a memory', verb: 'Wiped' },
+  scapegoat: { title: 'Scapegoat', verb: 'Chosen' },
+  decoy: { title: 'Human shield', verb: 'Hidden' },
   none: { title: 'Tonight', verb: '' }
 };
+/** the move cards that are a yes / no, and what "yes" says */
+const BOOL_MOVES: Record<string, string> = { live: 'Go live', seance: 'Hold the séance', martial: 'Declare martial law', curfew: 'Lock down the town', fakedeath: 'Fake my death', decoy: 'Hide behind the crowd' };
+/** the move cards that pick two players, and what each pick means */
+const PAIR_MOVES: Record<string, [string, string]> = { truearrow: ['First player', 'Second player'], hijack: ['Whose device?', 'Where their power goes'] };
 
 type Pick = string | null | boolean | string[];
 const FX_KINDS: Record<string, true> = { serialkiller: true, framer: true, coroner: true, tracker: true, journalist: true, veteran: true, janitor: true, doctor: true, bodyguard: true, mafia: true, sheriff: true, detective: true, silencer: true, cupid: true, baker: true, hacker: true, locksmith: true, lightkeeper: true, oracle: true, gambler: true, shapeshifter: true, retributionist: true, survivor: true };
@@ -252,7 +272,7 @@ function PromptPanel({ prompt, view, localValue, onPick, task, shared, inCard }:
       </div>
     );
   }
-  if (['contract', 'janitor', 'surgery', 'stakeout', 'repair', 'flash', 'roomsense', 'floodlight', 'lockroom', 'intimidate', 'fakeguilt', 'switchtarget', 'rumor', 'interrogate', 'alarm', 'replay', 'doublebet', 'frenzy', 'wiretap', 'premonition', 'bond', 'laststand', 'rise'].includes(prompt.kind)) return <SkillPrompt prompt={prompt} view={view} current={current} onPick={onPick} meta={meta} lockedChip={lockedChip} />;
+  if (['contract', 'janitor', 'surgery', 'stakeout', 'repair', 'flash', 'roomsense', 'floodlight', 'lockroom', 'intimidate', 'fakeguilt', 'switchtarget', 'rumor', 'interrogate', 'alarm', 'replay', 'doublebet', 'frenzy', 'wiretap', 'premonition', 'bond', 'laststand', 'rise', 'truearrow', 'crumbs', 'lineup', 'gps', 'daylight', 'live', 'seance', 'martial', 'wire', 'curfew', 'gag', 'hijack', 'fakedeath', 'erase', 'scapegoat', 'decoy'].includes(prompt.kind)) return <SkillPrompt prompt={prompt} view={view} current={current} onPick={onPick} meta={meta} lockedChip={lockedChip} bare={inCard} />;
   if (prompt.kind === 'hacker') return <HackerPrompt prompt={prompt} view={view} current={current} onPick={onPick} meta={meta} lockedChip={lockedChip} />;
   if (prompt.kind === 'none' && prompt.note?.startsWith('ERROR')) {
     return (
@@ -476,12 +496,12 @@ function HackerPrompt({ prompt, view, current, onPick, meta, lockedChip }: { pro
 }
 
 /** Special abilities behind a quick skill check: contract, clean/plant, surgery, stakeout, repair. */
-function SkillPrompt({ prompt, view, current, onPick, meta, lockedChip }: { prompt: NightPrompt; view: ClientView; current: Pick | undefined; onPick: (k: NightActionKind, v: Pick) => void; meta: { title: string; verb: string }; lockedChip: (label: string) => React.ReactNode }) {
+function SkillPrompt({ prompt, view, current, onPick, meta, lockedChip, bare }: { prompt: NightPrompt; view: ClientView; current: Pick | undefined; onPick: (k: NightActionKind, v: Pick) => void; meta: { title: string; verb: string }; lockedChip: (label: string) => React.ReactNode; bare?: boolean }) {
   const k = prompt.kind as NightActionKind;
   const chosen = current !== null && current !== undefined && current !== false;
   const seed = `${view.id}-${view.me?.id}-${view.day}-${k}`;
   // these tricks need no skill check
-  const quick = k === 'fakeguilt' || k === 'switchtarget' || k === 'rumor' || k === 'replay' || k === 'frenzy' || k === 'premonition' || k === 'bond';
+  const quick = k === 'fakeguilt' || k === 'switchtarget' || k === 'rumor' || k === 'replay' || k === 'frenzy' || k === 'premonition' || k === 'bond' || k in BOOL_MOVES;
   const yesNo: Partial<Record<string, string>> = { laststand: 'Stand guard tonight', replay: 'Play it at dawn', doublebet: 'Bet double tonight', wiretap: 'Use the wiretap', premonition: 'Trust the feeling', bond: 'Guard my twin', fakeguilt: 'Act guilty' };
   // Task and Realistic Mode: choose first, then a short task locks the choice in. Classic Mode: no task.
   const needsTask = view.settings.playMode !== 'classic' && !quick;
@@ -507,12 +527,19 @@ function SkillPrompt({ prompt, view, current, onPick, meta, lockedChip }: { prom
     : k === 'doublebet' ? <Roulette onDone={() => setSolved(true)} />
     : k === 'laststand' ? <Focus seed={seed} onDone={() => setSolved(true)} />
     : k === 'rise' ? <Constellation seed={seed} onDone={() => setSolved(true)} />
-    : k === 'wiretap' ? <Tuner seed={seed} onDone={() => setSolved(true)} />
+    : k === 'wiretap' || k === 'gps' ? <Tuner seed={seed} onDone={() => setSolved(true)} />
+    : k === 'truearrow' ? <Constellation seed={seed} onDone={() => setSolved(true)} />
+    : k === 'crumbs' ? <Lens seed={seed} onDone={() => setSolved(true)} />
+    : k === 'lineup' || k === 'daylight' ? <Focus seed={seed} onDone={() => setSolved(true)} />
+    : k === 'gag' ? <RansomNote seed={seed} onDone={() => setSolved(true)} />
+    : k === 'erase' ? <Scrub onDone={() => setSolved(true)} />
+    : k === 'scapegoat' ? <WaxSeal onDone={() => setSolved(true)} />
     : k === 'fakeguilt' || k === 'switchtarget' || k === 'rumor' ? null
     : <Wires seed={seed} onDone={() => setSolved(true)} />;
-  const label = typeof current === 'string' ? (view.players.find((p) => p.id === current)?.name ?? t(current.toUpperCase() === current ? current : current)) : current === true ? t(meta.verb) : '';
-  return (
-    <Panel title={t(meta.title)} right={prompt.submitted && lockedChip(chosen ? label || t(meta.verb) : t('skipped'))}>
+  const label = typeof current === 'string' ? (view.players.find((p) => p.id === current)?.name ?? t(current.toUpperCase() === current ? current : current)) : Array.isArray(current) ? current.map((id) => view.players.find((p) => p.id === id)?.name ?? '?').join(' · ') : current === true ? t(meta.verb) : '';
+  const frame = (children: React.ReactNode) => (bare ? <div>{children}</div> : <Panel title={t(meta.title)} right={prompt.submitted && lockedChip(chosen ? label || t(meta.verb) : t('skipped'))}>{children}</Panel>);
+  return frame(
+    <>
       {prompt.note && <p className="mb-3 text-xs text-muted">{t(prompt.note)}</p>}
       {needsTask && !unlocked && <Steps step={pending === undefined ? 1 : 2} />}
       {pending !== undefined ? (
@@ -549,6 +576,12 @@ function SkillPrompt({ prompt, view, current, onPick, meta, lockedChip }: { prom
           <Button className="flex-1" variant={current === true ? 'primary' : 'ghost'} onClick={() => choose('fakeguilt', true)}><Icon name="jester" size={16} /> {t('Act guilty')}</Button>
           <Button className="flex-1" variant={current === false && prompt.submitted ? 'primary' : 'ghost'} onClick={() => onPick('fakeguilt', false)}>{t('Not tonight')}</Button>
         </div>
+      ) : k in BOOL_MOVES ? (
+        <div className="flex gap-2">
+          <Button className="flex-1" variant={current === true ? 'primary' : 'ghost'} onClick={() => choose(k, true)}><Icon name={view.me?.role ?? 'citizen'} size={16} /> {t(BOOL_MOVES[k])}</Button>
+        </div>
+      ) : k in PAIR_MOVES ? (
+        <PairPick prompt={prompt} view={view} current={current} labels={PAIR_MOVES[k]} onPair={(pair) => choose(k, pair)} />
       ) : k === 'floodlight' && !prompt.rooms ? (
         <Button className="w-full" onClick={() => choose('floodlight', true)}><Icon name="lightkeeper" size={16} /> {t('Light up the town')}</Button>
       ) : prompt.rooms ? (
@@ -561,7 +594,33 @@ function SkillPrompt({ prompt, view, current, onPick, meta, lockedChip }: { prom
           })}
         </PlayerGrid>
       )}
-    </Panel>
+    </>
+  );
+}
+
+/** Two picks in order (the arrow of truth, a hijack): a numbered badge shows which is which. */
+function PairPick({ prompt, view, current, labels, onPair }: { prompt: NightPrompt; view: ClientView; current: Pick | undefined; labels: [string, string]; onPair: (pair: string[]) => void }) {
+  const [pair, setPair] = useState<string[]>(Array.isArray(current) ? current : []);
+  const tap = (id: string) => {
+    sfx.select();
+    const next = pair.includes(id) ? pair.filter((x) => x !== id) : [...pair, id].slice(-2);
+    setPair(next);
+    if (next.length === 2) onPair(next);
+  };
+  const step = Math.min(pair.length, 1);
+  return (
+    <div>
+      <div className="mb-2 flex gap-2 text-[12px] font-bold uppercase tracking-wider">
+        {labels.map((l, i) => <span key={l} className={`flex items-center gap-1.5 border px-2 py-1 ${i === step && pair.length < 2 ? 'border-accent text-fg' : pair[i] ? 'border-accent2/60 text-accent2' : 'border-line text-muted'}`}><span className="flex h-4 w-4 items-center justify-center rounded-full bg-accent text-[10px] text-ink">{i + 1}</span>{t(l)}{pair[i] ? `: ${view.players.find((p) => p.id === pair[i])?.name ?? ''}` : ''}</span>)}
+      </div>
+      <PlayerGrid>
+        {prompt.targets.map((id) => {
+          const p = view.players.find((x) => x.id === id)!;
+          const n = pair.indexOf(id);
+          return <div key={id} className="relative"><PlayerCard p={p} selected={n >= 0} onSelect={() => tap(id)} meId={view.me?.id} />{n >= 0 && <span className="pointer-events-none absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-accent text-[12px] font-bold text-ink">{n + 1}</span>}</div>;
+        })}
+      </PlayerGrid>
+    </div>
   );
 }
 
@@ -592,40 +651,100 @@ function IdleNote({ shared }: { shared?: boolean }) {
 }
 
 const ONCE = /^Once per game/;
-/** A special move: a card under your main action. Tap it to use it; ignore it and nothing happens. */
+/** Splits a move's text into what it does and what it costs ("… Cost: …"). */
+function splitNote(note: string) {
+  const text = t(note).replace(/^(Once per game|Sekali per (game|permainan))\s*[:.]\s*/i, '').replace(/^(Or|Atau)\s+/i, '');
+  const at = text.search(/\s(Cost|Harga|Risiko)\s*:\s*/i);
+  const buff = at >= 0 ? text.slice(0, at) : text;
+  const cost = at >= 0 ? text.slice(at).replace(/^\s*(Cost|Harga|Risiko)\s*:\s*/i, '') : '';
+  return { buff: buff.charAt(0).toUpperCase() + buff.slice(1), cost: cost.charAt(0).toUpperCase() + cost.slice(1) };
+}
+
+/** A special move: a card in your hand. Playing it opens the card on its own screen; back keeps the card. */
 function MoveCard({ prompt, view, current, onPick, children, fromHand }: { prompt: NightPrompt; view: ClientView; current: Pick | undefined; onPick: (k: NightActionKind, v: Pick) => void; children: React.ReactNode; fromHand?: boolean }) {
   const k = prompt.kind as NightActionKind;
   const used = current !== null && current !== undefined && current !== false;
-  const [open, setOpen] = useState(used);
+  const [open, setOpen] = useState(false);
   const role = view.me ? ROLES[view.me.role] : null;
+  const tint = role?.color ?? '#d9a21b';
   const meta = PROMPT_TITLE[prompt.kind];
-  const skip = () => { setOpen(false); onPick(k, ['repair', 'alarm', 'doublebet', 'wiretap', 'replay', 'fakeguilt', 'premonition', 'bond', 'laststand'].includes(k) ? false : null); };
-  const effect = (prompt.note ?? '').replace(ONCE, '').replace(/^[:\s]+/, '');
+  const { buff, cost } = splitNote(prompt.note ?? '');
+  const cancel = () => onPick(k, ['repair', 'alarm', 'doublebet', 'wiretap', 'replay', 'fakeguilt', 'premonition', 'bond', 'laststand', ...Object.keys(BOOL_MOVES)].includes(k) ? false : null);
   return (
-    <motion.section data-move={k} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="relative overflow-hidden border-2 p-4" style={{ borderColor: (role?.color ?? '#d9a21b') + '88', background: `linear-gradient(135deg, ${(role?.color ?? '#d9a21b')}1f, rgba(0,0,0,0.35) 60%)` }}>
-      <div className="mb-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.2em]" style={{ color: role?.color }}>
-        <span>✦ {t(fromHand ? 'Move card in your hand' : 'Secret move')}</span>
-        <span className="flex items-center gap-2">{ONCE.test(prompt.note ?? '') && <span className="chip !py-0">{t('1× per game')}</span>}{used && <span className="chip !py-0 !border-accent2/60 !text-accent2">✓ {t('Used tonight')}</span>}</span>
-      </div>
-      {!open ? (
-        <div className="flex items-start gap-3">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center border" style={{ color: role?.color, borderColor: (role?.color ?? '#fff') + '66' }}><Icon name={view.me?.role ?? 'citizen'} size={24} /></span>
-          <div className="min-w-0 flex-1">
-            <div className="text-[17px] font-bold">{t(meta?.title ?? 'Special move')}</div>
-            <p className="mt-0.5 text-[13px] leading-snug text-muted">{t(effect)}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button size="sm" onClick={() => { sfx.click(); setOpen(true); }}>{t('Use this move')} ▸</Button>
-              {prompt.submitted && !used ? <span className="self-center text-[12px] text-muted">{t(fromHand ? 'Kept for another night' : 'Not used tonight')}</span> : <Button size="sm" variant="ghost" onClick={skip}>{t(fromHand ? 'Keep it for later' : 'Not tonight')}</Button>}
-            </div>
+    <>
+      {/* the card in your hand */}
+      <motion.section data-move={k} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="relative flex items-center gap-4 overflow-hidden border-2 p-3" style={{ borderColor: tint + (used ? 'ff' : '88'), background: `linear-gradient(135deg, ${tint}22, rgba(0,0,0,0.4) 60%)` }}>
+        <motion.div className="relative flex h-[5.5rem] w-16 shrink-0 flex-col items-center justify-center border-2" style={{ borderColor: tint, background: `radial-gradient(80% 60% at 50% 30%, ${tint}44, transparent 70%), linear-gradient(160deg, #1f1712, #0d0a09)`, boxShadow: `0 0 18px -6px ${tint}` }} animate={used ? {} : { rotate: [-2, 2, -2] }} transition={{ duration: 3, repeat: Infinity }}>
+          <span style={{ color: tint }}><Icon name={view.me?.role ?? 'citizen'} size={22} /></span>
+          <span className="mt-1 text-[9px] font-bold" style={{ color: tint }}>✦</span>
+          {used && <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-accent2 text-[11px] font-bold text-ink">✓</span>}
+        </motion.div>
+        <div className="min-w-0 flex-1">
+          <div className="text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: tint }}>✦ {t(fromHand ? 'Move card in your hand' : 'Secret move')}</div>
+          <div className="text-[17px] font-bold leading-tight">{t(meta?.title ?? 'Special move')}</div>
+          <p className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-muted">{used ? t('Ready to play tonight. Open it to change your mind.') : buff}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => { sfx.cardSpin(); setOpen(true); }}>{used ? t('Open card') : t('Play this card')} ▸</Button>
           </div>
         </div>
-      ) : (
-        <div>
-          {children}
-          <button type="button" onClick={skip} className="mt-2 text-[12px] text-muted underline underline-offset-4">{t('Cancel this move')}</button>
+      </motion.section>
+      {/* the card on its own screen */}
+      <AnimatePresence>{open && <MoveScreen tint={tint} role={view.me?.role ?? 'citizen'} title={t(meta?.title ?? 'Special move')} buff={buff} cost={cost} once={ONCE.test(prompt.note ?? '')} used={used} fromHand={!!fromHand} onBack={() => { sfx.click(); setOpen(false); }} onCancel={() => { sfx.click(); cancel(); }}>{children}</MoveScreen>}</AnimatePresence>
+    </>
+  );
+}
+
+/** A played move card, full screen: the card flips in, you choose, it stamps "ready" and takes you back. */
+function MoveScreen({ tint, role, title, buff, cost, once, used, fromHand, onBack, onCancel, children }: { tint: string; role: string; title: string; buff: string; cost: string; once: boolean; used: boolean; fromHand: boolean; onBack: () => void; onCancel: () => void; children: React.ReactNode }) {
+  const [stamp, setStamp] = useState(false);
+  const was = useRef(used);
+  useEffect(() => {
+    // the moment the move is locked in: a stamp, then back to the night
+    if (used && !was.current) {
+      setStamp(true);
+      sfx.reveal();
+      const id = setTimeout(onBack, 1300);
+      was.current = used;
+      return () => clearTimeout(id);
+    }
+    was.current = used;
+  }, [used]);
+  return (
+    <motion.div data-move-screen className="fixed inset-0 z-[85] flex items-center justify-center p-3 sm:p-6" initial={{ backgroundColor: 'rgba(0,0,0,0)' }} animate={{ backgroundColor: 'rgba(0,0,0,0.88)' }} exit={{ backgroundColor: 'rgba(0,0,0,0)' }}>
+      <div className="absolute inset-0 backdrop-blur-sm" onClick={onBack} />
+      <motion.div className="relative flex max-h-[94vh] w-full max-w-xl flex-col overflow-hidden border-2" style={{ borderColor: tint, background: `radial-gradient(90% 40% at 50% 0%, ${tint}38, transparent 70%), linear-gradient(170deg, #1d1612, #0b0908 70%)`, boxShadow: `0 0 70px -12px ${tint}`, perspective: 1200 }}
+        initial={{ rotateY: -90, scale: 0.7, y: 60, opacity: 0 }} animate={{ rotateY: 0, scale: 1, y: 0, opacity: 1 }} exit={{ rotateY: 90, scale: 0.8, opacity: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 20 }}>
+        {/* header: the face of the card */}
+        <div className="relative shrink-0 px-5 pb-4 pt-5 text-center">
+          <motion.div className="absolute left-1/2 top-2 h-40 w-40 -translate-x-1/2 rounded-full" style={{ background: `radial-gradient(circle, ${tint}55, transparent 65%)` }} animate={{ scale: [1, 1.12, 1], opacity: [0.6, 1, 0.6] }} transition={{ duration: 2.6, repeat: Infinity }} />
+          <div className="relative flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.25em]" style={{ color: tint }}>
+            <span>✦ {t(fromHand ? 'Move card' : 'Secret move')}</span>
+            {once && <span className="border px-1.5 py-0.5" style={{ borderColor: tint + '88' }}>{t('1× per game')}</span>}
+          </div>
+          <motion.span className="relative mx-auto mt-3 flex h-16 w-16 items-center justify-center border-2" style={{ color: tint, borderColor: tint }} initial={{ scale: 0, rotate: -45 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.25, type: 'spring', stiffness: 260, damping: 14 }}><Icon name={role} size={32} /></motion.span>
+          <div className="title relative mt-3 text-[clamp(1.8rem,7vw,2.4rem)] leading-none">{title}</div>
+          <div className="relative mt-3 grid gap-2 text-left text-[13px] leading-snug sm:grid-cols-2">
+            <div className="border border-accent2/40 bg-accent2/5 p-2.5"><div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-accent2">💥 {t('What it does')}</div>{buff}</div>
+            {cost && <div className="border border-amber-400/40 bg-amber-400/5 p-2.5"><div className="mb-1 text-[10px] font-bold uppercase tracking-wider text-amber-300">⚠ {t('The cost')}</div>{cost}</div>}
+          </div>
         </div>
-      )}
-    </motion.section>
+        {/* the choice */}
+        <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto border-t border-white/10 px-4 py-4 sm:px-5">{children}</div>
+        {/* back keeps the card */}
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-white/10 bg-black/40 px-4 py-3">
+          <Button size="sm" variant="ghost" onClick={onBack}>← {t(used ? 'Back' : 'Keep the card')}</Button>
+          {used && <Button size="sm" variant="ghost" onClick={onCancel}>{t('Take it back')}</Button>}
+        </div>
+        {/* the stamp when it is locked in */}
+        <AnimatePresence>
+          {stamp && (
+            <motion.div className="pointer-events-none absolute inset-0 flex items-center justify-center" style={{ background: 'rgba(0,0,0,0.55)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <motion.div className="border-4 px-6 py-3 font-display text-[clamp(1.6rem,7vw,2.6rem)] uppercase tracking-[0.15em]" style={{ borderColor: tint, color: tint, rotate: '-8deg', textShadow: `0 0 18px ${tint}` }} initial={{ scale: 2.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 16 }}>✓ {t('Card played')}</motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.div>
+    </motion.div>
   );
 }
 

@@ -20,7 +20,7 @@ export function VotingScreen({ view, actions, voterId }: { view: ClientView; act
   const voterP = view.players.find((p) => p.id === voter);
   const myStatus = me && me.id === voter ? me : null;
   const lostVote = !!myStatus?.noVoteToday;
-  const canVote = !!voterP && (voterP.alive || !!voterP.risen) && view.phase === 'voting' && !lostVote;
+  const canVote = !!voterP && (voterP.alive || !!voterP.risen || !!myStatus?.spiritVote) && view.phase === 'voting' && !lostVote;
   const alive = view.players.filter((p) => p.alive);
   const candidates = view.revoteCandidates ? alive.filter((p) => view.revoteCandidates!.includes(p.id)) : alive;
   const anonymous = view.activeEvent === 'anonymous_vote' || !!view.settings.secretVotes;
@@ -104,6 +104,8 @@ export function VotingScreen({ view, actions, voterId }: { view: ClientView; act
               <div className="text-xs text-muted">
                 {canVote ? (myVote === undefined ? t('Tap a player to vote.') : myVote === null ? t('You chose to skip.') : t(`You voted for ${view.players.find((p) => p.id === myVote)?.name}. Tap another to change.`)) : lostVote ? t('You lost your vote on a bad bet.') : voterP && !voterP.alive ? t('You are dead and cannot vote.') : t('Waiting for votes…')}
                 {myStatus?.mayorDouble && canVote && <span className="ml-2 font-bold text-amber-300">{t('Mayor: your vote counts double today.')}</span>}
+                {myStatus?.martial && canVote && <span className="ml-2 font-bold text-amber-300">{t('Martial law: your vote alone decides today.')}</span>}
+                {myStatus?.spiritVote && <span className="ml-2 font-bold text-violet-300">{t('Séance: the dead vote today. Your favourite gets two extra votes.')}</span>}
               </div>
               <div className="flex items-center gap-2">
                 {(tally.skip ?? 0) > 0 && <span className="chip">skip · {tally.skip}</span>}

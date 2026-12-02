@@ -33,21 +33,24 @@ export function buildView(state: GameState, viewerId: string | null): ClientView
     return false;
   };
 
+  // who sees through a faked death or a scapegoat's fake card
+  const sees = (p: (typeof state.players)[number]) => over || gm || spectating || (!!me && (p.id === me.id || (meMafia && isMafia(p.role))));
+  const shownRole = (p: (typeof state.players)[number]) => (p.fakeRole && !sees(p) ? p.fakeRole : p.role);
   const players: PublicPlayer[] = state.players.map((p) => ({
     id: p.id,
     name: p.name,
     avatar: p.avatar,
     isHost: p.isHost,
     connected: p.connected,
-    alive: p.alive,
+    alive: p.alive && !(p.fakeDead && !sees(p)),
     risen: !p.alive && p.risenDay === state.day && state.phase !== 'night',
     silenced: p.silenced,
     lastWords: state.lastWords[p.id],
     trait: state.settings.hardMode ? p.trait : undefined,
     photo: p.photo,
     frame: p.frame,
-    role: canSeeRole(p.id) ? p.role : null,
-    team: canSeeRole(p.id) ? teamOf(p.role) : null
+    role: canSeeRole(p.id) || (p.fakeDead && state.settings.revealRolesOnDeath) ? shownRole(p) : null,
+    team: canSeeRole(p.id) || (p.fakeDead && state.settings.revealRolesOnDeath) ? teamOf(shownRole(p)) : null
   }));
 
   const lastReport = state.nightReports[state.nightReports.length - 1] ?? null;
@@ -140,7 +143,9 @@ export function buildView(state: GameState, viewerId: string | null): ClientView
           sawKiller: me.sawKiller,
           gamblerWins: me.role === 'gambler' ? me.gamblerWins ?? 0 : undefined,
           charm: me.charm,
-          noVoteToday: me.noVoteDay === state.day,
+          noVoteToday: me.noVoteDay === state.day || !!me.fakeDead,
+          spiritVote: !me.alive && me.risenDay !== state.day && state.spiritDay === state.day,
+          martial: !!state.martial && state.martial.day === state.day && state.martial.mayor === me.id,
           mayorDouble: me.role === 'mayor' ? state.day % 2 === 1 : undefined,
           notebook:
             powerOf(me) === 'detective'

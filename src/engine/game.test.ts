@@ -1417,3 +1417,193 @@ describe('gambler double bet, serial killer frenzy, spy wiretap, witness premoni
     expect(st.log.some((l) => l.onlyFor?.includes(a.id) && l.text.includes(m.name))).toBe(true);
   });
 });
+
+describe('the second set of secret moves', () => {
+  const cit = (st: ReturnType<typeof gameWith>, k = 0) => st.players.filter((p) => p.role === 'citizen')[k];
+  const events = (st: ReturnType<typeof gameWith>) => st.log.filter((l) => !l.onlyFor).map((l) => l.text).join('\n');
+  const privateTo = (st: ReturnType<typeof gameWith>, id: string) => st.log.filter((l) => l.onlyFor?.includes(id)).map((l) => l.text).join('\n');
+  /** from dawn straight into the vote */
+  const toVote = (st: ReturnType<typeof gameWith>, t: number) => { advance(st, t); advance(st, t + 1); };
+
+  it('Cupid: the arrow of truth tells everyone if two players are on the same side, and gives Cupid away', () => {
+    const st = gameWith({ mafia: 1, cupid: 1 }, 6);
+    const c = byRole(st, 'cupid')[0], m = byRole(st, 'mafia')[0];
+    expect(submitNightAction(st, c.id, 'truearrow', [m.id, cit(st).id])).toBeNull();
+    resolveNight(st, 3000);
+    expect(events(st)).toContain(`${m.name} and ${cit(st).name} are on different sides`);
+    expect(privateTo(st, m.id)).toContain(`${c.name} is Cupid`);
+  });
+  it('Baker: crumbs name every visitor, and nobody gets a double vote', () => {
+    const st = gameWith({ mafia: 1, baker: 1, doctor: 1 }, 7);
+    const b = byRole(st, 'baker')[0], d = byRole(st, 'doctor')[0];
+    submitNightAction(st, b.id, 'crumbs', cit(st).id);
+    submitNightAction(st, d.id, 'doctor', cit(st).id);
+    resolveNight(st, 3000);
+    expect(events(st)).toContain(`${d.name} visited ${cit(st).name} last night`);
+    expect(st.bread).toEqual([]);
+  });
+  it('Coroner: a line-up of three always holds the killer, and the killer learns who the Coroner is', () => {
+    const st = gameWith({ mafia: 1, coroner: 1, doctor: 1 }, 8, { firstNightKill: true });
+    const c = byRole(st, 'coroner')[0], m = byRole(st, 'mafia')[0], v = cit(st);
+    submitNightAction(st, m.id, 'mafia', v.id);
+    resolveNight(st, 3000);
+    toVote(st, 3500); st.players.filter((p) => p.alive).forEach((p) => castVote(st, p.id, null)); resolveVotes(st, 4000); advance(st, 4100);
+    expect(submitNightAction(st, c.id, 'lineup', v.id)).toBeNull();
+    resolveNight(st, 5000);
+    const line = privateTo(st, c.id).split('\n').find((l) => l.startsWith('Line-up'))!;
+    expect(line).toContain(m.name);
+    expect(line.split(':')[1].split(',').length).toBe(3);
+    expect(privateTo(st, m.id)).toContain(`${c.name} is the Coroner`);
+  });
+  it('Tracker: the GPS reports every morning and the usual tracking is gone', () => {
+    const st = gameWith({ mafia: 1, tracker: 1, doctor: 1 }, 8, { firstNightKill: true });
+    const tr = byRole(st, 'tracker')[0], m = byRole(st, 'mafia')[0];
+    submitNightAction(st, tr.id, 'gps', m.id);
+    submitNightAction(st, m.id, 'mafia', cit(st).id);
+    resolveNight(st, 3000);
+    expect(privateTo(st, tr.id)).toContain(`GPS: ${m.name} visited ${cit(st).name}`);
+    toVote(st, 3500); st.players.filter((p) => p.alive).forEach((p) => castVote(st, p.id, null)); resolveVotes(st, 4000); advance(st, 4100);
+    expect(getNightPrompts(st, tr.id).map((p) => p.kind)).not.toContain('tracker');
+    submitNightAction(st, m.id, 'mafia', cit(st, 1).id);
+    resolveNight(st, 5000);
+    expect(privateTo(st, tr.id)).toContain(`GPS: ${m.name} visited ${cit(st, 1).name}`);
+  });
+  it('Veteran: the sunrise shot goes through protection, and the Veteran is revealed and spent', () => {
+    const st = gameWith({ mafia: 1, veteran: 1, doctor: 1 }, 7);
+    const v = byRole(st, 'veteran')[0], m = byRole(st, 'mafia')[0], d = byRole(st, 'doctor')[0];
+    submitNightAction(st, v.id, 'daylight', m.id);
+    submitNightAction(st, d.id, 'doctor', m.id);
+    resolveNight(st, 3000);
+    expect(m.alive).toBe(false);
+    expect(v.alertsLeft).toBe(0);
+    expect(events(st)).toContain(`${v.name}, the Veteran, shot ${m.name}`);
+  });
+  it('Journalist: the live broadcast reports the night without names and spends the big story', () => {
+    const st = gameWith({ mafia: 1, journalist: 1, doctor: 1 }, 7, { firstNightKill: true });
+    const j = byRole(st, 'journalist')[0], m = byRole(st, 'mafia')[0], d = byRole(st, 'doctor')[0];
+    submitNightAction(st, j.id, 'live', true);
+    submitNightAction(st, d.id, 'doctor', cit(st).id);
+    submitNightAction(st, m.id, 'mafia', cit(st, 1).id);
+    resolveNight(st, 3000);
+    expect(events(st)).toContain(`Live: someone protected ${cit(st).name}.`);
+    expect(events(st)).toContain(`Live: the Mafia went after ${cit(st, 1).name}.`);
+    expect(j.journalistUsed).toBe(true);
+  });
+  it('Medium: at a séance the dead vote as one and the Medium does not vote', () => {
+    const st = gameWith({ mafia: 1, medium: 1, doctor: 1 }, 8, { firstNightKill: true });
+    const md = byRole(st, 'medium')[0], m = byRole(st, 'mafia')[0], ghost = cit(st);
+    submitNightAction(st, m.id, 'mafia', ghost.id);
+    submitNightAction(st, md.id, 'seance', true);
+    resolveNight(st, 3000);
+    toVote(st, 3500);
+    expect(st.phase).toBe('voting');
+    expect(buildView(st, ghost.id).me?.spiritVote).toBe(true);
+    expect(castVote(st, ghost.id, m.id)).toBeNull();
+    expect(castVote(st, md.id, m.id)).not.toBeNull();
+    castVote(st, cit(st, 1).id, m.id);
+    expect(resolveVotes(st, 4000).tally[m.id]).toBe(3);
+  });
+  it('Mayor: under martial law the Mayor’s vote decides, and an innocent takes the Mayor down', () => {
+    const st = gameWith({ mafia: 1, mayor: 1, doctor: 1 }, 7);
+    const my = byRole(st, 'mayor')[0];
+    submitNightAction(st, my.id, 'martial', true);
+    resolveNight(st, 3000);
+    toVote(st, 3500);
+    st.players.filter((p) => p.alive && p.id !== my.id).forEach((p) => castVote(st, p.id, null));
+    castVote(st, my.id, cit(st).id);
+    const r = resolveVotes(st, 4000);
+    expect(r.eliminated).toBe(cit(st).id);
+    expect(my.alive).toBe(false);
+  });
+  it('Bomb: the wired player takes a Mafia member down, and the Bomb no longer blows', () => {
+    const st = gameWith({ mafia: 2, bomb: 1, doctor: 1 }, 8, { firstNightKill: true });
+    const b = byRole(st, 'bomb')[0], ms = byRole(st, 'mafia');
+    submitNightAction(st, b.id, 'wire', cit(st).id);
+    ms.forEach((m) => submitNightAction(st, m.id, 'mafia', cit(st).id));
+    resolveNight(st, 3000);
+    expect(cit(st).alive).toBe(false);
+    expect(ms.filter((m) => !m.alive).length).toBe(1);
+    expect(b.defused).toBe(true);
+  });
+  it('Locksmith: a curfew stops every visit but the one to the Locksmith', () => {
+    const st = gameWith({ mafia: 1, locksmith: 1, doctor: 1 }, 7, { firstNightKill: true });
+    const ls = byRole(st, 'locksmith')[0], m = byRole(st, 'mafia')[0];
+    submitNightAction(st, ls.id, 'curfew', true);
+    submitNightAction(st, m.id, 'mafia', cit(st).id);
+    resolveNight(st, 3000);
+    expect(cit(st).alive).toBe(true);
+    expect(privateTo(st, m.id)).toContain(`${ls.name}, the Locksmith`);
+  });
+  it('Silencer: the gag holds night after night while the Silencer lives', () => {
+    const st = gameWith({ silencer: 1, doctor: 1 }, 7);
+    const sil = byRole(st, 'silencer')[0], v = cit(st);
+    skipToNextNight(st, 3000);
+    expect(submitNightAction(st, sil.id, 'gag', v.id)).toBeNull();
+    resolveNight(st, 5000);
+    expect(v.silenced).toBe(true);
+    advance(st, 5100); advance(st, 5200); st.players.filter((p) => p.alive).forEach((p) => castVote(st, p.id, null)); resolveVotes(st, 5300); advance(st, 5400);
+    expect(getNightPrompts(st, sil.id).map((p) => p.kind)).not.toContain('silencer');
+    resolveNight(st, 6000);
+    expect(v.silenced).toBe(true);
+  });
+  it('Hacker: a hijacked Doctor protects someone else, and hacking pauses', () => {
+    const st = gameWith({ mafia: 1, hacker: 1, doctor: 1 }, 8, { firstNightKill: true });
+    const hk = byRole(st, 'hacker')[0], m = byRole(st, 'mafia')[0], d = byRole(st, 'doctor')[0];
+    submitNightAction(st, d.id, 'doctor', cit(st).id);
+    expect(submitNightAction(st, hk.id, 'hijack', [m.id, cit(st, 1).id])).not.toBeNull(); // a Mafia device cannot be hijacked
+    expect(submitNightAction(st, hk.id, 'hijack', [d.id, cit(st, 1).id])).toBeNull();
+    submitNightAction(st, m.id, 'mafia', cit(st).id);
+    resolveNight(st, 3000);
+    expect(cit(st).alive).toBe(false);
+    expect(privateTo(st, d.id)).toContain('Your device was hacked');
+    expect(hk.hackPauseUntil).toBe(4);
+  });
+  it('Shapeshifter: a faked death looks real, keeps them hunting, and the Coroner can open the grave', () => {
+    const st = gameWith({ mafia: 1, shapeshifter: 1, coroner: 1, doctor: 1 }, 9);
+    const sh = byRole(st, 'shapeshifter')[0], c = byRole(st, 'coroner')[0];
+    submitNightAction(st, sh.id, 'fakedeath', true);
+    resolveNight(st, 3000);
+    expect(sh.alive).toBe(true);
+    expect(buildView(st, cit(st).id).players.find((p) => p.id === sh.id)?.alive).toBe(false);
+    expect(buildView(st, byRole(st, 'mafia')[0].id).players.find((p) => p.id === sh.id)?.alive).toBe(true);
+    toVote(st, 3500);
+    expect(castVote(st, sh.id, cit(st).id)).not.toBeNull();
+    st.players.filter((p) => p.alive).forEach((p) => castVote(st, p.id, null)); resolveVotes(st, 4000); advance(st, 4100);
+    expect(getNightPrompts(st, sh.id).map((p) => p.kind)).toContain('mafia');
+    submitNightAction(st, c.id, 'coroner', sh.id);
+    resolveNight(st, 5000);
+    expect(sh.fakeDead).toBe(false);
+    expect(events(st)).toContain('they are the Shapeshifter');
+  });
+  it('Janitor: a wiped memory leaves the Detective with nothing', () => {
+    const st = gameWith({ mafia: 1, janitor: 1, detective: 1 }, 8);
+    const j = byRole(st, 'janitor')[0], det = byRole(st, 'detective')[0];
+    submitNightAction(st, det.id, 'detective', j.id);
+    submitNightAction(st, j.id, 'erase', det.id);
+    const r = resolveNight(st, 3000);
+    expect(r.investigations[det.id]).toBeUndefined();
+    expect(privateTo(st, det.id)).toContain('A page was torn');
+    expect(privateTo(st, det.id)).not.toContain('Investigation:');
+  });
+  it('Framer: a scapegoat voted out is shown as Mafia', () => {
+    const st = gameWith({ mafia: 1, framer: 1, doctor: 1 }, 8);
+    const f = byRole(st, 'framer')[0], goat = cit(st);
+    submitNightAction(st, f.id, 'scapegoat', goat.id);
+    resolveNight(st, 3000);
+    toVote(st, 3500);
+    st.players.filter((p) => p.alive && p.id !== goat.id).forEach((p) => castVote(st, p.id, goat.id));
+    resolveVotes(st, 4000);
+    expect(goat.alive).toBe(false);
+    expect(buildView(st, cit(st, 1).id).players.find((p) => p.id === goat.id)?.role).toBe('mafia');
+  });
+  it('Survivor: the human shield sends the attack elsewhere and burns every vest', () => {
+    const st = gameWith({ mafia: 1, survivor: 1, doctor: 1 }, 7, { firstNightKill: true });
+    const sv = byRole(st, 'survivor')[0], m = byRole(st, 'mafia')[0];
+    submitNightAction(st, sv.id, 'decoy', true);
+    submitNightAction(st, m.id, 'mafia', sv.id);
+    const r = resolveNight(st, 3000);
+    expect(sv.alive).toBe(true);
+    expect(sv.vestsLeft).toBe(0);
+    expect(r.deaths.length).toBe(1);
+  });
+});

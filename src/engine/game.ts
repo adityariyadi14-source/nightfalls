@@ -190,7 +190,7 @@ export function createGame(
 }
 
 function emptyActions() {
-  return { mafia: {}, detective: {}, doctor: {}, bodyguard: {}, sheriff: {}, silencer: {}, survivor: {}, cupid: {}, baker: {}, hacker: {}, locksmith: {}, oracle: {}, lightkeeper: {}, shapeshifter: {}, retributionist: {}, gambler: {}, scene: {}, serialkiller: {}, janitor: {}, framer: {}, coroner: {}, tracker: {}, veteran: {}, journalist: {}, hide: {}, raid: {}, security: {}, contract: {}, surgery: {}, stakeout: {}, repair: {}, flash: {}, roomsense: {}, floodlight: {}, lockroom: {}, intimidate: {}, fakeguilt: {}, switchtarget: {}, rumor: {}, interrogate: {}, alarm: {}, replay: {}, doublebet: {}, frenzy: {}, wiretap: {}, premonition: {}, bond: {}, laststand: {}, rise: {} };
+  return { mafia: {}, detective: {}, doctor: {}, bodyguard: {}, sheriff: {}, silencer: {}, survivor: {}, cupid: {}, baker: {}, hacker: {}, locksmith: {}, oracle: {}, lightkeeper: {}, shapeshifter: {}, retributionist: {}, gambler: {}, scene: {}, serialkiller: {}, janitor: {}, framer: {}, coroner: {}, tracker: {}, veteran: {}, journalist: {}, hide: {}, raid: {}, security: {}, contract: {}, surgery: {}, stakeout: {}, repair: {}, flash: {}, roomsense: {}, floodlight: {}, lockroom: {}, intimidate: {}, fakeguilt: {}, switchtarget: {}, rumor: {}, interrogate: {}, alarm: {}, replay: {}, doublebet: {}, frenzy: {}, wiretap: {}, premonition: {}, bond: {}, laststand: {}, rise: {}, truearrow: {}, crumbs: {}, lineup: {}, gps: {}, daylight: {}, live: {}, seance: {}, martial: {}, wire: {}, curfew: {}, gag: {}, hijack: {}, fakedeath: {}, erase: {}, scapegoat: {}, decoy: {} };
 }
 
 // ---------------------------------------------------------------------------
@@ -230,6 +230,7 @@ export function postChat(state: GameState, playerId: string, text: string, chann
   if (state.phase === 'gameOver') channel = 'public';
   else if (channel === 'public') {
     if (!p.alive && p.risenDay !== state.day) return 'The dead cannot speak to the living.';
+    if (p.fakeDead) return 'You are supposed to be dead. Not a word.';
     if (p.silenced) return 'You have been silenced today.';
     if (p.muteUntil && now < p.muteUntil) return 'You are too scared to speak yet.';
     if (!['discussion', 'voting', 'dayAnnounce', 'voteResult', 'defense', 'judgment'].includes(state.phase)) return 'You can only speak during the day.';
@@ -397,6 +398,14 @@ export function beginNight(state: GameState, now: number) {
   state.activeEvent = rollEvent(state, NIGHT_EVENTS, now);
   if (state.activeEvent === 'peaceful_night' && state.day === 1) state.activeEvent = null;
   if (state.contract && state.contract.day < state.day) state.contract = null;
+  if (state.scapegoat && state.scapegoat.until < state.day) {
+    const f = getPlayer(state, state.scapegoat.framer);
+    if (f) {
+      f.framerPauseUntil = state.day + 2;
+      addLog(state, now, 'info', 'Your scapegoat was never voted out. The plan fell apart: no framing for two nights.', [f.id]);
+    }
+    state.scapegoat = null;
+  }
   // a hack from two nights' work kicks in tonight
   state.activeHack = state.hackPending && state.hackPending.night === state.day ? state.hackPending.mode : null;
   if (state.hackPending && state.hackPending.night <= state.day) state.hackPending = null;
@@ -456,7 +465,7 @@ export function getNightPrompts(state: GameState, playerId: string, ignoreHand =
   const me = getPlayer(state, playerId);
   if (!me || state.phase !== 'night') return [];
   if (!me.alive) return [];
-  const others = alivePlayers(state).filter((p) => p.id !== me.id).map((p) => p.id);
+  const others = alivePlayers(state).filter((p) => p.id !== me.id && !p.fakeDead).map((p) => p.id);
   const prompts: NightPrompt[] = [];
   const s = state.settings;
   const peaceful = state.activeEvent === 'peaceful_night';
@@ -550,6 +559,11 @@ export function getNightPrompts(state: GameState, playerId: string, ignoreHand =
       }
       break;
     case 'silencer': {
+      if (me.gagUsed) {
+        const g = state.players.find((p) => p.gaggedBy === me.id);
+        prompts.push({ kind: 'none', targets: [], canSkip: true, submitted: true, current: null, note: g ? `Your gag on ${g.name} holds for as long as you live.` : 'Your gag is spent.' });
+        break;
+      }
       const last = me.silencerLastNight;
       if (state.day === 1) {
         prompts.push({ kind: 'none', targets: [], canSkip: true, submitted: true, current: null, note: 'You can silence from the second night.' });
@@ -584,7 +598,9 @@ export function getNightPrompts(state: GameState, playerId: string, ignoreHand =
       prompts.push({ kind: 'baker', targets: others, canSkip: true, submitted: me.id in state.actions.baker, current: state.actions.baker[me.id] ?? null, note: 'Your bread doubles their vote tomorrow. Everyone will see who got it.' });
       break;
     case 'hacker':
-      if (state.day % 2 === 1) {
+      if (me.hackPauseUntil && state.day < me.hackPauseUntil) {
+        prompts.push({ kind: 'none', targets: [], canSkip: true, submitted: true, current: null, note: `Your rig is cooling down after the hijack. You can hack again on night ${me.hackPauseUntil}.` });
+      } else if (state.day % 2 === 1) {
         prompts.push({ kind: 'hacker', targets: [], options: ['buff', 'nerf'], canSkip: true, submitted: me.id in state.actions.hacker, current: state.actions.hacker[me.id] ?? null, note: 'Crack the system, then choose BUFF (help the Mafia) or NERF (break the town). It works 3 times out of 4 and kicks in tomorrow night.' });
       } else {
         prompts.push({ kind: 'none', targets: [], canSkip: true, submitted: true, current: null, note: state.activeHack ? `Your ${state.activeHack.toUpperCase()} hack is running tonight. You can hack again tomorrow night.` : 'Recharging: you can hack again tomorrow night.' });
@@ -649,15 +665,17 @@ export function getNightPrompts(state: GameState, playerId: string, ignoreHand =
       if (!me.contractUsed && !(state.day === 1 && !s.firstNightKill)) prompts.push({ kind: 'contract', optional: true, targets: alivePlayers(state).filter((p) => !isMafia(p.role)).map((p) => p.id), canSkip: true, submitted: me.id in state.actions.contract, current: state.actions.contract[me.id] ?? null, note: 'Once per game: put a contract on someone. If the town votes them out tomorrow, the Mafia is rewarded the next night. Three times in ten you leave your gold ring at the scene.' });
       break;
     case 'framer':
+      if (me.framerPauseUntil && state.day < me.framerPauseUntil) { prompts.push({ kind: 'none', targets: [], canSkip: true, submitted: true, current: null, note: `Your scapegoat plan fell apart. You can frame again on night ${me.framerPauseUntil}.` }); break; }
       prompts.push({ kind: 'framer', targets: alivePlayers(state).filter((p) => !isMafia(p.role)).map((p) => p.id), canSkip: true, submitted: me.id in state.actions.framer, current: state.actions.framer[me.id] ?? null, note: 'If the Detective investigates this player tonight, they look Suspicious.' });
       break;
     case 'coroner': {
-      const bodies = state.players.filter((p) => !p.alive).map((p) => p.id);
+      const bodies = state.players.filter((p) => !p.alive || p.fakeDead).map((p) => p.id);
       if (!bodies.length) prompts.push({ kind: 'none', targets: [], canSkip: true, submitted: true, current: null, note: 'No bodies to examine yet.' });
       else prompts.push({ kind: 'coroner', targets: bodies, canSkip: true, submitted: me.id in state.actions.coroner, current: state.actions.coroner[me.id] ?? null, note: 'Examine a body: you learn the true role and which side killed them.' });
       break;
     }
     case 'tracker':
+      if (me.gpsTarget) { prompts.push({ kind: 'none', targets: [], canSkip: true, submitted: true, current: null, note: `Your GPS is on ${getPlayer(state, me.gpsTarget)?.name}. Every morning you learn where they went.` }); break; }
       prompts.push({ kind: 'tracker', targets: others, canSkip: true, submitted: me.id in state.actions.tracker, current: state.actions.tracker[me.id] ?? null, note: 'Follow a player. At dawn you learn who they visited.' });
       break;
     case 'veteran':
@@ -717,6 +735,68 @@ export function getNightPrompts(state: GameState, playerId: string, ignoreHand =
       break;
     default:
       break;
+  }
+
+  // The second set of secret moves: one use each, tied to the role itself.
+  {
+    const acts = state.actions as unknown as Record<string, Record<string, unknown>>;
+    const move = (kind: NightPrompt['kind'], note: string, more: Partial<NightPrompt> = {}, bool = false) =>
+      prompts.push({ kind, optional: true, canSkip: true, targets: [], submitted: me.id in acts[kind], current: (acts[kind][me.id] as NightPrompt['current']) ?? (bool ? false : null), note, ...more });
+    const town = alivePlayers(state).filter((p) => !isMafia(p.role) && p.id !== me.id && !p.fakeDead).map((p) => p.id);
+    switch (me.role) {
+      case 'cupid':
+        if (!me.truearrowUsed && others.length >= 2) move('truearrow', 'Once per game: shoot the arrow of truth at two players. At dawn the whole town learns whether they are on the same side. Cost: the Mafia learns you are Cupid.', { pick: 2, targets: others });
+        break;
+      case 'baker':
+        if (!me.crumbsUsed) move('crumbs', 'Once per game: hide crumbs in someone’s bread. At dawn everyone who visited them last night is named in front of the town. Cost: it names every visitor, friends too, and no vote is doubled tomorrow.', { targets: others });
+        break;
+      case 'coroner': {
+        const bodies = state.players.filter((p) => !p.alive && p.killedBy && p.diedOn?.phase === 'night').map((p) => p.id);
+        if (!me.lineupUsed && bodies.length) move('lineup', 'Once per game: a line-up from a body. You get three names, and one of them is the killer. Cost: the killer learns you are the Coroner.', { targets: bodies });
+        break;
+      }
+      case 'tracker':
+        if (!me.gpsTarget) move('gps', 'Once per game: plant a GPS on someone. Every morning from now on you learn where they went. Cost: you can never follow anyone else, and after two nights they feel watched.', { targets: others });
+        break;
+      case 'veteran':
+        if (!me.daylightUsed) move('daylight', 'Once per game: at sunrise you shoot one player in front of the whole town. No protection can stop it. Cost: everyone learns you are the Veteran, and you lose all your alerts.', { targets: others });
+        break;
+      case 'journalist':
+        if (!me.journalistUsed) move('live', 'Once per game: a live broadcast. The morning paper reports everything that happened last night, without names: who was protected, who the Mafia went after, who was looked into. Cost: it uses up your big story.', {}, true);
+        break;
+      case 'medium':
+        if (!me.seanceUsed) move('seance', 'Once per game: a séance. Tomorrow the dead vote too, as one: their favourite gets two extra votes. Cost: your own vote does not count tomorrow.', {}, true);
+        break;
+      case 'mayor':
+        if (!me.martialUsed) move('martial', 'Once per game: declare martial law. Tomorrow the vote is yours alone: whoever you vote for is executed. Cost: if they turn out to be on the town’s side, you die with them.', {}, true);
+        break;
+      case 'bomb':
+        if (!me.wireUsed) move('wire', 'Once per game: strap your explosives to someone. If the Mafia kills them, one of the Mafia dies in the blast. Cost: you are no longer wired yourself: if you die, nothing happens.', { targets: others });
+        break;
+      case 'locksmith':
+        if (!me.curfewUsed) move('curfew', 'Once per game: a curfew. Every door in town is locked tonight, so nobody can visit anyone. Cost: only your own door stays open, and the Mafia learns you are the Locksmith.', {}, true);
+        break;
+      case 'silencer':
+        if (!me.gagUsed && state.day >= 2) move('gag', 'Once per game: a permanent gag. This player cannot speak until you die. Cost: you can never silence anyone else.', { targets: town });
+        break;
+      case 'hacker':
+        if (!me.hijackUsed && others.length >= 2) move('hijack', 'Once per game: hijack a device. Pick a townsperson first, then where their power goes: their ability lands on the second player instead. Cost: they are told their device was hacked, and you cannot hack for two nights.', { pick: 2, targets: others });
+        break;
+      case 'shapeshifter':
+        if (!me.fakeDeathUsed) move('fakedeath', 'Once per game: fake your death. At dawn you are announced dead with a false role, but you stay alive and keep helping the Mafia pick its victim. Cost: you can no longer talk or vote, and if the Coroner opens your grave, they find it empty.', {}, true);
+        break;
+      case 'janitor':
+        if (!me.eraseUsed) move('erase', 'Once per game: wipe a memory. Everything this player found out tonight is erased. Cost: your clean-up kit is spent for the next two nights.', { targets: others });
+        break;
+      case 'framer':
+        if (!me.scapegoatUsed && !(me.framerPauseUntil && state.day < me.framerPauseUntil)) move('scapegoat', 'Once per game: make a scapegoat. If the town votes this player out in the next two days, they are shown as Mafia. Cost: if not, the plan collapses and you cannot frame anyone for two nights.', { targets: town });
+        break;
+      case 'survivor':
+        if (!me.decoyUsed && (me.vestsLeft ?? 0) > 0) move('decoy', 'Once per game: a human shield. Every attack on you tonight hits a random player instead. Cost: all your vests are used up.', {}, true);
+        break;
+      default:
+        break;
+    }
   }
   if (state.jammed?.includes(me.id)) {
     // jammed: keep hiding (and the Mafia's own moves), drop the role's power for tonight
@@ -786,7 +866,7 @@ export function submitNightAction(
     state.actions.stakeout[playerId] = target;
     return null;
   }
-  if (kind === 'survivor' || kind === 'repair' || kind === 'veteran' || kind === 'fakeguilt' || kind === 'alarm' || kind === 'replay' || kind === 'doublebet' || kind === 'wiretap' || kind === 'premonition' || kind === 'bond' || kind === 'laststand') {
+  if (kind === 'survivor' || kind === 'repair' || kind === 'veteran' || kind === 'fakeguilt' || kind === 'alarm' || kind === 'replay' || kind === 'doublebet' || kind === 'wiretap' || kind === 'premonition' || kind === 'bond' || kind === 'laststand' || kind === 'live' || kind === 'seance' || kind === 'martial' || kind === 'curfew' || kind === 'fakedeath' || kind === 'decoy') {
     state.actions[kind][playerId] = Boolean(target);
     return null;
   }
@@ -832,6 +912,17 @@ export function submitNightAction(
     const [room, method] = String(target).split('|');
     if (!prompt.rooms?.includes(room) || !prompt.methods?.includes(method)) return 'Invalid choice.';
     state.actions.scene[playerId] = { room, method };
+    return null;
+  }
+  if (kind === 'truearrow' || kind === 'hijack') {
+    if (target === null || target === false) {
+      state.actions[kind][playerId] = null;
+      return null;
+    }
+    if (!Array.isArray(target) || target.length !== 2 || target[0] === target[1]) return 'Choose exactly two different players.';
+    if (!target.every((t) => typeof t === 'string' && prompt.targets.includes(t))) return 'Invalid target.';
+    if (kind === 'hijack' && isMafia(getPlayer(state, target[0])?.role ?? 'citizen')) return 'Pick a townsperson to hijack first.';
+    state.actions[kind][playerId] = [target[0], target[1]];
     return null;
   }
   if (kind === 'cupid') {
@@ -949,7 +1040,15 @@ function chainDeaths(state: GameState, deaths: Death[], dead: Set<string>, rng: 
     const d = deaths[i];
     const victim = getPlayer(state, d.playerId);
     if (!victim) continue;
-    if (victim.role === 'bomb' && (d.cause === 'mafia' || d.cause === 'sheriff' || d.cause === 'serial' || d.cause === 'vote')) {
+    if (victim.wiredBy && d.cause === 'mafia') {
+      const pool = alivePlayers(state).filter((p) => isMafia(p.role) && !dead.has(p.id) && !p.fakeDead).map((p) => p.id);
+      if (pool.length) {
+        const hit = rng.pick(pool);
+        dead.add(hit);
+        deaths.push({ playerId: hit, cause: 'bomb', by: victim.wiredBy });
+      }
+    }
+    if (victim.role === 'bomb' && !victim.defused && (d.cause === 'mafia' || d.cause === 'sheriff' || d.cause === 'serial' || d.cause === 'vote')) {
       let pool: string[] = [];
       if (d.cause === 'mafia') pool = alivePlayers(state).filter((p) => isMafia(p.role)).map((p) => p.id);
       else if ((d.cause === 'sheriff' || d.cause === 'serial') && d.by) pool = [d.by];
@@ -1055,6 +1154,56 @@ export function resolveNight(state: GameState, now: number): NightReport {
     }
   }
   const scrambled = (...ids: string[]) => ids.some((id) => hacked.has(id));
+
+  // The second set of secret moves, part one: what has to happen before anyone acts.
+  const acts = state.actions as unknown as Record<string, Record<string, unknown>>;
+  const PERSON_KEYS = ['detective', 'doctor', 'bodyguard', 'sheriff', 'silencer', 'baker', 'locksmith', 'oracle', 'lightkeeper', 'serialkiller', 'stakeout', 'interrogate', 'flash', 'frenzy', 'intimidate', 'rumor', 'framer', 'tracker', 'journalist', 'mafia', 'contract', 'crumbs', 'gps', 'daylight', 'wire', 'gag', 'erase', 'scapegoat', 'switchtarget'];
+  // Hacker hijack: a townsperson's power lands on someone else tonight.
+  for (const [hkId, pair] of Object.entries(state.actions.hijack)) {
+    const hk = getPlayer(state, hkId);
+    if (!pair || !hk || !hk.alive || hk.hijackUsed) continue;
+    const [victimId, toId] = pair;
+    const victim = getPlayer(state, victimId);
+    const to = getPlayer(state, toId);
+    if (!victim || !to || !victim.alive || !to.alive) continue;
+    hk.hijackUsed = true;
+    hk.hackPauseUntil = state.day + 3;
+    let moved = false;
+    for (const key of PERSON_KEYS) {
+      const v = acts[key]?.[victimId];
+      if (typeof v === 'string' && getPlayer(state, v)?.alive && v !== toId) { acts[key][victimId] = toId; moved = true; }
+    }
+    addLog(state, now, 'info', 'Your device was hacked tonight. Your power went somewhere you did not choose.', [victimId]);
+    addLog(state, now, 'info', moved ? `Hijack: ${victim.name}'s power was turned on ${to.name}.` : `Hijack: you got into ${victim.name}'s device, but they used no power on anyone tonight.`, mafiaMembers(state).map((m) => m.id));
+  }
+  // Locksmith curfew: every door is locked; only the Locksmith's own stays open.
+  let curfewBy: string | null = null;
+  for (const [lsId, on] of Object.entries(state.actions.curfew)) {
+    const ls = getPlayer(state, lsId);
+    if (!on || !ls || !ls.alive || ls.curfewUsed) continue;
+    ls.curfewUsed = true;
+    curfewBy = lsId;
+    for (const key of PERSON_KEYS) for (const [from, v] of Object.entries(acts[key] ?? {})) if (typeof v === 'string' && getPlayer(state, v) && v !== lsId && from !== lsId) delete acts[key][from];
+    addLog(state, now, 'event', 'Curfew! Every door in town was locked last night. Nobody could visit anyone.');
+    addLog(state, now, 'info', `The whole town was locked down tonight. Only one door stayed open: ${ls.name}, the Locksmith.`, mafiaMembers(state).map((m) => m.id));
+    addLog(state, now, 'info', 'You locked down the whole town. Only your own door stayed open.', [lsId]);
+  }
+  // moves that replace the role's usual action tonight
+  for (const [id, v] of Object.entries(state.actions.crumbs)) if (v) delete state.actions.baker[id];
+  for (const [id, v] of Object.entries(state.actions.lineup)) if (v) delete state.actions.coroner[id];
+  for (const [id, v] of Object.entries(state.actions.gps)) if (v) delete state.actions.tracker[id];
+  for (const [id, v] of Object.entries(state.actions.live)) if (v) delete state.actions.journalist[id];
+  // the Bomb straps its explosives onto someone else (tonight already)
+  for (const [bId, target] of Object.entries(state.actions.wire)) {
+    const b = getPlayer(state, bId);
+    const t = target ? getPlayer(state, target) : undefined;
+    if (!b || !t || !b.alive || !t.alive || b.wireUsed) continue;
+    b.wireUsed = true;
+    b.defused = true;
+    t.wiredBy = b.id;
+    addLog(state, now, 'info', `You strapped your explosives to ${t.name}. If the Mafia kills them, one of the Mafia goes with them. You are no longer wired yourself.`, [bId]);
+    addLog(state, now, 'info', 'Someone strapped explosives to you in the night. If the Mafia kills you, one of them dies in the blast.', [t.id]);
+  }
 
   // CCTV repair: cameras off tonight, glitches halved tonight and tomorrow, maybe block a NERF.
   let repaired = false;
@@ -1184,6 +1333,10 @@ export function resolveNight(state: GameState, now: number): NightReport {
       addLog(state, now, 'info', `You locked ${room}. Nobody gets in tonight.`, [lsId]);
     }
   }
+  if (realistic && curfewBy) {
+    const open = getPlayer(state, curfewBy)?.hideRoom;
+    for (const r of plan.map((x) => x.room)) if (r !== open) sealedRooms.add(r);
+  }
   // Lightkeeper beam: a raid on the lit room is blinded.
   const beamRooms = new Set(flood.map(([, v]) => v).filter((v): v is string => typeof v === 'string'));
   const blocked = (room: string) => sealedRooms.has(room) || beamRooms.has(room);
@@ -1307,6 +1460,26 @@ export function resolveNight(state: GameState, now: number): NightReport {
       if (!(shielded && createRng(state.seed + state.day * 8081).next() < 0.4)) curseHit = c.id;
       else addLog(state, now, 'info', 'Something cold reached for you in the night, but you were protected.', [c.id]);
     }
+  }
+
+  // Curfew: nobody can reach anyone but the Locksmith.
+  if (curfewBy) for (let i = attacks.length - 1; i >= 0; i--) if (attacks[i].target !== curfewBy) attacks.splice(i, 1);
+  // Survivor's human shield: every attack on them hits a random player instead.
+  for (const [svId, on] of Object.entries(state.actions.decoy)) {
+    const sv = getPlayer(state, svId);
+    if (!on || !sv || !sv.alive || sv.decoyUsed) continue;
+    sv.decoyUsed = true;
+    sv.vestsLeft = 0;
+    const drng = createRng(state.seed + state.day * 6151 + 3);
+    let hit = false;
+    for (const a of attacks) {
+      if (a.target !== svId) continue;
+      const pool = alivePlayers(state).filter((p) => p.id !== svId && p.id !== a.by && !p.fakeDead);
+      if (!pool.length) continue;
+      a.target = drng.pick(pool).id;
+      hit = true;
+    }
+    addLog(state, now, 'info', hit ? 'Someone came for you tonight, but your human shield took the blow. Your vests are gone.' : 'You hid behind the crowd all night. Nobody came for you. Your vests are gone.', [svId]);
   }
 
   const deaths: Death[] = [];
@@ -1456,6 +1629,19 @@ export function resolveNight(state: GameState, now: number): NightReport {
     const body = deaths.find((d) => d.cause === 'mafia');
     if (gf && body && createRng(state.seed + state.day * 1931 + 2).next() < 0.3) getPlayer(state, body.playerId)!.ring = { room: gf.hideRoom };
   }
+  // Veteran's shot at sunrise: in front of everyone, no protection.
+  const daylight: { vet: string; target: string }[] = [];
+  for (const [vId, target] of Object.entries(state.actions.daylight)) {
+    const v = getPlayer(state, vId);
+    const t = target ? getPlayer(state, target) : undefined;
+    if (!v || !t || !v.alive || dead.has(vId) || v.daylightUsed) continue;
+    v.daylightUsed = true;
+    v.alertsLeft = 0;
+    if (!t.alive || dead.has(t.id) || t.fakeDead) continue;
+    dead.add(t.id);
+    deaths.push({ playerId: t.id, cause: 'veteran', by: vId });
+    daylight.push({ vet: vId, target: t.id });
+  }
   if (curseHit && !dead.has(curseHit)) {
     dead.add(curseHit);
     deaths.push({ playerId: curseHit, cause: 'curse' });
@@ -1570,6 +1756,12 @@ export function resolveNight(state: GameState, now: number): NightReport {
   // Coroner autopsies.
   for (const [cId, target] of Object.entries(state.actions.coroner)) {
     const b = target ? getPlayer(state, target) : undefined;
+    if (b?.fakeDead) {
+      b.fakeDead = false;
+      b.fakeRole = undefined;
+      addLog(state, now, 'event', `The Coroner opened the grave of ${b.name}... and it was empty! ${b.name} is alive: they are the Shapeshifter.`);
+      continue;
+    }
     if (!b || b.alive || !b.diedOn) continue;
     if (b.cleaned && !b.stained) {
       addLog(state, now, 'info', `Autopsy: ${b.name}'s body was scrubbed too well. Nothing to learn.`, [cId]);
@@ -1589,6 +1781,99 @@ export function resolveNight(state: GameState, now: number): NightReport {
       const went = (visits.get(t.id) ?? []).map((id) => name(id));
       addLog(state, now, 'info', went.length ? `${t.name} visited ${went.join(', ')}.` : `${t.name} stayed home all night.`, [tId]);
     }
+  }
+
+  // Tracker GPS: planted tonight, read every morning while both live.
+  for (const [tId, target] of Object.entries(state.actions.gps)) {
+    const tr = getPlayer(state, tId);
+    if (!tr || !target || tr.gpsTarget) continue;
+    tr.gpsTarget = target;
+    tr.gpsSince = state.day;
+  }
+  for (const tr of state.players.filter((p) => p.gpsTarget && p.alive && !dead.has(p.id))) {
+    const t = getPlayer(state, tr.gpsTarget!);
+    if (!t || !t.alive) continue;
+    if (raid && raid.by === t.id) addLog(state, now, 'info', `GPS: ${t.name} went to ${raid.rooms.join(', ')} in the dark.`, [tr.id]);
+    else {
+      const went = (visits.get(t.id) ?? []).map((id) => name(id));
+      addLog(state, now, 'info', went.length ? `GPS: ${t.name} visited ${went.join(', ')}.` : `GPS: ${t.name} stayed home all night.`, [tr.id]);
+    }
+    if (state.day - (tr.gpsSince ?? state.day) === 2) addLog(state, now, 'info', 'You have felt watched for a few nights now. Someone is following you.', [t.id]);
+  }
+  // Baker's crumbs: every visitor of the crumb-holder is named at dawn.
+  for (const [bkId, target] of Object.entries(state.actions.crumbs)) {
+    const bk = getPlayer(state, bkId);
+    const t = target ? getPlayer(state, target) : undefined;
+    if (!bk || !t || bk.crumbsUsed) continue;
+    bk.crumbsUsed = true;
+    const came = [...visits.entries()].filter(([from, tos]) => tos.includes(t.id) && from !== bkId).map(([from]) => name(from));
+    addLog(state, now, 'event', came.length ? `Bread crumbs! ${came.join(', ')} visited ${t.name} last night: the crumbs are on their shoes.` : `Bread crumbs: nobody visited ${t.name} last night. The crumbs were untouched.`);
+  }
+  // Cupid's arrow of truth: same side or not, for everyone to hear.
+  for (const [cId, pair] of Object.entries(state.actions.truearrow)) {
+    const c = getPlayer(state, cId);
+    if (!c || !pair || c.truearrowUsed) continue;
+    const [a, b] = pair.map((id) => getPlayer(state, id));
+    if (!a || !b) continue;
+    c.truearrowUsed = true;
+    const same = teamOf(identityOf(a).role) === teamOf(identityOf(b).role);
+    addLog(state, now, 'event', same ? `The arrow of truth: ${a.name} and ${b.name} are on the same side.` : `The arrow of truth: ${a.name} and ${b.name} are on different sides.`);
+    addLog(state, now, 'info', `The arrow of truth gave Cupid away: ${c.name} is Cupid.`, mafiaMembers(state).map((m) => m.id));
+  }
+  // Coroner's line-up: three names, one of them the killer.
+  for (const [cId, target] of Object.entries(state.actions.lineup)) {
+    const c = getPlayer(state, cId);
+    const b = target ? getPlayer(state, target) : undefined;
+    if (!c || !b || c.lineupUsed || !b.killedBy) continue;
+    c.lineupUsed = true;
+    const lr = createRng(state.seed + state.day * 7019 + 5);
+    const killer = getPlayer(state, b.killedBy);
+    if (!killer) continue;
+    const innocents = lr.shuffle(state.players.filter((p) => p.id !== killer.id && p.id !== b.id && p.id !== cId && teamOf(p.role) === 'town'));
+    const rest = lr.shuffle(state.players.filter((p) => p.id !== killer.id && p.id !== b.id && p.id !== cId && !innocents.slice(0, 1).includes(p)));
+    const names = lr.shuffle([killer, ...innocents.slice(0, 1), ...rest.slice(0, 1)]).map((p) => p.name);
+    addLog(state, now, 'info', `Line-up from the body of ${b.name}: ${names.join(', ')}. One of them is the killer.`, [cId]);
+    addLog(state, now, 'info', `The Coroner put you in a line-up: ${c.name} is the Coroner.`, [killer.id]);
+  }
+  // Journalist's live broadcast: last night, without names.
+  for (const [jId, on] of Object.entries(state.actions.live)) {
+    const j = getPlayer(state, jId);
+    if (!on || !j || j.journalistUsed) continue;
+    j.journalistUsed = true;
+    const lines: string[] = [];
+    for (const t of new Set(Object.values(state.actions.doctor).filter((x): x is string => !!x))) lines.push(`Live: someone protected ${name(t)}.`);
+    if (raid) lines.push(`Live: the Mafia raided ${raid.rooms.join(', ')}.`);
+    for (const k of mafiaKills) lines.push(`Live: the Mafia went after ${name(k.target)}.`);
+    for (const t of new Set(Object.values(state.actions.sheriff).filter((x): x is string => !!x))) lines.push(`Live: a shot was fired at ${name(t)}.`);
+    const looked = new Set([...Object.values(state.actions.detective), ...Object.values(state.actions.oracle), ...Object.values(state.actions.tracker), ...Object.values(state.actions.flash), ...(realistic ? [] : Object.values(state.actions.stakeout))].filter((x): x is string => !!x && !!getPlayer(state, x)));
+    for (const t of looked) lines.push(`Live: someone looked into ${name(t)}.`);
+    addLog(state, now, 'event', 'Live broadcast from last night:');
+    for (const l of lines.length ? lines : ['Live: a quiet night. Nobody went anywhere.']) addLog(state, now, 'event', l);
+  }
+  // Medium's séance and Mayor's martial law: they shape tomorrow's vote.
+  for (const [mId, on] of Object.entries(state.actions.seance)) {
+    const m = getPlayer(state, mId);
+    if (!on || !m || m.seanceUsed || dead.has(mId)) continue;
+    m.seanceUsed = true;
+    m.noVoteDay = state.day;
+    state.spiritDay = state.day;
+    addLog(state, now, 'event', 'The Medium held a séance. Today the dead vote too: their favourite gets two extra votes.');
+  }
+  for (const [mId, on] of Object.entries(state.actions.martial)) {
+    const m = getPlayer(state, mId);
+    if (!on || !m || m.martialUsed || dead.has(mId)) continue;
+    m.martialUsed = true;
+    state.martial = { mayor: mId, day: state.day };
+    addLog(state, now, 'event', `${m.name}, the Mayor, declared martial law. Today the Mayor’s vote alone decides who is executed.`);
+  }
+  // Framer's scapegoat: voted out in the next two days, they are shown as Mafia.
+  for (const [fId, target] of Object.entries(state.actions.scapegoat)) {
+    const f = getPlayer(state, fId);
+    const t = target ? getPlayer(state, target) : undefined;
+    if (!f || !t || f.scapegoatUsed || !t.alive) continue;
+    f.scapegoatUsed = true;
+    state.scapegoat = { target: t.id, framer: fId, until: state.day + 1 };
+    addLog(state, now, 'info', `${t.name} is your scapegoat. If the town votes them out in the next two days, everyone will see a Mafia card.`, mafiaMembers(state).map((m) => m.id));
   }
 
   // Stakeouts: who visited a house, or who really hid in a room. One time in three the Detective is spotted.
@@ -1766,6 +2051,26 @@ export function resolveNight(state: GameState, now: number): NightReport {
     else addLog(state, now, 'info', `Wiretap: you heard a voice clearly. ${wr.pick(pack).name} is in the Mafia.`, [spyId]);
   }
 
+  // Silencer's permanent gag.
+  for (const [silId, target] of Object.entries(state.actions.gag)) {
+    const sil = getPlayer(state, silId);
+    const t = target ? getPlayer(state, target) : undefined;
+    if (!sil || !t || sil.gagUsed || dead.has(t.id)) continue;
+    sil.gagUsed = true;
+    t.gaggedBy = silId;
+    delete state.actions.silencer[silId];
+    addLog(state, now, 'info', 'Someone gagged you for good. You will not speak again while they live.', [t.id]);
+  }
+  for (const p of state.players.filter((x) => x.gaggedBy && x.alive && !dead.has(x.id))) {
+    const sil = getPlayer(state, p.gaggedBy!);
+    if (sil && sil.alive && !dead.has(sil.id)) {
+      p.silenced = true;
+      addLog(state, now, 'info', `${p.name} is gagged and cannot speak.`);
+    } else {
+      p.gaggedBy = undefined;
+      addLog(state, now, 'info', 'Your gag fell off: whoever silenced you is gone.', [p.id]);
+    }
+  }
   // 10. Silencing (with cooldown).
   for (const [silId, target] of Object.entries(state.actions.silencer)) {
     if (target && !dead.has(target)) {
@@ -1785,8 +2090,21 @@ export function resolveNight(state: GameState, now: number): NightReport {
     const own = by ? state.actions.scene[by] : null;
     return own ?? Object.values(state.actions.scene).find(Boolean) ?? null;
   })();
+  // Shapeshifter's faked death: announced like a murder, but they live on in secret.
+  for (const [shId, on] of Object.entries(state.actions.fakedeath)) {
+    const sh = getPlayer(state, shId);
+    if (!on || !sh || !sh.alive || dead.has(shId) || sh.fakeDeathUsed) continue;
+    sh.fakeDeathUsed = true;
+    sh.fakeDead = true;
+    const townRoles = [...new Set(state.players.filter((p) => teamOf(p.role) === 'town').map((p) => p.role))];
+    sh.fakeRole = townRoles.length ? createRng(state.seed + state.day * 3307).pick(townRoles) : 'citizen';
+    deaths.push({ playerId: shId, cause: 'mafia' });
+    addLog(state, now, 'info', `${sh.name} faked their death. The town thinks they are gone, but they still hunt with you.`, mafiaMembers(state).map((m) => m.id));
+  }
   for (const d of deaths) {
     const p = getPlayer(state, d.playerId)!;
+    if (d.by) p.killedBy = d.by;
+    if (p.fakeDead && d.playerId === p.id && p.alive) { d.scene = makeScene(state, d.playerId, d.cause); continue; }
     p.alive = false;
     p.diedOn = { phase: 'night', day: state.day, cause: d.cause };
     d.scene = makeScene(state, d.playerId, d.cause);
@@ -1856,8 +2174,10 @@ export function resolveNight(state: GameState, now: number): NightReport {
   for (const d of deaths) {
     const p = getPlayer(state, d.playerId)!;
     const where = d.scene ? d.scene.room : 'the street';
+    const sunrise = daylight.find((x) => x.target === p.id);
     const msg =
-      d.cause === 'mafia' ? `${p.name} was found dead in ${where}.`
+      sunrise ? `At sunrise ${name(sunrise.vet)}, the Veteran, shot ${p.name} in front of the whole town.`
+      : d.cause === 'mafia' ? `${p.name} was found dead in ${where}.`
       : d.cause === 'sheriff' ? `${p.name} was shot by the Sheriff in ${where}.`
       : d.cause === 'guilt' ? `${p.name} died of guilt.`
       : d.cause === 'bomb' ? `${p.name} was killed in a bomb blast.`
@@ -1868,7 +2188,7 @@ export function resolveNight(state: GameState, now: number): NightReport {
       : `${p.name} died of a broken heart.`;
     addLog(state, now, 'death', msg);
     if (p.cleaned) addLog(state, now, 'death', `The body of ${p.name} was scrubbed clean. Nobody knows who they were.`);
-    else if (s.revealRolesOnDeath) addLog(state, now, 'death', `${p.name} was the ${ROLES[p.role].name}.`);
+    else if (s.revealRolesOnDeath) addLog(state, now, 'death', `${p.name} was the ${ROLES[p.fakeRole ?? p.role].name}.`);
   }
   for (const id of report.bread) {
     addLog(state, now, 'event', `${getPlayer(state, id)?.name} woke up to fresh bread. Their vote counts double today.`);
@@ -1878,6 +2198,21 @@ export function resolveNight(state: GameState, now: number): NightReport {
   if (report.saved) addLog(state, now, 'info', 'Someone was attacked but survived!');
   if (report.guarded) addLog(state, now, 'info', 'A Bodyguard blocked an attack.');
   if (report.silenced) addLog(state, now, 'info', `${getPlayer(state, report.silenced)?.name} has been silenced and cannot speak today.`);
+
+  // Janitor's memory wipe: everything the target found out tonight is gone.
+  for (const [jId, target] of Object.entries(state.actions.erase)) {
+    const j = getPlayer(state, jId);
+    const t = target ? getPlayer(state, target) : undefined;
+    if (!j || !t || j.eraseUsed) continue;
+    j.eraseUsed = true;
+    j.janitorLast = state.day;
+    state.log = state.log.filter((l) => !(l.ts === now && l.kind === 'info' && l.onlyFor?.length === 1 && l.onlyFor[0] === t.id));
+    delete report.investigations[t.id];
+    delete report.clues[t.id];
+    if (report.cameras) delete report.cameras[t.id];
+    addLog(state, now, 'info', 'A page was torn from your notebook. Whatever you found out last night is gone.', [t.id]);
+    addLog(state, now, 'info', `You wiped ${t.name}'s memory of last night.`, mafiaMembers(state).map((m) => m.id));
+  }
 
   // the game ends after this screen has played (see advance), so dawn / the verdict is seen first
 
@@ -1946,14 +2281,14 @@ export function beginVoting(state: GameState, now: number, revoteCandidates: str
 }
 
 export function voteCandidates(state: GameState): string[] {
-  const alive = alivePlayers(state).map((p) => p.id);
+  const alive = alivePlayers(state).filter((p) => !p.fakeDead).map((p) => p.id);
   return state.revoteCandidates ? alive.filter((id) => state.revoteCandidates!.includes(id)) : alive;
 }
 
 export function castVote(state: GameState, voterId: string, targetId: string | null): string | null {
   if (state.phase !== 'voting') return 'Voting is not open.';
   const voter = getPlayer(state, voterId);
-  if (!voter || (!voter.alive && voter.risenDay !== state.day)) return 'You cannot vote.';
+  if (!voter || (!voter.alive && voter.risenDay !== state.day && state.spiritDay !== state.day) || voter.fakeDead) return 'You cannot vote.';
   if (voter.noVoteDay === state.day) return 'You lost your vote on a bad bet.';
   if (targetId === null && !state.settings.allowSkipVote) return 'Skipping is not allowed.';
   if (targetId !== null) {
@@ -1967,7 +2302,7 @@ export function castVote(state: GameState, voterId: string, targetId: string | n
 }
 
 export function allVotesIn(state: GameState) {
-  const voters = state.players.filter((p) => (p.alive || p.risenDay === state.day) && p.connected && p.noVoteDay !== state.day);
+  const voters = state.players.filter((p) => (p.alive || p.risenDay === state.day) && !p.fakeDead && p.connected && p.noVoteDay !== state.day);
   return voters.every((p) => state.votes.some((v) => v.voterId === p.id));
 }
 
@@ -1977,12 +2312,20 @@ export function voteWeight(state: GameState, voterId: string) {
   return 1 + mayor + (state.doubleVoter === voterId ? 1 : 0) + (state.bread.includes(voterId) ? 1 : 0);
 }
 
+/** A spirit's vote at a séance: a dead player (not one raised for the day). */
+const isSpiritVote = (state: GameState, voterId: string) => { const p = getPlayer(state, voterId); return !!p && !p.alive && p.risenDay !== state.day && state.spiritDay === state.day; };
+
 export function tallyVotes(state: GameState): Record<string, number> {
   const tally: Record<string, number> = {};
+  const spirits: Record<string, number> = {};
   for (const v of state.votes) {
+    if (isSpiritVote(state, v.voterId)) { if (v.targetId) spirits[v.targetId] = (spirits[v.targetId] ?? 0) + 1; continue; }
     const key = v.targetId ?? 'skip';
     tally[key] = (tally[key] ?? 0) + voteWeight(state, v.voterId);
   }
+  // the dead vote as one: their favourite gets two extra votes
+  const top = Object.entries(spirits).sort((a, b) => b[1] - a[1]);
+  if (top.length && (top.length === 1 || top[0][1] > top[1][1])) tally[top[0][0]] = (tally[top[0][0]] ?? 0) + 2;
   return tally;
 }
 
@@ -2017,6 +2360,14 @@ export function resolveVotes(state: GameState, now: number): VoteResult {
     }
   }
 
+  // Martial law: the Mayor's own vote decides, no trial.
+  const ml = state.martial && state.martial.day === state.day ? state.martial : null;
+  const mayorVote = ml ? state.votes.find((v) => v.voterId === ml.mayor)?.targetId : undefined;
+  if (ml && getPlayer(state, ml.mayor)?.alive && mayorVote) {
+    const result: VoteResult = { day: state.day, tally, votes: [...state.votes], eliminated: mayorVote, tie: false, revote: false, tiedIds: [], jesterWin: false, extraDeaths: [] };
+    addLog(state, now, 'vote', 'Martial law: the Mayor’s vote decides.');
+    return finishVote(state, now, result, mayorVote, false, false);
+  }
   const result: VoteResult = { day: state.day, tally, votes: [...state.votes], eliminated, tie, revote, tiedIds, jesterWin: false, extraDeaths: [] };
 
   if (revote) {
@@ -2047,7 +2398,12 @@ function finishVote(state: GameState, now: number, result: VoteResult, eliminate
     p.alive = false;
     p.diedOn = { phase: 'day', day: state.day, cause: 'vote' };
     addLog(state, now, 'vote', `The town has voted out ${p.name}.`);
-    if (s.revealRolesOnDeath) addLog(state, now, 'vote', `${p.name} was the ${ROLES[p.role].name}.`);
+    if (state.scapegoat && state.scapegoat.target === p.id && state.day <= state.scapegoat.until) {
+      p.fakeRole = 'mafia';
+      addLog(state, now, 'info', `The scapegoat worked: the town thinks ${p.name} was one of you.`, mafiaMembers(state).map((m) => m.id));
+      state.scapegoat = null;
+    }
+    if (s.revealRolesOnDeath) addLog(state, now, 'vote', `${p.name} was the ${ROLES[p.fakeRole ?? p.role].name}.`);
     if (p.role === 'jester') {
       p.jesterWon = true;
       result.jesterWin = true;
@@ -2073,12 +2429,18 @@ function finishVote(state: GameState, now: number, result: VoteResult, eliminate
     const dead = new Set([p.id]);
     const voters = state.votes.filter((v) => v.targetId === p.id).map((v) => v.voterId);
     chainDeaths(state, chain, dead, createRng(state.seed + state.day * 3571), voters);
+    // martial law has a price: an innocent executed takes the Mayor down too
+    const ml = state.martial && state.martial.day === state.day ? getPlayer(state, state.martial.mayor) : undefined;
+    if (ml && ml.alive && !dead.has(ml.id) && teamOf(p.role) === 'town' && state.votes.find((v) => v.voterId === ml.id)?.targetId === p.id) {
+      dead.add(ml.id);
+      chain.push({ playerId: ml.id, cause: 'guilt' });
+    }
     for (const d of chain.slice(1)) {
       const x = getPlayer(state, d.playerId)!;
       x.alive = false;
       x.diedOn = { phase: 'day', day: state.day, cause: d.cause };
       result.extraDeaths.push(d);
-      addLog(state, now, 'death', d.cause === 'bomb' ? `${p.name} was a Bomb. The blast killed ${x.name}.` : `${x.name} could not live without ${getPlayer(state, d.by!)?.name} and died of a broken heart.`);
+      addLog(state, now, 'death', d.cause === 'guilt' ? `${x.name}, the Mayor, sent an innocent to die and could not live with it.` : d.cause === 'bomb' ? `${p.name} was a Bomb. The blast killed ${x.name}.` : `${x.name} could not live without ${getPlayer(state, d.by!)?.name} and died of a broken heart.`);
       if (s.revealRolesOnDeath) addLog(state, now, 'death', `${x.name} was the ${ROLES[x.role].name}.`);
     }
   } else if (quiet) {

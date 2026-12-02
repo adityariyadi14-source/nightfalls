@@ -217,6 +217,40 @@ export interface PlayerState {
   rumorUsed?: boolean;
   /** realistic mode: the room this player hid in last night */
   hideRoom?: string;
+  /** the second set of secret moves (one use each) */
+  truearrowUsed?: boolean;
+  crumbsUsed?: boolean;
+  lineupUsed?: boolean;
+  /** Tracker GPS: the player followed every night from now on, and since which night */
+  gpsTarget?: string;
+  gpsSince?: number;
+  daylightUsed?: boolean;
+  liveUsed?: boolean;
+  seanceUsed?: boolean;
+  martialUsed?: boolean;
+  /** Bomb: the vest went to someone else (this Bomb no longer blows), and who wears one */
+  wireUsed?: boolean;
+  defused?: boolean;
+  wiredBy?: string;
+  curfewUsed?: boolean;
+  /** Silencer's permanent gag: used, and who is gagged by whom */
+  gagUsed?: boolean;
+  gaggedBy?: string;
+  hijackUsed?: boolean;
+  /** Hacker: no hacks before this night (after a hijack) */
+  hackPauseUntil?: number;
+  /** Shapeshifter: faked their death; the role shown on the "body" */
+  fakeDeathUsed?: boolean;
+  fakeDead?: boolean;
+  /** the role the town is shown for this player (a faked death, a scapegoat) */
+  fakeRole?: RoleId;
+  eraseUsed?: boolean;
+  scapegoatUsed?: boolean;
+  /** Framer: no framing before this night */
+  framerPauseUntil?: number;
+  decoyUsed?: boolean;
+  /** who killed this player (for the Coroner's line-up) */
+  killedBy?: string;
 }
 
 export type DeathCause = 'mafia' | 'sheriff' | 'vote' | 'guilt' | 'bomb' | 'heartbreak' | 'serial' | 'veteran' | 'exposed' | 'curse' | 'laststand';
@@ -274,6 +308,23 @@ export interface NightActions {
   tracker: Record<string, string | null>;
   veteran: Record<string, boolean>;
   journalist: Record<string, string | null>;
+  /** the second set of secret moves */
+  truearrow: Record<string, [string, string] | null>;
+  crumbs: Record<string, string | null>;
+  lineup: Record<string, string | null>;
+  gps: Record<string, string | null>;
+  daylight: Record<string, string | null>;
+  live: Record<string, boolean>;
+  seance: Record<string, boolean>;
+  martial: Record<string, boolean>;
+  wire: Record<string, string | null>;
+  curfew: Record<string, boolean>;
+  gag: Record<string, string | null>;
+  hijack: Record<string, [string, string] | null>;
+  fakedeath: Record<string, boolean>;
+  erase: Record<string, string | null>;
+  scapegoat: Record<string, string | null>;
+  decoy: Record<string, boolean>;
   /** realistic mode */
   hide: Record<string, string | null>;
   raid: Record<string, string | null>;
@@ -459,6 +510,12 @@ export interface GameState {
   /** Jester's last laugh: a voter cursed to die on the given night */
   jesterCurse?: { target: string; night: number; by: string } | null;
   trial: TrialState | null;
+  /** Medium's séance: the dead vote on this day */
+  spiritDay?: number | null;
+  /** Mayor's martial law: on this day the Mayor's vote decides alone */
+  martial?: { mayor: string; day: number } | null;
+  /** Framer's scapegoat: if voted out by `until`, shown as Mafia */
+  scapegoat?: { target: string; framer: string; until: number } | null;
   /** playerId -> last words */
   lastWords: Record<string, string>;
   revealAcks: string[];
@@ -487,7 +544,7 @@ export interface PublicPlayer {
 }
 
 export interface NightPrompt {
-  kind: 'mafia' | 'scene' | 'hide' | 'contract' | 'surgery' | 'stakeout' | 'repair' | 'flash' | 'roomsense' | 'floodlight' | 'lockroom' | 'alarm' | 'replay' | 'doublebet' | 'frenzy' | 'wiretap' | 'premonition' | 'bond' | 'laststand' | 'rise' | 'intimidate' | 'fakeguilt' | 'switchtarget' | 'rumor' | 'interrogate' | 'raid' | 'security' | 'serialkiller' | 'janitor' | 'framer' | 'coroner' | 'tracker' | 'veteran' | 'journalist' | 'detective' | 'doctor' | 'bodyguard' | 'sheriff' | 'silencer' | 'survivor' | 'cupid' | 'baker' | 'hacker' | 'locksmith' | 'oracle' | 'gambler' | 'lightkeeper' | 'shapeshifter' | 'retributionist' | 'none';
+  kind: 'mafia' | 'scene' | 'hide' | 'truearrow' | 'crumbs' | 'lineup' | 'gps' | 'daylight' | 'live' | 'seance' | 'martial' | 'wire' | 'curfew' | 'gag' | 'hijack' | 'fakedeath' | 'erase' | 'scapegoat' | 'decoy' | 'contract' | 'surgery' | 'stakeout' | 'repair' | 'flash' | 'roomsense' | 'floodlight' | 'lockroom' | 'alarm' | 'replay' | 'doublebet' | 'frenzy' | 'wiretap' | 'premonition' | 'bond' | 'laststand' | 'rise' | 'intimidate' | 'fakeguilt' | 'switchtarget' | 'rumor' | 'interrogate' | 'raid' | 'security' | 'serialkiller' | 'janitor' | 'framer' | 'coroner' | 'tracker' | 'veteran' | 'journalist' | 'detective' | 'doctor' | 'bodyguard' | 'sheriff' | 'silencer' | 'survivor' | 'cupid' | 'baker' | 'hacker' | 'locksmith' | 'oracle' | 'gambler' | 'lightkeeper' | 'shapeshifter' | 'retributionist' | 'none';
   targets: string[];
   canSkip: boolean;
   submitted: boolean;
@@ -545,6 +602,10 @@ export interface ClientView {
     gamblerWins?: number;
     charm?: number;
     noVoteToday?: boolean;
+    /** Medium's séance: the dead vote today */
+    spiritVote?: boolean;
+    /** Mayor's martial law today */
+    martial?: boolean;
     mayorDouble?: boolean;
     execTarget?: string;
     alertsLeft?: number;
