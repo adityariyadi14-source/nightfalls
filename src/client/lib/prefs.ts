@@ -50,6 +50,8 @@ export interface Prefs {
   skSkin?: string;
   caseSkin?: string;
   bannerPity?: Record<string, { leg: number; myth: number }>;
+  /** per limited banner: the featured Mythical the player chose to get when they win the 50/50 */
+  mythicTargets?: Record<string, string>;
   polaroid?: string;
   pity?: number;
   pulls?: number;

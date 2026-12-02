@@ -393,6 +393,27 @@ export const FRAMES: FrameDef[] = [
 /** A worn look travels as "frame[@level][~polaroid]", e.g. "gold@2~pol-uv" or "~pol-mint". */
 /* Tag format: "frame[@level][#cons][~polaroid[#cons]]", e.g. "gold@2#3~pol-uv#1". */
 const consIn = (part: string) => Math.max(0, Math.min(MAX_CONS, Number(part.split('#')[1]) || 0));
+/** A limited banner's featured Mythicals: the ones a player can choose between. */
+export const bannerMythicals = (b: Banner) => (b.endsAt ? b.featured.map((id) => itemById(id)).filter((f): f is FrameDef => !!f && f.rarity === 'mythical') : []);
+export const mythicTarget = (b: Banner) => { const id = getPrefs().mythicTargets?.[b.id]; return bannerMythicals(b).some((f) => f.id === id) ? id : undefined; };
+export function setMythicTarget(bannerId: BannerId, id: string) { setPrefs({ mythicTargets: { ...(getPrefs().mythicTargets ?? {}), [bannerId]: id } }); }
+
+/** How a skin's constellation looks: its own colour and a little charm that suits it. */
+export type ConsCharm = 'star' | 'heart' | 'snow' | 'paw' | 'pearl' | 'clover' | 'flower' | 'sun' | 'moon' | 'planet' | 'bow' | 'berry' | 'flame';
+const CONS_BY_ART: Record<string, [string, ConsCharm]> = {
+  galaxy: ['#b48cff', 'planet'], eclipse: ['#ffe7a8', 'moon'], astrolabe: ['#f2c46b', 'star'], constellation: ['#9fd8ff', 'star'], wreath: ['#cfefff', 'snow'], sun: ['#ffcf4a', 'sun'],
+  kitten: ['#ffb347', 'paw'], lace: ['#f4f1ea', 'pearl'], bunny: ['#ff9ec0', 'bow'], gingham: ['#8fbbe6', 'heart'], clover: ['#8ddc7e', 'clover'], berry: ['#e0566a', 'berry'],
+  bakery: ['#e7a85a', 'heart'], citrus: ['#ff9a1f', 'flower'], pearl: ['#f6a8bf', 'pearl'], kittycloud: ['#f7a8c4', 'paw'], cream: ['#f5a3bd', 'heart'], sprinkles: ['#ff7aa8', 'star']
+};
+const CONS_BY_ID: Record<string, [string, ConsCharm]> = {
+  gold: ['#f2c94a', 'star'], 'blood-moon': ['#ff3b4e', 'moon'], ghost: ['#e8f4ff', 'star'], spy: ['#f2c94a', 'star'], fire: ['#ff7a1a', 'flame'], ice: ['#bfeaff', 'snow'], rose: ['#e86a92', 'flower']
+};
+export function consTheme(f: FrameDef): { color: string; charm: ConsCharm } {
+  const t = (f.art && CONS_BY_ART[f.art]) || CONS_BY_ID[f.id];
+  if (t) return { color: t[0], charm: t[1] };
+  return { color: f.rarity === 'mythical' ? '#ff8a9a' : RARITY[f.rarity].color, charm: 'star' };
+}
+
 export function parseFrame(v?: string | null): { def: FrameDef; level: number; cons: number } | undefined {
   if (!v) return undefined;
   const part = v.split('~')[0];
@@ -598,6 +619,9 @@ export function pull(count: 1 | 10, bannerId: Banner['id'] = 'standard', rng: ()
       else if (guaranteed || rng() < 0.5) {
         // won the 50/50 (or it was guaranteed): one of this banner's own
         pool = pool.filter((f) => f.pool === 'limited' && banner.featured.includes(f.id));
+        // the player's chosen Mythical, if they picked one on this banner
+        const want = getPrefs().mythicTargets?.[banner.id];
+        if (want && pool.some((f) => f.id === want)) pool = pool.filter((f) => f.id === want);
         guaranteed = false;
       } else {
         // lost the 50/50: a standard Mythical of the same kind (a frame on the frame and theme banners)

@@ -1,5 +1,5 @@
 import { ConsAura } from './ConsAura';
-import { parseFrame, RARITY } from '../lib/cosmetics';
+import { consTheme, parseFrame, RARITY } from '../lib/cosmetics';
 import { MythicArt } from './MythicArt';
 import type { FrameDef } from '../lib/cosmetics';
 import { isPixelPhoto } from '../lib/photo';
@@ -63,7 +63,7 @@ export function FrameRing({ def, size, level = 1, cons = 0, subtle }: { def: Fra
       {level >= 3 && <span aria-hidden className="fx-lv3 pointer-events-none absolute" style={{ inset: -pad - Math.max(5, size * 0.11), ['--lv' as string]: col }} />}
       {def.art ? <MythicArt kind={def.art} size={size} still={def.pool === 'standard'} /> : <span aria-hidden className={`pointer-events-none absolute ${def.anim ?? ''}`} style={{ inset: -pad, ...def.ring }} />}
       {level >= 2 && size >= 34 && <span aria-hidden className="pointer-events-none absolute -bottom-1 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full px-1 leading-none text-[#1c1816]" style={{ background: col, fontSize: Math.max(8, size * 0.15), boxShadow: '0 1px 3px rgba(0,0,0,0.6)' }}>{'★'.repeat(level)}</span>}
-      {cons > 0 && <ConsAura subtle={subtle} level={cons} size={size} color={def.rarity === 'mythical' ? '#ff8a9a' : col} />}
+      {cons > 0 && <ConsAura subtle={subtle} level={cons} size={size} round={def.round || !!def.art} color={consTheme(def).color} charm={consTheme(def).charm} />}
       {def.crown && <span aria-hidden className="pointer-events-none absolute left-1/2 -translate-x-1/2 select-none" style={{ top: -Math.max(10, size * 0.32), fontSize: Math.max(11, size * 0.34), lineHeight: 1, filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.6))' }}>{def.crown}</span>}
     </>
   );

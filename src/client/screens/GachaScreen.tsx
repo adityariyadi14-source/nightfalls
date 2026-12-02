@@ -14,9 +14,11 @@ import { t } from '../lib/i18n';
 import { toast } from '../lib/toast';
 import {
   BANNERS, WISH_GAMES, bannerOpen, buyFates, fateFor, fateName, fatesOf, MAX_CONS, STD_FATE_NAME, claimDaily, MYTHIC_GRADIENT, MYTHIC_PITY, MYTHIC_SOFT, RARITY_ORDER, equip, exchangeShards, FATE_NAME, FATE_PRICE, FIRST_TEN_PRICE, FRAMES, frameById, itemById, slotOf, SLOTS, wornIn, MAX_LEVEL, pull, PITY,
-  RARITY, SHARDS_PER_FATE, TEN_FATE_PRICE, upgradeCost, upgradeFrame, wallet, constellate, consOf
+  RARITY, SHARDS_PER_FATE, TEN_FATE_PRICE, upgradeCost, upgradeFrame, wallet, constellate, consOf,
+  bannerMythicals,
+  setMythicTarget
 } from '../lib/cosmetics';
-import type { BannerId, FateKind, FrameDef, PullResult, Rarity, Slot, WishGame } from '../lib/cosmetics';
+import type { Banner, BannerId, FateKind, FrameDef, PullResult, Rarity, Slot, WishGame } from '../lib/cosmetics';
 import { AccountChip } from './AccountScreen';
 import { claimable } from '../lib/progress';
 import { useLook } from '../lib/look';
@@ -903,6 +905,32 @@ const SLOT_BLURB: Record<Slot, string> = {
   moth: 'Skins for Luna, the moth who flies to the moon in Deep Cover. Paid with Shards of Luna.'
 };
 
+/** The banner's Mythicals at the top. With two or more, the player taps the one they want: winning the 50/50 gives that one. */
+function BannerHeroes({ banner, heroes, classic }: { banner: Banner; heroes: FrameDef[]; classic?: boolean }) {
+  const prefs = usePrefs();
+  const pick = heroes.length > 1 ? (prefs.mythicTargets?.[banner.id] && heroes.some((f) => f.id === prefs.mythicTargets![banner.id]) ? prefs.mythicTargets[banner.id] : undefined) : undefined;
+  const size = heroes.length > 1 ? 70 : 92;
+  return (
+    <div className="flex flex-col items-center">
+      <div className={`flex ${heroes.length > 1 ? 'gap-9' : ''}`}>
+        {heroes.map((h, k) => {
+          const on = pick === h.id;
+          const Tag = heroes.length > 1 ? motion.button : motion.div;
+          return (
+            <Tag key={h.id} {...(heroes.length > 1 ? { type: 'button' as const, 'data-target': h.id, onClick: () => { sfx.select(); setMythicTarget(banner.id, h.id); } } : {})} className={`relative flex flex-col items-center ${h.art ? 'pt-9' : 'pt-6'} ${heroes.length > 1 && pick && !on ? 'opacity-55' : ''}`} animate={{ y: [0, -7, 0] }} transition={{ repeat: Infinity, duration: 3.5, delay: k * 0.6, ease: 'easeInOut' }}>
+              <Preview frame={h} size={size} />
+              <span className={`${h.art ? 'mt-10' : 'mt-3'} text-[10px] font-bold uppercase tracking-wider`}><RarityName r={h.rarity} /></span>
+              <span className={`max-w-[6.5rem] truncate text-white ${classic ? "font-['Anton'] text-[13px] uppercase" : 'text-[14px] font-semibold'}`}>{t(h.name)}</span>
+              {heroes.length > 1 && <span className="mt-1 rounded-full px-2 py-0.5 text-[10px] font-bold" style={on ? { background: '#ffd60a', color: '#1c1400' } : { background: 'rgba(0,0,0,0.4)', color: 'rgba(255,255,255,0.75)' }}>{on ? `✓ ${t('Your pick')}` : t('Tap to pick')}</span>}
+            </Tag>
+          );
+        })}
+      </div>
+      {heroes.length > 1 && <p className="mt-2 max-w-[15rem] text-center text-[10.5px] leading-snug text-white/70">{pick ? t('Win the 50/50 and you get your pick.') : t('Pick the Mythical you want. Until then, a win gives either one.')}</p>}
+    </div>
+  );
+}
+
 /** The wish tab: pick a banner, look at what it holds, and pull. */
 function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed, fates, firstTenUsed, onPull }: { game: WishGame; setGame: (g: WishGame) => void; bannerId: BannerId; setBannerId: (b: BannerId) => void; pity: number; mpity: number; guaranteed: boolean; fates: number; firstTenUsed: boolean; onPull: (n: 1 | 10) => void }) {
   const banner = BANNERS.find((b) => b.id === bannerId)!;
@@ -911,7 +939,8 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
   const [info, setInfo] = useState(false);
   const look = BANNER_LOOK[banner.id];
   const featured = banner.featured.map((id) => itemById(id)!).filter(Boolean);
-  const hero = featured[0];
+  const heroes = bannerMythicals(banner).length ? bannerMythicals(banner) : featured.slice(0, 1);
+  const rest = featured.filter((f) => !heroes.includes(f));
   return (
     <div className="mt-4">
       {/* first the game... */}
@@ -951,7 +980,7 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
           {Array.from({ length: 18 }, (_, k) => <span key={k} className="skin-star pointer-events-none" style={{ left: `${(k * 41) % 100}%`, top: `${(k * 67) % 100}%`, background: '#fff', color: '#fff', animationDuration: `${4 + (k % 4)}s`, animationDelay: `${-k * 0.4}s` }} />)}
           {/* rays behind the hero frame */}
           <motion.div className="pointer-events-none absolute right-[-30%] top-[-30%] h-[130%] w-[130%]" style={{ willChange: 'transform', background: `repeating-conic-gradient(from 0deg at 50% 50%, ${look.glow}26 0 5deg, transparent 5deg 15deg)`, WebkitMaskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)', maskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)' }} animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 120, ease: 'linear' }} />
-          <div className="relative grid grid-cols-[1fr_auto] gap-2 p-5">
+          <div className={`relative grid gap-2 p-5 ${heroes.length > 1 ? 'grid-cols-1 sm:grid-cols-[1fr_auto]' : 'grid-cols-[1fr_auto]'}`}>
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.3em] text-white/75"><FateIcon size={14} kind={fateFor(bannerId)} /> {banner.endsAt ? t('Limited banner') : t(SLOT_BANNER_LABEL[banner.slot])}</div>
               <div className="mt-1 text-[clamp(1.9rem,8vw,2.8rem)] font-extrabold leading-[1] tracking-[-0.03em] text-white" style={{ fontFamily: IOS.display, textShadow: `0 4px 30px ${look.accent}` }}>{t(banner.name)}</div>
@@ -965,17 +994,11 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
                 {banner.blurb ? t(banner.blurb) : banner.endsAt ? t('Two limited Mythical frames. Every Mythical is a 50/50: lose it and the next one is guaranteed to be featured.') : banner.slot === 'card' ? t('Skins for the back of your Mafia role card. Paid with Shards of Moon.') : banner.slot === 'polaroid' ? t('Skins for your photo on the Undercover board. Paid with Shards of Lup.') : banner.slot === 'frame' ? t('Two Mythical frames and four Legendary ones, always available.') : t(SLOT_BLURB[banner.slot])}
               </p>
             </div>
-            {hero && (
-              <motion.div className={`flex flex-col items-center ${hero.art ? 'pt-10' : 'pt-6'}`} animate={{ y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 3.5, ease: 'easeInOut' }}>
-                <Preview frame={hero} size={92} />
-                <span className={`${hero.art ? 'mt-12' : 'mt-3'} text-[11px] font-bold uppercase tracking-wider`}><RarityName r={hero.rarity} /></span>
-                <span className="max-w-[7rem] truncate text-[15px] font-semibold text-white">{t(hero.name)}</span>
-              </motion.div>
-            )}
+            <BannerHeroes banner={banner} heroes={heroes} />
           </div>
           <div className="relative flex items-end justify-between gap-3 px-5 pb-4">
             <div className="flex gap-3">
-              {featured.slice(1).map((f, k) => (
+              {rest.map((f, k) => (
                 <motion.div key={f.id} className="flex flex-col items-center" animate={{ y: [0, -4, 0] }} transition={{ repeat: Infinity, duration: 3, delay: k * 0.4 }}>
                   <Still><Preview frame={f} size={40} /></Still>
                   <span className="mt-1.5 max-w-[4rem] truncate text-[9px] text-white/80">{t(f.name)}</span>
@@ -1476,7 +1499,8 @@ function WishTabClassic({ game, setGame, bannerId, setBannerId, pity, mpity, gua
   const [info, setInfo] = useState(false);
   const look = BANNER_LOOK[banner.id];
   const featured = banner.featured.map((id) => itemById(id)!).filter(Boolean);
-  const hero = featured[0];
+  const heroes = bannerMythicals(banner).length ? bannerMythicals(banner) : featured.slice(0, 1);
+  const rest = featured.filter((f) => !heroes.includes(f));
   return (
     <div className="mt-4">
       {/* first the game... */}
@@ -1517,7 +1541,7 @@ function WishTabClassic({ game, setGame, bannerId, setBannerId, pity, mpity, gua
           {Array.from({ length: 18 }, (_, k) => <span key={k} className="skin-star pointer-events-none" style={{ left: `${(k * 41) % 100}%`, top: `${(k * 67) % 100}%`, background: '#fff', color: '#fff', animationDuration: `${4 + (k % 4)}s`, animationDelay: `${-k * 0.4}s` }} />)}
           {/* rays behind the hero frame */}
           <motion.div className="pointer-events-none absolute right-[-30%] top-[-30%] h-[130%] w-[130%]" style={{ background: `repeating-conic-gradient(from 0deg at 50% 50%, ${look.glow}26 0 5deg, transparent 5deg 15deg)`, WebkitMaskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)', maskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)' }} animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 120, ease: 'linear' }} />
-          <div className="relative grid grid-cols-[1fr_auto] gap-2 p-5">
+          <div className={`relative grid gap-2 p-5 ${heroes.length > 1 ? 'grid-cols-1 sm:grid-cols-[1fr_auto]' : 'grid-cols-[1fr_auto]'}`}>
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.3em] text-white/75"><FateIcon size={14} kind={fateFor(bannerId)} /> {banner.endsAt ? t('Limited banner') : t(SLOT_BANNER_LABEL[banner.slot])}</div>
               <div className="mt-1 font-['Anton'] text-[clamp(1.9rem,8.5vw,3.2rem)] uppercase leading-[0.9] tracking-wide text-white" style={{ textShadow: `0 0 24px ${look.accent}` }}>{t(banner.name)}</div>
@@ -1531,17 +1555,11 @@ function WishTabClassic({ game, setGame, bannerId, setBannerId, pity, mpity, gua
                 {banner.blurb ? t(banner.blurb) : banner.endsAt ? t('Two limited Mythical frames. Every Mythical is a 50/50: lose it and the next one is guaranteed to be featured.') : banner.slot === 'card' ? t('Skins for the back of your Mafia role card. Paid with Shards of Moon.') : banner.slot === 'polaroid' ? t('Skins for your photo on the Undercover board. Paid with Shards of Lup.') : banner.slot === 'frame' ? t('Two Mythical frames and four Legendary ones, always available.') : t(SLOT_BLURB[banner.slot])}
               </p>
             </div>
-            {hero && (
-              <motion.div className={`flex flex-col items-center ${hero.art ? 'pt-10' : 'pt-6'}`} animate={{ y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 3.5, ease: 'easeInOut' }}>
-                <Preview frame={hero} size={92} />
-                <span className={`${hero.art ? 'mt-12' : 'mt-3'} text-[11px] font-bold uppercase tracking-wider`}><RarityName r={hero.rarity} /></span>
-                <span className="max-w-[7rem] truncate font-['Anton'] text-[14px] uppercase text-white">{t(hero.name)}</span>
-              </motion.div>
-            )}
+            <BannerHeroes banner={banner} heroes={heroes} classic />
           </div>
           <div className="relative flex items-end justify-between gap-3 px-5 pb-4">
             <div className="flex gap-3">
-              {featured.slice(1).map((f, k) => (
+              {rest.map((f, k) => (
                 <motion.div key={f.id} className="flex flex-col items-center" animate={{ y: [0, -4, 0] }} transition={{ repeat: Infinity, duration: 3, delay: k * 0.4 }}>
                   <Preview frame={f} size={40} />
                   <span className="mt-1.5 max-w-[4rem] truncate text-[9px] text-white/80">{t(f.name)}</span>

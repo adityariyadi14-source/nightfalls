@@ -27,3 +27,21 @@ describe('Owl’s Vigil, the limited Luna banner', () => {
     expect(itemById('moth-owl')?.moth?.shape).toBe('owl');
   });
 });
+
+describe('Ribbon & Lace: choosing which Mythical to get', () => {
+  const run = (target?: string) => {
+    setPrefs({ fates: 100000, owned: [], pity: 0, mythicPity: 0, mythicGuaranteed: false, bannerPity: {}, mythicTargets: target ? { charm: target } : {} } as any);
+    let seed = 11;
+    const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    return Array.from({ length: 400 }, () => pull(10, 'charm', rng)!).flat().filter((r) => r.frame.rarity === 'mythical' && !r.lost).map((r) => r.frame.id);
+  };
+  it('a won 50/50 gives the chosen Mythical every time', () => {
+    const won = run('charm-lace');
+    expect(won.length).toBeGreaterThan(3);
+    expect(won.every((id) => id === 'charm-lace')).toBe(true);
+  });
+  it('without a choice, either featured Mythical can come', () => {
+    const won = new Set(run());
+    expect(won.has('charm-lace') && won.has('charm-kitten')).toBe(true);
+  });
+});
