@@ -51,7 +51,7 @@ function Barcode({ seed }: { seed: string }) {
 
 function syncProfile() {
   const p = getPrefs();
-  send({ t: 'updateProfile', name: p.name, avatar: p.avatar, photo: p.photo ?? null, frame: wornTag() });
+  send({ t: 'updateProfile', name: p.name, avatar: p.avatar, photo: p.photo ?? null, frame: wornTag(), fid: p.friendId ?? null });
 }
 
 /**

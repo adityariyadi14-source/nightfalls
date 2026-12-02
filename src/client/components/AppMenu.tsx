@@ -64,6 +64,7 @@ export function AppMenu({ open, onClose }: { open: boolean; onClose: () => void 
                 <Row icon="🛍️" iconBg="#ff9f0a" title={t('Shop')} subtitle={<span className="tabular-nums">🪙 {w.coins.toLocaleString('id-ID')}</span>} onClick={() => go('/shop')} />
                 <Row icon="🎁" iconBg="#ff375f" title={t('Rewards')} value={gifts > 0 ? <span className="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full px-1.5 text-[13px] font-semibold text-white" style={{ background: '#ff453a' }}>{gifts}</span> : undefined} onClick={() => go('/rewards')} />
                 <Row icon="👤" iconBg="#0a84ff" title={t('Profile')} subtitle={t('Stats, name, photo and sign-in')} onClick={() => go('/profile')} />
+                <Row icon="👥" iconBg="#30d158" title={t('Friends')} subtitle={t('Your friend code, who is online, who you played with')} onClick={() => go('/friends')} />
               </Group>
 
               <Group header={t('Settings')}>

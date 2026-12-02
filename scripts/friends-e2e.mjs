@@ -1,0 +1,77 @@
+// Friends end-to-end: two phones meet in a peer-to-peer room, add each other as friends, see each other online,
+// one invites the other from the lobby and the other joins from the invite popup.
+import { spawn } from 'node:child_process';
+import http from 'node:http';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+const req = createRequire(import.meta.url);
+let pw;
+try { pw = req('playwright'); } catch { pw = req(process.env.PLAYWRIGHT_PATH ?? '/opt/node-tools/node_modules/playwright'); }
+const { chromium } = pw;
+
+const PEER_PORT = 9015, WEB_PORT = 9016;
+const peerSrv = spawn('node_modules/.bin/peerjs', ['--port', String(PEER_PORT), '--path', '/nf', '--host', '127.0.0.1'], { stdio: ['ignore', 'pipe', 'pipe'] });
+const html = fs.readFileSync('docs/index.html');
+const web = http.createServer((_q, r) => { r.writeHead(200, { 'content-type': 'text/html' }); r.end(html); }).listen(WEB_PORT);
+await new Promise((r) => setTimeout(r, 1500));
+const BASE = `http://localhost:${WEB_PORT}/`;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let failed = false;
+const assert = (c, m) => { console.log(c ? 'ok -' : 'FAIL -', m); if (!c) failed = true; };
+const b = await chromium.launch({ args: ['--disable-features=WebRtcHideLocalIpsWithMdns'] });
+const errs = [];
+async function open(name, i) {
+  const ctx = await b.newContext({ viewport: { width: 400, height: 860 } });
+  await ctx.addInitScript(([n, i, port]) => {
+    sessionStorage.setItem('nightfall.intro.session', '1');
+    localStorage.setItem('nightfall.peerServer', JSON.stringify({ host: '127.0.0.1', port, path: '/nf', secure: false, config: { iceServers: [] } }));
+    if (!localStorage.getItem('nightfall.prefs.v1')) localStorage.setItem('nightfall.prefs.v1', JSON.stringify({ name: n, avatar: i * 5, sfx: false, music: false, lang: 'en', guestId: null, secret: null, localId: 'fr' + i + 'abcdefgh', friendId: 'friend' + i + 'abcd', photoPixel: true, onboarded: true, introSeen: true, look: 'modern' }));
+  }, [name, i, PEER_PORT]);
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => errs.push(name + ': ' + e.message));
+  return p;
+}
+const prefs = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('nightfall.prefs.v1')));
+try {
+  const A = await open('Ava', 0), B = await open('Ben', 1);
+  // 1. they meet in a room
+  await A.goto(BASE + '#menu'); await A.waitForSelector('text=Create room');
+  await A.click('text=Create room'); await A.click('button:has-text("Create room") >> nth=-1');
+  await A.waitForSelector('text=Lobby', { timeout: 20000 });
+  const code = (await A.locator('h1 .font-mono').textContent()).trim();
+  await B.goto(BASE + '#join-' + code); await B.click('button:has-text("Join")');
+  await B.waitForSelector('text=Lobby', { timeout: 20000 }); await sleep(1500);
+  assert((await prefs(A)).recent?.some((r) => r.fid === 'friend1abcd' && r.name === 'Ben'), 'Ava remembers playing with Ben');
+  // 2. add each other from the lobby
+  await A.locator('[data-add-friend="friend1abcd"]').click({ force: true }); await sleep(300);
+  await B.locator('[data-add-friend="friend0abcd"]').click({ force: true }); await sleep(300);
+  assert((await prefs(A)).friends?.[0]?.name === 'Ben', 'Ava added Ben as a friend');
+  assert((await prefs(B)).friends?.[0]?.name === 'Ava', 'Ben added Ava as a friend');
+  // 3. Ben leaves the room and goes home; Ava sees him online and invites him
+  await B.goto(BASE + '#friends'); await sleep(2500);
+  await A.click('[data-invite-friends]'); await sleep(4000);
+  await A.screenshot({ path: '/tmp/nf-shots/friends-invite-sheet.png' }).catch(() => {});
+  const online = await A.locator('[data-invite-sheet] >> text=Online').count();
+  assert(online >= 1, 'Ava sees Ben online in the invite sheet');
+  await A.locator('[data-invite="friend1abcd"]').click(); await sleep(2500);
+  assert((await A.locator('[data-invite="friend1abcd"]:has-text("Invited")').count()) === 1, 'the invite was delivered');
+  assert((await B.locator('[data-invite-popup]').count()) === 1, 'Ben gets the invite popup');
+  await B.screenshot({ path: '/tmp/nf-shots/friends-invite-popup.png' }).catch(() => {});
+  // 4. Ben's friends list shows Ava in her room, then he joins from the invite
+  await sleep(500);
+  const row = await B.locator('[data-friend="friend0abcd"]').textContent();
+  assert(/room/i.test(row ?? '') && (row ?? '').includes(code), 'Ben sees Ava is in room ' + code + ': ' + row);
+  await B.click('[data-join-invite]');
+  await B.waitForSelector('button:has-text("Join")', { timeout: 10000 }).then(() => B.click('button:has-text("Join")')).catch(() => {});
+  await B.waitForSelector('text=Lobby', { timeout: 20000 }); await sleep(1000);
+  assert((await A.locator('.card-player').count()) >= 2, 'Ben is back in Ava’s room from the invite');
+  // 5. the friend card
+  await B.goto(BASE + '#friends'); await sleep(1500);
+  await B.locator('[data-friend="friend0abcd"] button').first().click(); await sleep(1200);
+  assert((await B.locator('[data-friend-card]').count()) === 1, 'the friend card opens');
+  await B.screenshot({ path: '/tmp/nf-shots/friends-card.png' }).catch(() => {});
+  assert(errs.length === 0, 'no page errors ' + JSON.stringify(errs));
+} catch (e) { failed = true; console.error(e); }
+await b.close(); web.close(); peerSrv.kill();
+console.log(failed ? 'FRIENDS FAILED' : 'FRIENDS OK');
+process.exit(failed ? 1 : 0);

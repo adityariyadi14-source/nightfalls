@@ -44,7 +44,7 @@ let p2pReady = false;
 
 function helloMsg(): C2S {
   const p = getPrefs();
-  return { t: 'hello', guestId: p.guestId, secret: p.secret, name: p.name, avatar: p.avatar, photo: p.photo ?? null, frame: helloFrame(p), v: GAME_VERSION };
+  return { t: 'hello', guestId: p.guestId, secret: p.secret, name: p.name, avatar: p.avatar, photo: p.photo ?? null, frame: helloFrame(p), fid: p.friendId ?? null, v: GAME_VERSION };
 }
 
 // ------------------------------------------------------------------ host migration
@@ -192,7 +192,7 @@ export function connect() {
   sock.onopen = () => {
     retry = 0;
     const p = getPrefs();
-    send({ t: 'hello', guestId: p.guestId, secret: p.secret, name: p.name, avatar: p.avatar, photo: p.photo ?? null, frame: helloFrame(p), v: GAME_VERSION });
+    send({ t: 'hello', guestId: p.guestId, secret: p.secret, name: p.name, avatar: p.avatar, photo: p.photo ?? null, frame: helloFrame(p), fid: p.friendId ?? null, v: GAME_VERSION });
     if (pingTimer) clearInterval(pingTimer);
     pingTimer = setInterval(() => send({ t: 'ping', ts: Date.now() }), 10_000);
     send({ t: 'ping', ts: Date.now() });

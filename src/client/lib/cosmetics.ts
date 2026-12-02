@@ -545,7 +545,7 @@ export function constellate(id: string): number | null {
 /** Tell the room (if any) that our look changed. */
 export function syncProfile() {
   const p = getPrefs();
-  send({ t: 'updateProfile', name: p.name, avatar: p.avatar, photo: p.photo ?? null, frame: wornTag() });
+  send({ t: 'updateProfile', name: p.name, avatar: p.avatar, photo: p.photo ?? null, frame: wornTag(), fid: p.friendId ?? null });
 }
 
 export function equip(id: string | undefined, slot: Slot = 'frame') {

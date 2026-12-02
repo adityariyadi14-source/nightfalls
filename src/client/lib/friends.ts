@@ -1,0 +1,185 @@
+import { useSyncExternalStore } from 'react';
+import Peer, { type DataConnection } from 'peerjs';
+import { getPrefs, setPrefs, usePrefs, type Friend } from './prefs';
+import { peerOptions, canUsePeerRooms } from '../online/p2p';
+import type { LobbyPlayerInfo } from '../../shared/protocol';
+import { cleanFid } from '../../shared/protocol';
+import { wornTag } from './cosmetics';
+
+/* ============================================================ friends
+ * Everyone you share a room with is remembered ("played with"); star them to make them a friend, or add a
+ * friend by their code. While the app is open each player listens on a PeerJS id of their own, so friends can
+ * see each other online, see which room they are in, and send invites, phone to phone with no server of ours. */
+
+const RECENT_MAX = 40;
+const FRIENDS_MAX = 100;
+const PEER = (fid: string) => `nightfall-f1-${fid}`;
+export const myFid = () => getPrefs().friendId ?? '';
+
+/* ------------------------------------------------------------ played with */
+let lastRoom = '';
+/** Called whenever the room's player list changes: remember everyone, refresh friends' looks. */
+export function recordRoom(code: string, players: LobbyPlayerInfo[]) {
+  const me = myFid();
+  const p = getPrefs();
+  const recent = [...(p.recent ?? [])];
+  const friends = [...(p.friends ?? [])];
+  const newRoom = code !== lastRoom;
+  lastRoom = code;
+  let changed = false;
+  const now = Date.now();
+  for (const pl of players) {
+    const fid = cleanFid(pl.fid);
+    if (!fid || fid === me) continue;
+    const look = { name: pl.name, avatar: pl.avatar, photo: pl.photo, frame: pl.frame };
+    const i = recent.findIndex((r) => r.fid === fid);
+    const old = i >= 0 ? recent[i] : null;
+    const games = (old?.games ?? 0) + (newRoom || !old ? 1 : 0);
+    if (!old || old.name !== pl.name || old.avatar !== pl.avatar || old.frame !== pl.frame || old.photo !== pl.photo || newRoom || now - old.seen > 10 * 60000) {
+      const entry: Friend = { fid, ...look, seen: now, games };
+      if (i >= 0) recent.splice(i, 1);
+      recent.unshift(entry);
+      changed = true;
+    }
+    const f = friends.findIndex((x) => x.fid === fid);
+    if (f >= 0 && (friends[f].name !== pl.name || friends[f].frame !== pl.frame || friends[f].avatar !== pl.avatar || newRoom)) {
+      friends[f] = { ...friends[f], ...look, seen: now, games: (friends[f].games ?? 0) + (newRoom ? 1 : 0) };
+      changed = true;
+    }
+  }
+  if (changed) setPrefs({ recent: recent.slice(0, RECENT_MAX), friends });
+}
+
+export const isFriend = (fid?: string) => !!fid && (getPrefs().friends ?? []).some((f) => f.fid === fid);
+export function addFriend(fid: string, look?: Partial<Friend>): 'added' | 'already' | 'bad' | 'self' | 'full' {
+  const id = cleanFid(fid?.trim().toLowerCase());
+  if (!id) return 'bad';
+  if (id === myFid()) return 'self';
+  const friends = getPrefs().friends ?? [];
+  if (friends.some((f) => f.fid === id)) return 'already';
+  if (friends.length >= FRIENDS_MAX) return 'full';
+  const known = (getPrefs().recent ?? []).find((r) => r.fid === id);
+  setPrefs({ friends: [...friends, { fid: id, name: '?', avatar: 0, seen: 0, ...known, ...look }] });
+  void ping(id);
+  return 'added';
+}
+export function removeFriend(fid: string) { setPrefs({ friends: (getPrefs().friends ?? []).filter((f) => f.fid !== fid) }); }
+export function useFriends() { const p = usePrefs(); return { friends: p.friends ?? [], recent: p.recent ?? [] }; }
+
+/* ------------------------------------------------------------ online: presence and invites */
+export interface Presence { online: boolean; room?: string | null; game?: string | null; inGame?: boolean; checked: number }
+export interface Invite { from: Friend; code: string; game?: string | null; at: number }
+type Msg =
+  | { t: 'ping'; from: Friend }
+  | { t: 'pong'; from: Friend; room?: string | null; game?: string | null; inGame?: boolean }
+  | { t: 'invite'; from: Friend; code: string; game?: string | null };
+
+const presence = new Map<string, Presence>();
+let invite: Invite | null = null;
+let peer: Peer | null = null;
+let myRoom: { code: string | null; game: string | null; inGame: boolean } = { code: null, game: null, inGame: false };
+const subs = new Set<() => void>();
+let ver = 0;
+const emit = () => { ver++; subs.forEach((f) => f()); };
+export function useFriendNet() {
+  useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => ver);
+  return { presence, invite, listening: !!peer && !peer.disconnected };
+}
+export const dismissInvite = () => { invite = null; emit(); };
+
+/** What friends see about me. Photos are left out unless small. */
+function me(): Friend {
+  const p = getPrefs();
+  return { fid: myFid(), name: p.name, avatar: p.avatar, photo: p.photo && p.photo.length < 24000 ? p.photo : undefined, frame: wornTag() ?? undefined, seen: Date.now() };
+}
+/** The room I am in, shared with friends so they can join (only while it is still in the lobby). */
+export function setMyRoom(code: string | null, game: string | null, inGame: boolean) { myRoom = { code, game, inGame }; }
+
+function cleanLook(f: Partial<Friend> | undefined): Friend | null {
+  const fid = cleanFid(f?.fid);
+  if (!fid || !f) return null;
+  return { fid, name: String(f.name ?? '?').slice(0, 24), avatar: Math.max(0, Math.min(23, Number(f.avatar) || 0)), photo: typeof f.photo === 'string' && f.photo.startsWith('data:image/') && f.photo.length < 24000 ? f.photo : undefined, frame: typeof f.frame === 'string' && f.frame.length < 80 ? f.frame : undefined, seen: Date.now() };
+}
+function refreshLook(f: Friend) {
+  const friends = getPrefs().friends ?? [];
+  const i = friends.findIndex((x) => x.fid === f.fid);
+  if (i < 0) return;
+  const old = friends[i];
+  if (old.name === f.name && old.avatar === f.avatar && old.frame === f.frame && old.photo === f.photo) return;
+  const next = [...friends]; next[i] = { ...old, ...f, games: old.games };
+  setPrefs({ friends: next });
+}
+
+function onData(conn: DataConnection, raw: unknown) {
+  const m = raw as Msg;
+  if (!m || typeof m !== 'object') return;
+  const from = cleanLook(m.from);
+  if (!from) return;
+  if (m.t === 'ping') {
+    // a friend (someone in my list) learns which room I am in; anyone else only sees that I am here
+    const mutual = isFriend(from.fid);
+    conn.send({ t: 'pong', from: me(), room: mutual && !myRoom.inGame ? myRoom.code : null, game: mutual ? myRoom.game : null, inGame: myRoom.inGame } satisfies Msg);
+    setTimeout(() => conn.close(), 1500);
+    refreshLook(from);
+  } else if (m.t === 'invite') {
+    // invites only from friends or people played with: no spam from strangers
+    const known = isFriend(from.fid) || (getPrefs().recent ?? []).some((r) => r.fid === from.fid);
+    const code = typeof m.code === 'string' && /^[A-Z0-9]{4,8}$/.test(m.code) ? m.code : null;
+    if (known && code) { invite = { from, code, game: typeof m.game === 'string' ? m.game : null, at: Date.now() }; emit(); }
+    setTimeout(() => conn.close(), 500);
+  }
+}
+
+/** Start listening for friends (once). */
+export function startFriendNet() {
+  if (peer || !canUsePeerRooms() || !myFid() || typeof window === 'undefined') return;
+  try {
+    peer = new Peer(PEER(myFid()), peerOptions());
+    peer.on('connection', (conn) => { conn.on('data', (d) => onData(conn, d)); });
+    peer.on('open', emit);
+    // the same account open on another device already holds the id: this one just doesn't listen
+    peer.on('error', (e: { type?: string }) => { if (e?.type === 'unavailable-id') { peer?.destroy(); peer = null; } emit(); });
+    peer.on('disconnected', () => { setTimeout(() => peer?.reconnect(), 3000); });
+  } catch { peer = null; }
+}
+
+/** Open a short connection to a friend and send a message; resolves with their answer, or null. */
+function talk(fid: string, msg: Msg, wait = true): Promise<Msg | null> {
+  return new Promise((resolve) => {
+    if (!peer || peer.destroyed) { startFriendNet(); if (!peer) return resolve(null); }
+    let done = false;
+    const finish = (v: Msg | null) => { if (!done) { done = true; resolve(v); } };
+    const p = peer!;
+    const tryConnect = () => {
+      const conn = p.connect(PEER(fid), { reliable: true });
+      const timer = setTimeout(() => { finish(null); try { conn.close(); } catch { /* */ } }, 6000);
+      conn.on('open', () => { conn.send(msg); if (!wait) { clearTimeout(timer); setTimeout(() => conn.close(), 800); finish(msg); } });
+      conn.on('data', (d) => { clearTimeout(timer); finish(d as Msg); try { conn.close(); } catch { /* */ } });
+      conn.on('error', () => { clearTimeout(timer); finish(null); });
+    };
+    if (p.open) tryConnect(); else p.once('open', tryConnect);
+    // a friend who is not online: PeerJS reports it on the peer, not the connection
+    const onErr = (e: { type?: string; message?: string }) => { if (e?.type === 'peer-unavailable' && String(e.message ?? '').includes(fid)) finish(null); };
+    p.on('error', onErr);
+    setTimeout(() => p.off('error', onErr), 7000);
+  });
+}
+
+/** Is this friend online, and where? */
+export async function ping(fid: string) {
+  const r = await talk(fid, { t: 'ping', from: me() });
+  if (r && r.t === 'pong') {
+    const look = cleanLook(r.from);
+    if (look) refreshLook(look);
+    presence.set(fid, { online: true, room: r.room ?? null, game: r.game ?? null, inGame: !!r.inGame, checked: Date.now() });
+  } else presence.set(fid, { online: false, checked: Date.now() });
+  emit();
+}
+export async function pingAll() { await Promise.all((getPrefs().friends ?? []).map((f) => ping(f.fid))); }
+
+/** Invite a friend to my room. */
+export async function sendInvite(fid: string): Promise<boolean> {
+  if (!myRoom.code) return false;
+  const r = await talk(fid, { t: 'invite', from: me(), code: myRoom.code, game: myRoom.game }, false);
+  return !!r;
+}

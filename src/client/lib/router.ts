@@ -35,7 +35,8 @@ export type Route =
   | { name: 'account' }
   | { name: 'rewards' }
   | { name: 'christmas' }
-  | { name: 'newyear' };
+  | { name: 'newyear' }
+  | { name: 'friends' };
 
 /**
  * Routes live in plain `#name` fragments (letters, digits, hyphens) so links work inside
@@ -86,6 +87,7 @@ export function parseHash(h: string): Route {
     case 'rewards': return { name: 'rewards' };
     case 'christmas': case 'natal': return { name: 'christmas' };
     case 'newyear': case 'tahunbaru': return { name: 'newyear' };
+    case 'friends': case 'teman': return { name: 'friends' };
     default: return { name: 'landing' };
   }
 }

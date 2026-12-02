@@ -12,7 +12,7 @@ import { Room, send as roomSend, type Client } from '../../../server/room';
 import { randomId, roomCode } from '../../engine';
 import type { GameSettings } from '../../engine';
 import type { C2S, S2C } from '../../shared/protocol';
-import { GAME_VERSION } from '../../shared/protocol';
+import { GAME_VERSION, cleanFid } from '../../shared/protocol';
 import { safeStorage } from '../lib/env';
 
 export const PEER_PREFIX = 'nightfall-v1-';
@@ -166,7 +166,7 @@ export class HostServer {
       alSettings: r.alSettings,
       al: r.al,
       lobbyChat: r.lobbyChat,
-      seats: r.seats.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame })),
+      seats: r.seats.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, fid: s.fid })),
       savedAt: Date.now()
     };
     safeStorage.set(HOST_SAVE_KEY, JSON.stringify(data));
@@ -192,7 +192,7 @@ export class HostServer {
 
   private snapshot(): SavedRoom {
     const r = this.room;
-    return { code: r.code, hostId: r.hostId, status: r.status, settings: r.settings, game: r.game, gameType: r.gameType, ucSettings: r.ucSettings, ucAuto: r.ucAuto, ucScores: r.ucScores, ucScoredGame: r.ucScoredGame, uc: r.uc, ccSettings: r.ccSettings, cc: r.cc, skSettings: r.skSettings, sk: r.sk, dcSettings: r.dcSettings, dc: r.dc, alSettings: r.alSettings, al: r.al, lobbyChat: r.lobbyChat, seats: r.seats.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame })), savedAt: Date.now() };
+    return { code: r.code, hostId: r.hostId, status: r.status, settings: r.settings, game: r.game, gameType: r.gameType, ucSettings: r.ucSettings, ucAuto: r.ucAuto, ucScores: r.ucScores, ucScoredGame: r.ucScoredGame, uc: r.uc, ccSettings: r.ccSettings, cc: r.cc, skSettings: r.skSettings, sk: r.sk, dcSettings: r.dcSettings, dc: r.dc, alSettings: r.alSettings, al: r.al, lobbyChat: r.lobbyChat, seats: r.seats.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, fid: s.fid })), savedAt: Date.now() };
   }
 
   attach(sock: FakeSocket, loopback = false) {
@@ -216,7 +216,7 @@ export class HostServer {
     const fail = (message: string) => reply({ t: 'error', message });
     if (msg.t === 'hello') {
       const guestId = typeof msg.guestId === 'string' && /^[a-z0-9]{6,24}$/.test(msg.guestId) ? msg.guestId : randomId(12);
-      const client: Client = { ws, guestId, name: cleanName(msg.name), avatar: Math.max(0, Math.min(23, Number(msg.avatar) || 0)), photo: cleanPhoto(msg.photo), frame: cleanFrame(msg.frame), roomCode: null, alive: true };
+      const client: Client = { ws, guestId, name: cleanName(msg.name), avatar: Math.max(0, Math.min(23, Number(msg.avatar) || 0)), photo: cleanPhoto(msg.photo), frame: cleanFrame(msg.frame), fid: cleanFid(msg.fid), roomCode: null, alive: true };
       this.clients.set(sock, client);
       const seated = !!this.room.seat(guestId);
       reply({ t: 'welcome', guestId, secret: 'p2p', roomCode: seated ? this.room.code : null, username: null, v: GAME_VERSION });
@@ -253,7 +253,8 @@ export class HostServer {
         c.avatar = Math.max(0, Math.min(23, Number(msg.avatar) || 0));
         c.photo = cleanPhoto(msg.photo);
         c.frame = cleanFrame(msg.frame);
-        room.updateProfile(c.guestId, c.name, c.avatar, c.photo, c.frame);
+        c.fid = cleanFid(msg.fid) ?? c.fid;
+        room.updateProfile(c.guestId, c.name, c.avatar, c.photo, c.frame, c.fid);
         break;
       case 'updateSettings': err = room.updateSettings(c.guestId, msg.settings ?? {}); break;
       case 'kick': err = room.kick(c.guestId, String(msg.playerId)); break;
@@ -323,7 +324,7 @@ export interface SavedRoom {
   alSettings?: Room['alSettings'];
   al?: Room['al'];
   lobbyChat: Room['lobbyChat'];
-  seats: { id: string; name: string; avatar: number; photo?: string; frame?: string }[];
+  seats: { id: string; name: string; avatar: number; photo?: string; frame?: string; fid?: string }[];
   savedAt: number;
 }
 

@@ -1,6 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import { randomId } from '../../engine';
 
+/** Someone met in a room: what they looked like the last time, and when. */
+export interface Friend { fid: string; name: string; avatar: number; photo?: string; frame?: string; seen: number; games?: number }
+
 export interface Prefs {
   name: string;
   avatar: number;
@@ -100,6 +103,11 @@ export interface Prefs {
   guestId: string | null;
   secret: string | null;
   localId: string;
+  /** public id other players use to add you as a friend (kept in the cloud save) */
+  friendId?: string;
+  /** people you added as friends, and people you played with recently */
+  friends?: Friend[];
+  recent?: Friend[];
 }
 
 const KEY = 'nightfall.prefs.v1';
@@ -119,12 +127,14 @@ function load(): Prefs {
     lang: typeof navigator !== 'undefined' && /^id\b|^in\b/i.test(navigator.language || '') ? 'id' : 'en',
     guestId: null,
     secret: null,
-    localId: randomId(12)
+    localId: randomId(12),
+    friendId: randomId(10)
   };
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const saved = { ...base, ...JSON.parse(raw) } as Prefs;
+      if (!saved.friendId) saved.friendId = randomId(10);
       if (!THEME_IDS.includes(saved.theme)) saved.theme = base.theme; // themes from the old look
       return saved;
     }

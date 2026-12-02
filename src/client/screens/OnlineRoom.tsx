@@ -12,6 +12,8 @@ import { GameShell } from '../game/GameShell';
 import type { GameActions } from '../game/types';
 import { navigate } from '../lib/router';
 import { toast } from '../lib/toast';
+import { isFriend, addFriend, recordRoom, setMyRoom, startFriendNet, useFriends } from '../lib/friends';
+import { InviteSheet } from './Friends';
 import { setMusicMood } from '../lib/audio';
 import { connect, send, useOnline } from '../online/socket';
 import { t } from '../lib/i18n';
@@ -38,6 +40,14 @@ export function OnlineRoom() {
   const online = useOnline();
   const room = online.room;
   useEffect(() => connect(), []);
+  // remember who we play with, and let friends see (and join) this room while it is in the lobby
+  useEffect(() => {
+    if (!room) { setMyRoom(null, null, false); return; }
+    recordRoom(room.code, room.players);
+    setMyRoom(room.code, room.gameType, room.status !== 'lobby');
+    startFriendNet();
+  }, [room?.code, room?.players, room?.status, room?.gameType]);
+  useEffect(() => () => setMyRoom(null, null, false), []);
   useEffect(() => {
     if (online.status === 'online' && !room && !(P2P_MODE && loadLast())) {
       const t = setTimeout(() => navigate('/menu'), 1500);
@@ -130,6 +140,8 @@ function Lobby() {
   const isHost = room.hostId === me;
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [inviting, setInviting] = useState(false);
+  useFriends();
   useEffect(() => setMusicMood('menu'), []);
   const connected = room.players.filter((p) => p.connected).length;
   const uc = room.gameType === 'undercover';
@@ -153,6 +165,7 @@ function Lobby() {
     <div className={uc ? 'uc' : ''}>
     <BoardWrap on={uc} cc={cc} sk={sk}>
     <Page wide>
+      <InviteSheet open={inviting} onClose={() => setInviting(false)} roomCode={room.code} />
       {!cc && !sk && <Background theme={room.settings.theme} uc={uc} />}
       <TopBar
         title={<span>{t("Lobby")} <span className="text-muted">·</span> <span className="font-mono tracking-[0.3em] text-accent">{room.code}</span></span>}
@@ -161,6 +174,7 @@ function Lobby() {
           <div className="flex gap-2">
             <Button size="sm" variant="ghost" onClick={() => copy(room.code, 'Room code')}>{t("Copy code")}</Button>
             <Button size="sm" variant="ghost" onClick={() => copy(inviteLink, 'Invite link')}>{t("Copy link")}</Button>
+            <span data-invite-friends className="inline-flex"><Button size="sm" onClick={() => setInviting(true)}>👥 {t('Invite friends')}</Button></span>
           </div>
         }
       />
@@ -198,7 +212,12 @@ function Lobby() {
                 <PlayerCard
                   p={{ ...p, alive: true, silenced: false, role: null, team: null }}
                   meId={me}
-                  footer={isHost && p.id !== me ? <button className="text-[11px] text-danger hover:underline" onClick={() => send({ t: 'kick', playerId: p.id })}>{t("remove")}</button> : undefined}
+                  footer={p.id !== me && (isHost || (p.fid && !isFriend(p.fid))) ? (
+                    <span className="flex items-center gap-2">
+                      {p.fid && !isFriend(p.fid) && <button data-add-friend={p.fid} className="text-[11px] text-accent2 hover:underline" onClick={() => { addFriend(p.fid!, { name: p.name, avatar: p.avatar, photo: p.photo, frame: p.frame }); toast(t('Friend added'), 'success'); }}>＋ {t('Friend')}</button>}
+                      {isHost && <button className="text-[11px] text-danger hover:underline" onClick={() => send({ t: 'kick', playerId: p.id })}>{t("remove")}</button>}
+                    </span>
+                  ) : p.fid && isFriend(p.fid) && p.id !== me ? <span className="text-[11px] text-muted">★ {t('Friend')}</span> : undefined}
                   badge={!p.connected ? <span className="chip !text-[10px]">{t("reconnecting\u2026")}</span> : undefined}
                 />
                 </motion.div>

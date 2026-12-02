@@ -7,6 +7,7 @@ import { Room, send, type Client } from './room';
 import { Store } from './store';
 import { randomId, roomCode } from '../src/engine';
 import type { C2S } from '../src/shared/protocol';
+import { cleanFid } from '../src/shared/protocol';
 
 const PORT = Number(process.env.PORT ?? 8787);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -127,7 +128,7 @@ wss.on('connection', (ws) => {
             try { otherWs.close(4000, 'Replaced'); } catch { /* noop */ }
           }
         }
-        client = { ws, guestId, name, avatar, photo: cleanPhoto(msg.photo), frame: cleanFrame(msg.frame), roomCode: null, alive: true };
+        client = { ws, guestId, name, avatar, photo: cleanPhoto(msg.photo), frame: cleanFrame(msg.frame), fid: cleanFid(msg.fid), roomCode: null, alive: true };
         clients.set(ws, client);
         // Auto-reconnect to a room the player was in
         const prev = roomByPlayer.get(guestId);
@@ -197,9 +198,10 @@ wss.on('connection', (ws) => {
           c.avatar = Math.max(0, Math.min(23, Number(msg.avatar) || 0));
           c.photo = cleanPhoto(msg.photo);
         c.frame = cleanFrame(msg.frame);
+          c.fid = cleanFid(msg.fid) ?? c.fid;
           store.upsertIdentity(c.guestId, store.getIdentity(c.guestId)?.secret ?? randomId(24), c.name, c.avatar);
           if (room) {
-            room.updateProfile(c.guestId, c.name, c.avatar, c.photo, c.frame);
+            room.updateProfile(c.guestId, c.name, c.avatar, c.photo, c.frame, c.fid);
             room.broadcast();
           }
           break;

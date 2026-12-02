@@ -1,5 +1,7 @@
 import { XmasEvent } from './screens/XmasEvent';
 import { NewYear, NewYearLayer } from './screens/NewYear';
+import { Friends, InvitePopup } from './screens/Friends';
+import { startFriendNet } from './lib/friends';
 import { XmasGameFx, XmasIntroLayer, XmasLayer } from './components/XmasFx';
 import { useEffect, useState } from 'react';
 import { MotionConfig, motion } from 'framer-motion';
@@ -8,7 +10,7 @@ import { Background } from './components/Background';
 import { Toasts } from './components/Toasts';
 import { useRoute } from './lib/router';
 import { unlockAudio, setMusicMood, setVolume } from './lib/audio';
-import { usePrefs } from './lib/prefs';
+import { getPrefs, usePrefs } from './lib/prefs';
 import { Home } from './screens/Home';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { Landing } from './screens/Landing';
@@ -44,6 +46,8 @@ import { bootCloud } from './lib/cloud';
 import { ROOMS_AVAILABLE } from './lib/env';
 
 export default function App() {
+  // friends can see you online and invite you while the app is open (only once you have met someone)
+  useEffect(() => { const id = setTimeout(() => { const p = getPrefs(); if ((p.friends?.length ?? 0) + (p.recent?.length ?? 0) > 0) startFriendNet(); }, 3000); return () => clearTimeout(id); }, []);
   const parsed = useRoute();
   const [initialRoute] = useState(parsed.name);
   const route = !ROOMS_AVAILABLE && ['create', 'join', 'room'].includes(parsed.name) ? { name: 'menu' as const } : parsed;
@@ -114,15 +118,17 @@ export default function App() {
           {route.name === 'rewards' && <RewardsScreen />}
           {route.name === 'christmas' && <XmasEvent />}
           {route.name === 'newyear' && <NewYear />}
+          {route.name === 'friends' && <Friends />}
           {route.name === 'undercover-join' && <JoinRoom back="/undercover" />}
     </>
   );
   return (
     <MotionConfig reducedMotion={calm ? 'always' : 'never'}>
-      {!inGame && route.name !== 'landing' && route.name !== 'deepcover' && route.name !== 'local-setup' && route.name !== 'gacha' && route.name !== 'closet' && route.name !== 'profile' && route.name !== 'admin' && route.name !== 'alibi' && route.name !== 'alibi-daily' && route.name !== 'join' && route.name !== 'undercover-join' && route.name !== 'shop' && route.name !== 'account' && route.name !== 'rewards' && route.name !== 'christmas' && route.name !== 'newyear' && <Background uc={ucRoute} rain={route.name === 'menu'} />}
+      {!inGame && route.name !== 'landing' && route.name !== 'deepcover' && route.name !== 'local-setup' && route.name !== 'gacha' && route.name !== 'closet' && route.name !== 'profile' && route.name !== 'admin' && route.name !== 'alibi' && route.name !== 'alibi-daily' && route.name !== 'join' && route.name !== 'undercover-join' && route.name !== 'shop' && route.name !== 'account' && route.name !== 'rewards' && route.name !== 'christmas' && route.name !== 'newyear' && route.name !== 'friends' && <Background uc={ucRoute} rain={route.name === 'menu'} />}
       <Toasts />
       <XmasLayer route={route.name} inGame={inGame} />
       <NewYearLayer inGame={inGame} />
+      <InvitePopup />
       {route.name === 'undercover-local' && <XmasGameFx game="uc" />}
       {initialRoute === 'landing' && <><Intro /><XmasIntroLayer /></>}
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.28, ease: 'easeOut' }} key={route.name + ('table' in route ? route.table ?? '' : '') + ('mode' in route ? `${route.mode ?? ''}${'n' in route ? route.n ?? '' : ''}` : '')} className={`min-h-full ${ucRoute ? 'uc' : ''}`}>

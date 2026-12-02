@@ -47,6 +47,7 @@ export interface Client {
   avatar: number;
   photo?: string;
   frame?: string;
+  fid?: string;
   roomCode: string | null;
   alive: boolean; // ping/pong liveness
 }
@@ -57,6 +58,7 @@ interface Seat {
   avatar: number;
   photo?: string;
   frame?: string;
+  fid?: string;
   connected: boolean;
   socket: WebSocket | null;
   disconnectedAt: number | null;
@@ -172,7 +174,7 @@ export class Room {
     if (this.seats.length >= MAX_ONLINE_PLAYERS) return 'This room is full.';
     if (this.gameType === 'deepcover' && this.seats.length >= DC_MAX_PLAYERS ) return 'This room is full.';
     if (this.gameType === 'alibi' && this.seats.length >= AL_MAX) return 'This room is full.';
-    this.seats.push({ id: c.guestId, name: c.name, avatar: c.avatar, photo: c.photo, frame: c.frame, connected: true, socket: c.ws, disconnectedAt: null });
+    this.seats.push({ id: c.guestId, name: c.name, avatar: c.avatar, photo: c.photo, frame: c.frame, fid: c.fid, connected: true, socket: c.ws, disconnectedAt: null });
     this.touch();
     this.systemToast(`${c.name} joined the room.`, 'info', c.guestId);
     return null;
@@ -189,6 +191,7 @@ export class Room {
     s.disconnectedAt = null;
     s.name = c.name || s.name;
     if (this.status !== 'playing') { s.photo = c.photo; s.frame = c.frame; }
+    s.fid = c.fid ?? s.fid;
     const gp = this.game?.players.find((p) => p.id === c.guestId);
     if (gp) gp.connected = true;
     const up = this.uc?.players.find((p) => p.id === c.guestId);
@@ -432,8 +435,9 @@ export class Room {
     return err;
   }
 
-  updateProfile(id: string, name: string, avatar: number, photo?: string, frame?: string) {
+  updateProfile(id: string, name: string, avatar: number, photo?: string, frame?: string, fid?: string) {
     const s = this.seat(id);
+    if (s && fid) s.fid = fid;
     if (!s || this.status === 'playing') return;
     s.name = name;
     s.avatar = avatar;
@@ -739,7 +743,7 @@ export class Room {
   }
 
   view(forId: string): RoomView {
-    const players: LobbyPlayerInfo[] = this.seats.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, isHost: s.id === this.hostId, connected: s.connected }));
+    const players: LobbyPlayerInfo[] = this.seats.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, fid: s.fid, isHost: s.id === this.hostId, connected: s.connected }));
     const game = this.game ? buildView(this.game, forId) : null;
     return {
       gameType: this.gameType,

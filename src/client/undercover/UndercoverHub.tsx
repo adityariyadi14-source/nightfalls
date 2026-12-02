@@ -50,7 +50,7 @@ export function AgentCard() {
   const fileRef = useRef<HTMLInputElement>(null);
   const sync = () => {
     const p = getPrefs();
-    send({ t: 'updateProfile', name: p.name, avatar: p.avatar, photo: p.photo ?? null, frame: wornTag() });
+    send({ t: 'updateProfile', name: p.name, avatar: p.avatar, photo: p.photo ?? null, frame: wornTag(), fid: p.friendId ?? null });
   };
   const shift = (d: number) => { sfx.click(); setPrefs({ avatar: (prefs.avatar + d + 24) % 24 }); sync(); };
   const onFile = async (f?: File) => {

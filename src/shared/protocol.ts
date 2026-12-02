@@ -1,5 +1,5 @@
 /** Bump on every release: host and guests must run the same game rules. */
-export const GAME_VERSION = 141;
+export const GAME_VERSION = 142;
 
 import type { ChatMessage, ClientView, GameSettings, RoleId, Team } from '../engine/types';
 import type { NightActionKind } from '../engine/game';
@@ -24,6 +24,8 @@ export interface LobbyPlayerInfo {
   connected: boolean;
   photo?: string;
   frame?: string;
+  /** the player's public friend id, so others can add them as a friend */
+  fid?: string;
 }
 
 export type RoomStatus = 'lobby' | 'playing' | 'ended';
@@ -86,7 +88,7 @@ export interface MatchRecord {
 }
 
 export type C2S =
-  | { t: 'hello'; guestId: string | null; secret: string | null; name: string; avatar: number; photo?: string | null; frame?: string | null; v?: number }
+  | { t: 'hello'; guestId: string | null; secret: string | null; name: string; avatar: number; photo?: string | null; frame?: string | null; fid?: string | null; v?: number }
   | { t: 'createRoom'; isPublic: boolean; settings?: Partial<GameSettings> }
   | { t: 'joinRoom'; code: string }
   | { t: 'quickJoin' }
@@ -104,7 +106,7 @@ export type C2S =
   | { t: 'dc'; action: DcAction }
   | { t: 'updateAlSettings'; settings: Partial<AlSettings> }
   | { t: 'al'; action: AlAction }
-  | { t: 'updateProfile'; name: string; avatar: number; photo?: string | null; frame?: string | null }
+  | { t: 'updateProfile'; name: string; avatar: number; photo?: string | null; frame?: string | null; fid?: string | null }
   | { t: 'kick'; playerId: string }
   | { t: 'startGame' }
   | { t: 'tutorial'; on: boolean }
@@ -134,3 +136,6 @@ export type S2C =
   | { t: 'history'; matches: MatchRecord[] }
   | { t: 'toast'; text: string; kind: 'info' | 'warn' | 'success' }
   | { t: 'pong'; ts: number; now: number };
+
+/** A friend id: lowercase letters and digits. */
+export const cleanFid = (v: unknown): string | undefined => (typeof v === 'string' && /^[a-z0-9]{8,16}$/.test(v) ? v : undefined);
