@@ -60,6 +60,10 @@ export interface Prefs {
   stats?: Record<string, unknown>;
   daily?: { date: string; counts: Record<string, number>; claimed: string[]; bonus: boolean };
   streak?: { last: string; day: number };
+  /** the Christmas event: advent doors opened, candy canes, presents found today, shop purchases */
+  xmas?: { advent: number[]; candy: number; found: Record<string, number>; bought: string[] };
+  /** snow and lights during the event (on unless turned off) */
+  xmasFx?: boolean;
   achClaimed?: string[];
   cons?: Record<string, number>;
   shards?: number;

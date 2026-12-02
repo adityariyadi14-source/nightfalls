@@ -1,3 +1,5 @@
+import { XmasLights } from '../components/XmasFx';
+import { adventClaimable, xmasOn } from '../lib/xmas';
 import { motion } from 'framer-motion';
 import { navigate } from '../lib/router';
 import { ROLES } from '../../engine';
@@ -25,6 +27,7 @@ export function Landing() {
   const revealed = useIntroDone();
   return (
     <div className="relative min-h-full w-full overflow-hidden">
+      <XmasLights />
       <div className="absolute left-4 right-4 top-4 z-10 flex items-center justify-between gap-2">
         <AccountChip />
         <div className="flex items-center gap-2">
@@ -39,6 +42,11 @@ export function Landing() {
         <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6 text-center">
           <h1 data-home-title style={{ opacity: revealed ? 1 : 0 }} className="title text-glow text-[clamp(3rem,12vw,6.5rem)] leading-[0.85]">Nightfalls</h1>
           <p className="mt-2 text-[12px] uppercase tracking-[0.3em] text-muted">{t('Choose your game')}</p>
+          {xmasOn() && (
+            <motion.button type="button" data-xmas-entry onClick={() => { sfx.click(); navigate('/christmas'); }} className="relative mx-auto mt-3 flex items-center gap-2 border-2 px-4 py-2 text-[13px] font-bold uppercase tracking-[0.2em]" style={{ borderColor: '#ffd98a', color: '#ffd98a', background: 'linear-gradient(90deg, rgba(208,20,44,0.5), rgba(31,122,58,0.5))' }} animate={{ boxShadow: ['0 0 0px #ffd98a', '0 0 18px #ffd98a', '0 0 0px #ffd98a'] }} transition={{ duration: 2, repeat: Infinity }}>
+              🎄 {t('Christmas event')}{adventClaimable() && <span className="ml-1 h-2 w-2 rounded-full bg-[#ff3b4e]" />}
+            </motion.button>
+          )}
           <button id="look-modern" type="button" onClick={() => setLook('modern')} className="mt-3 rounded-full border border-white/15 bg-black/40 px-3 py-1 text-[11px] uppercase tracking-[0.2em] text-[#c9bfae] hover:text-white">✦ {t('Try the modern look')}</button>
         </motion.div>
         <div className="grid gap-4 md:grid-cols-2">

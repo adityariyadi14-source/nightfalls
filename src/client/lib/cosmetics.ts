@@ -20,7 +20,7 @@ export interface FrameDef {
   /** the photo inside is cut round to match a round frame */
   round?: boolean;
   /** which banner a Mythical belongs to */
-  pool?: 'limited' | 'standard';
+  pool?: 'limited' | 'standard' | 'event';
   /** what it dresses: the avatar frame (default), the Mafia role card, or the Undercover polaroid */
   slot?: Slot;
   card?: CardSkin;
@@ -243,6 +243,12 @@ export const FRAMES: FrameDef[] = [
   { id: 'card-summer', slot: 'card', name: 'Golden hour', rarity: 'legendary', pool: 'limited', ring: {}, card: { back: 'radial-gradient(circle at 50% 60%, #fff0b0 0 30px, rgba(255,210,110,0.55) 31px 44px, transparent 45px), linear-gradient(180deg, #ffb35c 0%, #ff6a7e 40%, #8a3aa8 60%, #1f5a96 60.5%, #0c2c5a 100%)', edge: '#ffd27a', ink: '#fff3d6', stamp: '#ff5e7a', emblem: 'sun', fx: 'waves' } },
   { id: 'pol-summer', slot: 'polaroid', name: 'Beach day', rarity: 'legendary', pool: 'limited', ring: {}, pol: { paper: 'radial-gradient(circle at 20% 15%, rgba(255,255,255,0.65), transparent 40%), radial-gradient(1.2px 1.2px at 30% 70%, rgba(120,70,20,0.35) 99%, transparent), radial-gradient(1.2px 1.2px at 70% 40%, rgba(120,70,20,0.35) 99%, transparent), linear-gradient(180deg, #f8e3b4, #e9c47f)', ink: '#7a3d0e', pin: '#ff8a3c', extra: 'summer', fx: 'sheen' } },
   // Ribbon & Lace (limited): the photo turns round to fit
+  // Christmas event: never from WISH, only from the advent calendar and the Christmas shop
+  { id: 'evt-candycane', name: 'Candy cane frame', rarity: 'rare', pool: 'event', ring: { border: '4px solid transparent', borderImage: 'repeating-linear-gradient(45deg, #e8323c 0 6px, #fff 6px 12px) 4' }, crown: '🍬' },
+  { id: 'evt-reindeer', name: 'Reindeer frame', rarity: 'epic', pool: 'event', ring: { boxShadow: '0 0 0 3px #8a5a2b, 0 0 0 5px #3a2410, 0 0 14px 3px rgba(255,90,60,0.6)' }, anim: 'fx-pulse', crown: '🦌' },
+  { id: 'evt-snowglobe', name: 'Snow globe frame', rarity: 'epic', pool: 'event', ring: { boxShadow: '0 0 0 3px #dff4ff, 0 0 18px 5px rgba(160,220,255,0.85)' }, anim: 'fx-pulse', crown: '❄️' },
+  { id: 'evt-gingerbread', name: 'Gingerbread frame', rarity: 'legendary', pool: 'event', ring: { boxShadow: '0 0 0 4px #b8743a, 0 0 0 6px #fff4e0, 0 0 0 8px #b8743a, 0 0 20px 4px rgba(255,190,110,0.6)' }, crown: '🍪' },
+  { id: 'evt-santa', name: 'Santa’s frame', rarity: 'legendary', pool: 'event', ring: { boxShadow: '0 0 0 4px #d0142c, 0 0 0 7px #fff, 0 0 26px 8px rgba(255,214,90,0.8)' }, anim: 'fx-gold', crown: '🎅' },
   { id: 'charm-kitten', name: 'Sunny kitten', rarity: 'mythical', ring: {}, art: 'kitten', pool: 'limited', round: true },
   { id: 'charm-lace', name: 'Black lace', rarity: 'mythical', ring: {}, art: 'lace', pool: 'limited', round: true },
   { id: 'charm-bunny', name: 'Bunny lace', rarity: 'legendary', ring: {}, art: 'bunny', pool: 'limited', round: true },
@@ -605,7 +611,7 @@ export function pull(count: 1 | 10, bannerId: Banner['id'] = 'standard', rng: ()
     pity = rarity === 'legendary' || rarity === 'mythical' ? 0 : pity + 1;
     mpity = rarity === 'mythical' ? 0 : mpity + 1;
     // role cards and polaroids live on the standard banner only
-    let pool = FRAMES.filter((f) => f.rarity === rarity && slots.includes(slotOf(f)));
+    let pool = FRAMES.filter((f) => f.rarity === rarity && slots.includes(slotOf(f)) && f.pool !== 'event');
     let lost = false;
     // Limited-only frames never drop on the standard banner; the limited Legendary is a 50% rate-up there.
     if (rarity === 'legendary') {

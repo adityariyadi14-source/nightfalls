@@ -1,3 +1,5 @@
+import { XmasLights } from '../components/XmasFx';
+import { adventClaimable, adventToday, xmasOn } from '../lib/xmas';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import type { CSSProperties, ReactNode } from 'react';
 import { navigate } from '../lib/router';
@@ -142,6 +144,7 @@ export function Home() {
   const alDay = prefs.alibi?.daily?.[dkey];
   type TodayItem = { id: string; kicker: string; title: string; sub: string; art: string; bg: string; go: () => void };
   const today_items: TodayItem[] = [
+    ...(xmasOn() ? [{ id: 'xmas', kicker: t('Christmas event'), title: adventClaimable() ? t('Door {n} is waiting', { n: adventToday() }) : t('Christmas in Nightfalls'), sub: adventToday() ? t('Advent calendar · {n} days to Christmas', { n: 25 - adventToday() }) : t('Present hunt and the Christmas shop'), art: '🎄', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(255,217,138,0.45), transparent 60%), linear-gradient(150deg, #8a1020, #0f3d1d)', go: () => navigate('/christmas') }] : []),
     ...(waiting ? [{ id: 'bonus', kicker: t('Daily bonus'), title: t('Catch the fireflies'), sub: t('Day {n} of 7 · extra coins', { n: streakState().next }), art: '✨', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(255,214,10,0.45), transparent 60%), linear-gradient(150deg, #3a2a06, #120c02)', go: () => setCatching(true) }] : []),
     { id: 'dc', kicker: 'Deep Cover · ' + t('Daily'), title: dcDay ? `${dcDay.depth.toLocaleString('id-ID')} m` : t('Seven new cases'), sub: dcDay ? (dcDay.placed?.rank ? t('#{rank} of {total} today', { rank: dcDay.placed.rank, total: dcDay.placed.total }) : t('See today’s board')) : t('Fly Luna to the red moon'), art: '🌙', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(143,184,255,0.45), transparent 60%), linear-gradient(150deg, #1b2a55, #070a1a)', go: () => navigate(dcDay ? '/deepcover-board' : '/deepcover-daily') },
     { id: 'al', kicker: 'Alibi · ' + t('Daily Witness'), title: alDay ? `${alDay.score}/${alDay.of}` : t('A new night to remember'), sub: alDay ? t('A new night at midnight.') : t('Read it once, answer from memory'), art: '🕯️', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(245,194,107,0.42), transparent 60%), linear-gradient(150deg, #3a2a10, #120c05)', go: () => navigate(alDay ? '/alibi' : '/alibi-daily') },
@@ -151,6 +154,7 @@ export function Home() {
   const today = new Date().toLocaleDateString(prefs.lang === 'id' ? 'id-ID' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' });
   return (
     <div className="relative min-h-full overflow-hidden" style={{ background: 'radial-gradient(90% 50% at 80% -5%, rgba(80,100,170,0.28), transparent 60%), linear-gradient(180deg, #05060c 0%, #000 60%)' }}>
+      <XmasLights />
       {/* the sky: stars, a shooting star now and then */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[70vh]">
         {Array.from({ length: 34 }, (_, k) => <span key={k} className="skin-star absolute rounded-full" style={{ left: `${(k * 37.3) % 100}%`, top: `${(k * 19.7) % 60}%`, width: k % 6 ? 1.5 : 2, height: k % 6 ? 1.5 : 2, background: '#fff', opacity: 0.18 + (k % 4) * 0.08, animationDuration: `${5 + (k % 5)}s` }} />)}

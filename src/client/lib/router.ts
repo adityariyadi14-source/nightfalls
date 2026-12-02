@@ -33,7 +33,8 @@ export type Route =
   | { name: 'alibi-daily' }
   | { name: 'shop' }
   | { name: 'account' }
-  | { name: 'rewards' };
+  | { name: 'rewards' }
+  | { name: 'christmas' };
 
 /**
  * Routes live in plain `#name` fragments (letters, digits, hyphens) so links work inside
@@ -82,6 +83,7 @@ export function parseHash(h: string): Route {
     case 'shop': return { name: 'shop' };
     case 'account': return { name: 'account' };
     case 'rewards': return { name: 'rewards' };
+    case 'christmas': case 'natal': return { name: 'christmas' };
     default: return { name: 'landing' };
   }
 }
