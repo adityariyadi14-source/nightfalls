@@ -16,7 +16,9 @@ import {
   BANNERS, WISH_GAMES, bannerOpen, buyFates, fateFor, fateName, fatesOf, MAX_CONS, STD_FATE_NAME, claimDaily, MYTHIC_GRADIENT, MYTHIC_PITY, MYTHIC_SOFT, RARITY_ORDER, equip, exchangeShards, FATE_NAME, FATE_PRICE, FIRST_TEN_PRICE, FRAMES, frameById, itemById, slotOf, SLOTS, wornIn, MAX_LEVEL, pull, PITY,
   RARITY, SHARDS_PER_FATE, TEN_FATE_PRICE, upgradeCost, upgradeFrame, wallet, constellate, consOf,
   bannerMythicals,
-  setMythicTarget
+  setMythicTarget,
+  clearWishStart,
+  wishStart,
 } from '../lib/cosmetics';
 import type { Banner, BannerId, FateKind, FrameDef, PullResult, Rarity, Slot, WishGame } from '../lib/cosmetics';
 import { AccountChip } from './AccountScreen';
@@ -663,7 +665,8 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
   }, []);
 
   const [game, setGame] = useState<WishGame>('profile');
-  const [bannerId, setBannerId] = useState<BannerId>(() => (bannerOpen(BANNERS.find((x) => x.id === 'charm')!) ? 'charm' : 'standard'));
+  const [bannerId, setBannerId] = useState<BannerId>(() => wishStart() ?? (bannerOpen(BANNERS.find((x) => x.id === 'charm')!) ? 'charm' : 'standard'));
+  useEffect(() => { const id = setTimeout(clearWishStart, 500); return () => clearTimeout(id); }, []);
   const pickGame = (g: WishGame) => { setGame(g); const first = WISH_GAMES.find((x) => x.id === g)!.banners.find((b) => bannerOpen(BANNERS.find((x) => x.id === b)!)); if (first) setBannerId(first); };
   const cur = BANNERS.find((b) => b.id === bannerId)!;
   const ownPity = !cur.endsAt && cur.slot !== 'frame' ? w.bpity[bannerId] ?? { leg: 0, myth: 0 } : null;
@@ -1325,7 +1328,8 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
   }, []);
 
   const [game, setGame] = useState<WishGame>('profile');
-  const [bannerId, setBannerId] = useState<BannerId>(() => (bannerOpen(BANNERS.find((x) => x.id === 'charm')!) ? 'charm' : 'standard'));
+  const [bannerId, setBannerId] = useState<BannerId>(() => wishStart() ?? (bannerOpen(BANNERS.find((x) => x.id === 'charm')!) ? 'charm' : 'standard'));
+  useEffect(() => { const id = setTimeout(clearWishStart, 500); return () => clearTimeout(id); }, []);
   const pickGame = (g: WishGame) => { setGame(g); const first = WISH_GAMES.find((x) => x.id === g)!.banners.find((b) => bannerOpen(BANNERS.find((x) => x.id === b)!)); if (first) setBannerId(first); };
   const cur = BANNERS.find((b) => b.id === bannerId)!;
   const ownPity = !cur.endsAt && cur.slot !== 'frame' ? w.bpity[bannerId] ?? { leg: 0, myth: 0 } : null;

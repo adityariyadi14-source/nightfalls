@@ -142,6 +142,16 @@ export const WISH_GAMES: { id: WishGame; name: string; icon: string; banners: Ba
   { id: 'dc', name: 'Deep Cover', icon: '🦋', banners: ['luna', 'vigil'] }
 ];
 export const bannerOpen = (b: Banner, now = Date.now()) => !b.endsAt || now < b.endsAt;
+/** Another screen can open WISH on a given banner (e.g. the Christmas event on Silent Night). */
+const WISH_START = 'nightfall.wish.start';
+export function openWishOn(id: BannerId) { try { sessionStorage.setItem(WISH_START, id); } catch { /* private mode */ } }
+export function wishStart(): BannerId | null {
+  let id: string | null = null;
+  try { id = sessionStorage.getItem(WISH_START); } catch { /* private mode */ }
+  const b = BANNERS.find((x) => x.id === id);
+  return b && bannerOpen(b) ? b.id : null;
+}
+export function clearWishStart() { try { sessionStorage.removeItem(WISH_START); } catch { /* private mode */ } }
 
 /** Enhanced Night's Fate: the item every pull costs. */
 /** Two kinds of Fate: Standard for the standard banner, Enhanced for the limited one. */

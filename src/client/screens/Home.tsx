@@ -14,7 +14,7 @@ import { IOS, IosPage, SPRING } from '../components/ios';
 import { AppMenu, MenuButton } from '../components/AppMenu';
 import { DailyCatch, dailyWaiting } from '../components/DailyCatch';
 import { AnimatePresence } from 'framer-motion';
-import { BANNERS, bannerOpen } from '../lib/cosmetics';
+import { BANNERS, bannerOpen, openWishOn } from '../lib/cosmetics';
 import { streakState } from '../lib/progress';
 import { useIntroDone } from '../lib/introBus';
 import { useEffect, useState } from 'react';
@@ -149,7 +149,7 @@ export function Home() {
     { id: 'dc', kicker: 'Deep Cover · ' + t('Daily'), title: dcDay ? `${dcDay.depth.toLocaleString('id-ID')} m` : t('Seven new cases'), sub: dcDay ? (dcDay.placed?.rank ? t('#{rank} of {total} today', { rank: dcDay.placed.rank, total: dcDay.placed.total }) : t('See today’s board')) : t('Fly Luna to the red moon'), art: '🌙', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(143,184,255,0.45), transparent 60%), linear-gradient(150deg, #1b2a55, #070a1a)', go: () => navigate(dcDay ? '/deepcover-board' : '/deepcover-daily') },
     { id: 'al', kicker: 'Alibi · ' + t('Daily Witness'), title: alDay ? `${alDay.score}/${alDay.of}` : t('A new night to remember'), sub: alDay ? t('A new night at midnight.') : t('Read it once, answer from memory'), art: '🕯️', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(245,194,107,0.42), transparent 60%), linear-gradient(150deg, #3a2a10, #120c05)', go: () => navigate(alDay ? '/alibi' : '/alibi-daily') },
     { id: 'cases', kicker: 'Case of the Day', title: t('Today’s case'), sub: t('Read the clues, name the culprit'), art: '🗂️', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(48,209,88,0.38), transparent 60%), linear-gradient(150deg, #173a26, #07120b)', go: () => navigate('/cases') },
-    ...events.map((b) => { const ms = (b.endsAt ?? 0) - Date.now(); const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000); return { id: 'ev-' + b.id, kicker: t('Event'), title: t(b.name), sub: t('Limited banner · ends in {d}d {h}h', { d, h }), art: '🌠', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(191,90,242,0.45), transparent 60%), linear-gradient(150deg, #2a1240, #0c0614)', go: () => navigate('/wish') }; })
+    ...events.map((b) => { const ms = (b.endsAt ?? 0) - Date.now(); const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000); return { id: 'ev-' + b.id, kicker: t('Event'), title: t(b.name), sub: t('Limited banner · ends in {d}d {h}h', { d, h }), art: b.id === 'xmas' ? '🎄' : '🌠', bg: b.id === 'xmas' ? 'radial-gradient(90% 90% at 90% 0%, rgba(255,224,138,0.4), transparent 60%), radial-gradient(70% 70% at 10% 100%, rgba(224,27,56,0.4), transparent 65%), linear-gradient(150deg, #0f3d24, #06140c)' : 'radial-gradient(90% 90% at 90% 0%, rgba(191,90,242,0.45), transparent 60%), linear-gradient(150deg, #2a1240, #0c0614)', go: () => { openWishOn(b.id); navigate('/wish'); } }; })
   ];
   const today = new Date().toLocaleDateString(prefs.lang === 'id' ? 'id-ID' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' });
   return (

@@ -3,7 +3,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { navigate } from '../lib/router';
 import { setPrefs, usePrefs } from '../lib/prefs';
 import { ADVENT, PRESENTS_PER_DAY, presentsLeft, XMAS_SHOP, adventToday, boughtCount, buyXmas, claimAdvent, useXmas, xmasOn, type ShopItem, type XmasReward } from '../lib/xmas';
-import { itemById, wallet } from '../lib/cosmetics';
+import { BANNERS, XMAS_ENDS, bannerOpen, itemById, openWishOn, wallet } from '../lib/cosmetics';
+import { MiniCard, MiniPolaroid } from '../components/Skins';
 import { Avatar } from '../components/Avatar';
 import { Snowfall, XmasLights } from '../components/XmasFx';
 import { sfx } from '../lib/audio';
@@ -92,6 +93,27 @@ export function XmasEvent() {
           </div>
           <p className="mt-3 text-[12px] leading-snug text-white/65">{t('One door a day, from the 1st to the 25th, each better than the last. A missed day stays shut. On the 25th: Santa’s frame and five Fates.')}</p>
         </section>
+
+        {/* the Silent Night WISH banner, part of Christmas */}
+        {bannerOpen(BANNERS.find((b) => b.id === 'xmas')!) && (
+          <section data-silent-night className="relative mt-5 overflow-hidden rounded-[18px] border-2 p-4" style={{ borderColor: `${GOLD}66`, background: 'radial-gradient(60% 60% at 80% 20%, rgba(255,224,138,0.3), transparent 60%), radial-gradient(70% 70% at 10% 90%, rgba(224,27,56,0.35), transparent 65%), linear-gradient(160deg, #0f3d24, #0a1f14 60%, #040a06)' }}>
+            <div className="flex items-center justify-between gap-2">
+              <span className="rounded-full bg-[#d0142c] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em]">✦ {t('Limited WISH')}</span>
+              <span className="text-[11px] text-white/70">{t('Ends in {n} days', { n: Math.max(1, Math.ceil((XMAS_ENDS - Date.now()) / 86400000)) })}</span>
+            </div>
+            <h2 className="title mt-2 text-[clamp(1.8rem,7vw,2.4rem)] leading-none" style={{ color: GOLD, textShadow: '0 0 18px rgba(255,224,138,0.5)' }}>Silent Night</h2>
+            <p className="mt-1 text-[13px] text-white/75">{t('The Christmas WISH banner: a Mythical wreath frame, a Legendary Mafia card and a Legendary Undercover photo.')}</p>
+            <div className="mt-3 flex items-end justify-around gap-2">
+              <div className="flex flex-col items-center">
+                <span className="relative mx-5 my-6 flex h-[64px] w-[64px] items-center justify-center"><Avatar index={prefs.avatar} photo={prefs.photo} frame="xmas-wreath" size={64} ring={false} /></span>
+                <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: '#ff8a9a' }}>{t('Mythical')}</span>
+              </div>
+              <div className="flex flex-col items-center gap-2">{itemById('card-xmas') && <MiniCard def={itemById('card-xmas')!} size={84} />}<span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: '#ffc94a' }}>{t('Mafia card')}</span></div>
+              <div className="flex flex-col items-center gap-2">{itemById('pol-xmas') && <MiniPolaroid def={itemById('pol-xmas')!} size={84} />}<span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: '#ffc94a' }}>{t('Undercover photo')}</span></div>
+            </div>
+            <motion.button type="button" data-wish-xmas whileTap={{ scale: 0.96 }} onClick={() => { sfx.click(); openWishOn('xmas'); navigate('/wish'); }} className="mt-4 w-full rounded-[12px] py-3 text-[15px] font-bold text-[#2a1a04]" style={{ background: `linear-gradient(90deg, ${GOLD}, #ffe9b8, ${GOLD})`, boxShadow: '0 0 20px rgba(255,224,138,0.45)' }}>✨ {t('Wish on Silent Night')}</motion.button>
+          </section>
+        )}
 
         {/* the present hunt */}
         <section className="mt-5 rounded-[18px] border border-white/15 bg-black/35 p-4">
