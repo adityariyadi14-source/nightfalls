@@ -807,6 +807,25 @@ describe('presets and bots', () => {
       }
     }
   });
+  it('the recap keeps every night and is only shown once the game is over', async () => {
+    const { botNight, botVote, botJudge, alivePlayers, buildView: getView } = await import('./index');
+    const st = createGame(lobby(8), { ...defaultSettings(8), playMode: 'task' as const, moveCards: false }, 77, 0);
+    st.players.forEach((pl) => ackReveal(st, pl.id));
+    let clock = 0;
+    let midGame: unknown = 'unset';
+    for (let i = 0; i < 300 && st.phase !== 'gameOver'; i++) {
+      clock += 1000;
+      if (st.phase === 'night') alivePlayers(st).forEach((pl) => botNight(st, pl.id));
+      if (st.phase === 'voting') alivePlayers(st).forEach((pl) => botVote(st, pl.id));
+      if (st.phase === 'judgment') alivePlayers(st).forEach((pl) => botJudge(st, pl.id));
+      advance(st, clock);
+      if (st.phase === 'dayAnnounce' && midGame === 'unset') midGame = getView(st, st.players[0].id).recap;
+    }
+    expect(midGame).toBeNull();
+    const v = getView(st, st.players[0].id);
+    expect(v.recap?.nights.length).toBe(st.nightReports.length);
+    expect(v.recap?.nights[0].acts.some((a) => a.kind === 'mafia')).toBe(true);
+  });
 });
 
 describe('quick setup: play modes and role sets', () => {

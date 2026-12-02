@@ -465,6 +465,11 @@ export interface WinInfo {
   reason: string;
 }
 
+/** One thing a player did in the night, for the end-of-game recap. */
+export interface RecapAct { by: string; kind: string; target: string | null; second?: string | null }
+/** A night as it really happened, shown to everyone once the game is over. */
+export interface RecapNight { night: number; acts: RecapAct[]; deaths: Death[]; healed?: boolean; saved?: boolean; guarded?: boolean }
+
 export interface GameState {
   /** the game master: the host when they do not play; sees every role */
   gmId?: string | null;
@@ -519,6 +524,8 @@ export interface GameState {
   /** playerId -> last words */
   lastWords: Record<string, string>;
   revealAcks: string[];
+  /** every night's real actions, revealed in the recap at the end */
+  recap?: RecapNight[];
   winner: WinInfo | null;
   startedAt: number | null;
   endedAt: number | null;
@@ -635,6 +642,8 @@ export interface ClientView {
   myVote: string | null | undefined; // undefined = not voted
   voteTally: Record<string, number>;
   lastVote: VoteResult | null;
+  /** the whole story, only once the game is over */
+  recap?: { nights: RecapNight[]; votes: VoteResult[] } | null;
   revoteCandidates: string[] | null;
   log: LogEntry[];
   chat: ChatMessage[];

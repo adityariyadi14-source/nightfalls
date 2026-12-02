@@ -15,6 +15,7 @@ import { t } from '../lib/i18n';
 import { rewardGame } from '../lib/cosmetics';
 import { toast } from '../lib/toast';
 import { Icon, RoleIcon } from '../components/Icon';
+import { GameRecap } from './GameRecap';
 
 export function ResultsScreen({ view, actions }: { view: ClientView; actions: GameActions }) {
   const win = view.winner!;
@@ -62,6 +63,7 @@ export function ResultsScreen({ view, actions }: { view: ClientView; actions: Ga
           <div className="space-y-2">{others.map((p, i) => <Row key={p.id} p={p} i={i} />)}</div>
         </Panel>
       </div>
+      <GameRecap view={view} />
       <Panel title={t("How it happened")} className="mt-4"><LogFeed log={view.log} limit={200} className="!max-h-80" /></Panel>
 
       <div className="mt-6 flex flex-wrap justify-center gap-3">

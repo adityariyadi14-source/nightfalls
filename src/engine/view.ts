@@ -171,6 +171,7 @@ export function buildView(state: GameState, viewerId: string | null): ClientView
     myVote: myVoteRec ? myVoteRec.targetId : undefined,
     voteTally: state.phase === 'voting' ? tallyVotes(state) : {},
     lastVote,
+    recap: over ? { nights: state.recap ?? [], votes: state.voteResults } : null,
     revoteCandidates: state.revoteCandidates,
     log: visibleLog,
     chat: spy ? visibleChat.map((c) => (c.channel === 'mafia' ? bugged(c) : c)) : visibleChat,

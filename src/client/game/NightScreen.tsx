@@ -21,7 +21,7 @@ import { SignalError } from '../components/SignalError';
 import { HackChoice, HackPuzzle, HackStatus, HackedNotice } from '../components/Hack';
 import { Breakers, Constellation, Roulette, Tuner, Defib, Focus, Lens, Lockpick, RansomNote, Scrub, Spotlight, WaxSeal, Wires } from '../components/Minigames';
 
-const PROMPT_TITLE: Record<NightPrompt['kind'], { title: string; verb: string }> = {
+export const PROMPT_TITLE: Record<NightPrompt['kind'], { title: string; verb: string }> = {
   mafia: { title: 'Choose a victim', verb: 'Eliminate' },
   detective: { title: 'Investigate a player', verb: 'Investigate' },
   doctor: { title: 'Protect a player', verb: 'Protect' },

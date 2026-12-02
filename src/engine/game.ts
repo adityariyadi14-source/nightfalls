@@ -1,4 +1,6 @@
 import type {
+  RecapAct,
+  NightActions,
   ChatMessage,
   CrimeScene,
   Death,
@@ -1067,8 +1069,23 @@ function chainDeaths(state: GameState, deaths: Death[], dead: Set<string>, rng: 
   }
 }
 
+/** The night's choices as a flat list (who did what to whom), for the recap and the game master. */
+export function flattenActions(actions: NightActions): RecapAct[] {
+  const out: RecapAct[] = [];
+  for (const [kind, byId] of Object.entries(actions as unknown as Record<string, Record<string, unknown>>)) {
+    for (const [by, v] of Object.entries(byId ?? {})) {
+      if (v === null || v === undefined || v === false || v === '') continue;
+      if (Array.isArray(v)) out.push({ by, kind, target: String(v[0] ?? ''), second: v[1] != null ? String(v[1]) : null });
+      else if (typeof v === 'object') { const o = v as { target?: string; role?: string; room?: string; method?: string }; out.push({ by, kind, target: o.target ?? o.room ?? null, second: o.role ?? o.method ?? null }); }
+      else out.push({ by, kind, target: v === true ? null : String(v) });
+    }
+  }
+  return out;
+}
+
 export function resolveNight(state: GameState, now: number): NightReport {
   if (state.phase !== 'night') throw new Error('Not night');
+  const recapActs = flattenActions(state.actions);
   spendMoveCards(state);
   const rng = createRng(state.seed + state.day * 104729);
   const s = state.settings;
@@ -2151,6 +2168,7 @@ export function resolveNight(state: GameState, now: number): NightReport {
   }
   state.bread = report.bread;
   state.nightReports.push(report);
+  state.recap = [...(state.recap ?? []), { night: report.night, acts: recapActs, deaths: report.deaths, healed: report.healed, saved: report.saved, guarded: report.guarded }];
 
   // Announce
   state.phase = 'dayAnnounce';

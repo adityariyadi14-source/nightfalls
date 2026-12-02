@@ -1,5 +1,5 @@
 /** Bump on every release: host and guests must run the same game rules. */
-export const GAME_VERSION = 138;
+export const GAME_VERSION = 139;
 
 import type { ChatMessage, ClientView, GameSettings, RoleId, Team } from '../engine/types';
 import type { NightActionKind } from '../engine/game';
