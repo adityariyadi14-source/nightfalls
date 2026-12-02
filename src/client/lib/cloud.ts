@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { FIREBASE_CONFIG } from './firebaseConfig';
 import { getPrefs, onPrefs, setPrefs } from './prefs';
-import { START_COINS, syncProfile } from './cosmetics';
+import { syncProfile } from './cosmetics';
+import { blankSave, mergeSave, pickSave, type Save } from './cloudMerge';
 
 /* Google / email accounts and a cloud save, on Firebase. The SDK is only downloaded when the
    player opens the account screen or is already signed in, so the game itself stays light. */
@@ -49,12 +50,21 @@ function load(): Promise<Fb> {
     await A.setPersistence(auth, A.browserLocalPersistence).catch(() => {});
     A.getRedirectResult(auth).catch(() => {});
     A.onAuthStateChanged(auth, (u: any) => {
+      const before = getPrefs().cloudUid;
       user = u ? { uid: u.uid, email: u.email, name: u.displayName } : null;
       state = 'ready';
+      stopListening();
       if (u) {
+        if (!before) saveGuest(); // a guest signing in: keep their own progress aside
+        else if (before !== u.uid) applySave(blankSave(guestSave())); // another account was on this device: none of it carries over
         setPrefs({ cloudUid: u.uid, cloudEmail: u.email ?? undefined });
-        void pullCloud();
-      } else setPrefs({ cloudUid: undefined, cloudEmail: undefined });
+        void syncCloud().then(listen);
+      } else if (before) {
+        // signed out: the account's progress stays in the account; this device goes back to its guest
+        clearBase();
+        applySave(blankSave(guestSave()));
+        setPrefs({ cloudUid: undefined, cloudEmail: undefined });
+      }
       emit();
     });
     ready = { auth, db, A, F };
@@ -136,95 +146,103 @@ export async function signOutCloud() {
 }
 
 // ------------------------------------------------------------- cloud save
-const SAVED = ['name', 'avatar', 'coins', 'owned', 'frame', 'cases', 'stellas', 'cardSkin', 'polaroid', 'moonShards', 'lupShards', 'duskShards', 'inkShards', 'lampShards', 'ccSkin', 'skSkin', 'caseSkin', 'casino', 'deepcover', 'lunaSkin', 'lunaShards', 'bannerPity', 'pity', 'pulls', 'lastDaily', 'paidGames', 'fates', 'shards', 'levels', 'firstTenUsed', 'mythicPity', 'mythicPityStd', 'mythicGuaranteed', 'stdFates', 'cons', 'stats', 'daily', 'streak', 'achClaimed'] as const;
-let pulling = false;
+// The account is the real save; each device keeps the last version it saw (the base) and sends
+// only what changed since then (see cloudMerge.ts). Writes go through a transaction with a
+// revision number, and a live listener brings every other signed-in device up to date at once.
+const BASE_KEY = 'nightfall.cloud.base.v1';
+const GUEST_KEY = 'nightfall.guest.save.v1';
+type Base = { uid: string; rev: number; data: Save };
+let applying = false;
+let syncing: Promise<void> | null = null;
+let again = false;
 let timer: ReturnType<typeof setTimeout> | null = null;
-let last = '';
+let unlisten: (() => void) | null = null;
 
-function snapshot() {
-  const p = getPrefs() as unknown as Record<string, unknown>;
-  const out: Record<string, unknown> = {};
-  for (const k of SAVED) if (p[k] !== undefined) out[k] = p[k];
-  return out;
+const readJson = <T,>(key: string): T | null => { try { const v = localStorage.getItem(key); return v ? (JSON.parse(v) as T) : null; } catch { return null; } };
+const writeJson = (key: string, v: unknown) => { try { if (v === null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(v)); } catch { /* storage blocked */ } };
+const loadBase = (uid: string) => { const b = readJson<Base>(BASE_KEY); return b && b.uid === uid ? b : null; };
+const saveBase = (b: Base) => writeJson(BASE_KEY, b);
+const clearBase = () => writeJson(BASE_KEY, null);
+/** The guest's own progress on this device, put aside while an account is signed in. */
+function saveGuest() { writeJson(GUEST_KEY, pickSave(getPrefs() as unknown as Record<string, unknown>)); }
+function guestSave(): Save { const g = readJson<Save>(GUEST_KEY); return g ? { ...g } : { name: getPrefs().name, avatar: getPrefs().avatar }; }
+
+/** Writes a save into the prefs without that write being sent back to the cloud. */
+function applySave(data: Save) {
+  const d = { ...data };
+  if (d.name === undefined) delete d.name; // a save never takes away the name or the portrait
+  if (d.avatar === undefined) delete d.avatar;
+  applying = true;
+  try { setPrefs({ ...(d as object), onboarded: true } as never); syncProfile(); } finally { applying = false; }
 }
 
-/** First sign-in on a device: merge what is here with what is in the account. */
-async function pullCloud() {
+/** Brings this device and the account together: the device's changes on top of the cloud. */
+function syncCloud(): Promise<void> {
+  if (syncing) { again = true; return syncing; }
+  syncing = (async () => {
+    const { db, F } = await load();
+    const u = user;
+    if (!u) return;
+    const ref = F.doc(db, 'users', u.uid);
+    const local = pickSave(getPrefs() as unknown as Record<string, unknown>);
+    const base = loadBase(u.uid);
+    let result: Base | null = null;
+    let fresh = false;
+    await F.runTransaction(db, async (tx: any) => {
+      const snap = await tx.get(ref);
+      const cloud: Save | null = snap.exists() ? pickSave(snap.data()) : null;
+      const rev = snap.exists() ? Number(snap.data().rev ?? 0) : 0;
+      let data: Save;
+      let write = true;
+      fresh = false;
+      if (!cloud) {
+        // a brand-new account: it starts with what this device has, and the guest's progress moves into it
+        data = local;
+        fresh = true;
+      } else if (!base) {
+        // first time this account is on this device: the account wins, nothing here is added to it
+        data = cloud;
+        write = false;
+      } else if (rev === base.rev) {
+        data = local;
+        write = JSON.stringify(local) !== JSON.stringify(base.data);
+      } else data = mergeSave(base.data, local, cloud);
+      const nextRev = write ? rev + 1 : rev;
+      if (write) tx.set(ref, { ...data, rev: nextRev, email: u.email ?? null, updatedAt: F.serverTimestamp() }, { merge: true });
+      result = { uid: u.uid, rev: nextRev, data };
+    }).catch(() => { result = null; });
+    if (!result || user?.uid !== u.uid) return;
+    const r = result as Base;
+    if (fresh) writeJson(GUEST_KEY, null);
+    saveBase(r);
+    // anything played while this sync was on its way is kept on top of the result, for the next sync to send
+    const now = pickSave(getPrefs() as unknown as Record<string, unknown>);
+    if (JSON.stringify(now) === JSON.stringify(local)) applySave(blankSave(r.data));
+    else { applySave(blankSave(mergeSave(local, now, r.data))); again = true; }
+  })().finally(() => {
+    syncing = null;
+    if (again) { again = false; void syncCloud(); }
+  });
+  return syncing;
+}
+
+/** Hear about changes made on the account's other devices right away. */
+async function listen() {
   const { db, F } = await load();
-  if (!user) return;
-  pulling = true;
-  try {
-    const ref = F.doc(db, 'users', user.uid);
-    const snap = await F.getDoc(ref);
-    const p = getPrefs();
-    if (snap.exists()) {
-      const c = snap.data() as Record<string, any>;
-      const owned = Array.from(new Set([...(c.owned ?? []), ...(p.owned ?? [])]));
-      const paid = Array.from(new Set([...(c.paidGames ?? []), ...(p.paidGames ?? [])])).slice(-60);
-      setPrefs({
-        name: c.name ?? p.name,
-        avatar: c.avatar ?? p.avatar,
-        coins: Math.max(c.coins ?? 0, p.coins ?? START_COINS),
-        owned,
-        frame: c.frame ?? p.frame,
-        cardSkin: c.cardSkin ?? p.cardSkin,
-        cases: { story: { ...(c.cases?.story ?? {}), ...Object.fromEntries(Object.entries(p.cases?.story ?? {}).map(([k, v]) => [k, Math.max(v, c.cases?.story?.[k] ?? 0)])) }, daily: { ...(c.cases?.daily ?? {}), ...(p.cases?.daily ?? {}) } },
-        stellas: Object.fromEntries([...new Set([...Object.keys(c.stellas ?? {}), ...Object.keys(p.stellas ?? {})])].map((k) => [k, Math.max(c.stellas?.[k] ?? 0, p.stellas?.[k] ?? 0)])),
-        moonShards: Math.max(c.moonShards ?? 0, p.moonShards ?? 0),
-        lupShards: Math.max(c.lupShards ?? 0, p.lupShards ?? 0),
-        duskShards: Math.max(c.duskShards ?? 0, p.duskShards ?? 0),
-        inkShards: Math.max(c.inkShards ?? 0, p.inkShards ?? 0),
-        lampShards: Math.max(c.lampShards ?? 0, p.lampShards ?? 0),
-        ccSkin: c.ccSkin ?? p.ccSkin,
-        lunaSkin: c.lunaSkin ?? p.lunaSkin,
-        lunaShards: Math.max(c.lunaShards ?? 0, p.lunaShards ?? 0),
-        skSkin: c.skSkin ?? p.skSkin,
-        caseSkin: c.caseSkin ?? p.caseSkin,
-        deepcover: { daily: { ...(c.deepcover?.daily ?? {}), ...(p.deepcover?.daily ?? {}) }, best: Math.max(c.deepcover?.best ?? 0, p.deepcover?.best ?? 0), ascent: Object.fromEntries([...new Set([...Object.keys(c.deepcover?.ascent ?? {}), ...Object.keys(p.deepcover?.ascent ?? {})])].map((k) => [k, Math.max(c.deepcover?.ascent?.[k] ?? 0, p.deepcover?.ascent?.[k] ?? 0)])) },
-        casino: (c.casino?.best ?? 0) >= (p.casino?.best ?? 0) ? c.casino ?? p.casino : p.casino,
-        bannerPity: { ...(p.bannerPity ?? {}), ...(c.bannerPity ?? {}) },
-        polaroid: c.polaroid ?? p.polaroid,
-        pity: Math.max(c.pity ?? 0, p.pity ?? 0),
-        pulls: Math.max(c.pulls ?? 0, p.pulls ?? 0),
-        lastDaily: [c.lastDaily, p.lastDaily].filter(Boolean).sort().pop(),
-        paidGames: paid,
-        fates: Math.max(c.fates ?? 0, p.fates ?? 0),
-        shards: Math.max(c.shards ?? 0, p.shards ?? 0),
-        levels: Object.fromEntries([...new Set([...Object.keys(c.levels ?? {}), ...Object.keys(p.levels ?? {})])].map((k) => [k, Math.max(c.levels?.[k] ?? 1, p.levels?.[k] ?? 1)])),
-        firstTenUsed: !!(c.firstTenUsed || p.firstTenUsed),
-        mythicPity: Math.max(c.mythicPity ?? 0, p.mythicPity ?? 0),
-        mythicPityStd: Math.max(c.mythicPityStd ?? 0, p.mythicPityStd ?? 0),
-        mythicGuaranteed: !!(c.mythicGuaranteed || p.mythicGuaranteed),
-        stdFates: Math.max(c.stdFates ?? 0, p.stdFates ?? 0),
-        // progress: keep whichever side has played more, and every achievement claimed on either
-        stats: (Number(c.stats?.games ?? 0) >= Number(p.stats?.games ?? 0) ? c.stats : p.stats) ?? undefined,
-        daily: (c.daily?.date ?? '') >= (p.daily?.date ?? '') ? c.daily ?? p.daily : p.daily,
-        streak: (c.streak?.last ?? '') >= (p.streak?.last ?? '') ? c.streak ?? p.streak : p.streak,
-        achClaimed: Array.from(new Set([...(c.achClaimed ?? []), ...(p.achClaimed ?? [])])),
-        cons: Object.fromEntries([...new Set([...Object.keys(c.cons ?? {}), ...Object.keys(p.cons ?? {})])].map((k) => [k, Math.max(c.cons?.[k] ?? 0, p.cons?.[k] ?? 0)])),
-        onboarded: true
-      });
-      syncProfile();
-    }
-    pulling = false;
-    await pushCloud();
-  } finally {
-    pulling = false;
-  }
+  const u = user;
+  if (!u || unlisten) return;
+  unlisten = F.onSnapshot(F.doc(db, 'users', u.uid), (snap: any) => {
+    if (snap.metadata?.hasPendingWrites || !snap.exists()) return;
+    const rev = Number(snap.data().rev ?? 0);
+    if (rev > (loadBase(u.uid)?.rev ?? -1)) void syncCloud();
+  }, () => {});
 }
-
-async function pushCloud() {
-  if (!user || pulling) return;
-  const data = snapshot();
-  const key = JSON.stringify(data);
-  if (key === last) return;
-  last = key;
-  const { db, F } = await load();
-  await F.setDoc(F.doc(db, 'users', user.uid), { ...data, email: user.email ?? null, updatedAt: F.serverTimestamp() }, { merge: true }).catch(() => { last = ''; });
-}
+function stopListening() { if (unlisten) { unlisten(); unlisten = null; } }
 
 onPrefs(() => {
-  if (!user || pulling) return;
+  if (!user || applying) return;
   if (timer) clearTimeout(timer);
-  timer = setTimeout(() => void pushCloud(), 1200);
+  timer = setTimeout(() => void syncCloud(), 1200);
 });
+// coming back to a tab or a phone: catch up first
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && user) void syncCloud(); });
