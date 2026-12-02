@@ -330,12 +330,6 @@ export function PolaroidExtras({ pol }: { pol?: PolSkin }) {
           <span className="pointer-events-none absolute -bottom-2 -right-2 z-[6]"><Holly /></span>
         </>
       )}
-      {pol.extra === 'summer' && (
-        <>
-          <span className="pointer-events-none absolute -bottom-2 -left-2 z-[6] text-[0px]"><Starfish /></span>
-          <span className="skin-breathe pointer-events-none absolute -right-2 -top-2 z-[6] h-6 w-6 rounded-full" style={{ background: 'radial-gradient(circle, #fff7c2, #ffcf4a 45%, rgba(255,160,60,0) 70%)' }} />
-        </>
-      )}
       {pol.extra === 'blackhole' && (
         <>
           <span className="skin-glow-violet pointer-events-none absolute inset-0 z-[5]" />
@@ -417,15 +411,6 @@ function Holly() {
       <path d="M13 12 C8 4 2 6 1 9 C4 9 4 12 2 14 C6 15 10 14 13 12 Z" fill="#1f7a3a" stroke="#0d4a21" strokeWidth="0.8" />
       <path d="M13 12 C18 4 24 6 25 9 C22 9 22 12 24 14 C20 15 16 14 13 12 Z" fill="#26914a" stroke="#0d4a21" strokeWidth="0.8" />
       <circle cx="11" cy="14" r="2.6" fill="#d0142c" /><circle cx="15" cy="14.5" r="2.4" fill="#e8323c" /><circle cx="13" cy="11" r="2.2" fill="#b3102a" />
-    </svg>
-  );
-}
-
-function Starfish() {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden style={{ transform: 'rotate(-15deg)', filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.35))' }}>
-      <path d="M12 1 C13 7 14 8 23 9 C16 12 15 13 18 22 C13 17 11 17 6 22 C9 13 8 12 1 9 C10 8 11 7 12 1 Z" fill="#ff8a3c" stroke="#b34d12" strokeWidth="0.8" />
-      <circle cx="12" cy="11" r="1" fill="#ffd2a8" /><circle cx="9" cy="10" r="0.7" fill="#ffd2a8" /><circle cx="15" cy="10" r="0.7" fill="#ffd2a8" />
     </svg>
   );
 }

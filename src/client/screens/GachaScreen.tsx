@@ -108,7 +108,7 @@ function Preview({ frame, level = 1, size = 72 }: { frame?: FrameDef; level?: nu
   if (frame && slotOf(frame) === 'polaroid') return <div className="flex items-center justify-center" style={{ width: size, height: size }}><MiniPolaroid def={frame} size={size} /></div>;
   return (
     <div className="relative" style={{ width: size, height: size }}>
-      <Avatar index={prefs.avatar} photo={prefs.photo} size={size} ring={false} />
+      <Avatar index={prefs.avatar} photo={prefs.photo} size={size} ring={false} round={frame?.round} />
       {frame && <FrameRing def={frame} size={size} level={level} cons={consOf(frame.id)} />}
     </div>
   );
@@ -661,7 +661,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
   }, []);
 
   const [game, setGame] = useState<WishGame>('profile');
-  const [bannerId, setBannerId] = useState<BannerId>('standard');
+  const [bannerId, setBannerId] = useState<BannerId>(() => (bannerOpen(BANNERS.find((x) => x.id === 'charm')!) ? 'charm' : 'standard'));
   const pickGame = (g: WishGame) => { setGame(g); const first = WISH_GAMES.find((x) => x.id === g)!.banners.find((b) => bannerOpen(BANNERS.find((x) => x.id === b)!)); if (first) setBannerId(first); };
   const cur = BANNERS.find((b) => b.id === bannerId)!;
   const ownPity = !cur.endsAt && cur.slot !== 'frame' ? w.bpity[bannerId] ?? { leg: 0, myth: 0 } : null;
@@ -694,7 +694,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
           </div>
         )}
 
-        {tab === 'wish' && <WishTab game={game} setGame={pickGame} bannerId={bannerId} setBannerId={setBannerId} pity={ownPity ? ownPity.leg : w.pity} mpity={ownPity ? ownPity.myth : bannerId === 'limited' ? w.mythicPity : w.mythicPityStd} guaranteed={w.guaranteed} fates={fatesOf(fateFor(bannerId))} firstTenUsed={w.firstTenUsed} onPull={doPull} />}
+        {tab === 'wish' && <WishTab game={game} setGame={pickGame} bannerId={bannerId} setBannerId={setBannerId} pity={ownPity ? ownPity.leg : w.pity} mpity={ownPity ? ownPity.myth : BANNERS.find((x) => x.id === bannerId)?.endsAt ? w.mythicPity : w.mythicPityStd} guaranteed={w.guaranteed} fates={fatesOf(fateFor(bannerId))} firstTenUsed={w.firstTenUsed} onPull={doPull} />}
 
         {tab === 'shop' && (
           <div className="pb-6">
@@ -883,7 +883,7 @@ function useCountdown(end?: number) {
 
 const BANNER_LOOK: Record<BannerId, { bg: string; glow: string; accent: string }> = {
   xmas: { bg: 'radial-gradient(60% 60% at 75% 25%, rgba(255,224,138,0.35), transparent 60%), radial-gradient(70% 70% at 15% 85%, rgba(224,27,56,0.38), transparent 65%), linear-gradient(160deg, #0f3d24, #0a1f14 60%, #040a06)', glow: '#ffe08a', accent: '#d0142c' },
-  summer: { bg: 'radial-gradient(60% 60% at 75% 25%, rgba(255,210,74,0.45), transparent 60%), radial-gradient(70% 70% at 15% 85%, rgba(79,210,232,0.35), transparent 65%), linear-gradient(160deg, #7a2a3a, #2a1240 60%, #0a0a1e)', glow: '#ffd24a', accent: '#ff6a3c' },
+  charm: { bg: 'radial-gradient(60% 60% at 75% 25%, rgba(255,190,210,0.45), transparent 60%), radial-gradient(70% 70% at 15% 85%, rgba(255,190,90,0.30), transparent 65%), linear-gradient(160deg, #5a2440, #2a1230 60%, #0e0814)', glow: '#ffc2d4', accent: '#ff8fb1' },
   moon: { bg: 'radial-gradient(60% 60% at 75% 25%, rgba(220,230,255,0.35), transparent 60%), radial-gradient(70% 70% at 15% 85%, rgba(240,90,110,0.30), transparent 65%), linear-gradient(160deg, #141a33, #0a0b18 60%, #040409)', glow: '#c6d6ff', accent: '#f05a6e' },
   lup: { bg: 'radial-gradient(60% 60% at 75% 25%, rgba(255,170,80,0.35), transparent 60%), radial-gradient(70% 70% at 15% 85%, rgba(208,31,31,0.30), transparent 65%), linear-gradient(160deg, #2a1810, #120a07 60%, #060403)', glow: '#ffc27a', accent: '#d0451f' },
   limited: { bg: 'radial-gradient(80% 70% at 70% 30%, rgba(63,230,208,0.35), transparent 60%), radial-gradient(70% 70% at 20% 80%, rgba(138,77,255,0.45), transparent 65%), linear-gradient(160deg, #0b1a2e, #12072a 60%, #05030c)', glow: '#3fe6d0', accent: '#8a4dff' },
@@ -1302,7 +1302,7 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
   }, []);
 
   const [game, setGame] = useState<WishGame>('profile');
-  const [bannerId, setBannerId] = useState<BannerId>('standard');
+  const [bannerId, setBannerId] = useState<BannerId>(() => (bannerOpen(BANNERS.find((x) => x.id === 'charm')!) ? 'charm' : 'standard'));
   const pickGame = (g: WishGame) => { setGame(g); const first = WISH_GAMES.find((x) => x.id === g)!.banners.find((b) => bannerOpen(BANNERS.find((x) => x.id === b)!)); if (first) setBannerId(first); };
   const cur = BANNERS.find((b) => b.id === bannerId)!;
   const ownPity = !cur.endsAt && cur.slot !== 'frame' ? w.bpity[bannerId] ?? { leg: 0, myth: 0 } : null;
@@ -1336,7 +1336,7 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
           ))}
         </div>
 
-        {tab === 'wish' && <WishTabClassic game={game} setGame={pickGame} bannerId={bannerId} setBannerId={setBannerId} pity={ownPity ? ownPity.leg : w.pity} mpity={ownPity ? ownPity.myth : bannerId === 'limited' ? w.mythicPity : w.mythicPityStd} guaranteed={w.guaranteed} fates={fatesOf(fateFor(bannerId))} firstTenUsed={w.firstTenUsed} onPull={doPull} />}
+        {tab === 'wish' && <WishTabClassic game={game} setGame={pickGame} bannerId={bannerId} setBannerId={setBannerId} pity={ownPity ? ownPity.leg : w.pity} mpity={ownPity ? ownPity.myth : BANNERS.find((x) => x.id === bannerId)?.endsAt ? w.mythicPity : w.mythicPityStd} guaranteed={w.guaranteed} fates={fatesOf(fateFor(bannerId))} firstTenUsed={w.firstTenUsed} onPull={doPull} />}
 
         {tab === 'shop' && (
           <div className="mt-4 space-y-3">

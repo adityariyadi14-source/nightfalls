@@ -77,6 +77,7 @@ export function Avatar({
   dead,
   photo,
   frame,
+  round,
   className = ''
 }: {
   index: number;
@@ -86,13 +87,15 @@ export function Avatar({
   dead?: boolean;
   photo?: string;
   frame?: string;
+  /** cut the photo round (round frames) */
+  round?: boolean;
   className?: string;
 }) {
   const pf = parseFrame(frame);
   if (pf) {
     return (
       <div className={`relative shrink-0 ${className}`} style={{ width: size, height: size }}>
-        <Avatar index={index} size={size} ring={ring} dim={dim} dead={dead} photo={photo} />
+        <Avatar index={index} size={size} ring={ring} dim={dim} dead={dead} photo={photo} round={round || pf.def.round} />
         <FrameRing def={pf.def} size={size} level={pf.level} cons={pf.cons} />
       </div>
     );
@@ -107,6 +110,7 @@ export function Avatar({
       style={{
         width: size,
         height: size,
+        borderRadius: round ? '50%' : undefined,
         background: 'rgb(var(--c-bg))',
         border: ring ? `1px solid ${dead ? 'rgb(var(--c-danger) / 0.7)' : 'rgb(var(--c-line))'}` : undefined,
         boxShadow: ring ? 'inset 0 0 12px rgb(0 0 0 / 0.8)' : undefined,
