@@ -51,6 +51,14 @@ try {
   await sleep(600);
   if (shots) await host.screenshot({ path: shots + '/gm-lobby.png', fullPage: true });
   await host.click('button:has-text("Start game")');
+  // first the tutorial video: on the host's screen only, the guests are told to watch it there
+  await host.waitForSelector('[data-tutorial-video]', { timeout: 15000 });
+  await guests[0].waitForSelector('[data-tutorial-wait]', { timeout: 15000 });
+  assert((await host.locator('[data-tutorial-wait]').count()) === 0, 'the video plays on the host, and the guests wait');
+  await sleep(6000);
+  if (shots) { await host.screenshot({ path: shots + '/gm-tutorial.png' }); await guests[0].screenshot({ path: shots + '/gm-tutorial-wait.png' }); }
+  assert((await guests[0].locator('header [data-phase]').count()) === 0, 'no cards are dealt during the video');
+  await host.click('[data-skip-tutorial]');
   // the four guests get roles; the host gets the game master's screen
   await host.waitForSelector('[data-gm]', { timeout: 20000 });
   assert(true, 'the host sees the game master screen');

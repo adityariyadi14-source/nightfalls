@@ -68,6 +68,8 @@ try {
   await sleep(500);
   assert((await host.locator('text=hi from Cy').count()) === 1, 'guest chat reaches host');
   await host.click('button:has-text("Start game")');
+  // the tutorial video plays first on the host's screen: skip it
+  await host.waitForSelector('[data-skip-tutorial]', { timeout: 15000 }); await host.click('[data-skip-tutorial]');
   await waitAll(/Role reveal/);
   await sleep(800);
   const roles = {};

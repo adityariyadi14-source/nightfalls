@@ -1,7 +1,7 @@
 import { DEEPCOVER_API } from '../../shared/config';
 import type { LineId } from '../../shared/voice';
 import { getPrefs } from './prefs';
-import { decodeClip, playClip } from './audio';
+import { decodeClip, playClip, stopClip } from './audio';
 
 /* The narrator and Luna. Recordings that ship with the site (voice/<lang>/<line>.mp3) come first;
  * otherwise ElevenLabs through the game's Worker. Clips are decoded once and played through the game's
@@ -59,3 +59,13 @@ export function say(id: LineId) {
   waiting = id;
   void next();
 }
+
+/** Play one line now (the tutorial video): resolves with its length in seconds, or 0 when there is no recording. */
+export async function playLine(id: LineId): Promise<number> {
+  if (!voiceOn()) return 0;
+  const buf = await load(id);
+  if (!buf) return 0;
+  stopClip();
+  return playClip(buf, Math.min(1, Math.max(0.2, (getPrefs().volume ?? 0.6) * 1.3)), () => {}) ? buf.duration : 0;
+}
+export { stopClip as stopLine };

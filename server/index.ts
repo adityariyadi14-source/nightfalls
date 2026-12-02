@@ -241,6 +241,7 @@ wss.on('connection', (ws) => {
             case 'updateSettings': err = room.updateSettings(c.guestId, msg.settings ?? {}); break;
             case 'kick': err = room.kick(c.guestId, String(msg.playerId)); break;
             case 'startGame': err = room.startGame(c.guestId); break;
+            case 'tutorial': err = room.showTutorial(c.guestId, !!msg.on); break;
             case 'ackReveal': room.ackReveal(c.guestId); break;
             case 'nightAction': err = room.nightAction(c.guestId, msg.kind, msg.target); break;
             case 'vote': err = room.vote(c.guestId, msg.target === null ? null : String(msg.target)); break;

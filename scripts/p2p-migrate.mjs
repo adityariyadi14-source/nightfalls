@@ -38,6 +38,8 @@ try {
   for (const p of pages.slice(1)) await p.waitForSelector('text=Lobby', { timeout: 20000 });
   await sleep(1500);
   await host.click('button:has-text("Start game")');
+  // the tutorial video plays first on the host's screen: skip it
+  await host.waitForSelector('[data-skip-tutorial]', { timeout: 15000 }); await host.click('[data-skip-tutorial]');
   await sleep(2500);
   for (const p of pages) { if (await p.locator('.cursor-pointer').count()) await p.locator('.cursor-pointer').first().click({ force: true }); }
   await sleep(3200);

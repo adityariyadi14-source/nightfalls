@@ -1,3 +1,4 @@
+import { TutorialVideo, TutorialWait } from '../game/TutorialVideo';
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { MIN_PLAYERS, validateRoles } from '../../engine';
@@ -112,6 +113,10 @@ export function OnlineRoom() {
     };
     return <UndercoverGame view={room.uc} actions={ucActions} conn={online.status} roomCode={room.code} scores={room.ucScores} />;
   }
+  // Mafia: the host shows the tutorial video before the cards are dealt; everyone else waits
+  if (room.tutorial && room.status === 'lobby' && room.gameType === 'mafia') {
+    return actions.isHost ? <TutorialVideo onDone={() => { send({ t: 'tutorial', on: false }); send({ t: 'startGame' }); }} /> : <TutorialWait />;
+  }
   if (room.game && room.status !== 'lobby') {
     return <GameShell view={room.game} actions={actions} conn={online.status} roomCode={room.code} />;
   }
@@ -208,7 +213,7 @@ function Lobby() {
             </div>
             {isHost && (
               <motion.div className="mt-4 flex flex-wrap gap-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                <Button size="lg" disabled={!canStart} onClick={() => send({ t: 'startGame' })}>{t("Start game")}</Button>
+                <Button size="lg" disabled={!canStart} onClick={() => send(room.gameType === 'mafia' && room.settings.tutorialVideo !== false ? { t: 'tutorial', on: true } : { t: 'startGame' })}>{t("Start game")}</Button>
                 <Button size="lg" variant="ghost" onClick={() => setShowSettings(true)}>{t("Game settings")}</Button>
               </motion.div>
             )}
@@ -221,6 +226,17 @@ function Lobby() {
                   <span className="block text-[12px] text-muted">{t('Watch everyone from one screen, roles hidden until you tap. Share it to a TV.')}</span>
                 </span>
                 <span className={`flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition ${room.settings.gmHost ? 'justify-end bg-accent' : 'justify-start bg-line'}`}><span className="h-5 w-5 rounded-full bg-white" /></span>
+              </button>
+            )}
+            {isHost && (
+              <button id="tutorial-toggle" type="button" role="switch" aria-checked={room.settings.tutorialVideo !== false} onClick={() => send({ t: 'updateSettings', settings: { tutorialVideo: room.settings.tutorialVideo === false } })}
+                className={`mt-2 flex w-full items-center gap-3 border p-3 text-left transition ${room.settings.tutorialVideo !== false ? 'border-accent bg-accent/10' : 'border-line/60 bg-ink/40'}`}>
+                <span className="text-[22px]">🎬</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-bold uppercase tracking-wider">{t('Tutorial video first')}</span>
+                  <span className="block text-[12px] text-muted">{t('Plays on your screen before the cards are dealt. You can skip it.')}</span>
+                </span>
+                <span className={`flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition ${room.settings.tutorialVideo !== false ? 'justify-end bg-accent' : 'justify-start bg-line'}`}><span className="h-5 w-5 rounded-full bg-white" /></span>
               </button>
             )}
             {!isHost && room.settings.gmHost && <p className="mt-3 text-[12px] text-muted">📺 {t('The host runs this game and does not get a role.')}</p>}

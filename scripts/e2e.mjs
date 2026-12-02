@@ -80,6 +80,8 @@ try {
   assert((await others[1].locator('text=tie: revote').count()) === 1, 'settings synced to other players');
 
   await host.click('button:has-text("Start game")');
+  // the tutorial video plays first on the host's screen: skip it
+  await host.waitForSelector('[data-skip-tutorial]', { timeout: 15000 }); await host.click('[data-skip-tutorial]');
   await waitPhase(/Role reveal/);
   await sleep(600);
   await pages[1].click('.cursor-pointer');

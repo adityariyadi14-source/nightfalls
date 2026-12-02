@@ -1,5 +1,5 @@
 /** Bump on every release: host and guests must run the same game rules. */
-export const GAME_VERSION = 124;
+export const GAME_VERSION = 125;
 
 import type { ChatMessage, ClientView, GameSettings, RoleId, Team } from '../engine/types';
 import type { NightActionKind } from '../engine/game';
@@ -33,6 +33,8 @@ export interface RoomView {
   isPublic: boolean;
   hostId: string;
   status: RoomStatus;
+  /** Mafia: the host is showing the tutorial video; everyone else waits */
+  tutorial?: boolean;
   players: LobbyPlayerInfo[];
   settings: GameSettings;
   game: ClientView | null;
@@ -105,6 +107,7 @@ export type C2S =
   | { t: 'updateProfile'; name: string; avatar: number; photo?: string | null; frame?: string | null }
   | { t: 'kick'; playerId: string }
   | { t: 'startGame' }
+  | { t: 'tutorial'; on: boolean }
   | { t: 'ackReveal' }
   | { t: 'nightAction'; kind: NightActionKind; target: string | null | boolean | string[] }
   | { t: 'vote'; target: string | null }

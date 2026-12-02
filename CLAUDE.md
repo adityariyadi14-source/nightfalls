@@ -39,5 +39,8 @@ ElevenLabs voice fallback. The owner deploys it by pasting a bundled copy into t
 - Mafia settings: `playMode` classic/task/realistic, `roleSet` important/nocitizen/random, `moveCards` (special
   moves dealt as cards from night 2), `gmHost` (host runs the game without a role; `GmScreen.tsx`). New settings
   keys must also be allowed in `sanitizeSettings` in `server/room.ts`.
+- Mafia online rooms play a tutorial video on the host's screen before the cards (`game/TutorialVideo.tsx`, room flag
+  `tutorial`, message `{ t: 'tutorial' }`, setting `tutorialVideo`, on unless turned off); guests see `TutorialWait`.
+  Its narration is `tut_1`..`tut_10` in `src/shared/voice.ts`. e2e scripts click `[data-skip-tutorial]`.
 - Minigames (`components/Minigames.tsx`) should stay easy; every task offers "skip" after 20 s (`TaskShell`).
 - Voice lines are fixed (`src/shared/voice.ts`); recordings on the site come first, then the Worker.

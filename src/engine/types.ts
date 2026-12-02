@@ -107,6 +107,8 @@ export interface GameSettings {
   moveCards?: boolean;
   /** the host does not play: they watch everything as the game master (a big screen) */
   gmHost?: boolean;
+  /** online rooms: a short tutorial video plays on the host's screen before the cards are dealt. On unless turned off. */
+  tutorialVideo?: boolean;
   /** the quick role set that made `roles` (cleared when roles are changed by hand); the engine ignores it */
   roleSet?: 'important' | 'nocitizen' | 'random';
   /** Realistic mode: town powers can be jammed (no action) or come back corrupted. On unless turned off. */

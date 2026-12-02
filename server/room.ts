@@ -70,7 +70,7 @@ const ALLOWED_SETTING_KEYS: (keyof GameSettings)[] = [
   'randomEvents', 'eventChance', 'firstNightKill', 'mafiaChat', 'theme', 'map',
   'trial', 'defenseSeconds', 'judgmentSeconds', 'lastWords', 'hardMode', 'secretVotes', 'mafiaChooseScene', 'firstMorning', 'firstMorningSeconds', 'realisticMode', 'interference',
   'playMode', 'roleSet', 'moveCards', 'gmHost'
-];
+, 'tutorialVideo'];
 
 const clampInt = (v: unknown, min: number, max: number, dflt: number) => {
   const n = Number(v);
@@ -125,6 +125,8 @@ export class Room {
   isPublic: boolean;
   hostId: string;
   status: RoomStatus = 'lobby';
+  /** Mafia: the host is showing the tutorial video before the cards are dealt */
+  tutorial = false;
   seats: Seat[] = [];
   settings: GameSettings;
   game: GameState | null = null;
@@ -451,8 +453,30 @@ export class Room {
     return null;
   }
 
+  /** The host starts (or ends) the tutorial video. It only starts when the game could start right away. */
+  showTutorial(by: string, on: boolean): string | null {
+    if (by !== this.hostId) return 'Only the host can start the game.';
+    if (this.status === 'playing') return 'Game already running.';
+    if (on) {
+      if (this.gameType !== 'mafia') return 'The tutorial is for Mafia.';
+      const err = this.mafiaStartError();
+      if (err) return err;
+    }
+    if (this.tutorial !== on) { this.tutorial = on; this.touch(); }
+    return null;
+  }
+
+  private mafiaStartError(): string | null {
+    const players = this.seats.filter((s) => s.connected);
+    const gm = !!this.settings.gmHost;
+    const playing = gm ? players.filter((s) => s.id !== this.hostId) : players;
+    if (playing.length < MIN_PLAYERS) return gm ? `Need at least ${MIN_PLAYERS} players besides the host.` : `Need at least ${MIN_PLAYERS} connected players.`;
+    return validateRoles(this.settings, playing.length);
+  }
+
   startGame(by: string): string | null {
     if (by !== this.hostId) return 'Only the host can start the game.';
+    this.tutorial = false;
     if (this.status === 'playing') return 'Game already running.';
     const players = this.seats.filter((s) => s.connected);
     if (this.gameType === 'alibi') {
@@ -537,6 +561,7 @@ export class Room {
   playAgain(by: string): string | null {
     if (by !== this.hostId) return 'Only the host can restart.';
     if (this.status !== 'ended') return 'Game is still running.';
+    this.tutorial = false;
     this.game = null;
     this.uc = null;
     this.cc = null;
@@ -734,6 +759,7 @@ export class Room {
       isPublic: this.isPublic,
       hostId: this.hostId,
       status: this.status,
+      tutorial: this.tutorial,
       players,
       settings: this.settings,
       game,

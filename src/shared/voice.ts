@@ -19,6 +19,17 @@ export const LINES = {
   town_wins: { voice: 'narrator', id: 'Mafia telah tumbang. Kota akhirnya bisa tidur nyenyak.', en: 'The Mafia has fallen. The town can finally sleep in peace.' },
   mafia_wins: { voice: 'narrator', id: 'Kota telah jatuh. Mulai malam ini, Mafia yang berkuasa.', en: 'The town has fallen. From tonight, the Mafia rules.' },
   other_wins: { voice: 'narrator', id: 'Tak ada yang menyangka. Pemenangnya bukan kota, bukan juga Mafia.', en: 'Nobody saw it coming. Neither the town nor the Mafia won.' },
+  // Mafia: the tutorial video shown on the host's screen before the cards are dealt
+  tut_1: { voice: 'narrator', id: 'Selamat datang di Nightfalls. Kota ini terlihat tenang... tapi di antara kalian, ada Mafia yang bersembunyi.', en: 'Welcome to Nightfalls. This town looks peaceful... but hidden among you is the Mafia.' },
+  tut_2: { voice: 'narrator', id: 'Ada dua kubu. Warga kota ingin menangkap Mafia. Mafia ingin menguasai kota. Ada juga beberapa peran netral dengan tujuan sendiri.', en: 'There are two sides. The town wants to catch the Mafia. The Mafia wants to take the town. A few neutral roles play for themselves.' },
+  tut_3: { voice: 'narrator', id: 'Sebentar lagi, kalian masing-masing dapat satu kartu peran. Lihat diam-diam, dan jangan tunjukkan pada siapa pun.', en: 'In a moment, each of you gets one role card. Look at it quietly, and show it to no one.' },
+  tut_4: { voice: 'narrator', id: 'Saat malam tiba, kota tertidur. Mafia memilih satu korban. Dokter melindungi seseorang, dan Detektif menyelidiki satu orang.', en: 'When night falls, the town sleeps. The Mafia picks a victim. The Doctor protects someone, and the Detective investigates one person.' },
+  tut_5: { voice: 'narrator', id: 'Di mode Task, kerjakan tugas kecil dulu untuk memakai kemampuanmu. Mulai malam kedua, kamu bisa dapat kartu jurus rahasia.', en: 'In Task mode, finish a quick task to use your power. From the second night, you may get a secret move card.' },
+  tut_6: { voice: 'narrator', id: 'Pagi harinya, semua bangun. Narator mengumumkan siapa yang menjadi korban malam itu.', en: 'In the morning, everyone wakes up. The narrator announces who fell that night.' },
+  tut_7: { voice: 'narrator', id: 'Lalu kalian berdiskusi. Siapa yang mencurigakan? Hati-hati... Mafia juga ikut bicara, dan mereka pandai berbohong.', en: 'Then you talk. Who seems suspicious? Careful... the Mafia talks too, and they lie well.' },
+  tut_8: { voice: 'narrator', id: 'Waktunya voting. Orang dengan suara terbanyak dikeluarkan dari permainan, dan perannya terungkap.', en: 'Time to vote. The player with the most votes is out of the game, and their role is revealed.' },
+  tut_9: { voice: 'narrator', id: 'Warga menang jika semua Mafia tertangkap. Mafia menang jika jumlah mereka sama dengan warga.', en: 'The town wins when every Mafia member is caught. The Mafia wins when they match the town in number.' },
+  tut_10: { voice: 'narrator', id: 'Kalau kamu sudah tersingkir, tetap diam ya. Siap? Lihat kartumu... dan jangan percaya siapa pun.', en: 'If you are out, stay quiet. Ready? Look at your card... and trust no one.' },
   // Deep Cover: Luna the moth
   luna_1: { voice: 'luna', id: 'Hmm, lumayan...', en: 'Hmm, not bad...' },
   luna_2: { voice: 'luna', id: 'Ayo, naik lagi!', en: 'Come on, higher!' },
