@@ -30,6 +30,9 @@ export const LINES = {
   tut_8: { voice: 'narrator', id: 'Waktunya voting. Orang dengan suara terbanyak dikeluarkan dari permainan, dan perannya terungkap.', en: 'Time to vote. The player with the most votes is out of the game, and their role is revealed.' },
   tut_9: { voice: 'narrator', id: 'Warga menang jika semua Mafia tertangkap. Mafia menang jika jumlah mereka sama dengan warga.', en: 'The town wins when every Mafia member is caught. The Mafia wins when they match the town in number.' },
   tut_10: { voice: 'narrator', id: 'Kalau kamu sudah tersingkir, tetap diam ya. Siap? Lihat kartumu... dan jangan percaya siapa pun.', en: 'If you are out, stay quiet. Ready? Look at your card... and trust no one.' },
+  tut_town: { voice: 'narrator', id: 'Beberapa warga punya kemampuan khusus. Ini peran warga di permainan kali ini.', en: 'Some townsfolk have special powers. These are the town roles in this game.' },
+  tut_mafia: { voice: 'narrator', id: 'Mafia juga punya anggota istimewa. Kenali mereka... sebelum terlambat.', en: 'The Mafia has special members too. Learn who they are... before it is too late.' },
+  tut_neutral: { voice: 'narrator', id: 'Dan ini peran netral. Mereka tidak memihak siapa pun, dan punya cara menang sendiri.', en: 'And these are the neutral roles. They side with no one, and win in their own way.' },
   // Deep Cover: Luna the moth
   luna_1: { voice: 'luna', id: 'Hmm, lumayan...', en: 'Hmm, not bad...' },
   luna_2: { voice: 'luna', id: 'Ayo, naik lagi!', en: 'Come on, higher!' },

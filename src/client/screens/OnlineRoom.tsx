@@ -115,7 +115,7 @@ export function OnlineRoom() {
   }
   // Mafia: the host shows the tutorial video before the cards are dealt; everyone else waits
   if (room.tutorial && room.status === 'lobby' && room.gameType === 'mafia') {
-    return actions.isHost ? <TutorialVideo onDone={() => { send({ t: 'tutorial', on: false }); send({ t: 'startGame' }); }} /> : <TutorialWait />;
+    return actions.isHost ? <TutorialVideo settings={room.settings} onDone={() => { send({ t: 'tutorial', on: false }); send({ t: 'startGame' }); }} /> : <TutorialWait />;
   }
   if (room.game && room.status !== 'lobby') {
     return <GameShell view={room.game} actions={actions} conn={online.status} roomCode={room.code} />;
