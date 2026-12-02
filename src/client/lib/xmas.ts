@@ -77,10 +77,10 @@ export function candyForGame() {
 
 export interface ShopItem { id: string; name: string; price: number; item?: string; reward?: Reward; limit?: number }
 export const XMAS_SHOP: ShopItem[] = [
-  { id: 'evt-candycane', name: 'Candy cane frame', price: 60, item: 'evt-candycane' },
-  { id: 'evt-reindeer', name: 'Reindeer frame', price: 120, item: 'evt-reindeer' },
-  { id: 'evt-snowglobe', name: 'Snow globe frame', price: 200, item: 'evt-snowglobe' },
-  { id: 'evt-gingerbread', name: 'Gingerbread frame', price: 260, item: 'evt-gingerbread' },
+  { id: 'evt-candycane', name: 'Peppermint twist', price: 60, item: 'evt-candycane' },
+  { id: 'evt-reindeer', name: 'Rudolph’s harness', price: 120, item: 'evt-reindeer' },
+  { id: 'evt-snowglobe', name: 'Snow globe', price: 200, item: 'evt-snowglobe' },
+  { id: 'evt-gingerbread', name: 'Gingerbread house', price: 260, item: 'evt-gingerbread' },
   { id: 'fate', name: 'Enhanced Night’s Fate', price: 45, reward: { enh: 1 }, limit: 10 },
   { id: 'coins', name: '500 coins', price: 30, reward: { coins: 500 }, limit: 10 }
 ];

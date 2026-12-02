@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef } from 'react';
+import { CandyCane, Gingerbread, Reindeer, Santa, SnowGlobe } from './XmasFrames';
 import { Bakery, BerryRibbon, BunnyLace, Citrus, CreamScallop, Gingham, Kitten, KittyCloud, Lace, LuckyClover, PearlBlossom, Sprinkles } from './CuteFrames';
 
 /*
@@ -7,7 +8,7 @@ import { Bakery, BerryRibbon, BunnyLace, Citrus, CreamScallop, Gingham, Kitten, 
  * The avatar square sits at 0..100 in a -45..145 view box.
  */
 
-type Kind = 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles' | 'sun';
+type Kind = 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles' | 'sun' | 'xcane' | 'xdeer' | 'xglobe' | 'xginger' | 'xsanta';
 
 function seeded(seed: number) {
   let h = seed >>> 0;
@@ -378,6 +379,11 @@ export function MythicArt({ kind, size, still }: { kind: Kind; size: number; sti
       {kind === 'cream' && <CreamScallop id={id} small={small} />}
       {kind === 'sprinkles' && <Sprinkles id={id} small={small} />}
       {kind === 'sun' && <Sun id={id} small={small} />}
+      {kind === 'xcane' && <CandyCane id={id} small={small} />}
+      {kind === 'xdeer' && <Reindeer id={id} small={small} />}
+      {kind === 'xglobe' && <SnowGlobe id={id} small={small} />}
+      {kind === 'xginger' && <Gingerbread id={id} small={small} />}
+      {kind === 'xsanta' && <Santa id={id} small={small} />}
     </svg>
   );
 }

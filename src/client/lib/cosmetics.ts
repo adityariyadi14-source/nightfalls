@@ -16,7 +16,7 @@ export interface FrameDef {
   /** a small ornament on top (emoji or text) */
   crown?: string;
   /** Mythicals are drawn as full illustrations instead of a ring */
-  art?: 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles' | 'sun';
+  art?: 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles' | 'sun' | 'xcane' | 'xdeer' | 'xglobe' | 'xginger' | 'xsanta';
   /** the photo inside is cut round to match a round frame */
   round?: boolean;
   /** which banner a Mythical belongs to */
@@ -244,11 +244,11 @@ export const FRAMES: FrameDef[] = [
   { id: 'pol-summer', slot: 'polaroid', name: 'Beach day', rarity: 'legendary', pool: 'limited', ring: {}, pol: { paper: 'radial-gradient(circle at 20% 15%, rgba(255,255,255,0.65), transparent 40%), radial-gradient(1.2px 1.2px at 30% 70%, rgba(120,70,20,0.35) 99%, transparent), radial-gradient(1.2px 1.2px at 70% 40%, rgba(120,70,20,0.35) 99%, transparent), linear-gradient(180deg, #f8e3b4, #e9c47f)', ink: '#7a3d0e', pin: '#ff8a3c', extra: 'summer', fx: 'sheen' } },
   // Ribbon & Lace (limited): the photo turns round to fit
   // Christmas event: never from WISH, only from the advent calendar and the Christmas shop
-  { id: 'evt-candycane', name: 'Candy cane frame', rarity: 'rare', pool: 'event', ring: { border: '4px solid transparent', borderImage: 'repeating-linear-gradient(45deg, #e8323c 0 6px, #fff 6px 12px) 4' }, crown: '🍬' },
-  { id: 'evt-reindeer', name: 'Reindeer frame', rarity: 'epic', pool: 'event', ring: { boxShadow: '0 0 0 3px #8a5a2b, 0 0 0 5px #3a2410, 0 0 14px 3px rgba(255,90,60,0.6)' }, anim: 'fx-pulse', crown: '🦌' },
-  { id: 'evt-snowglobe', name: 'Snow globe frame', rarity: 'epic', pool: 'event', ring: { boxShadow: '0 0 0 3px #dff4ff, 0 0 18px 5px rgba(160,220,255,0.85)' }, anim: 'fx-pulse', crown: '❄️' },
-  { id: 'evt-gingerbread', name: 'Gingerbread frame', rarity: 'legendary', pool: 'event', ring: { boxShadow: '0 0 0 4px #b8743a, 0 0 0 6px #fff4e0, 0 0 0 8px #b8743a, 0 0 20px 4px rgba(255,190,110,0.6)' }, crown: '🍪' },
-  { id: 'evt-santa', name: 'Santa’s frame', rarity: 'legendary', pool: 'event', ring: { boxShadow: '0 0 0 4px #d0142c, 0 0 0 7px #fff, 0 0 26px 8px rgba(255,214,90,0.8)' }, anim: 'fx-gold', crown: '🎅' },
+  { id: 'evt-candycane', name: 'Peppermint twist', rarity: 'epic', pool: 'event', ring: {}, art: 'xcane', round: true },
+  { id: 'evt-reindeer', name: 'Rudolph’s harness', rarity: 'epic', pool: 'event', ring: {}, art: 'xdeer', round: true },
+  { id: 'evt-snowglobe', name: 'Snow globe', rarity: 'legendary', pool: 'event', ring: {}, art: 'xglobe', round: true },
+  { id: 'evt-gingerbread', name: 'Gingerbread house', rarity: 'legendary', pool: 'event', ring: {}, art: 'xginger', round: true },
+  { id: 'evt-santa', name: 'Santa’s night', rarity: 'mythical', pool: 'event', ring: {}, art: 'xsanta', round: true },
   { id: 'charm-kitten', name: 'Sunny kitten', rarity: 'mythical', ring: {}, art: 'kitten', pool: 'limited', round: true },
   { id: 'charm-lace', name: 'Black lace', rarity: 'mythical', ring: {}, art: 'lace', pool: 'limited', round: true },
   { id: 'charm-bunny', name: 'Bunny lace', rarity: 'legendary', ring: {}, art: 'bunny', pool: 'limited', round: true },
@@ -409,7 +409,8 @@ export type ConsCharm = 'star' | 'heart' | 'snow' | 'paw' | 'pearl' | 'clover' |
 const CONS_BY_ART: Record<string, [string, ConsCharm]> = {
   galaxy: ['#b48cff', 'planet'], eclipse: ['#ffe7a8', 'moon'], astrolabe: ['#f2c46b', 'star'], constellation: ['#9fd8ff', 'star'], wreath: ['#cfefff', 'snow'], sun: ['#ffcf4a', 'sun'],
   kitten: ['#ffb347', 'paw'], lace: ['#f4f1ea', 'pearl'], bunny: ['#ff9ec0', 'bow'], gingham: ['#8fbbe6', 'heart'], clover: ['#8ddc7e', 'clover'], berry: ['#e0566a', 'berry'],
-  bakery: ['#e7a85a', 'heart'], citrus: ['#ff9a1f', 'flower'], pearl: ['#f6a8bf', 'pearl'], kittycloud: ['#f7a8c4', 'paw'], cream: ['#f5a3bd', 'heart'], sprinkles: ['#ff7aa8', 'star']
+  bakery: ['#e7a85a', 'heart'], citrus: ['#ff9a1f', 'flower'], pearl: ['#f6a8bf', 'pearl'], kittycloud: ['#f7a8c4', 'paw'], cream: ['#f5a3bd', 'heart'], sprinkles: ['#ff7aa8', 'star'],
+  xcane: ['#ff8a9a', 'heart'], xdeer: ['#e0a060', 'star'], xglobe: ['#cfefff', 'snow'], xginger: ['#e7a85a', 'heart'], xsanta: ['#ffd86b', 'star']
 };
 const CONS_BY_ID: Record<string, [string, ConsCharm]> = {
   gold: ['#f2c94a', 'star'], 'blood-moon': ['#ff3b4e', 'moon'], ghost: ['#e8f4ff', 'star'], spy: ['#f2c94a', 'star'], fire: ['#ff7a1a', 'flame'], ice: ['#bfeaff', 'snow'], rose: ['#e86a92', 'flower']

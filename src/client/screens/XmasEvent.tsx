@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { navigate } from '../lib/router';
 import { setPrefs, usePrefs } from '../lib/prefs';
-import { ADVENT, PRESENTS_PER_DAY, presentsLeft, XMAS_SHOP, adventToday, boughtCount, buyXmas, claimAdvent, useXmas, xmasOn, type XmasReward } from '../lib/xmas';
+import { ADVENT, PRESENTS_PER_DAY, presentsLeft, XMAS_SHOP, adventToday, boughtCount, buyXmas, claimAdvent, useXmas, xmasOn, type ShopItem, type XmasReward } from '../lib/xmas';
 import { itemById, wallet } from '../lib/cosmetics';
 import { Avatar } from '../components/Avatar';
 import { Snowfall, XmasLights } from '../components/XmasFx';
@@ -15,6 +15,7 @@ import { t } from '../lib/i18n';
  * hunt and the Christmas shop where candy canes buy event-only frames. */
 
 const RED = '#d0142c', GREEN = '#1f7a3a', GOLD = '#ffd98a';
+const RARITY_COL: Record<string, string> = { epic: '#c77dff', legendary: '#ffc94a', mythical: '#ff8a9a', rare: '#5ab0ff', common: '#cccccc' };
 
 function rewardBits(r: XmasReward) {
   const bits: string[] = [];
@@ -39,6 +40,7 @@ export function XmasEvent() {
     setOpened({ day, r });
   };
   const owned = wallet().owned;
+  const buy = (it: ShopItem) => { const e = buyXmas(it); if (e) { sfx.error(); toast(t(e), 'warn'); } else { sfx.coin(); toast(t('Bought: {item}', { item: t(it.name) }), 'success'); } };
   return (
     <div className="relative min-h-full overflow-hidden pb-16 text-white" style={{ background: 'radial-gradient(80% 50% at 50% 0%, rgba(208,20,44,0.35), transparent 70%), radial-gradient(70% 50% at 50% 100%, rgba(31,122,58,0.35), transparent 70%), linear-gradient(180deg, #0c1410, #070a08)' }}>
       <XmasLights />
@@ -59,6 +61,14 @@ export function XmasEvent() {
           <div className="mb-3 flex items-center justify-between">
             <h2 className="title text-[1.6rem]" style={{ color: GOLD }}>{t('Advent calendar')}</h2>
             <span className="text-[12px] text-white/70">{t('{n} of 25 opened', { n: x.advent.length })}</span>
+          </div>
+          <div className="mb-4 flex items-center gap-4 overflow-hidden rounded-[14px] border p-3" style={{ borderColor: '#ff8a9a66', background: 'radial-gradient(80% 90% at 20% 50%, rgba(255,216,107,0.22), rgba(0,0,0,0.4))' }} data-santa-showcase>
+            <span className="relative mx-6 my-6 flex h-[72px] w-[72px] shrink-0 items-center justify-center"><Avatar index={prefs.avatar} photo={prefs.photo} frame="evt-santa" size={72} ring={false} /></span>
+            <div className="min-w-0">
+              <div className="text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: '#ff8a9a' }}>{t('Mythical · door 25')}</div>
+              <div className="title text-[1.5rem] leading-tight" style={{ color: GOLD }}>{t('Santa’s night')}</div>
+              <div className="mt-1 text-[12px] leading-snug text-white/70">{t('Open every door you can to reach Christmas Day. Santa’s own frame waits behind the last one.')}</div>
+            </div>
           </div>
           <div className="grid grid-cols-5 gap-2">
             {ADVENT.map((r, i) => {
@@ -93,19 +103,31 @@ export function XmasEvent() {
         {/* the Christmas shop */}
         <section className="mt-5 rounded-[18px] border border-white/15 bg-black/35 p-4">
           <h2 className="title text-[1.4rem]" style={{ color: GOLD }}>🍬 {t('Christmas shop')}</h2>
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            {XMAS_SHOP.map((it) => {
-              const has = !!it.item && owned.includes(it.item);
+          <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {XMAS_SHOP.filter((it) => it.item).map((it) => {
+              const has = owned.includes(it.item!);
+              const def = itemById(it.item);
+              return (
+                <div key={it.id} data-shop={it.id} className="flex flex-col items-center overflow-hidden rounded-[14px] border p-3 text-center" style={{ borderColor: `${RARITY_COL[def?.rarity ?? 'epic']}66`, background: `radial-gradient(90% 60% at 50% 30%, ${RARITY_COL[def?.rarity ?? 'epic']}22, rgba(0,0,0,0.45))` }}>
+                  <span className="relative my-7 flex h-[64px] w-[64px] items-center justify-center"><Avatar index={prefs.avatar} photo={prefs.photo} frame={it.item} size={64} ring={false} /></span>
+                  <div className="mt-1 text-[14px] font-bold leading-tight">{t(it.name)}</div>
+                  <div className="mb-2 text-[10px] font-bold uppercase tracking-wider" style={{ color: RARITY_COL[def?.rarity ?? 'epic'] }}>{t(def?.rarity === 'legendary' ? 'Legendary · event only' : 'Epic · event only')}</div>
+                  <button type="button" disabled={has} onClick={() => buy(it)} className="mt-auto w-full rounded-full px-3 py-1.5 text-[13px] font-bold disabled:opacity-50" style={{ background: has ? 'rgba(255,255,255,0.1)' : RED }}>{has ? t('Owned') : `🍬 ${it.price}`}</button>
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+            {XMAS_SHOP.filter((it) => !it.item).map((it) => {
               const left = it.limit ? it.limit - boughtCount(it.id) : null;
               return (
                 <div key={it.id} data-shop={it.id} className="flex items-center gap-3 rounded-[12px] border border-white/10 bg-black/40 p-2.5">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center">{it.item ? <Avatar index={prefs.avatar} photo={prefs.photo} frame={it.item} size={40} ring={false} /> : <span className="text-[26px]">{it.reward?.enh ? '✦' : '🪙'}</span>}</span>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center text-[24px]">{it.reward?.enh ? '✦' : '🪙'}</span>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[14px] font-bold">{t(it.name)}</div>
-                    <div className="text-[11px] text-white/60">{it.item ? t(itemById(it.item)?.rarity === 'legendary' ? 'Legendary · event only' : 'Event only') : left !== null ? t('{n} left', { n: left }) : ''}</div>
+                    <div className="text-[11px] text-white/60">{left !== null ? t('{n} left', { n: left }) : ''}</div>
                   </div>
-                  <button type="button" disabled={has || left === 0} onClick={() => { const e = buyXmas(it); if (e) { sfx.error(); toast(t(e), 'warn'); } else { sfx.coin(); toast(t('Bought: {item}', { item: t(it.name) }), 'success'); } }}
-                    className="shrink-0 rounded-full px-3 py-1.5 text-[13px] font-bold disabled:opacity-40" style={{ background: has ? 'rgba(255,255,255,0.1)' : RED }}>{has ? t('Owned') : `🍬 ${it.price}`}</button>
+                  <button type="button" disabled={left === 0} onClick={() => buy(it)} className="shrink-0 rounded-full px-3 py-1.5 text-[13px] font-bold disabled:opacity-40" style={{ background: RED }}>🍬 {it.price}</button>
                 </div>
               );
             })}
