@@ -665,6 +665,9 @@ function MoveCard({ prompt, view, current, onPick, children, fromHand }: { promp
   const k = prompt.kind as NightActionKind;
   const used = current !== null && current !== undefined && current !== false;
   const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
+  // closed on a timer, not on an exit animation: a stuck animation must never leave the screen blurred
+  const close = () => { setClosing(true); setTimeout(() => { setOpen(false); setClosing(false); }, 260); };
   const role = view.me ? ROLES[view.me.role] : null;
   const tint = role?.color ?? '#d9a21b';
   const meta = PROMPT_TITLE[prompt.kind];
@@ -689,13 +692,13 @@ function MoveCard({ prompt, view, current, onPick, children, fromHand }: { promp
         </div>
       </motion.section>
       {/* the card on its own screen */}
-      <AnimatePresence>{open && <MoveScreen tint={tint} role={view.me?.role ?? 'citizen'} title={t(meta?.title ?? 'Special move')} buff={buff} cost={cost} once={ONCE.test(prompt.note ?? '')} used={used} fromHand={!!fromHand} onBack={() => { sfx.click(); setOpen(false); }} onCancel={() => { sfx.click(); cancel(); }}>{children}</MoveScreen>}</AnimatePresence>
+      {open && <MoveScreen closing={closing} tint={tint} role={view.me?.role ?? 'citizen'} title={t(meta?.title ?? 'Special move')} buff={buff} cost={cost} once={ONCE.test(prompt.note ?? '')} used={used} fromHand={!!fromHand} onBack={() => { sfx.click(); close(); }} onCancel={() => { sfx.click(); cancel(); }}>{children}</MoveScreen>}
     </>
   );
 }
 
 /** A played move card, full screen: the card flips in, you choose, it stamps "ready" and takes you back. */
-function MoveScreen({ tint, role, title, buff, cost, once, used, fromHand, onBack, onCancel, children }: { tint: string; role: string; title: string; buff: string; cost: string; once: boolean; used: boolean; fromHand: boolean; onBack: () => void; onCancel: () => void; children: React.ReactNode }) {
+function MoveScreen({ closing, tint, role, title, buff, cost, once, used, fromHand, onBack, onCancel, children }: { closing: boolean; tint: string; role: string; title: string; buff: string; cost: string; once: boolean; used: boolean; fromHand: boolean; onBack: () => void; onCancel: () => void; children: React.ReactNode }) {
   const [stamp, setStamp] = useState(false);
   const was = useRef(used);
   useEffect(() => {
@@ -710,10 +713,10 @@ function MoveScreen({ tint, role, title, buff, cost, once, used, fromHand, onBac
     was.current = used;
   }, [used]);
   return (
-    <motion.div data-move-screen className="fixed inset-0 z-[85] flex items-center justify-center p-3 sm:p-6" initial={{ backgroundColor: 'rgba(0,0,0,0)' }} animate={{ backgroundColor: 'rgba(0,0,0,0.88)' }} exit={{ backgroundColor: 'rgba(0,0,0,0)' }}>
-      <div className="absolute inset-0 backdrop-blur-sm" onClick={onBack} />
+    <motion.div data-move-screen className="fixed inset-0 z-[85] flex items-center justify-center p-3 sm:p-6" style={{ pointerEvents: closing ? 'none' : undefined }} initial={{ opacity: 0 }} animate={{ opacity: closing ? 0 : 1 }} transition={{ duration: 0.22 }}>
+      <div className="absolute inset-0 bg-black/90" onClick={onBack} />
       <motion.div className="relative flex max-h-[94vh] w-full max-w-xl flex-col overflow-hidden border-2" style={{ borderColor: tint, background: `radial-gradient(90% 40% at 50% 0%, ${tint}38, transparent 70%), linear-gradient(170deg, #1d1612, #0b0908 70%)`, boxShadow: `0 0 70px -12px ${tint}`, perspective: 1200 }}
-        initial={{ rotateY: -90, scale: 0.7, y: 60, opacity: 0 }} animate={{ rotateY: 0, scale: 1, y: 0, opacity: 1 }} exit={{ rotateY: 90, scale: 0.8, opacity: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 20 }}>
+        initial={{ rotateY: -90, scale: 0.7, y: 60, opacity: 0 }} animate={closing ? { rotateY: 90, scale: 0.8, y: 0, opacity: 0 } : { rotateY: 0, scale: 1, y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 160, damping: 20 }}>
         {/* header: the face of the card */}
         <div className="relative shrink-0 px-5 pb-4 pt-5 text-center">
           <motion.div className="absolute left-1/2 top-2 h-40 w-40 -translate-x-1/2 rounded-full" style={{ background: `radial-gradient(circle, ${tint}55, transparent 65%)` }} animate={{ scale: [1, 1.12, 1], opacity: [0.6, 1, 0.6] }} transition={{ duration: 2.6, repeat: Infinity }} />
