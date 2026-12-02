@@ -4,6 +4,7 @@ import { MIN_PLAYERS, validateRoles } from '../../engine';
 import { Background } from '../components/Background';
 import { PlayerCard, PlayerGrid } from '../components/PlayerGrid';
 import { SettingsForm } from '../components/SettingsForm';
+import { Radar } from '../components/Radar';
 import { Button, Modal, Page, Panel, TopBar } from '../components/ui';
 import { Chat } from '../components/Chat';
 import { GameShell } from '../game/GameShell';
@@ -13,14 +14,31 @@ import { toast } from '../lib/toast';
 import { setMusicMood } from '../lib/audio';
 import { connect, send, useOnline } from '../online/socket';
 import { t } from '../lib/i18n';
+import { P2P_MODE } from '../lib/env';
+import { loadLast } from '../online/p2p';
+import { hostingRoom } from '../online/socket';
 import { Icon } from '../components/Icon';
+import { UndercoverGame } from '../undercover/UndercoverGame';
+import type { UcActions } from '../undercover/UndercoverGame';
+import { UcSettingsForm } from '../undercover/UcSettingsForm';
+import { CorkBoard } from '../undercover/kit';
+import { validateUc, UC_MIN_PLAYERS } from '../../undercover/engine';
+import { UC_PACKS } from '../../undercover/words';
+import { CcScene, CcSettingsForm, ColdCaseGame } from '../coldcase/ColdCase';
+import type { CcActions } from '../coldcase/ColdCase';
+import { validateCc, CC_MIN_PLAYERS } from '../../coldcase/engine';
+import { SketchGame, SkScene, SkSettingsForm } from '../sketch/Sketch';
+import { DeepCoverRoom } from '../deepcover/DeepCoverRoom';
+import { AlibiRoom } from '../alibi/Alibi';
+import type { SkActions } from '../sketch/Sketch';
+import { validateSk, SK_MIN_PLAYERS } from '../../sketch/engine';
 
 export function OnlineRoom() {
   const online = useOnline();
   const room = online.room;
   useEffect(() => connect(), []);
   useEffect(() => {
-    if (online.status === 'online' && !room) {
+    if (online.status === 'online' && !room && !(P2P_MODE && loadLast())) {
       const t = setTimeout(() => navigate('/menu'), 1500);
       return () => clearTimeout(t);
     }
@@ -37,14 +55,15 @@ export function OnlineRoom() {
       judge: (verdict) => send({ t: 'judge', verdict }),
       lastWords: (text) => send({ t: 'lastWords', text }),
       chat: (text, channel) => send({ t: 'chat', text, channel }),
+      inspectClue: (index) => send({ t: 'inspectClue', index }),
       skipPhase: () => send({ t: 'skipPhase' }),
       playAgain: () => send({ t: 'playAgain' }),
       leave: () => {
         send({ t: 'leaveRoom' });
-        navigate('/menu');
+        navigate(room?.gameType === 'undercover' ? '/undercover' : room?.gameType === 'coldcase' ? '/coldcase' : room?.gameType === 'sketch' ? '/sketch' : room?.gameType === 'deepcover' ? '/deepcover' : room?.gameType === 'alibi' ? '/alibi' : '/menu');
       }
     }),
-    [room?.hostId, online.guestId, online.clockOffset]
+    [room?.hostId, online.guestId, online.clockOffset, room?.gameType]
   );
 
   if (!room) {
@@ -52,14 +71,47 @@ export function OnlineRoom() {
       <Page>
         <Background />
         <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">
-          <div className="pulse-ring flex h-16 w-16 items-center justify-center border border-accent text-accent"><Icon name="moon" size={28} /></div>
-          <p className="mt-4 text-muted">{online.status === 'online' ? t('Finding your room…') : t('Connecting to the server…')}</p>
+          <Radar size={120} label={P2P_MODE ? t('Connecting to the host…') : online.status === 'online' ? t('Finding your room…') : t('Connecting to the server…')} />
           <Button variant="ghost" className="mt-6" onClick={() => navigate('/menu')}>{t("Back to menu")}</Button>
         </div>
       </Page>
     );
   }
 
+  if (room.gameType === 'deepcover') return <DeepCoverRoom />;
+  if (room.gameType === 'alibi') return <AlibiRoom />;
+  if (room.sk && room.status !== 'lobby') {
+    const skActions: SkActions = {
+      act: (action) => send({ t: 'sk', action }),
+      playAgain: () => send({ t: 'playAgain' }),
+      leave: actions.leave,
+      isHost: actions.isHost,
+      clockOffset: online.clockOffset
+    };
+    return <SketchGame view={room.sk} actions={skActions} roomCode={room.code} />;
+  }
+  if (room.cc && room.status !== 'lobby') {
+    const ccActions: CcActions = {
+      act: (action) => send({ t: 'cc', action }),
+      playAgain: () => send({ t: 'playAgain' }),
+      leave: actions.leave,
+      isHost: actions.isHost,
+      clockOffset: online.clockOffset
+    };
+    return <ColdCaseGame view={room.cc} actions={ccActions} roomCode={room.code} />;
+  }
+  if (room.uc && room.status !== 'lobby') {
+    const ucActions: UcActions = {
+      act: (action) => send({ t: 'uc', action }),
+      chat: (text) => send({ t: 'chat', text, channel: 'public' }),
+      skip: () => send({ t: 'skipPhase' }),
+      playAgain: () => send({ t: 'playAgain' }),
+      leave: actions.leave,
+      isHost: actions.isHost,
+      clockOffset: online.clockOffset
+    };
+    return <UndercoverGame view={room.uc} actions={ucActions} conn={online.status} roomCode={room.code} scores={room.ucScores} />;
+  }
   if (room.game && room.status !== 'lobby') {
     return <GameShell view={room.game} actions={actions} conn={online.status} roomCode={room.code} />;
   }
@@ -75,8 +127,12 @@ function Lobby() {
   const [showSettings, setShowSettings] = useState(false);
   useEffect(() => setMusicMood('menu'), []);
   const connected = room.players.filter((p) => p.connected).length;
-  const err = validateRoles(room.settings, connected);
-  const canStart = isHost && connected >= MIN_PLAYERS && !err;
+  const uc = room.gameType === 'undercover';
+  const cc = room.gameType === 'coldcase';
+  const sk = room.gameType === 'sketch';
+  const minPlayers = uc ? UC_MIN_PLAYERS : cc ? CC_MIN_PLAYERS : sk ? SK_MIN_PLAYERS : MIN_PLAYERS;
+  const err = uc ? validateUc(room.ucSettings, connected) : cc ? validateCc(connected) : sk ? validateSk(connected) : validateRoles(room.settings, connected);
+  const canStart = isHost && connected >= minPlayers && !err;
   const inviteLink = `${location.origin}${location.pathname}#join-${room.code}`;
 
   const copy = async (text: string, what: string) => {
@@ -89,8 +145,10 @@ function Lobby() {
   };
 
   return (
+    <div className={uc ? 'uc' : ''}>
+    <BoardWrap on={uc} cc={cc} sk={sk}>
     <Page wide>
-      <Background theme={room.settings.theme} />
+      {!cc && !sk && <Background theme={room.settings.theme} uc={uc} />}
       <TopBar
         title={<span>{t("Lobby")} <span className="text-muted">·</span> <span className="font-mono tracking-[0.3em] text-accent">{room.code}</span></span>}
         onBack={() => setConfirmLeave(true)}
@@ -101,6 +159,28 @@ function Lobby() {
           </div>
         }
       />
+      {P2P_MODE && (
+        <div className={`mb-4 flex items-start gap-3 border p-3 text-[12px] leading-relaxed ${hostingRoom() ? 'border-amber-400/60 bg-amber-400/5 text-amber-100' : 'border-accent2/50 bg-accent2/5 text-fg/85'}`}>
+          <Icon name={hostingRoom() ? 'device' : 'globe'} size={18} className="mt-0.5 shrink-0" />
+          <span>
+            {hostingRoom()
+              ? t('This device is the host: the game runs here. Keep this page open and the screen on until the game ends. Share the code so friends can join.')
+              : t('Connected to the host’s device. If the connection drops, the game reconnects automatically.')}
+          </span>
+        </div>
+      )}
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {(['mafia', 'undercover', 'coldcase', 'sketch', 'deepcover', 'alibi'] as const).map((g) => {
+          const on = room.gameType === g;
+          return (
+            <button key={g} type="button" disabled={!isHost} onClick={() => send({ t: 'setGameType', gameType: g })} className={`p-3 text-left transition ${uc ? `paper ${on ? '!bg-[#e4472f] !text-[#fff6e8]' : ''}` : `border-2 ${on ? 'border-accent bg-accent/10' : 'border-line/60 bg-ink/40'}`} ${isHost ? '' : 'cursor-default'}`}>
+              <div className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-wider"><Icon name={g === 'mafia' ? 'mafia' : g === 'coldcase' ? 'key' : g === 'sketch' ? 'photo' : 'eye'} size={15} /> {g === 'coldcase' ? 'Cold Case' : g === 'sketch' ? 'Sketch Artist' : g === 'deepcover' ? 'Deep Cover' : g === 'alibi' ? 'Alibi' : t(g === 'mafia' ? 'Mafia' : 'Undercover')}{on && <Icon name="check" size={13} className="ml-auto text-accent" />}</div>
+              <div className={`mt-0.5 text-[11px] leading-snug ${uc && on ? 'text-[#fff6e8]/85' : 'text-muted'}`}>{t(g === 'mafia' ? 'Secret roles, nights and votes. 4+ players.' : g === 'coldcase' ? 'Ask anything, they answer yes or no. 2+ players.' : g === 'sketch' ? 'One draws, the rest race to guess. 2+ players.' : g === 'deepcover' ? 'Rare answers fly highest. 2–6 players.' : g === 'alibi' ? 'One player was not there. Find them. 3–8 players.' : 'Secret words: find who has a different one. 3+ players.')}</div>
+            </button>
+          );
+        })}
+      </div>
+      {!isHost && <p className="-mt-2 mb-3 text-[11px] text-muted">{t('The host chooses the game.')}</p>}
       <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
         <div className="space-y-4">
           <Panel
@@ -109,15 +189,16 @@ function Lobby() {
           >
             <PlayerGrid>
               {room.players.map((p) => (
+                <motion.div key={p.id} layout initial={{ opacity: 0, y: -40, scale: 0.8 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 22 }}>
                 <PlayerCard
-                  key={p.id}
                   p={{ ...p, alive: true, silenced: false, role: null, team: null }}
                   meId={me}
                   footer={isHost && p.id !== me ? <button className="text-[11px] text-danger hover:underline" onClick={() => send({ t: 'kick', playerId: p.id })}>{t("remove")}</button> : undefined}
                   badge={!p.connected ? <span className="chip !text-[10px]">{t("reconnecting\u2026")}</span> : undefined}
                 />
+                </motion.div>
               ))}
-              {Array.from({ length: Math.max(0, MIN_PLAYERS - room.players.length) }).map((_, i) => (
+              {Array.from({ length: Math.max(0, minPlayers - room.players.length) }).map((_, i) => (
                 <div key={i} className="card-player border-dashed opacity-50"><div className="flex h-14 w-14 items-center justify-center rounded-full border border-dashed border-line text-xl text-muted">?</div><span className="text-xs text-muted">{t("waiting")}</span></div>
               ))}
             </PlayerGrid>
@@ -131,6 +212,18 @@ function Lobby() {
                 <Button size="lg" variant="ghost" onClick={() => setShowSettings(true)}>{t("Game settings")}</Button>
               </motion.div>
             )}
+            {isHost && (
+              <button id="gm-toggle" type="button" role="switch" aria-checked={!!room.settings.gmHost} onClick={() => send({ t: 'updateSettings', settings: { gmHost: !room.settings.gmHost } })}
+                className={`mt-3 flex w-full items-center gap-3 border p-3 text-left transition ${room.settings.gmHost ? 'border-accent bg-accent/10' : 'border-line/60 bg-ink/40'}`}>
+                <span className="text-[22px]">📺</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-bold uppercase tracking-wider">{t('I run the game (no role)')}</span>
+                  <span className="block text-[12px] text-muted">{t('Watch everyone from one screen, roles hidden until you tap. Share it to a TV.')}</span>
+                </span>
+                <span className={`flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition ${room.settings.gmHost ? 'justify-end bg-accent' : 'justify-start bg-line'}`}><span className="h-5 w-5 rounded-full bg-white" /></span>
+              </button>
+            )}
+            {!isHost && room.settings.gmHost && <p className="mt-3 text-[12px] text-muted">📺 {t('The host runs this game and does not get a role.')}</p>}
             {!isHost && <Button className="mt-4" variant="ghost" onClick={() => setShowSettings(true)}>{t("View settings")}</Button>}
           </Panel>
           <Panel title={t("Room summary")}>
@@ -144,19 +237,35 @@ function Lobby() {
 
       <Modal open={showSettings} onClose={() => setShowSettings(false)} title={isHost ? t('Game settings') : t('Game settings (host only)')}>
         <div className="scrollbar-thin max-h-[70vh] overflow-y-auto pr-1">
-          <SettingsForm settings={room.settings} playerCount={Math.max(connected, MIN_PLAYERS)} mode="online" readOnly={!isHost} onChange={(p) => send({ t: 'updateSettings', settings: p })} />
+          {sk ? (
+            <SkSettingsForm settings={room.skSettings} readOnly={!isHost} onChange={(p) => send({ t: 'updateSkSettings', settings: p })} />
+          ) : cc ? (
+            <CcSettingsForm settings={room.ccSettings} readOnly={!isHost} onChange={(p) => send({ t: 'updateCcSettings', settings: p })} />
+          ) : uc ? (
+            <UcSettingsForm settings={room.ucSettings} players={Math.max(connected, UC_MIN_PLAYERS)} readOnly={!isHost} onChange={(p) => send({ t: 'updateUcSettings', settings: p })} />
+          ) : (
+            <SettingsForm settings={room.settings} playerCount={Math.max(connected - (room.settings.gmHost ? 1 : 0), MIN_PLAYERS)} mode="online" readOnly={!isHost} onChange={(p) => send({ t: 'updateSettings', settings: p })} />
+          )}
         </div>
         <Button className="mt-3 w-full" onClick={() => setShowSettings(false)}>{t("Done")}</Button>
       </Modal>
       <Modal open={confirmLeave} onClose={() => setConfirmLeave(false)} title={t("Leave room?")}>
-        <p className="text-sm text-muted">{t("You'll lose your seat in this lobby.")}</p>
+        <p className="text-sm text-muted">{hostingRoom() ? t('You are the host. Leaving closes the room for everyone.') : t("You'll lose your seat in this lobby.")}</p>
         <div className="mt-4 flex gap-2">
-          <Button variant="danger" className="flex-1" onClick={() => { send({ t: 'leaveRoom' }); navigate('/menu'); }}>{t("Leave")}</Button>
+          <Button variant="danger" className="flex-1" onClick={() => { send({ t: 'leaveRoom' }); navigate(uc ? '/undercover' : cc ? '/coldcase' : sk ? '/sketch' : '/menu'); }}>{t("Leave")}</Button>
           <Button variant="ghost" className="flex-1" onClick={() => setConfirmLeave(false)}>{t("Stay")}</Button>
         </div>
       </Modal>
     </Page>
+    </BoardWrap>
+    </div>
   );
+}
+
+function BoardWrap({ on, cc, sk, children }: { on: boolean; cc?: boolean; sk?: boolean; children: React.ReactNode }) {
+  if (sk) return <SkScene><div className="sk-lobby">{children}</div></SkScene>;
+  if (cc) return <CcScene><div className="cc-lobby">{children}</div></CcScene>;
+  return on ? <CorkBoard>{children}</CorkBoard> : <>{children}</>;
 }
 
 function SummaryChips() {
@@ -164,6 +273,42 @@ function SummaryChips() {
   if (!room) return null;
   const s = room.settings;
   const roles = Object.entries(s.roles).filter(([, n]) => n);
+  if (room.gameType === 'sketch') {
+    const k = room.skSettings;
+    return (
+      <div className="flex flex-wrap gap-1.5 text-xs">
+        <span className="chip">{t('{n}× round the table', { n: k.laps })}</span>
+        <span className="chip">{t('{n}s to draw', { n: k.seconds })}</span>
+        <span className="chip">{k.lang === 'id' ? 'Bahasa Indonesia' : 'English'}</span>
+        <span className="chip">{t(k.hints ? 'Letter hints' : 'No hints')}</span>
+      </div>
+    );
+  }
+  if (room.gameType === 'coldcase') {
+    const c = room.ccSettings;
+    return (
+      <div className="flex flex-wrap gap-1.5 text-xs">
+        <span className="chip">{t(c.mode === 'turns' ? 'Turns' : 'Classic')}</span>
+        {c.mode !== 'turns' && <span className="chip">{t('{n}× round the table', { n: c.laps })}</span>}
+        <span className="chip">{c.maxQuestions ? t('{n} questions', { n: c.maxQuestions }) : t('No question limit')}</span>
+        <span className="chip">{c.minutes ? t('{n} min per case', { n: c.minutes }) : t('No time limit')}</span>
+      </div>
+    );
+  }
+  if (room.gameType === 'undercover') {
+    const u = room.ucSettings;
+    return (
+      <div className="flex flex-wrap gap-1.5 text-xs">
+        <span className="chip">{t('{n} Undercover', { n: u.undercovers })}</span>
+        <span className="chip">{t('{n} Mr. White', { n: u.blanks })}</span>
+        <span className="chip">{t('clue {n}s', { n: u.clueSeconds })}</span>
+        <span className="chip">{t('talk {n}s', { n: u.discussSeconds })}</span>
+        <span className="chip">{t('vote {n}s', { n: u.voteSeconds })}</span>
+        <span className="chip">{u.lang === 'id' ? 'Bahasa Indonesia' : 'English'}</span>
+        {u.lang === 'id' && <span className="chip">{t(UC_PACKS.find((p) => p.id === (u.pack ?? 'all'))!.name)}</span>}
+      </div>
+    );
+  }
   return (
     <div className="flex flex-wrap gap-1.5 text-xs">
       {roles.map(([r, n]) => <span key={r} className="chip">{n}× {r}</span>)}

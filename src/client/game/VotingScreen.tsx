@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ExecutionCinematic } from '../components/ExecutionCinematic';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { ClientView } from '../../engine';
 import { ROLES, EVENTS } from '../../engine';
@@ -17,10 +18,12 @@ export function VotingScreen({ view, actions, voterId }: { view: ClientView; act
   const me = view.me;
   const voter = voterId ?? me?.id ?? null;
   const voterP = view.players.find((p) => p.id === voter);
-  const canVote = !!voterP && voterP.alive && view.phase === 'voting';
+  const myStatus = me && me.id === voter ? me : null;
+  const lostVote = !!myStatus?.noVoteToday;
+  const canVote = !!voterP && (voterP.alive || !!voterP.risen) && view.phase === 'voting' && !lostVote;
   const alive = view.players.filter((p) => p.alive);
   const candidates = view.revoteCandidates ? alive.filter((p) => view.revoteCandidates!.includes(p.id)) : alive;
-  const anonymous = view.activeEvent === 'anonymous_vote';
+  const anonymous = view.activeEvent === 'anonymous_vote' || !!view.settings.secretVotes;
   const event = view.activeEvent ? EVENTS[view.activeEvent] : null;
   const [picked, setPicked] = useState<string | null | undefined>(undefined);
   const myVote = picked !== undefined ? picked : view.myVote;
@@ -54,14 +57,14 @@ export function VotingScreen({ view, actions, voterId }: { view: ClientView; act
 
       {voterId && voterP && (
         <div className="glass mb-4 flex items-center gap-3 rounded-2xl p-3">
-          <Avatar index={voterP.avatar} photo={voterP.photo} size={40} />
+          <Avatar index={voterP.avatar} photo={voterP.photo} frame={voterP.frame} size={40} />
           <div><div className="font-semibold">{t('{name}, cast your vote', { name: voterP.name })}</div><div className="text-xs text-muted">{t("Your choice is secret.")}</div></div>
         </div>
       )}
 
       <div className={`grid gap-4 ${actions.mode === 'online' ? 'lg:grid-cols-[1fr_20rem]' : ''}`}>
         <div className="space-y-4">
-          <Panel title={t(`Ballot · ${votedCount}/${total} voted`)} right={anonymous && <span className="chip"><Icon name="anonymous_vote" size={11} /> {t("anonymous")}</span>}>
+          <Panel title={t(`Ballot · ${votedCount}/${total} voted`)} right={anonymous && <span className="chip"><Icon name="anonymous_vote" size={11} /> {t(view.settings.secretVotes ? 'secret ballot' : 'anonymous')}</span>}>
             <div className="grid gap-2 sm:grid-cols-2">
               {candidates.map((p) => {
                 const n = tally[p.id] ?? 0;
@@ -78,14 +81,14 @@ export function VotingScreen({ view, actions, voterId }: { view: ClientView; act
                   >
                     <motion.div className="absolute inset-y-0 left-0 bg-danger/20" initial={false} animate={{ width: `${total ? (n / total) * 100 : 0}%` }} transition={{ type: 'spring', bounce: 0.2 }} />
                     <div className="relative flex items-center gap-3">
-                      <Avatar index={p.avatar} photo={p.photo} size={44} />
+                      <Avatar index={p.avatar} photo={p.photo} frame={p.frame} size={44} />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 truncate font-semibold">{p.name}{p.silenced && <span title="Silenced" className="text-fuchsia-300"><Icon name="mute" size={13} /></span>}{p.id === view.doubleVoter && <span title={t("Town Elder")}>⚖️</span>}</div>
                         <div className="mt-1 flex min-h-[18px] flex-wrap gap-1">
                           <AnimatePresence>
                             {voters.map((v) => (
                               <motion.span key={v.id} initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0, opacity: 0 }} title={v.name}>
-                                <Avatar index={v.avatar} photo={v.photo} size={18} ring={false} />
+                                <Avatar index={v.avatar} photo={v.photo} frame={v.frame} size={18} ring={false} />
                               </motion.span>
                             ))}
                           </AnimatePresence>
@@ -99,7 +102,8 @@ export function VotingScreen({ view, actions, voterId }: { view: ClientView; act
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs text-muted">
-                {canVote ? (myVote === undefined ? t('Tap a player to vote.') : myVote === null ? t('You chose to skip.') : t(`You voted for ${view.players.find((p) => p.id === myVote)?.name}. Tap another to change.`)) : voterP && !voterP.alive ? t('You are dead and cannot vote.') : t('Waiting for votes…')}
+                {canVote ? (myVote === undefined ? t('Tap a player to vote.') : myVote === null ? t('You chose to skip.') : t(`You voted for ${view.players.find((p) => p.id === myVote)?.name}. Tap another to change.`)) : lostVote ? t('You lost your vote on a bad bet.') : voterP && !voterP.alive ? t('You are dead and cannot vote.') : t('Waiting for votes…')}
+                {myStatus?.mayorDouble && canVote && <span className="ml-2 font-bold text-amber-300">{t('Mayor: your vote counts double today.')}</span>}
               </div>
               <div className="flex items-center gap-2">
                 {(tally.skip ?? 0) > 0 && <span className="chip">skip · {tally.skip}</span>}
@@ -119,14 +123,14 @@ export function VotingScreen({ view, actions, voterId }: { view: ClientView; act
           )}
 
           {voterId && (
-            <Button size="lg" className="w-full" disabled={myVote === undefined} onClick={() => actions.done?.()}>
-              {t("Confirm & pass the device")}
+            <Button size="lg" className="w-full" disabled={myVote === undefined && !lostVote} onClick={() => actions.done?.()}>
+              {t(actions.practice ? 'Confirm' : 'Confirm & pass the device')}
             </Button>
           )}
         </div>
         {actions.mode === 'online' && me && (
-          <Panel title={me.alive ? t('Town square') : t('Graveyard chat')} className="flex h-[24rem] flex-col lg:h-auto">
-            {me.alive ? (
+          <Panel title={me.alive || me.risen ? t('Town square') : t('Graveyard chat')} className="flex h-[24rem] flex-col lg:h-auto">
+            {me.alive || me.risen ? (
               <Chat messages={view.chat} channel="public" meId={me.id} onSend={(t) => actions.chat(t, 'public')} disabled={me.silenced ? t('You have been silenced today') : false} />
             ) : (
               <Chat messages={view.chat} channel="dead" meId={me.id} onSend={(t) => actions.chat(t, 'dead')} />
@@ -143,7 +147,9 @@ export function VoteResultScreen({ view, actions }: { view: ClientView; actions:
   const res = view.lastVote;
   const victim = res?.eliminated ? view.players.find((p) => p.id === res.eliminated) : null;
   const [stage, setStage] = useState(0);
+  const [intro, setIntro] = useState(() => !!victim);
   useEffect(() => {
+    if (intro) return;
     setStage(0);
     sfx.gavel();
     const a = setTimeout(() => setStage(1), 1200);
@@ -153,11 +159,12 @@ export function VoteResultScreen({ view, actions }: { view: ClientView; actions:
       res?.extraDeaths.forEach((d, i) => setTimeout(() => (d.cause === 'bomb' ? sfx.explosion() : sfx.heartbreak()), i * 500));
     }, 3800);
     return () => { clearTimeout(a); clearTimeout(b); clearTimeout(c); };
-  }, [res?.day, res?.eliminated]);
+  }, [res?.day, res?.eliminated, intro]);
   const sorted = useMemo(() => Object.entries(res?.tally ?? {}).sort((a, b) => b[1] - a[1]), [res]);
   if (!res) return null;
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col items-center px-4 pb-8 pt-6">
+      <AnimatePresence>{intro && victim && <ExecutionCinematic view={view} result={res} victim={victim} onDone={() => setIntro(false)} />}</AnimatePresence>
       <div className="w-full"><LastWordsPrompt view={view} actions={actions} /></div>
       <motion.div className="glass w-full rounded-3xl p-6 text-center" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
         <p className="label">{t('Day {n} · verdict', { n: view.day })}</p>
@@ -165,7 +172,7 @@ export function VoteResultScreen({ view, actions }: { view: ClientView; actions:
           <>
             <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.3, type: 'spring' }} className="my-5 flex flex-col items-center">
               <motion.div animate={stage >= 2 ? { filter: 'grayscale(1) brightness(0.5)', y: 10, rotate: -6 } : {}} transition={{ duration: 0.8 }}>
-                <Avatar index={victim.avatar} photo={victim.photo} size={110} dead={stage >= 2} />
+                <Avatar index={victim.avatar} photo={victim.photo} frame={victim.frame} size={110} dead={stage >= 2} />
               </motion.div>
               <h2 className="title mt-4 text-3xl font-black">{victim.name}</h2>
               <AnimatePresence>
@@ -222,7 +229,7 @@ export function VoteResultScreen({ view, actions }: { view: ClientView; actions:
               <div className="bg-danger" style={{ width: `${(res.trial.guilty / Math.max(1, res.trial.guilty + res.trial.innocent)) * 100}%` }} />
               <div className="flex-1 bg-accent2/70" />
             </div>
-            {res.trial.votes.length > 0 && view.activeEvent !== 'anonymous_vote' && (
+            {res.trial.votes.length > 0 && view.activeEvent !== 'anonymous_vote' && !view.settings.secretVotes && (
               <div className="mt-2 flex flex-wrap gap-1">
                 {res.trial.votes.map((v) => {
                   const p = view.players.find((x) => x.id === v.voterId);
@@ -237,7 +244,7 @@ export function VoteResultScreen({ view, actions }: { view: ClientView; actions:
             const p = view.players.find((x) => x.id === id);
             return (
               <div key={id} className="flex items-center gap-2 text-sm">
-                {p ? <Avatar index={p.avatar} photo={p.photo} size={22} ring={false} /> : <span className="w-[22px] text-center">⏭</span>}
+                {p ? <Avatar index={p.avatar} photo={p.photo} frame={p.frame} size={22} ring={false} /> : <span className="w-[22px] text-center">⏭</span>}
                 <span className="flex-1 truncate">{p ? p.name : t('Skip')}</span>
                 <div className="h-2 w-28 overflow-hidden rounded-full bg-ink/70"><div className="h-full bg-danger" style={{ width: `${(n / Math.max(1, sorted[0][1])) * 100}%` }} /></div>
                 <span className="w-5 text-right font-bold tabular-nums">{n}</span>
@@ -247,7 +254,7 @@ export function VoteResultScreen({ view, actions }: { view: ClientView; actions:
         </div>
         {actions.mode === 'online' && <div className="mx-auto mt-5 max-w-xs"><Timer endsAt={view.phaseEndsAt} startedAt={view.phaseStartedAt} offset={actions.clockOffset} label={t("Night falls in")} /></div>}
         {(actions.isHost || actions.mode === 'local') && view.phase === 'voteResult' && (
-          <Button className="mt-4" onClick={() => actions.skipPhase()}>{t("Continue")}</Button>
+          <Button className="mt-4" variant={view.ending ? 'danger' : undefined} onClick={() => actions.skipPhase()}>{view.ending ? t('See how it ends') : t('Continue')}</Button>
         )}
       </motion.div>
     </div>

@@ -1,0 +1,451 @@
+import { ConsAura } from './ConsAura';
+import { consOf, RARITY } from '../lib/cosmetics';
+import type { CSSProperties, ReactNode } from 'react';
+import { Avatar } from './Avatar';
+import { Icon } from './Icon';
+import type { CardSkin, FrameDef, PolSkin } from '../lib/cosmetics';
+import { usePrefs } from '../lib/prefs';
+import { t } from '../lib/i18n';
+
+/* Skins for the two games: the sealed back of the Mafia role card, and the Undercover polaroid. */
+
+/** Moving light / stars / embers drawn over a skin. */
+export function SkinFx({ fx, color = '#fff' }: { fx?: 'sheen' | 'stars' | 'embers' | 'pulse' | 'snow' | 'waves' | 'absolute'; color?: string }) {
+  if (!fx || fx === 'absolute') return null;
+  if (fx === 'snow') return (
+    <span className="pointer-events-none absolute inset-0 overflow-hidden">
+      {Array.from({ length: 18 }, (_, k) => <span key={k} className="skin-snow" style={{ left: `${(k * 53 + 5) % 100}%`, width: 2 + (k % 3), height: 2 + (k % 3), animationDelay: `${-((k * 0.61) % 5)}s`, animationDuration: `${4 + (k % 5) * 0.8}s` }} />)}
+    </span>
+  );
+  if (fx === 'waves') return (
+    <span className="pointer-events-none absolute inset-x-0 bottom-0 top-[60%] overflow-hidden">
+      {Array.from({ length: 7 }, (_, k) => <span key={k} className="skin-wave" style={{ top: `${10 + k * 13}%`, left: `${(k * 29) % 70}%`, width: `${18 + (k % 3) * 10}%`, animationDelay: `${k * 0.45}s` }} />)}
+    </span>
+  );
+  if (fx === 'sheen') return <span className="skin-sheen pointer-events-none absolute inset-0" />;
+  if (fx === 'pulse') return <span className="skin-pulse pointer-events-none absolute inset-0" style={{ boxShadow: `inset 0 0 18px ${color}` }} />;
+  const n = fx === 'stars' ? 22 : 14;
+  return (
+    <span className="pointer-events-none absolute inset-0 overflow-hidden">
+      {Array.from({ length: n }, (_, k) => (
+        <span
+          key={k}
+          className={fx === 'stars' ? 'skin-star' : 'skin-ember'}
+          style={{ left: `${(k * 41 + 7) % 100}%`, top: fx === 'stars' ? `${(k * 67 + 11) % 100}%` : undefined, animationDelay: `${(k * 0.37) % 3}s`, animationDuration: fx === 'stars' ? `${2 + (k % 4) * 0.6}s` : `${2.4 + (k % 5) * 0.5}s`, background: fx === 'stars' ? color : undefined }}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** The curved four-point sparkle (same shape as the wish star). */
+export function Sparkle({ size, color, ghost = true }: { size: number; color: string; ghost?: boolean }) {
+  const d = 'M50 0 C53.5 36 64 46.5 100 50 C64 53.5 53.5 64 50 100 C46.5 64 36 53.5 0 50 C36 46.5 46.5 36 50 0 Z';
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden style={{ overflow: 'visible', filter: `drop-shadow(0 0 ${size * 0.08}px ${color})` }}>
+      {ghost && <path d={d} transform="rotate(45 50 50) translate(50 50) scale(0.6) translate(-50 -50)" fill="#ffd6de" opacity="0.8" />}
+      <path d={d} fill={color} />
+    </svg>
+  );
+}
+
+/** The sealed back of a role card, dressed in a skin. Fills its parent. */
+export function CardBack({ skin, footer, pulse, compact, cons = 0 }: { skin: CardSkin; footer?: ReactNode; pulse?: boolean; compact?: boolean; cons?: number }) {
+  return (
+    <>
+      <CardFace skin={skin} footer={footer} pulse={pulse} compact={compact} />
+      {cons > 0 && <CardCons level={cons} color={skin.edge} compact={compact} />}
+    </>
+  );
+}
+
+/**
+ * Constellation effects on a role card, stronger than on frames because the card is big and alone on screen:
+ *  C1 a bright star orbits the emblem, the emblem glows
+ *  C2 stardust rises up the whole card, the edge starts to glow
+ *  C3 sparkles pulse in the four corners, a second star and a turning ring join the orbit
+ *  C4 a light runs round the border, the six-star pattern turns behind the emblem
+ *  C5 the whole card breathes with light from inside
+ *  C6 six stars crown the emblem, a sheen sweeps the card and gold motes drift across it
+ */
+function CardCons({ level, color, compact }: { level: number; color: string; compact?: boolean }) {
+  const k = compact ? 0.42 : 1;
+  const orbits = level >= 6 ? 6 : level >= 3 ? 2 : 1;
+  const ring = compact ? 40 : 150; // orbit diameter round the emblem
+  return (
+    <span className="card-face pointer-events-none absolute inset-0 overflow-hidden">
+      {/* a dark pool behind the emblem so the light reads on any pattern */}
+      <span className="absolute left-1/2 top-[45%] rounded-full" style={{ width: ring * 1.7, height: ring * 1.7, transform: 'translate(-50%, -50%)', background: 'radial-gradient(circle, rgba(0,0,0,0.55), rgba(0,0,0,0.25) 45%, transparent 70%)' }} />
+      {/* emblem halo */}
+      <span className="cons-breathe absolute left-1/2 top-[45%] rounded-full" style={{ width: ring * 1.15, height: ring * 1.15, transform: 'translate(-50%, -50%)', background: `radial-gradient(circle, ${color}cc, ${color}44 40%, transparent 70%)`, animationDuration: '2.2s' }} />
+      {level >= 5 && <span className="cons-breathe absolute inset-0" style={{ boxShadow: `inset 0 0 ${50 * k}px ${color}, inset 0 0 ${110 * k}px ${color}88` }} />}
+      {level >= 2 && <span className="cons-breathe absolute inset-0" style={{ boxShadow: `inset 0 0 0 ${Math.max(1.5, 3 * k)}px ${color}, inset 0 0 ${26 * k}px ${color}`, animationDuration: '3.2s' }} />}
+      {level >= 4 && <span className="cons-border absolute inset-0" style={{ ['--cc' as string]: color, padding: Math.max(2, 4 * k) }} />}
+      {level >= 2 && Array.from({ length: compact ? 9 : 22 }, (_, i) => (
+        <span key={i} className="cons-rise absolute rounded-full" style={{ left: `${(i * 41 + 9) % 94 + 3}%`, width: (3 + (i % 3) * 1.5) * k + 1, height: (3 + (i % 3) * 1.5) * k + 1, background: i % 3 ? '#fff' : color, boxShadow: `0 0 ${10 * k}px ${color}, 0 0 ${3 * k}px #fff`, animationDelay: `${-((i * 0.47) % 4)}s`, animationDuration: `${3 + (i % 4) * 0.6}s` }} />
+      ))}
+      {level >= 3 && [[11, 9], [89, 9], [11, 91], [89, 91]].map(([x, y], i) => (
+        <span key={i} className="absolute" style={{ left: `${x}%`, top: `${y}%`, transform: 'translate(-50%, -50%)' }}><span className="cons-pop block" style={{ animationDelay: `${i * 0.4}s` }}><Sparkle size={compact ? 11 : 30} color={color} /></span></span>
+      ))}
+      {level >= 3 && <span className="cons-ring absolute left-1/2 top-[45%] rounded-full" style={{ width: ring * 1.3, height: ring * 1.3, marginLeft: -ring * 0.65, marginTop: -ring * 0.65, border: `${compact ? 1 : 2}px dashed ${color}`, boxShadow: `0 0 ${10 * k}px ${color}` }} />}
+      {level >= 4 && (
+        <svg className="cons-pattern absolute left-1/2 top-[45%]" width={ring * 1.6} height={ring * 1.6} viewBox="0 0 100 100" style={{ marginLeft: -ring * 0.8, marginTop: -ring * 0.8, overflow: 'visible' }}>
+          {Array.from({ length: 6 }, (_, i) => {
+            const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+            const b = ((i + 1) / 6) * Math.PI * 2 - Math.PI / 2;
+            return (
+              <g key={i}>
+                <line x1={50 + Math.cos(a) * 48} y1={50 + Math.sin(a) * 48} x2={50 + Math.cos(b) * 48} y2={50 + Math.sin(b) * 48} stroke={color} strokeWidth="1.2" opacity="0.9" style={{ filter: `drop-shadow(0 0 2px ${color})` }} />
+                <circle cx={50 + Math.cos(a) * 48} cy={50 + Math.sin(a) * 48} r="3" fill="#fff" style={{ filter: `drop-shadow(0 0 4px ${color})` }} />
+              </g>
+            );
+          })}
+        </svg>
+      )}
+      {/* stars in orbit round the emblem */}
+      {Array.from({ length: orbits }, (_, i) => {
+        const dur = level >= 6 ? 8 : 4.5 + i * 1.5;
+        return (
+          <span key={`o${i}`} className="cons-orbit absolute left-1/2 top-[45%]" style={{ width: ring, height: ring, marginLeft: -ring / 2, marginTop: -ring / 2, animationDuration: `${dur}s`, animationDelay: `${-(i / orbits) * dur}s` }}>
+            <span className="absolute left-1/2 top-0" style={{ transform: 'translate(-50%, -50%)' }}><Sparkle size={compact ? 12 : 30} color={color} /></span>
+          </span>
+        );
+      })}
+      {level >= 6 && (
+        <>
+          <span className="cons-sheen absolute inset-0" />
+          {Array.from({ length: compact ? 6 : 14 }, (_, i) => <span key={`g${i}`} className="cons-drift absolute rounded-full" style={{ top: `${(i * 29 + 7) % 92}%`, width: 4 * k + 1, height: 4 * k + 1, background: '#ffe08a', boxShadow: '0 0 10px #ffe08a', animationDelay: `${-i * 0.9}s` }} />)}
+        </>
+      )}
+    </span>
+  );
+}
+
+function CardFace({ skin, footer, pulse, compact }: { skin: CardSkin; footer?: ReactNode; pulse?: boolean; compact?: boolean }) {
+  const box = compact ? 26 : 96;
+  if (skin.fx === 'absolute') return <AbsoluteBack skin={skin} footer={footer} compact={compact} />;
+  if (skin.fx === 'math' || skin.fx === 'time') return (
+    <SceneBack skin={skin} footer={footer} compact={compact} title={skin.fx === 'math' ? 'Math Professor' : 'Sign of Time'} font={skin.fx === 'math' ? "'Permanent Marker', cursive" : "Georgia, 'Times New Roman', serif"}>
+      {skin.fx === 'math' ? <ChalkScene /> : <ClockScene />}
+    </SceneBack>
+  );
+  return (
+    <div className="card-face absolute inset-0 flex flex-col overflow-hidden" style={{ background: skin.back, border: `${compact ? 1 : 2}px solid ${skin.edge}`, boxShadow: '0 20px 40px -18px rgb(0 0 0 / 0.9)', color: skin.ink }}>
+      {!compact && (
+        <div className="relative z-[1] flex items-center justify-between px-3 py-2 text-[10px] font-bold tracking-[0.2em]" style={{ borderBottom: `1px solid ${skin.edge}66` }}>
+          <span>{t('SUBJECT FILE')}</span>
+          <span>{t('EYES ONLY')}</span>
+        </div>
+      )}
+      <div className="relative flex flex-1 flex-col items-center justify-center">
+        <SkinFx fx={skin.fx} color={skin.ink} />
+        <div className={`relative flex items-center justify-center ${pulse ? 'pulse-ring' : ''}`} style={{ width: box, height: box, border: `1px solid ${skin.edge}`, background: 'rgba(0,0,0,0.25)', color: skin.ink }}>
+          {skin.emblem === 'star4' ? <Sparkle size={compact ? 16 : 62} color={skin.ink} /> : skin.emblem === 'sun' ? <Icon name="sun" size={compact ? 14 : 50} strokeWidth={1.5} /> : <Icon name={skin.emblem} size={compact ? 14 : 50} strokeWidth={1.3} />}
+        </div>
+        {!compact && <div className="absolute left-1/2 top-[64%] -translate-x-1/2 -rotate-12 border-2 px-3 py-1 font-display text-2xl uppercase tracking-widest opacity-90" style={{ borderColor: skin.stamp, color: skin.stamp }}>{t('Classified')}</div>}
+      </div>
+      {footer && <div className="relative z-[1] px-3 py-3 text-center text-[11px] font-bold uppercase tracking-[0.25em]" style={{ borderTop: `1px solid ${skin.edge}66` }}>{footer}</div>}
+    </div>
+  );
+}
+
+/**
+ * The Mythical card "The Absolute": a red curved star turning on an eased curve, a counter-turning
+ * ghost, a breathing halo, a slow dashed ring, three sparks in orbit and a twinkling sky.
+ */
+function AbsoluteBack({ skin, footer, compact }: { skin: CardSkin; footer?: ReactNode; compact?: boolean }) {
+  const star = compact ? 34 : 120;
+  return (
+    <div className="card-face absolute inset-0 flex flex-col overflow-hidden" style={{ background: skin.back, border: `${compact ? 1 : 2}px solid ${skin.edge}`, boxShadow: `0 20px 40px -18px #000, inset 0 0 ${compact ? 10 : 30}px rgba(240,90,110,0.35)`, color: skin.ink }}>
+      <span className="skin-drift pointer-events-none absolute inset-0 opacity-60" style={{ background: 'radial-gradient(40% 30% at 20% 20%, rgba(240,90,110,0.35), transparent 70%), radial-gradient(35% 25% at 80% 75%, rgba(255,160,180,0.25), transparent 70%)', backgroundSize: '200% 200%' }} />
+      <SkinFx fx="stars" color="#ffd0d8" />
+      {!compact && (
+        <div className="relative z-[1] flex items-center justify-between px-3 py-2 font-serif text-[11px] italic tracking-[0.15em]" style={{ borderBottom: `1px solid ${skin.edge}55` }}>
+          <span>{t('Subject file')}</span>
+          <span>✦ {t('Mythical')}</span>
+        </div>
+      )}
+      <div className="relative flex flex-1 flex-col items-center justify-center">
+        <span className="skin-breathe pointer-events-none absolute rounded-full" style={{ width: star * 1.7, height: star * 1.7, background: 'radial-gradient(circle, rgba(240,90,110,0.55), rgba(240,90,110,0.12) 45%, transparent 70%)' }} />
+        <span className="skin-orbit pointer-events-none absolute rounded-full" style={{ width: star * 1.45, height: star * 1.45, border: `1px dashed ${skin.edge}99` }} />
+        <span className="skin-orbit-fast pointer-events-none absolute" style={{ width: star * 1.45, height: star * 1.45 }}>
+          {[0, 120, 240].map((a) => (
+            <span key={a} className="absolute left-1/2 top-1/2" style={{ transform: `rotate(${a}deg) translateY(-${star * 0.72}px) translate(-50%, -50%)` }}><Sparkle size={compact ? 6 : 16} color="#ffd0d8" ghost={false} /></span>
+          ))}
+        </span>
+        <span className="skin-curve-rev pointer-events-none absolute opacity-70"><Sparkle size={star * 0.8} color="#ffb3c0" ghost={false} /></span>
+        <span className="skin-curve relative"><Sparkle size={star} color="#f05a6e" /></span>
+        {!compact && <div className="absolute bottom-6 font-serif text-[22px] italic tracking-wide" style={{ color: '#ffd0d8', textShadow: '0 0 14px rgba(240,90,110,0.9)' }}>{t('The Absolute')}</div>}
+      </div>
+      {footer && <div className="relative z-[1] px-3 py-3 text-center text-[11px] font-bold uppercase tracking-[0.25em]" style={{ borderTop: `1px solid ${skin.edge}55` }}>{footer}</div>}
+    </div>
+  );
+}
+
+/** A Mythical card whose whole face is an animated SVG scene, framed like the other cards. */
+function SceneBack({ skin, footer, compact, title, font, children }: { skin: CardSkin; footer?: ReactNode; compact?: boolean; title: string; font: string; children: ReactNode }) {
+  return (
+    <div className="card-face absolute inset-0 flex flex-col overflow-hidden" style={{ background: skin.back, border: `${compact ? 1 : 2}px solid ${skin.edge}`, boxShadow: `0 20px 40px -18px #000, inset 0 0 ${compact ? 8 : 26}px rgba(0,0,0,0.6)`, color: skin.ink }}>
+      {!compact && (
+        <div className="relative z-[1] flex items-center justify-between px-3 py-2 text-[11px] tracking-[0.12em]" style={{ borderBottom: `1px solid ${skin.edge}55`, fontFamily: font }}>
+          <span>{t('Subject file')}</span>
+          <span>✦ {t('Mythical')}</span>
+        </div>
+      )}
+      <div className="relative min-h-0 flex-1">
+        <svg viewBox="0 0 140 170" preserveAspectRatio="xMidYMid meet" className="absolute inset-0 h-full w-full" aria-hidden>{children}</svg>
+        {!compact && <div className="absolute inset-x-0 bottom-2 text-center text-[20px]" style={{ fontFamily: font, color: skin.ink, textShadow: `0 0 12px ${skin.edge}` }}>{t(title)}</div>}
+      </div>
+      {footer && <div className="relative z-[1] px-3 py-3 text-center text-[11px] font-bold uppercase tracking-[0.25em]" style={{ borderTop: `1px solid ${skin.edge}55` }}>{footer}</div>}
+    </div>
+  );
+}
+
+/** Chalkboard: equations written out line by line, a compass drawing a circle, a golden spiral, a glowing π. */
+function ChalkScene() {
+  const lines = ['e^(iπ) + 1 = 0', 'a² + b² = c²', 'Σ 1/n² = π²/6', 'φ = (1 + √5) / 2', '∫ e^(-x²) dx = √π'];
+  const chalk = '#f1efe4';
+  const dur = 10;
+  return (
+    <g fontFamily="'Permanent Marker', cursive" fill={chalk}>
+      <defs>
+        {lines.map((_, i) => (
+          <clipPath key={i} id={`chalk-${i}`}>
+            <rect x="6" y={10 + i * 13} height="13" width="0">
+              <animate attributeName="width" values="0;0;130;130;0" keyTimes={`0;${(i * 0.12).toFixed(2)};${(i * 0.12 + 0.14).toFixed(2)};0.92;1`} dur={`${dur}s`} repeatCount="indefinite" />
+            </rect>
+          </clipPath>
+        ))}
+        <filter id="chalk-glow"><feGaussianBlur stdDeviation="1.4" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+      </defs>
+      {lines.map((l, i) => <text key={i} x={i % 2 ? 14 : 8} y={20 + i * 13} fontSize="8.5" opacity="0.85" clipPath={`url(#chalk-${i})`}>{l}</text>)}
+      {/* compass drawing a circle */}
+      <g transform="translate(98 112)" opacity="0.8">
+        <circle r="20" fill="none" stroke={chalk} strokeWidth="0.9" strokeDasharray="126" strokeDashoffset="126">
+          <animate attributeName="stroke-dashoffset" values="126;0;0;126" keyTimes="0;0.6;0.9;1" dur="5s" repeatCount="indefinite" />
+        </circle>
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="-90;270;270;-90" keyTimes="0;0.6;0.9;1" dur="5s" repeatCount="indefinite" />
+          <line x1="0" y1="0" x2="20" y2="0" stroke="#c9a46a" strokeWidth="1.6" strokeLinecap="round" />
+          <circle r="2" fill="#c9a46a" />
+        </g>
+      </g>
+      {/* golden spiral */}
+      <path d="M38 118 a3 3 0 0 1 3 3 a5 5 0 0 1 -5 5 a8 8 0 0 1 -8 -8 a13 13 0 0 1 13 -13 a21 21 0 0 1 21 21" fill="none" stroke="#c9a46a" strokeWidth="1" strokeDasharray="110" strokeDashoffset="110" opacity="0.85">
+        <animate attributeName="stroke-dashoffset" values="110;0;0;110" keyTimes="0;0.5;0.85;1" dur="7s" repeatCount="indefinite" />
+      </path>
+      {/* triangle with the right angle marked */}
+      <path d="M12 150 L40 150 L12 128 Z M12 145 L17 145 L17 150" fill="none" stroke={chalk} strokeWidth="0.8" opacity="0.6" />
+      <text x="70" y="98" fontSize="34" textAnchor="middle" fontFamily="Georgia, serif" fontStyle="italic" filter="url(#chalk-glow)">π
+        <animate attributeName="opacity" values="0.6;1;0.6" dur="3s" repeatCount="indefinite" />
+      </text>
+      {Array.from({ length: 10 }, (_, k) => (
+        <circle key={k} cx={10 + ((k * 37) % 120)} cy={150} r="0.7" opacity="0.7">
+          <animate attributeName="cy" values="160;20" dur={`${5 + (k % 4)}s`} begin={`-${k * 0.7}s`} repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0;0.7;0" dur={`${5 + (k % 4)}s`} begin={`-${k * 0.7}s`} repeatCount="indefinite" />
+        </circle>
+      ))}
+    </g>
+  );
+}
+
+function gearPath(teeth: number, r: number, depth: number) {
+  const pts: string[] = [];
+  for (let i = 0; i < teeth * 4; i++) {
+    const a = (i / (teeth * 4)) * Math.PI * 2;
+    const rr = i % 4 < 2 ? r : r - depth;
+    pts.push(`${(Math.cos(a) * rr).toFixed(2)},${(Math.sin(a) * rr).toFixed(2)}`);
+  }
+  return `M${pts.join(' L')} Z`;
+}
+
+/** An astronomical clock: gears turning behind, Roman numerals, a ticking second hand, planets on an outer ring. */
+function ClockScene() {
+  const gold = '#f2d58a';
+  const numerals = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+  const planets = ['☉', '☽', '☿', '♀', '♂', '♃', '♄'];
+  return (
+    <g>
+      <g transform="translate(34 128)" opacity="0.35"><path d={gearPath(12, 22, 4)} fill="#b07a2a" /><circle r="6" fill="#0a0d1c" />
+        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="14s" additive="sum" repeatCount="indefinite" /></g>
+      <g transform="translate(108 40)" opacity="0.35"><path d={gearPath(9, 16, 4)} fill="#b07a2a" /><circle r="4" fill="#0a0d1c" />
+        <animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="10s" additive="sum" repeatCount="indefinite" /></g>
+      <g transform="translate(70 80)">
+        <circle r="50" fill="none" stroke={gold} strokeWidth="0.5" strokeDasharray="1 3" opacity="0.7" />
+        <g>
+          <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="40s" repeatCount="indefinite" />
+          {planets.map((p, i) => { const a = (i / planets.length) * Math.PI * 2; return <text key={i} x={Math.cos(a) * 50} y={Math.sin(a) * 50 + 3} fontSize="8" fill={gold} textAnchor="middle">{p}</text>; })}
+        </g>
+        <circle r="40" fill="rgba(10,13,28,0.85)" stroke={gold} strokeWidth="1.6" />
+        <circle r="36" fill="none" stroke={gold} strokeWidth="0.4" />
+        {Array.from({ length: 60 }, (_, i) => { const a = (i / 60) * Math.PI * 2; const r1 = i % 5 === 0 ? 31 : 33.5; return <line key={i} x1={Math.cos(a) * r1} y1={Math.sin(a) * r1} x2={Math.cos(a) * 35.5} y2={Math.sin(a) * 35.5} stroke={gold} strokeWidth={i % 5 === 0 ? 0.9 : 0.4} />; })}
+        {numerals.map((n, i) => { const a = (i / 12) * Math.PI * 2 - Math.PI / 2; return <text key={n} x={Math.cos(a) * 25} y={Math.sin(a) * 25 + 2.4} fontSize="6.5" fill={gold} textAnchor="middle" fontFamily="Georgia, serif">{n}</text>; })}
+        <g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="96s" repeatCount="indefinite" /><line x1="0" y1="3" x2="0" y2="-15" stroke={gold} strokeWidth="2.4" strokeLinecap="round" /></g>
+        <g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="8s" repeatCount="indefinite" /><line x1="0" y1="4" x2="0" y2="-24" stroke={gold} strokeWidth="1.5" strokeLinecap="round" /></g>
+        <g className="skin-tick"><line x1="0" y1="6" x2="0" y2="-30" stroke="#ff6a5a" strokeWidth="0.7" /><circle cy="-30" r="1.2" fill="#ff6a5a" /></g>
+        <circle r="2.4" fill={gold} />
+      </g>
+      {/* an hourglass trickling below */}
+      <g transform="translate(70 140)" opacity="0.9">
+        <path d="M-7 -9 L7 -9 L1 0 L7 9 L-7 9 L-1 0 Z" fill="none" stroke={gold} strokeWidth="0.8" />
+        <path d="M-4 6 L4 6 L6 8.4 L-6 8.4 Z" fill={gold} opacity="0.8"><animate attributeName="opacity" values="0.3;0.9" dur="4s" repeatCount="indefinite" /></path>
+        <line x1="0" y1="0" x2="0" y2="6" stroke={gold} strokeWidth="0.5" strokeDasharray="1 1"><animate attributeName="stroke-dashoffset" values="0;-2" dur="0.4s" repeatCount="indefinite" /></line>
+      </g>
+    </g>
+  );
+}
+
+/** Small card preview for the closet and the wish screen. */
+export function MiniCard({ def, size }: { def: FrameDef; size: number }) {
+  return (
+    <div className="relative overflow-hidden rounded-[4px]" style={{ width: size * 0.7, height: size }}>
+      {def.card && <CardBack skin={def.card} compact={size < 180} cons={consOf(def.id)} />}
+    </div>
+  );
+}
+
+/** Style for the polaroid paper of a skin (merged into the `.polaroid` element). */
+export function polaroidStyle(pol?: PolSkin): CSSProperties | undefined {
+  if (!pol) return undefined;
+  return { ['--pol-paper' as string]: pol.paper, backgroundImage: `var(--grain), ${pol.paper}`, ...(pol.extra === 'uv' ? { boxShadow: '0 0 0 1px #b44dff, 0 0 22px rgba(180,77,255,0.65), 0 10px 18px -6px rgba(0,0,0,0.75)' } : {}) };
+}
+
+/** Decorations on top of a skinned polaroid (tape, coffee ring, film holes, shine). */
+export function PolaroidExtras({ pol }: { pol?: PolSkin }) {
+  if (!pol) return null;
+  return (
+    <>
+      {pol.extra === 'tape' && <span className="pointer-events-none absolute -right-3 top-2 z-10 h-4 w-12 rotate-[38deg] opacity-90" style={{ background: 'repeating-linear-gradient(45deg, #f2c40f 0 6px, #111 6px 12px)', boxShadow: '0 2px 3px rgba(0,0,0,0.4)' }} />}
+      {pol.extra === 'stain' && <span className="pointer-events-none absolute -bottom-2 -left-2 z-10 h-10 w-10 rounded-full" style={{ border: '3px solid rgba(110,62,20,0.35)', boxShadow: 'inset 0 0 6px rgba(110,62,20,0.25)' }} />}
+      {pol.extra === 'film' && (
+        <>
+          <span className="pointer-events-none absolute inset-y-1 left-[1px] z-10 w-[4px]" style={{ background: 'repeating-linear-gradient(180deg, #f3ece0 0 3px, transparent 3px 8px)', opacity: 0.55 }} />
+          <span className="pointer-events-none absolute inset-y-1 right-[1px] z-10 w-[4px]" style={{ background: 'repeating-linear-gradient(180deg, #f3ece0 0 3px, transparent 3px 8px)', opacity: 0.55 }} />
+        </>
+      )}
+      {pol.extra === 'xmas' && (
+        <>
+          <span className="pointer-events-none absolute -left-2 top-1 z-[6] h-3.5 w-11 -rotate-[35deg]" style={{ background: 'repeating-linear-gradient(45deg, #e8323c 0 5px, #fff 5px 10px)', boxShadow: '0 2px 3px rgba(0,0,0,0.35)' }} />
+          <span className="pointer-events-none absolute -right-2 top-1 z-[6] h-3.5 w-11 rotate-[35deg]" style={{ background: 'repeating-linear-gradient(-45deg, #e8323c 0 5px, #fff 5px 10px)', boxShadow: '0 2px 3px rgba(0,0,0,0.35)' }} />
+          <span className="pointer-events-none absolute -bottom-2 -right-2 z-[6]"><Holly /></span>
+        </>
+      )}
+      {pol.extra === 'summer' && (
+        <>
+          <span className="pointer-events-none absolute -bottom-2 -left-2 z-[6] text-[0px]"><Starfish /></span>
+          <span className="skin-breathe pointer-events-none absolute -right-2 -top-2 z-[6] h-6 w-6 rounded-full" style={{ background: 'radial-gradient(circle, #fff7c2, #ffcf4a 45%, rgba(255,160,60,0) 70%)' }} />
+        </>
+      )}
+      {pol.extra === 'blackhole' && (
+        <>
+          <span className="skin-glow-violet pointer-events-none absolute inset-0 z-[5]" />
+          <span className="pointer-events-none absolute -bottom-[26%] -left-[36%] z-[6] block aspect-square w-[78%]"><BlackHole /></span>
+          <span className="pointer-events-none absolute inset-0 z-[5]"><SkinFx fx="stars" color="#ffd2a8" /></span>
+        </>
+      )}
+      {pol.extra === 'angel' && (
+        <>
+          <span className="skin-rays pointer-events-none absolute inset-0 z-[5] mix-blend-screen" />
+          <span className="skin-halo pointer-events-none absolute -top-[16%] left-1/2 z-[6] block h-[12%] w-[46%] rounded-[50%]" />
+          <span className="skin-wing-l pointer-events-none absolute -left-[42%] top-[6%] z-[4] block w-[52%]"><Wing /></span>
+          <span className="skin-wing-r pointer-events-none absolute -right-[42%] top-[6%] z-[4] block w-[52%]"><Wing flip /></span>
+          <span className="pointer-events-none absolute inset-0 z-[5] overflow-hidden">
+            {Array.from({ length: 6 }, (_, k) => <span key={k} className="skin-feather" style={{ left: `${10 + k * 15}%`, animationDelay: `${-k * 1.1}s`, animationDuration: `${5 + (k % 3)}s` }} />)}
+          </span>
+        </>
+      )}
+      {pol.extra === 'nova' && (
+        <>
+          {/* drifting red light, a twinkling sky, a breathing outline, and stars turning on a curve */}
+          <span className="skin-drift pointer-events-none absolute inset-0 z-[5] mix-blend-screen" style={{ background: 'radial-gradient(45% 35% at 25% 20%, rgba(240,90,110,0.45), transparent 70%), radial-gradient(40% 30% at 80% 85%, rgba(255,160,180,0.35), transparent 70%)', backgroundSize: '200% 200%' }} />
+          <span className="pointer-events-none absolute inset-0 z-[5]"><SkinFx fx="stars" color="#ffd0d8" /></span>
+          <span className="skin-glow pointer-events-none absolute inset-0 z-[5]" />
+          <span className="skin-curve pointer-events-none absolute -left-3 -top-3 z-[6]"><Sparkle size={26} color="#f05a6e" /></span>
+          <span className="skin-curve-rev pointer-events-none absolute -bottom-2 -right-2 z-[6]"><Sparkle size={15} color="#ffb3c0" ghost={false} /></span>
+        </>
+      )}
+      <SkinFx fx={pol.fx} color={pol.pin ?? pol.ink} />
+    </>
+  );
+}
+
+/** An accretion disk whirling round the event horizon, light bent into a ring, matter spiralling in. */
+function BlackHole() {
+  return (
+    <svg viewBox="-50 -50 100 100" className="h-full w-full" style={{ overflow: 'visible' }} aria-hidden>
+      <defs>
+        <radialGradient id="bh-glow"><stop offset="0.3" stopColor="#ff9a3c" stopOpacity="0.7" /><stop offset="1" stopColor="#ff9a3c" stopOpacity="0" /></radialGradient>
+        <linearGradient id="bh-disk" x1="0" x2="1"><stop offset="0" stopColor="#ffe2a8" /><stop offset="0.4" stopColor="#ff8a3c" /><stop offset="0.7" stopColor="#b3361a" /><stop offset="1" stopColor="#ffe2a8" /></linearGradient>
+      </defs>
+      <circle r="46" fill="url(#bh-glow)"><animate attributeName="r" values="40;48;40" dur="3s" repeatCount="indefinite" /></circle>
+      <g transform="scale(1 0.34)">
+        <g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="2.6s" repeatCount="indefinite" />
+          <circle r="38" fill="none" stroke="url(#bh-disk)" strokeWidth="10" opacity="0.95" />
+          <circle r="27" fill="none" stroke="#ffd27a" strokeWidth="3" strokeDasharray="6 4" opacity="0.8" />
+        </g>
+      </g>
+      {/* the far side of the disk, bent over the top by the hole's gravity */}
+      <path d="M-30 -2 C-30 -30 30 -30 30 -2" fill="none" stroke="#ffb35c" strokeWidth="3.5" opacity="0.75"><animate attributeName="opacity" values="0.5;0.9;0.5" dur="2s" repeatCount="indefinite" /></path>
+      <circle r="16" fill="#000" />
+      <circle r="17.5" fill="none" stroke="#fff1d6" strokeWidth="1.1" opacity="0.9" />
+      {Array.from({ length: 6 }, (_, k) => (
+        <circle key={k} r="1.3" fill="#ffd2a8">
+          <animateMotion dur={`${2.2 + k * 0.35}s`} begin={`-${k * 0.5}s`} repeatCount="indefinite" path={`M${44 - k * 3} ${-20 + k * 6} C 30 30, -30 20, -18 0 C -10 -12, 8 -10, 0 0`} />
+          <animate attributeName="opacity" values="0;1;0" dur={`${2.2 + k * 0.35}s`} begin={`-${k * 0.5}s`} repeatCount="indefinite" />
+        </circle>
+      ))}
+    </svg>
+  );
+}
+
+/** A feathered wing (drawn as the left one; mirrored inside the SVG for the right, so no CSS transform can undo it). */
+function Wing({ flip }: { flip?: boolean }) {
+  return (
+    <svg viewBox="0 0 60 70" className="block h-auto w-full" aria-hidden style={{ filter: 'drop-shadow(0 0 6px rgba(255,236,170,0.9))' }}>
+      <g transform={flip ? 'translate(60 0) scale(-1 1)' : undefined}>
+      {[0, 1, 2, 3, 4].map((k) => (
+        <path key={k} d={`M58 ${10 + k * 4} C ${40 - k * 6} ${4 + k * 6}, ${12 - k * 2} ${18 + k * 9}, ${4 + k * 3} ${34 + k * 7} C ${22 - k} ${30 + k * 6}, ${40} ${24 + k * 5}, 58 ${18 + k * 4} Z`} fill={k % 2 ? '#fffaf0' : '#ffffff'} stroke="#e8cf8a" strokeWidth="0.6" />
+      ))}
+      </g>
+    </svg>
+  );
+}
+
+function Holly() {
+  return (
+    <svg width="26" height="22" viewBox="0 0 26 22" aria-hidden>
+      <path d="M13 12 C8 4 2 6 1 9 C4 9 4 12 2 14 C6 15 10 14 13 12 Z" fill="#1f7a3a" stroke="#0d4a21" strokeWidth="0.8" />
+      <path d="M13 12 C18 4 24 6 25 9 C22 9 22 12 24 14 C20 15 16 14 13 12 Z" fill="#26914a" stroke="#0d4a21" strokeWidth="0.8" />
+      <circle cx="11" cy="14" r="2.6" fill="#d0142c" /><circle cx="15" cy="14.5" r="2.4" fill="#e8323c" /><circle cx="13" cy="11" r="2.2" fill="#b3102a" />
+    </svg>
+  );
+}
+
+function Starfish() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden style={{ transform: 'rotate(-15deg)', filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.35))' }}>
+      <path d="M12 1 C13 7 14 8 23 9 C16 12 15 13 18 22 C13 17 11 17 6 22 C9 13 8 12 1 9 C10 8 11 7 12 1 Z" fill="#ff8a3c" stroke="#b34d12" strokeWidth="0.8" />
+      <circle cx="12" cy="11" r="1" fill="#ffd2a8" /><circle cx="9" cy="10" r="0.7" fill="#ffd2a8" /><circle cx="15" cy="10" r="0.7" fill="#ffd2a8" />
+    </svg>
+  );
+}
+
+export const pinStyle = (pol?: PolSkin): CSSProperties | undefined => (pol?.pin ? { background: `radial-gradient(circle at 35% 30%, #fff8 0 18%, ${pol.pin} 45%, #000a 100%)` } : undefined);
+
+/** Small polaroid preview with the player's own face. */
+export function MiniPolaroid({ def, size }: { def: FrameDef; size: number }) {
+  const prefs = usePrefs();
+  const pol = def.pol;
+  const inner = Math.round(size * 0.72);
+  const pad = Math.max(3, Math.round(size * 0.07));
+  return (
+    <div className="relative" style={{ width: inner + pad * 2, padding: `${pad}px ${pad}px ${Math.round(pad * 3)}px`, backgroundImage: pol?.paper, boxShadow: polaroidStyle(pol)?.boxShadow ?? '0 6px 10px -4px rgba(0,0,0,0.7)', transform: 'rotate(-3deg)' }}>
+      <span aria-hidden className="absolute -top-[4px] left-1/2 z-10 -ml-[4px] h-[8px] w-[8px] rounded-full" style={pinStyle(pol) ?? { background: 'radial-gradient(circle at 35% 30%, #ff8a80 0 18%, #e0241b 40%, #8e0f0b 100%)' }} />
+      <div className="overflow-hidden bg-[#2a2624]" style={{ width: inner, height: inner }}><Avatar index={prefs.avatar} photo={prefs.photo} size={inner} ring={false} /></div>
+      <div className="absolute inset-x-0 bottom-0 h-[3px]" />
+      <span className="absolute inset-x-1 truncate text-center font-['Permanent_Marker'] leading-none" style={{ color: pol?.ink, bottom: Math.round(pad * 0.6), fontSize: Math.max(7, Math.round(size * 0.12)) }}>{prefs.name}</span>
+      <PolaroidExtras pol={pol} />
+      <ConsAura level={consOf(def.id)} size={inner + pad * 2} round={false} color={def.rarity === 'mythical' ? '#ff8a9a' : RARITY[def.rarity].color} />
+    </div>
+  );
+}

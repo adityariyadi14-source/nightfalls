@@ -1,0 +1,48 @@
+import { useState } from 'react';
+import { AnimatePresence } from 'framer-motion';
+import { Group, IOS, Row, Sheet } from './ios';
+import { send, useOnline } from '../online/socket';
+import { t } from '../lib/i18n';
+import type { GameType } from '../../shared/protocol';
+
+/* Every room can switch to any game, from any lobby: the host picks, everyone follows. */
+export const ROOM_GAMES: { id: GameType; name: string; icon: string; tint: string; who: string; max?: number; min: number }[] = [
+  { id: 'mafia', name: 'Mafia', icon: '🎩', tint: '#ff453a', who: 'Secret roles, nights and votes. 4+ players.', min: 4 },
+  { id: 'undercover', name: 'Undercover', icon: '👁️', tint: '#ff9f0a', who: 'Secret words: find who has a different one. 3+ players.', min: 3 },
+  { id: 'alibi', name: 'Alibi', icon: '🕯️', tint: '#f5c26b', who: 'One player was not there. Find them. 3–8 players.', min: 3, max: 8 },
+  { id: 'coldcase', name: 'Cold Case', icon: '🗂️', tint: '#64d2ff', who: 'Ask anything, they answer yes or no. 2+ players.', min: 2 },
+  { id: 'sketch', name: 'Sketch Artist', icon: '✏️', tint: '#ff9f5a', who: 'One draws, the rest race to guess. 2+ players.', min: 2 },
+  { id: 'deepcover', name: 'Deep Cover', icon: '🌙', tint: '#9db8ff', who: 'Rare answers fly highest. 2–6 players.', min: 2, max: 6 }
+];
+
+/** A row in the lobby showing the current game; the host taps it to switch. */
+export function GamePickerRow({ tint }: { tint: string }) {
+  const online = useOnline();
+  const room = online.room!;
+  const isHost = room.hostId === online.guestId;
+  const [open, setOpen] = useState(false);
+  const cur = ROOM_GAMES.find((g) => g.id === room.gameType) ?? ROOM_GAMES[0];
+  const players = room.players.length;
+  return (
+    <>
+      <Group header={t('Game')} footer={isHost ? t('You can switch the room to another game at any time in the lobby.') : t('Only the host can change these.')}>
+        <Row id="switch-game" icon={cur.icon} iconBg={`${cur.tint}33`} title={cur.name} subtitle={t(cur.who)} value={isHost ? t('Change') : undefined} tint={isHost ? undefined : undefined} onClick={isHost ? () => setOpen(true) : undefined} />
+      </Group>
+      <AnimatePresence>
+        {open && (
+          <Sheet open onClose={() => setOpen(false)} title={t('Switch game')}>
+            <Group>
+              {ROOM_GAMES.map((g) => {
+                const tooMany = !!g.max && players > g.max;
+                return (
+                  <Row key={g.id} id={`pick-${g.id}`} icon={g.icon} iconBg={`${g.tint}33`} title={<span style={{ color: tooMany ? IOS.label3 : undefined }}>{g.name}</span>} subtitle={tooMany ? t('Too many players for this game ({n} max)', { n: g.max! }) : t(g.who)} value={g.id === room.gameType ? <span style={{ color: tint }}>✓</span> : undefined}
+                    onClick={tooMany || g.id === room.gameType ? undefined : () => { send({ t: 'setGameType', gameType: g.id }); setOpen(false); }} />
+                );
+              })}
+            </Group>
+          </Sheet>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}

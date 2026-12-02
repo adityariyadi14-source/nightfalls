@@ -25,7 +25,7 @@ export function Button({
 }) {
   const sizeCls = size === 'sm' ? '!px-3 !py-1.5 !text-[11px]' : size === 'lg' ? '!px-7 !py-4 !text-[15px]' : '';
   return (
-    <button
+    <motion.button
       type={type}
       title={title}
       disabled={disabled}
@@ -33,10 +33,13 @@ export function Button({
         sfx.click();
         onClick?.();
       }}
+      whileTap={disabled ? undefined : { scale: 0.95 }}
+      whileHover={disabled ? undefined : { scale: 1.015 }}
+      transition={{ type: 'spring', stiffness: 600, damping: 22 }}
       className={`btn-${variant} ${sizeCls} ${className}`}
     >
       {typeof children === 'string' ? t(children) : children}
-    </button>
+    </motion.button>
   );
 }
 
@@ -92,7 +95,7 @@ export function Stepper({ value, onChange, min, max, step = 1, format }: { value
   return (
     <div className="flex items-center">
       <button type="button" className={btn} disabled={value <= min} onClick={() => { sfx.click(); onChange(Math.max(min, value - step)); }} aria-label="Decrease">−</button>
-      <span className="h-8 min-w-[3.75rem] border-y border-line bg-ink/40 px-1 text-center text-[13px] font-bold leading-8 tabular-nums">{format ? format(value) : value}</span>
+      <span className="h-8 min-w-[2.5rem] border-y border-line bg-ink/40 px-1 text-center text-[13px] font-bold leading-8 tabular-nums sm:min-w-[3.75rem]">{format ? format(value) : value}</span>
       <button type="button" className={btn} disabled={value >= max} onClick={() => { sfx.click(); onChange(Math.min(max, value + step)); }} aria-label="Increase">+</button>
     </div>
   );

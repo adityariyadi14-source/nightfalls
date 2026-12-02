@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
-import { sfx } from '../lib/audio';
+import { motion } from 'framer-motion';
+import { sfx, setUrgency } from '../lib/audio';
 import { t } from '../lib/i18n';
 import { Icon } from './Icon';
+
+let lastTick = { sec: -1, at: 0 };
 
 export function useNow(interval = 250) {
   const [now, setNow] = useState(Date.now());
@@ -20,8 +23,14 @@ export function Timer({ endsAt, startedAt, offset = 0, label, warnAt = 10, compa
   const pct = endsAt ? Math.max(0, Math.min(100, (remainingMs / total) * 100)) : 100;
   const warn = endsAt !== null && secs <= warnAt && secs > 0;
   useEffect(() => {
-    if (warn) sfx.tick();
+    // several timers can show the same clock: tick once per second between them
+    if (warn && !(lastTick.sec === secs && Date.now() - lastTick.at < 900)) {
+      lastTick = { sec: secs, at: Date.now() };
+      sfx.tick();
+    }
+    setUrgency(warn ? 0.3 + 0.7 * (1 - secs / warnAt) : 0);
   }, [secs, warn]);
+  useEffect(() => () => setUrgency(0), []);
   if (!endsAt) return null;
   const mm = Math.floor(secs / 60);
   const ss = String(secs % 60).padStart(2, '0');
@@ -34,12 +43,12 @@ export function Timer({ endsAt, startedAt, offset = 0, label, warnAt = 10, compa
     <div className="w-full">
       <div className="mb-1 flex items-baseline justify-between">
         {label && <span className="label">{t(label)}</span>}
-        <span className={`font-mono text-2xl font-bold tabular-nums ${warn ? 'text-danger animate-pulse' : ''}`}>
+        <motion.span key={warn ? secs : 'calm'} initial={warn ? { scale: 1.35, color: '#ff3446' } : false} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 18 }} className={`inline-block font-mono text-2xl font-bold tabular-nums ${warn ? 'text-danger' : ''}`}>
           {mm}:{ss}
-        </span>
+        </motion.span>
       </div>
       <div className="h-1 w-full overflow-hidden bg-line/60">
-        <div className={`h-full transition-[width] duration-300 ${warn ? 'bg-danger' : 'bg-accent'}`} style={{ width: `${pct}%` }} />
+        <div className={`h-full transition-[width,background-color] duration-300 ease-linear ${warn ? 'bg-danger' : 'bg-accent'}`} style={{ width: `${pct}%`, boxShadow: warn ? '0 0 10px rgb(var(--c-danger))' : undefined }} />
       </div>
     </div>
   );

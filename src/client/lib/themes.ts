@@ -41,11 +41,22 @@ export const THEMES: Theme[] = [
 
 export const DEFAULT_THEME = 'blood';
 
+/** Undercover's own palette: a card table, never offered as a Mafia colour profile. */
+export const UC_THEME: Theme = {
+  id: 'undercover',
+  name: 'Undercover',
+  description: 'A crime board.',
+  vars: { '--c-accent': '208 31 31', '--c-accent2': '42 26 14', '--c-danger': '208 31 31', '--c-line': '70 46 26', '--fog': '60 30 10', '--c-bg': '42 27 16', '--c-panel': '243 236 224', '--c-fg': '42 26 14', '--c-muted': '92 66 44' }
+};
+const MAFIA_BASE = { '--c-bg': '6 6 7', '--c-panel': '15 13 14', '--c-fg': '232 226 216', '--c-muted': '140 128 122' };
+
 export function themeById(id: string) {
+  if (id === UC_THEME.id) return UC_THEME;
   return THEMES.find((x) => x.id === id) ?? THEMES[0];
 }
 
 export function applyTheme(id: string) {
   const root = document.documentElement;
-  Object.entries(themeById(id).vars).forEach(([k, v]) => root.style.setProperty(k, v));
+  // the Undercover palette also changes the base colours, so put them back for Mafia
+  Object.entries({ ...MAFIA_BASE, ...themeById(id).vars }).forEach(([k, v]) => root.style.setProperty(k, v));
 }

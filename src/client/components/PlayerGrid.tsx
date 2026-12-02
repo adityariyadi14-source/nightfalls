@@ -32,7 +32,10 @@ export function PlayerCard({
   return (
     <motion.div
       layout
-      whileTap={selectable ? { scale: 0.97 } : undefined}
+      whileTap={selectable ? { scale: 0.93, rotate: -1 } : undefined}
+      whileHover={selectable ? { y: -2 } : undefined}
+      animate={selected ? { scale: [1, 1.07, 1] } : { scale: 1 }}
+      transition={{ type: 'spring', stiffness: 500, damping: 20 }}
       onClick={() => {
         if (selectable) {
           sfx.select();
@@ -43,8 +46,9 @@ export function PlayerCard({
       style={highlight ? { borderColor: highlight, boxShadow: `0 0 24px -6px ${highlight}` } : undefined}
     >
       <div className="relative">
-        <Avatar index={p.avatar} photo={p.photo} size={small ? 40 : 56} dead={!p.alive} />
+        <Avatar index={p.avatar} photo={p.photo} frame={p.frame} size={small ? 40 : 56} dead={!p.alive} />
         {!p.alive && <span className="absolute -left-1.5 -top-1.5 border border-danger bg-ink p-0.5 text-danger"><Icon name="skull" size={small ? 10 : 12} /></span>}
+        {p.risen && <span className="absolute -right-2 -top-2 border border-violet-300 bg-ink px-1 text-[11px] text-violet-200" title="Risen for today">👻 1 hari</span>}
         {p.alive && p.silenced && <span className="absolute -right-2 -top-2 border border-fuchsia-400 bg-ink p-0.5 text-fuchsia-300" title="Silenced"><Icon name="mute" size={12} /></span>}
         <span className={`absolute -bottom-1 -right-1 h-2.5 w-2.5 border border-ink ${p.connected ? 'bg-accent2' : 'bg-zinc-600'}`} title={p.connected ? 'Connected' : 'Disconnected'} />
       </div>

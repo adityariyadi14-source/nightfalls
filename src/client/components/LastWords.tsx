@@ -73,7 +73,7 @@ export function LastWordsPrompt({ view, actions }: { view: ClientView; actions: 
     <div className="mb-4 flex flex-wrap items-center gap-2">
       {pending.map((p) => (
         <button key={p.id} type="button" onClick={() => setWriter(p.id)} className="flex items-center gap-2 border border-accent/70 bg-accent/5 px-3 py-2 text-[12px] font-bold uppercase tracking-wider hover:bg-accent/15">
-          <Avatar index={p.avatar} photo={p.photo} size={24} ring={false} dead />
+          <Avatar index={p.avatar} photo={p.photo} frame={p.frame} size={24} ring={false} dead />
           {t('Last words: {name}', { name: p.name })}
         </button>
       ))}

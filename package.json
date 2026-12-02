@@ -12,15 +12,21 @@
     "test": "vitest run",
     "e2e": "node scripts/e2e.mjs",
     "smoke": "node scripts/smoke.mjs",
-    "test:all": "vitest run && node scripts/smoke.mjs && node scripts/e2e.mjs",
-    "build:artifact": "node scripts/build-artifact.mjs"
+    "test:all": "vitest run && node scripts/smoke.mjs && node scripts/e2e.mjs && node scripts/build-pages.mjs && node scripts/p2p-e2e.mjs && node scripts/p2p-migrate.mjs && node scripts/practice-e2e.mjs && node scripts/uc-e2e.mjs && node scripts/cc-e2e.mjs && node scripts/sk-e2e.mjs && node scripts/cases-e2e.mjs && node scripts/casino-e2e.mjs && node scripts/deepcover-e2e.mjs",
+    "build:artifact": "node scripts/build-artifact.mjs",
+    "build:pages": "node scripts/build-pages.mjs",
+    "e2e:p2p": "node scripts/p2p-e2e.mjs",
+    "e2e:migrate": "node scripts/p2p-migrate.mjs",
+    "e2e:practice": "node scripts/practice-e2e.mjs && node scripts/uc-e2e.mjs && node scripts/cc-e2e.mjs && node scripts/sk-e2e.mjs && node scripts/cases-e2e.mjs",
+    "balance": "tsx scripts/balance.ts"
   },
   "dependencies": {
     "framer-motion": "^11.11.0",
+    "peerjs": "^1.5.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "ws": "^8.18.0",
-    "tsx": "^4.19.1"
+    "tsx": "^4.19.1",
+    "ws": "^8.18.0"
   },
   "devDependencies": {
     "@types/node": "^22.7.0",
@@ -30,6 +36,7 @@
     "@vitejs/plugin-react": "^4.3.2",
     "autoprefixer": "^10.4.20",
     "concurrently": "^9.0.1",
+    "peer": "^1.0.2",
     "postcss": "^8.4.47",
     "tailwindcss": "^3.4.13",
     "typescript": "^5.6.2",

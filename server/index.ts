@@ -127,7 +127,7 @@ wss.on('connection', (ws) => {
             try { otherWs.close(4000, 'Replaced'); } catch { /* noop */ }
           }
         }
-        client = { ws, guestId, name, avatar, photo: cleanPhoto(msg.photo), roomCode: null, alive: true };
+        client = { ws, guestId, name, avatar, photo: cleanPhoto(msg.photo), frame: cleanFrame(msg.frame), roomCode: null, alive: true };
         clients.set(ws, client);
         // Auto-reconnect to a room the player was in
         const prev = roomByPlayer.get(guestId);
@@ -196,9 +196,10 @@ wss.on('connection', (ws) => {
           c.name = cleanName(msg.name);
           c.avatar = Math.max(0, Math.min(23, Number(msg.avatar) || 0));
           c.photo = cleanPhoto(msg.photo);
+        c.frame = cleanFrame(msg.frame);
           store.upsertIdentity(c.guestId, store.getIdentity(c.guestId)?.secret ?? randomId(24), c.name, c.avatar);
           if (room) {
-            room.updateProfile(c.guestId, c.name, c.avatar, c.photo);
+            room.updateProfile(c.guestId, c.name, c.avatar, c.photo, c.frame);
             room.broadcast();
           }
           break;
@@ -244,10 +245,22 @@ wss.on('connection', (ws) => {
             case 'nightAction': err = room.nightAction(c.guestId, msg.kind, msg.target); break;
             case 'vote': err = room.vote(c.guestId, msg.target === null ? null : String(msg.target)); break;
             case 'judge': err = room.judge(c.guestId, msg.verdict); break;
+            case 'inspectClue': err = room.inspectClue(c.guestId, Number(msg.index)); break;
             case 'lastWords': err = room.lastWords(c.guestId, String(msg.text ?? '')); break;
             case 'chat': err = room.chat(c.guestId, msg.text, msg.channel); break;
             case 'skipPhase': err = room.skipPhase(c.guestId); break;
             case 'playAgain': err = room.playAgain(c.guestId); break;
+      case 'setGameType': err = room.setGameType(c.guestId, msg.gameType); break;
+      case 'updateUcSettings': err = room.updateUcSettings(c.guestId, msg.settings ?? {}); break;
+      case 'uc': err = room.ucAction(c.guestId, msg.action); break;
+      case 'updateCcSettings': err = room.updateCcSettings(c.guestId, msg.settings ?? {}); break;
+      case 'cc': err = room.ccAction(c.guestId, msg.action); break;
+      case 'updateSkSettings': err = room.updateSkSettings(c.guestId, msg.settings ?? {}); break;
+      case 'sk': err = room.skAction(c.guestId, msg.action); break;
+      case 'updateDcSettings': err = room.updateDcSettings(c.guestId, msg.settings ?? {}); break;
+      case 'dc': err = room.dcAction(c.guestId, msg.action); break;
+      case 'updateAlSettings': err = room.updateAlSettings(c.guestId, msg.settings ?? {}); break;
+      case 'al': err = room.alAction(c.guestId, msg.action); break;
           }
           if (err) fail(err);
           // Immediate broadcast for responsiveness; the tick loop also catches changes.
@@ -289,3 +302,8 @@ setInterval(() => {
 }, 30_000);
 
 server.listen(PORT, () => console.log(`[nightfall] server listening on http://localhost:${PORT}`));
+
+/** Frame ids are short slugs from the cosmetics catalog. */
+function cleanFrame(v: unknown): string | undefined {
+  return typeof v === 'string' && /^(?=.)([a-z0-9-]{1,24}(@[1-3])?(#[1-6])?)?(~[a-z0-9-]{1,24}(#[1-6])?)?$/.test(v) ? v : undefined;
+}

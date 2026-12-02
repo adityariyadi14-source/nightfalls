@@ -1,0 +1,43 @@
+# Nightfalls — project notes
+
+A single-page web game collection (Mafia, Undercover, Alibi, Cold Case, Sketch Artist, Deep Cover, Case of the Day,
+Casino Heist) played at **nightfalls.my.id**. The owner speaks Indonesian: reply in Indonesian, keep UI strings in
+English in code and add the Indonesian text to `src/client/lib/i18n-id.ts`.
+
+## Repositories
+- **this repo (`nightfalls`)**: the source code. Public, so never commit secrets or the admin answer sheet.
+- **`nightfallz`**: the live site (GitHub Pages, CNAME nightfalls.my.id). It only holds the built `index.html`,
+  `CNAME` and the narrator/Luna recordings in `voice/<lang>/<line>.mp3`. Deploy = copy `docs/index.html` there and push.
+
+## Stack
+Vite + React 18 + TypeScript + Tailwind + framer-motion. One self-contained HTML file is built for the site.
+Rooms run peer-to-peer (PeerJS): the host's browser runs the authoritative `Room` (`server/room.ts`), shared with
+the optional Node server (`server/index.ts`). Engines are pure TypeScript under `src/engine` (Mafia), `src/undercover`,
+`src/alibi`, `src/coldcase`, `src/sketch`, `src/cases`, `src/deepcover`, `src/casino`.
+
+## Commands
+- `npm install` (and `cd worker && npm install` for the Worker)
+- `npx tsc --noEmit -p .` — typecheck
+- `npx vitest run` — unit tests (engines, Worker logic)
+- `npm run build:pages` — builds `docs/index.html` (the site); `npm run build:artifact` — the preview build
+- e2e (Playwright, headless Chromium): `node scripts/<name>.mjs` — `smoke`, `ui-e2e`, `e2e` (Mafia), `practice-e2e`,
+  `p2p-e2e`, `gm-e2e` (host as game master), `uc-e2e`, `cc-e2e`, `sk-e2e`, `cases-e2e`, `casino-e2e`,
+  `deepcover-e2e`, `dc-room-e2e`, `alibi-e2e`. Run them one at a time (fixed ports); a failed run can leave
+  `scripts/mock-worker.ts` holding port 9051 (`pkill -f mock-worker.ts`).
+- Bump `GAME_VERSION` in `src/shared/protocol.ts` for every release (shown on the home screen; host and guests must match).
+- Ship only when typecheck, unit tests and the relevant e2e suites pass.
+
+## The Worker (`worker/`, Cloudflare)
+Deep Cover AI answer checker (Claude), access codes for Ascent, the leaderboard, the admin dashboard and the
+ElevenLabs voice fallback. The owner deploys it by pasting a bundled copy into the Cloudflare editor
+(`npx wrangler deploy --dry-run --minify --outdir <dir>` makes the bundle). Secrets live only as Worker secrets:
+`ANTHROPIC_API_KEY`, `ACCESS_CODES`, `ADMIN_KEY`, `ELEVENLABS_API_KEY`. Never put keys or codes in code, config or chat.
+
+## Things to know
+- Two looks: `prefs.look` = `classic` (default; noir pages, `Landing.tsx`, `ProfileClassic.tsx`, classic WISH and
+  Deep Cover hub) or `modern` (iOS-style `Home.tsx` etc.). The intro differs per look (`components/Intro.tsx`).
+- Mafia settings: `playMode` classic/task/realistic, `roleSet` important/nocitizen/random, `moveCards` (special
+  moves dealt as cards from night 2), `gmHost` (host runs the game without a role; `GmScreen.tsx`). New settings
+  keys must also be allowed in `sanitizeSettings` in `server/room.ts`.
+- Minigames (`components/Minigames.tsx`) should stay easy; every task offers "skip" after 20 s (`TaskShell`).
+- Voice lines are fixed (`src/shared/voice.ts`); recordings on the site come first, then the Worker.

@@ -13,7 +13,28 @@ export type RoleId =
   | 'survivor'
   | 'cupid'
   | 'bomb'
-  | 'baker';
+  | 'baker'
+  | 'mayor'
+  | 'hacker'
+  | 'locksmith'
+  | 'oracle'
+  | 'gambler'
+  | 'lightkeeper'
+  | 'shapeshifter'
+  | 'medium'
+  | 'witness'
+  | 'retributionist'
+  | 'serialkiller'
+  | 'janitor'
+  | 'framer'
+  | 'coroner'
+  | 'tracker'
+  | 'spy'
+  | 'executioner'
+  | 'veteran'
+  | 'journalist'
+  | 'twin'
+  | 'security';
 
 export type MapId = 'village' | 'house' | 'hospital' | 'villa';
 
@@ -44,6 +65,9 @@ export interface GameSettings {
   /** role -> count. Citizens fill remaining slots automatically. */
   roles: Partial<Record<RoleId, number>>;
   discussionSeconds: number;
+  /** Start with a calm first morning (meet, read your role) before the first night. */
+  firstMorning?: boolean;
+  firstMorningSeconds?: number;
   votingSeconds: number;
   nightSeconds: number;
   revealSeconds: number;
@@ -60,6 +84,10 @@ export interface GameSettings {
   firstNightKill: boolean;
   mafiaChat: boolean;
   theme: string;
+  /** Hide who voted for whom; only totals are shown. */
+  secretVotes: boolean;
+  /** The Mafia also chooses where and how the victim dies. */
+  mafiaChooseScene: boolean;
   /** Hard mode (10+ players): public traits, the Detective gets three clue words instead of a verdict. */
   hardMode: boolean;
   /** Trial: the top-voted player defends, then the town votes guilty or innocent. */
@@ -70,6 +98,19 @@ export interface GameSettings {
   lastWords: boolean;
   /** Where the game takes place; decides crime-scene rooms and murder methods. */
   map: MapId | 'random';
+  /** Realistic mode: everyone hides in a room of the map at night; the Mafia raids a room instead of picking a player. */
+  realisticMode?: boolean;
+  /** How the night plays: 'classic' (just pick, no tasks, no special moves), 'task' (abilities behind a quick task, special moves on),
+   *  'realistic' (tasks plus hiding in rooms). Missing = 'task', the behaviour before modes existed. */
+  playMode?: 'classic' | 'task' | 'realistic';
+  /** Task/Realistic: special moves come as cards dealt at random from night 2, kept until used (max 2) */
+  moveCards?: boolean;
+  /** the host does not play: they watch everything as the game master (a big screen) */
+  gmHost?: boolean;
+  /** the quick role set that made `roles` (cleared when roles are changed by hand); the engine ignores it */
+  roleSet?: 'important' | 'nocitizen' | 'random';
+  /** Realistic mode: town powers can be jammed (no action) or come back corrupted. On unless turned off. */
+  interference?: boolean;
   /** Local mode only: prompt every player at night so roles can't be inferred. */
   promptAllAtNight: boolean;
   /** Local mode only: secret ballot pass-and-play voting vs open voting. */
@@ -77,6 +118,9 @@ export interface GameSettings {
 }
 
 export interface PlayerState {
+  /** special-move cards in hand (night action kinds), and the one dealt this night */
+  moveCards?: string[];
+  newCard?: string;
   id: string;
   name: string;
   avatar: number;
@@ -93,17 +137,87 @@ export interface PlayerState {
   diedOn?: { phase: 'night' | 'day'; day: number; cause: DeathCause };
   /** Doctor: last protected player (no repeat) */
   lastTarget?: string;
+  /** Retributionist: the power taken from a dead player */
+  ability?: RoleId;
+  absorbed?: boolean;
+  /** Silencer: last night a player was silenced (cooldown) */
+  silencerLastNight?: number;
+  /** Oracle: who is being studied and how far the vision has come */
+  oracle?: { target: string; stage: number };
+  /** Gambler: correct guesses, lucky charms, and the day a bad bet costs the vote */
+  gamblerWins?: number;
+  charm?: number;
+  noVoteDay?: number;
+  /** Witness: the killer seen in their last moment */
+  sawKiller?: string;
   /** Hard mode trait id (public) */
   trait?: string;
   /** Profile photo as a small data URL */
   photo?: string;
+  /** cosmetic frame around the avatar */
+  frame?: string;
   /** Cupid's lovers: if one dies the other dies of heartbreak */
   loverId?: string;
   /** Jester: lynched -> wins */
   jesterWon?: boolean;
+  /** Executioner: the player they must get voted out, and whether they managed it */
+  execTarget?: string;
+  execWon?: boolean;
+  /** one-time powers already spent */
+  janitorUsed?: boolean;
+  journalistUsed?: boolean;
+  alertsLeft?: number;
+  /** body cleaned by the Janitor: role stays hidden */
+  cleaned?: boolean;
+  /** the cleaner missed a spot: the Coroner can still read the body */
+  stained?: boolean;
+  /** Janitor planted evidence on this body pointing at another player */
+  plantedOn?: string;
+  /** a Godfather's gold ring was left on this body (and where the Godfather hid) */
+  ring?: { room?: string };
+  /** cooldowns and one-time powers */
+  janitorLast?: number;
+  contractUsed?: boolean;
+  surgeryUsed?: boolean;
+  repairLast?: number;
+  /** Security Guard: played the tape for everyone */
+  replayUsed?: boolean;
+  /** Gambler: double-or-nothing used; a power won for one night */
+  doubleBetUsed?: boolean;
+  stolen?: { role: RoleId; night: number } | null;
+  /** Serial Killer: kills so far and frenzies spent (one frenzy per two kills) */
+  skKills?: number;
+  frenzyUsed?: number;
+  /** Spy, Witness, Twin: once-per-game tricks */
+  wiretapUsed?: boolean;
+  premonitionUsed?: boolean;
+  /** Bodyguard's last stand, spent */
+  lastStandUsed?: boolean;
+  /** Retributionist raised someone already */
+  riseUsed?: boolean;
+  /** a dead player raised for this day only: may talk and vote */
+  risenDay?: number;
+  bondUsed?: boolean;
+  /** Oracle: the one-time flash vision used, and blind until this night */
+  flashUsed?: boolean;
+  blindUntil?: number;
+  /** Lightkeeper: last floodlight night */
+  floodLast?: number;
+  /** Locksmith: room locked last night (no two nights in a row) */
+  lastLockedRoom?: string;
+  /** Mafia intimidation: used, and the day this player was threatened (no vote, scared silent at first) */
+  intimidateUsed?: boolean;
+  intimidatedDay?: number;
+  muteUntil?: number;
+  /** Jester / Executioner one-time tricks */
+  fakeGuiltUsed?: boolean;
+  switchUsed?: boolean;
+  rumorUsed?: boolean;
+  /** realistic mode: the room this player hid in last night */
+  hideRoom?: string;
 }
 
-export type DeathCause = 'mafia' | 'sheriff' | 'vote' | 'guilt' | 'bomb' | 'heartbreak';
+export type DeathCause = 'mafia' | 'sheriff' | 'vote' | 'guilt' | 'bomb' | 'heartbreak' | 'serial' | 'veteran' | 'exposed' | 'curse' | 'laststand';
 
 export interface NightAction {
   actorId: string;
@@ -121,6 +235,63 @@ export interface NightActions {
   survivor: Record<string, boolean>; // use vest
   cupid: Record<string, [string, string] | null>;
   baker: Record<string, string | null>;
+  hacker: Record<string, string | null>;
+  locksmith: Record<string, string | null>;
+  oracle: Record<string, string | null>;
+  lightkeeper: Record<string, string | null>;
+  shapeshifter: Record<string, string | null>;
+  retributionist: Record<string, string | null>;
+  gambler: Record<string, { target: string; role: RoleId } | null>;
+  scene: Record<string, { room: string; method: string } | null>;
+  serialkiller: Record<string, string | null>;
+  janitor: Record<string, string | null>;
+  contract: Record<string, string | null>;
+  surgery: Record<string, string | null>;
+  stakeout: Record<string, string | null>;
+  repair: Record<string, boolean>;
+  flash: Record<string, string | null>;
+  roomsense: Record<string, string | null>;
+  floodlight: Record<string, string | boolean | null>;
+  alarm: Record<string, boolean>;
+  replay: Record<string, boolean>;
+  doublebet: Record<string, boolean>;
+  frenzy: Record<string, string | null>;
+  wiretap: Record<string, boolean>;
+  premonition: Record<string, boolean>;
+  laststand: Record<string, boolean>;
+  rise: Record<string, string | null>;
+  bond: Record<string, boolean>;
+  lockroom: Record<string, string | null>;
+  intimidate: Record<string, string | null>;
+  fakeguilt: Record<string, boolean>;
+  switchtarget: Record<string, string | null>;
+  rumor: Record<string, string | null>;
+  interrogate: Record<string, string | null>;
+  framer: Record<string, string | null>;
+  coroner: Record<string, string | null>;
+  tracker: Record<string, string | null>;
+  veteran: Record<string, boolean>;
+  journalist: Record<string, string | null>;
+  /** realistic mode */
+  hide: Record<string, string | null>;
+  raid: Record<string, string | null>;
+  security: Record<string, string | null>;
+}
+
+/** What one CCTV camera recorded during the night (realistic mode). */
+export interface CameraFeed {
+  room: string;
+  cam: string;
+  /** players seen hiding in the room when the lights went out */
+  seen: string[];
+  /** timestamped events, English phrases with {placeholders} already filled */
+  events: { time: string; text: string }[];
+}
+
+export interface ClueCard {
+  word: string;
+  /** whose trait the word hints at; only sent to the Detective once inspected */
+  owner: string;
 }
 
 /** Crime-scene report. All strings are English phrases, translated on display. */
@@ -143,18 +314,42 @@ export interface NightReport {
   night: number;
   deaths: Death[];
   saved: boolean; // doctor save happened (publicly announced generically)
+  /** a Doctor's protection stopped an attack tonight */
+  healed?: boolean;
   guarded: boolean;
   silenced: string | null;
   /** private results */
   investigations: Record<string, { targetId: string; result: 'suspicious' | 'innocent' }>;
   mafiaTarget: string | null;
   peaceful: boolean;
-  /** hard mode: detective id -> three clue words */
-  clues: Record<string, string[]>;
+  /** hard mode: detective id -> three clue cards */
+  clues: Record<string, ClueCard[]>;
+  /** how many cards each Detective may inspect the next day (1 or 2) */
+  clueReveals: Record<string, number>;
+  clueInspected: Record<string, number[]>;
   /** players who received the Baker's bread tonight */
   bread: string[];
   /** Cupid bound two lovers tonight */
   lovers: boolean;
+  /** realistic mode: the room the Mafia raided and the CCTV feeds */
+  raidRoom?: string | null;
+  /** every room the Mafia searched (several when a lone Mafia got the raid bonus) */
+  raidRooms?: string[];
+  /** players whose action came back corrupted */
+  corrupted?: string[];
+  /** brought back to life by the Doctor's emergency surgery */
+  revived?: string[];
+  /** CCTV alarms that went off, public: the room, and whether the raiders fled */
+  alarms?: { room: string; stopped: boolean }[];
+  /** the Security Guard played last night's tape for everyone */
+  publicFootage?: { by: string; feed: CameraFeed } | null;
+  /** the Lightkeeper floodlit the whole town this night */
+  floodlit?: boolean;
+  /** Sheriff interrogation, shown to everyone: whose heart raced */
+  interrogation?: { sheriff: string; target: string; spike: boolean } | null;
+  cameras?: Record<string, CameraFeed>;
+  /** the Journalist's public story */
+  news?: { targetId: string; role: RoleId } | null;
 }
 
 export interface VoteRecord {
@@ -198,7 +393,7 @@ export interface ChatMessage {
   from: string; // player id or 'system'
   name: string;
   text: string;
-  channel: 'public' | 'mafia' | 'dead';
+  channel: 'public' | 'mafia' | 'dead' | 'lovers';
   ts: number;
 }
 
@@ -218,6 +413,8 @@ export interface WinInfo {
 }
 
 export interface GameState {
+  /** the game master: the host when they do not play; sees every role */
+  gmId?: string | null;
   id: string;
   seed: number;
   settings: GameSettings;
@@ -241,6 +438,24 @@ export interface GameState {
   bread: string[];
   /** the map actually in play (resolved from 'random') */
   map: MapId;
+  /** realistic mode, lone Mafia in a small town: how many rooms they may raid tonight ('all' = pick a person) */
+  raidSlots?: number | 'all' | null;
+  /** players whose power is jammed tonight (signal interference) */
+  jammed?: string[];
+  /** Hacker: a successful hack waiting for the given night, and the hack running tonight */
+  hackPending?: { mode: 'buff' | 'nerf'; night: number } | null;
+  activeHack?: 'buff' | 'nerf' | null;
+  /** realistic mode NERF: players whose map is scrambled tonight (they hide at random) */
+  mapHacked?: string[];
+  /** Godfather contract: the player marked for tomorrow's vote, and the night the reward pays out */
+  contract?: { target: string; day: number } | null;
+  contractReward?: number | null;
+  /** CCTV repair: the night whose jamming is halved */
+  repairedNight?: number | null;
+  /** Lightkeeper floodlight: the night with no jamming, map hacks or NERF */
+  litNight?: number | null;
+  /** Jester's last laugh: a voter cursed to die on the given night */
+  jesterCurse?: { target: string; night: number; by: string } | null;
   trial: TrialState | null;
   /** playerId -> last words */
   lastWords: Record<string, string>;
@@ -252,6 +467,8 @@ export interface GameState {
 
 /** What a specific player is allowed to see. */
 export interface PublicPlayer {
+  /** a dead player raised by the Retributionist for today: may talk and vote */
+  risen?: boolean;
   id: string;
   name: string;
   avatar: number;
@@ -262,18 +479,28 @@ export interface PublicPlayer {
   lastWords?: string;
   trait?: string;
   photo?: string;
+  frame?: string;
   role: RoleId | null; // revealed only when allowed
   team: Team | null;
 }
 
 export interface NightPrompt {
-  kind: 'mafia' | 'detective' | 'doctor' | 'bodyguard' | 'sheriff' | 'silencer' | 'survivor' | 'cupid' | 'baker' | 'none';
+  kind: 'mafia' | 'scene' | 'hide' | 'contract' | 'surgery' | 'stakeout' | 'repair' | 'flash' | 'roomsense' | 'floodlight' | 'lockroom' | 'alarm' | 'replay' | 'doublebet' | 'frenzy' | 'wiretap' | 'premonition' | 'bond' | 'laststand' | 'rise' | 'intimidate' | 'fakeguilt' | 'switchtarget' | 'rumor' | 'interrogate' | 'raid' | 'security' | 'serialkiller' | 'janitor' | 'framer' | 'coroner' | 'tracker' | 'veteran' | 'journalist' | 'detective' | 'doctor' | 'bodyguard' | 'sheriff' | 'silencer' | 'survivor' | 'cupid' | 'baker' | 'hacker' | 'locksmith' | 'oracle' | 'gambler' | 'lightkeeper' | 'shapeshifter' | 'retributionist' | 'none';
   targets: string[];
   canSkip: boolean;
   submitted: boolean;
   current: string | null | boolean | string[];
   /** how many targets must be picked (Cupid picks 2) */
   pick?: number;
+  /** Gambler: roles that can be guessed */
+  roles?: RoleId[];
+  /** Mafia scene choice */
+  rooms?: string[];
+  /** an extra ability the player may ignore: it never holds up the night */
+  optional?: boolean;
+  /** Hacker: the hack modes to choose from */
+  options?: string[];
+  methods?: string[];
   note?: string;
 }
 
@@ -282,6 +509,8 @@ export interface NotebookEntry {
   targetId?: string;
   result?: 'suspicious' | 'innocent';
   clues?: string[];
+  /** owners revealed by ID checks, aligned with clues */
+  clueOwners?: (string | null)[];
   fog?: boolean;
 }
 
@@ -298,6 +527,8 @@ export interface ClientView {
     role: RoleId;
     team: Team;
     alive: boolean;
+    /** raised for today by the Retributionist */
+    risen?: boolean;
     silenced: boolean;
     allies: string[];
     shotsLeft?: number;
@@ -307,15 +538,35 @@ export interface ClientView {
     loverId?: string;
     canLeaveLastWords: boolean;
     notebook: NotebookEntry[];
+    power: RoleId;
+    sawKiller?: string;
+    gamblerWins?: number;
+    charm?: number;
+    noVoteToday?: boolean;
+    mayorDouble?: boolean;
+    execTarget?: string;
+    alertsLeft?: number;
+    hideRoom?: string;
+    jammed?: boolean;
+    /** Mafia only: the hack running tonight and one waiting for a later night */
+    hack?: { active: 'buff' | 'nerf' | null; pending: 'buff' | 'nerf' | null };
+    /** special-move cards in hand, and the one dealt tonight */
+    moveCards?: string[];
+    newCard?: string;
   } | null;
+  /** game master view: every role, and tonight's choices */
+  gm?: { roles: Record<string, RoleId>; night: { by: string; kind: string; target: string }[] } | null;
   trial: { accused: string; voted: number; voters: number; myVerdict: Verdict | null } | null;
   /** players who died this round and may still leave last words */
   recentlyDead: string[];
   nightPrompts: NightPrompt[];
-  lastNight: Omit<NightReport, 'investigations' | 'mafiaTarget' | 'clues'> & {
+  lastNight: Omit<NightReport, 'investigations' | 'mafiaTarget' | 'clues' | 'clueReveals' | 'clueInspected' | 'cameras' | 'raidRoom' | 'raidRooms' | 'corrupted'> & {
     myInvestigation: { targetId: string; result: 'suspicious' | 'innocent' } | null;
-    myClues: string[] | null;
+    myClues: { word: string; ownerId: string | null }[] | null;
+    myClueChecksLeft: number;
     mafiaTarget: string | null;
+    myCamera: CameraFeed | null;
+    myCorrupted: boolean;
   } | null;
   votes: { voterId: string; targetId: string | null }[] | null; // null when anonymous
   myVote: string | null | undefined; // undefined = not voted
@@ -332,4 +583,8 @@ export interface ClientView {
   winner: WinInfo | null;
   mafiaTargetVotes: Record<string, string | null> | null;
   eventHistory: { phase: Phase; day: number; event: GameEventId }[];
+  /** this dawn / verdict is the last screen before the game ends */
+  ending: boolean;
+  startedAt: number | null;
+  endedAt: number | null;
 }

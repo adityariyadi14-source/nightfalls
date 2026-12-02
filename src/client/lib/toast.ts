@@ -13,7 +13,7 @@ const emit = () => listeners.forEach((l) => l());
 
 export function toast(text: string, kind: Toast['kind'] = 'info', ms = 3500) {
   const id = nextId++;
-  toasts = [...toasts, { id, text, kind }].slice(-5);
+  toasts = [...toasts, { id, text, kind }].slice(-2);
   emit();
   if (kind === 'error') sfx.error();
   else sfx.notify();

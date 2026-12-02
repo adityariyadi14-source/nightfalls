@@ -1,0 +1,63 @@
+# Deep Cover: pemeriksa jawaban (Cloudflare Worker)
+
+Kalau jawaban pemain tidak ada di daftar game, game bertanya ke Worker ini. Worker menanyakan ke Claude
+apakah jawabannya sah dan seberapa langka, lalu **menyimpan keputusannya**: kata yang sama untuk kasus yang sama
+hanya dinilai sekali, jadi semua pemain mendapat hasil yang sama dan biayanya hemat.
+
+API key Anthropic hanya disimpan di Worker (sebagai *secret*), tidak pernah ada di file game.
+
+## Pasang (sekali saja, ±10 menit)
+
+Butuh: akun Cloudflare (gratis), API key Anthropic (dari console.anthropic.com), dan Node.js di komputermu.
+
+```bash
+cd worker
+npm install
+npx wrangler login
+npx wrangler kv namespace create VERDICTS
+```
+
+Salin `id` yang muncul ke `wrangler.toml` (ganti `PASTE_THE_KV_ID_HERE`). Lalu:
+
+```bash
+npx wrangler secret put ANTHROPIC_API_KEY
+npx wrangler deploy
+```
+
+`deploy` menampilkan alamat seperti `https://nightfalls-deepcover.<namamu>.workers.dev`.
+Kirim alamat itu ke Claude, nanti dipasang di game (`src/shared/config.ts`) dan dibuild ulang.
+
+## Papan peringkat Deep Cover (baru di v96)
+
+Setelah main Harian, game mengirim **jawaban yang diketik** (bukan skor). Worker menghitung tingginya sendiri
+dari data game dan keputusan AI yang tersimpan, jadi skor tidak bisa dipalsukan. Satu entri per pemain per hari.
+Datanya disimpan di KV yang sama (`VERDICTS`, kunci `lb:TANGGAL:ID`) dan hilang sendiri setelah 40 hari.
+
+- `POST /lb/submit` — kirim jawaban Harian.
+- `GET /lb?date=YYYY-MM-DD&pid=…` — peringkat hari itu (tambah `&week=1` untuk 7 hari).
+
+Paket gratis Cloudflare KV: 100.000 baca, 1.000 tulis, dan 1.000 *list* per hari. Papan dibaca lewat cache 1 menit,
+jadi cukup untuk ratusan pemain sehari. Kalau ramai sekali, naik ke Workers Paid (US$5/bulan).
+
+## Dashboard admin (baru di v96)
+
+Buka `nightfalls.my.id/#admin` dan masukkan kunci admin. Pasang kuncinya sebagai secret:
+
+```bash
+npx wrangler secret put ADMIN_KEY
+```
+
+Dashboard menampilkan pemakaian AI hari ini, jumlah pemain Harian, dan semua jawaban yang diterima atau ditolak AI.
+Daftar yang diterima bisa disalin lalu dikirim ke Claude untuk dimasukkan ke data game, supaya kata yang sama
+tidak perlu dicek AI lagi (lebih hemat).
+
+## Pengaman biaya
+
+- `DAILY_LIMIT`: maksimal jawaban baru yang dinilai Claude per hari (bawaan 3000). Lewat batas, game kembali ke
+  daftar biasa saja sampai besok.
+- `PER_MINUTE`: maksimal pengecekan per menit dari satu pemain (bawaan 20).
+- `PER_DAY`: maksimal jawaban baru per hari dari satu pemain (bawaan 150), supaya satu orang tidak menghabiskan jatah harian.
+- Jawaban yang sudah pernah dinilai diambil dari penyimpanan, tidak memanggil Claude lagi.
+- Pasang juga batas pengeluaran bulanan di console.anthropic.com (Settings → Limits).
+
+Model: `claude-opus-5-5` dengan effort `low`. Kalau mau lebih murah, model bisa diganti di `src/index.ts`.

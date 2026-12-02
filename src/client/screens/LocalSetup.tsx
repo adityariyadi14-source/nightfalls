@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { defaultSettings, MAX_LOCAL_PLAYERS, MIN_PLAYERS, validateRoles } from '../../engine';
+import { defaultSettings, rebalanceCore, MAX_LOCAL_PLAYERS, MIN_PLAYERS, validateRoles } from '../../engine';
 import type { GameSettings } from '../../engine';
 import { Avatar } from '../components/Avatar';
 import { SettingsForm } from '../components/SettingsForm';
@@ -18,7 +18,7 @@ import { Icon } from '../components/Icon';
 const KEY = 'nightfall.local.setup.v1';
 const DEFAULT_NAMES = ['Ava', 'Ben', 'Cleo', 'Dev', 'Esme', 'Finn', 'Gia', 'Hugo', 'Iris', 'Jude', 'Kai', 'Lena', 'Milo', 'Nia', 'Otis', 'Pia', 'Quinn', 'Rae', 'Sol', 'Tess', 'Uma', 'Vik', 'Wes', 'Xia', 'Yara', 'Zed'];
 
-interface Setup { players: { name: string; avatar: number; photo?: string }[]; settings: GameSettings }
+interface Setup { players: { name: string; avatar: number; photo?: string; frame?: string }[]; settings: GameSettings }
 
 function loadSetup(theme: string): Setup {
   try {
@@ -46,11 +46,11 @@ export function LocalSetup() {
   const addPlayer = () => {
     if (players.length >= MAX_LOCAL_PLAYERS) return;
     const i = players.length;
-    setSetup({ ...setup, players: [...players, { name: DEFAULT_NAMES[i % DEFAULT_NAMES.length] + (i >= 26 ? ` ${Math.floor(i / 26) + 1}` : ''), avatar: i % 24 }], settings: { ...setup.settings, roles: defaultSettings(i + 1).roles } });
+    setSetup({ ...setup, players: [...players, { name: DEFAULT_NAMES[i % DEFAULT_NAMES.length] + (i >= 26 ? ` ${Math.floor(i / 26) + 1}` : ''), avatar: i % 24 }], settings: { ...setup.settings, roles: rebalanceCore(setup.settings.roles, i + 1) } });
   };
   const removePlayer = (i: number) => {
     const next = players.filter((_, j) => j !== i);
-    setSetup({ ...setup, players: next, settings: { ...setup.settings, roles: defaultSettings(next.length).roles } });
+    setSetup({ ...setup, players: next, settings: { ...setup.settings, roles: rebalanceCore(setup.settings.roles, next.length) } });
   };
 
   return (
@@ -62,7 +62,7 @@ export function LocalSetup() {
           <div className="grid gap-2 sm:grid-cols-2">
             {players.map((p, i) => (
               <div key={i} className="flex items-center gap-2 rounded-xl border border-line/50 bg-ink/40 p-2">
-                <button onClick={() => { sfx.select(); setSetup({ ...setup, players: players.map((q, j) => (j === i ? { ...q, avatar: (q.avatar + 1) % 24 } : q)) }); }} title={t("Change avatar")}><Avatar index={p.avatar} photo={p.photo} size={36} /></button>
+                <button onClick={() => { sfx.select(); setSetup({ ...setup, players: players.map((q, j) => (j === i ? { ...q, avatar: (q.avatar + 1) % 24 } : q)) }); }} title={t("Change avatar")}><Avatar index={p.avatar} photo={p.photo} frame={p.frame} size={36} /></button>
                 <input className="min-w-0 flex-1 bg-transparent px-1 text-sm font-medium outline-none" value={p.name} maxLength={16} onChange={(e) => setSetup({ ...setup, players: players.map((q, j) => (j === i ? { ...q, name: e.target.value } : q)) })} />
                 <label className="cursor-pointer px-1.5 text-muted hover:text-accent" title={t('Add a photo')}>
                   <Icon name="photo" size={16} />

@@ -1,5 +1,20 @@
+/** Bump on every release: host and guests must run the same game rules. */
+export const GAME_VERSION = 117;
+
 import type { ChatMessage, ClientView, GameSettings, RoleId, Team } from '../engine/types';
 import type { NightActionKind } from '../engine/game';
+import type { UcSettings, UcView } from '../undercover/engine';
+import type { CcAnswer, CcKind, CcSettings, CcView } from '../coldcase/engine';
+import type { SkSettings, SkStroke, SkView } from '../sketch/engine';
+import type { DcSettings, DcView } from '../deepcover/multi';
+import type { AlSettings, AlView } from '../alibi/engine';
+
+export type GameType = 'mafia' | 'undercover' | 'coldcase' | 'sketch' | 'deepcover' | 'alibi';
+export type AlAction = { a: 'pick'; option: number } | { a: 'vote'; target: string } | { a: 'next' };
+export type DcAction = { a: 'guess'; text: string; ai?: { name: string; tier: number } | null } | { a: 'checking'; off?: boolean } | { a: 'emote'; e: string } | { a: 'skin'; skin: string } | { a: 'next' };
+export type SkAction = { a: 'choose'; index: number } | { a: 'stroke'; stroke: SkStroke } | { a: 'undo' } | { a: 'clear' } | { a: 'guess'; text: string };
+export type CcAction = { a: 'set'; kind: CcKind; secret: string; hint?: string } | { a: 'ask'; text: string } | { a: 'answer'; answer: CcAnswer } | { a: 'guess'; text: string } | { a: 'accept' } | { a: 'giveup' } | { a: 'next' } | { a: 'pass' };
+export type UcAction = { a: 'ack' } | { a: 'clue'; text: string } | { a: 'vote'; target: string | null } | { a: 'guess'; text: string };
 
 export interface LobbyPlayerInfo {
   id: string;
@@ -8,6 +23,7 @@ export interface LobbyPlayerInfo {
   isHost: boolean;
   connected: boolean;
   photo?: string;
+  frame?: string;
 }
 
 export type RoomStatus = 'lobby' | 'playing' | 'ended';
@@ -20,6 +36,20 @@ export interface RoomView {
   players: LobbyPlayerInfo[];
   settings: GameSettings;
   game: ClientView | null;
+  /** which of the two games this room plays */
+  gameType: GameType;
+  ucSettings: UcSettings;
+  uc: UcView | null;
+  /** Undercover points for this room */
+  ucScores: Record<string, number>;
+  ccSettings: CcSettings;
+  cc: CcView | null;
+  skSettings: SkSettings;
+  sk: SkView | null;
+  dcSettings: DcSettings;
+  dc: DcView | null;
+  alSettings: AlSettings;
+  al: AlView | null;
   /** Lobby chat (before a game exists). */
   chat: ChatMessage[];
   serverNow: number;
@@ -54,14 +84,25 @@ export interface MatchRecord {
 }
 
 export type C2S =
-  | { t: 'hello'; guestId: string | null; secret: string | null; name: string; avatar: number; photo?: string | null }
+  | { t: 'hello'; guestId: string | null; secret: string | null; name: string; avatar: number; photo?: string | null; frame?: string | null; v?: number }
   | { t: 'createRoom'; isPublic: boolean; settings?: Partial<GameSettings> }
   | { t: 'joinRoom'; code: string }
   | { t: 'quickJoin' }
   | { t: 'listRooms' }
   | { t: 'leaveRoom' }
   | { t: 'updateSettings'; settings: Partial<GameSettings> }
-  | { t: 'updateProfile'; name: string; avatar: number; photo?: string | null }
+  | { t: 'setGameType'; gameType: GameType }
+  | { t: 'updateUcSettings'; settings: Partial<UcSettings> }
+  | { t: 'uc'; action: UcAction }
+  | { t: 'updateCcSettings'; settings: Partial<CcSettings> }
+  | { t: 'cc'; action: CcAction }
+  | { t: 'updateSkSettings'; settings: Partial<SkSettings> }
+  | { t: 'sk'; action: SkAction }
+  | { t: 'updateDcSettings'; settings: Partial<DcSettings> }
+  | { t: 'dc'; action: DcAction }
+  | { t: 'updateAlSettings'; settings: Partial<AlSettings> }
+  | { t: 'al'; action: AlAction }
+  | { t: 'updateProfile'; name: string; avatar: number; photo?: string | null; frame?: string | null }
   | { t: 'kick'; playerId: string }
   | { t: 'startGame' }
   | { t: 'ackReveal' }
@@ -69,7 +110,8 @@ export type C2S =
   | { t: 'vote'; target: string | null }
   | { t: 'judge'; verdict: 'guilty' | 'innocent' | 'abstain' }
   | { t: 'lastWords'; text: string }
-  | { t: 'chat'; text: string; channel: 'public' | 'mafia' | 'dead' }
+  | { t: 'chat'; text: string; channel: 'public' | 'mafia' | 'dead' | 'lovers' }
+  | { t: 'inspectClue'; index: number }
   | { t: 'skipPhase' }
   | { t: 'playAgain' }
   | { t: 'getHistory' }
@@ -79,7 +121,8 @@ export type C2S =
   | { t: 'ping'; ts: number };
 
 export type S2C =
-  | { t: 'welcome'; guestId: string; secret: string; roomCode: string | null; username: string | null }
+  | { t: 'backup'; room: unknown; order: string[] }
+  | { t: 'welcome'; guestId: string; secret: string; roomCode: string | null; username: string | null; v?: number }
   | { t: 'account'; username: string | null; guestId: string; secret: string; name?: string; avatar?: number }
   | { t: 'room'; room: RoomView }
   | { t: 'left' }

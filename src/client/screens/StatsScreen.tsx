@@ -9,7 +9,7 @@ import { computeStats, loadLocalHistory } from '../lib/stats';
 import { navigate } from '../lib/router';
 import { usePrefs } from '../lib/prefs';
 import { connect, send, useOnline } from '../online/socket';
-import { ONLINE_AVAILABLE, safeStorage } from '../lib/env';
+import { SERVER_AVAILABLE as ONLINE_AVAILABLE, safeStorage } from '../lib/env';
 import { t } from '../lib/i18n';
 import { Icon, RoleIcon } from '../components/Icon';
 
@@ -34,7 +34,7 @@ export function StatsScreen() {
     <Page>
       <TopBar title={t("Statistics")} onBack={() => navigate('/menu')} />
       <div className="mb-4 flex items-center gap-3">
-        <Avatar index={prefs.avatar} photo={prefs.photo} size={44} />
+        <Avatar index={prefs.avatar} photo={prefs.photo} frame={prefs.frame} size={44} />
         <div><div className="font-semibold">{prefs.name}</div><div className="text-xs text-muted">{tab === 'online' ? t('Online matches linked to this guest account') : t(`Local matches where a player was named "${prefs.name}"`)}</div></div>
       </div>
       {ONLINE_AVAILABLE && <Segmented value={tab} onChange={setTab} options={[{ value: 'online', label: 'Online' }, { value: 'local', label: 'Local' }]} />}

@@ -23,11 +23,11 @@ export function RoleRevealScreen({ view, actions }: { view: ClientView; actions:
       <motion.div className="mt-6 w-full max-w-sm space-y-3" initial={{ opacity: 0 }} animate={{ opacity: flipped ? 1 : 0 }} transition={{ delay: 0.5 }}>
         {allies.length > 0 && (
           <div className="glass p-4">
-            <p className="label mb-2">{t("Your allies")}</p>
+            <p className="label mb-2">{t(me.role === 'twin' ? 'Your twin' : 'Your allies')}</p>
             <div className="flex flex-wrap gap-3">
               {allies.map((a) => (
                 <div key={a.id} className="flex items-center gap-2">
-                  <Avatar index={a.avatar} photo={a.photo} size={36} />
+                  <Avatar index={a.avatar} photo={a.photo} frame={a.frame} size={36} />
                   <div>
                     <div className="text-sm font-semibold">{a.name}</div>
                     <div className="text-[11px] uppercase tracking-wider" style={{ color: a.role ? ROLES[a.role].color : undefined }}>{a.role ? t(ROLES[a.role].name) : ''}</div>
@@ -35,6 +35,12 @@ export function RoleRevealScreen({ view, actions }: { view: ClientView; actions:
                 </div>
               ))}
             </div>
+          </div>
+        )}
+        {me.execTarget && (
+          <div className="glass flex items-center gap-3 p-3">
+            <Avatar index={view.players.find((p) => p.id === me.execTarget)?.avatar ?? 0} photo={view.players.find((p) => p.id === me.execTarget)?.photo} size={36} />
+            <div className="text-sm">{t('Your target: {name}', { name: view.players.find((p) => p.id === me.execTarget)?.name ?? '?' })}<div className="text-[11px] text-muted">{t('Get the town to vote them out.')}</div></div>
           </div>
         )}
         {me.role === 'detective' && <p className="text-center text-xs text-muted">{t("Tip: the Godfather appears innocent. Cross-check with voting behaviour.")}</p>}

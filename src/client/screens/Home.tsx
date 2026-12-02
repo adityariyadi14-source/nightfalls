@@ -1,0 +1,235 @@
+import { motion, useScroll, useTransform } from 'framer-motion';
+import type { CSSProperties, ReactNode } from 'react';
+import { navigate } from '../lib/router';
+import { t } from '../lib/i18n';
+import { getPrefs, setPrefs, usePrefs } from '../lib/prefs';
+import { sfx } from '../lib/audio';
+import { GAME_VERSION } from '../../shared/protocol';
+import { Avatar } from '../components/Avatar';
+import { claimable } from '../lib/progress';
+import { wallet } from '../lib/cosmetics';
+import { IOS, IosPage, SPRING } from '../components/ios';
+import { AppMenu, MenuButton } from '../components/AppMenu';
+import { DailyCatch, dailyWaiting } from '../components/DailyCatch';
+import { AnimatePresence } from 'framer-motion';
+import { BANNERS, bannerOpen } from '../lib/cosmetics';
+import { streakState } from '../lib/progress';
+import { useIntroDone } from '../lib/introBus';
+import { useEffect, useState } from 'react';
+import { todayKey } from '../../cases/engine';
+
+/* ============================================================ Nightfalls · home
+ * Every game gets the same card: an artwork band in the game's own colours, its app icon, a two-line
+ * pitch and a Play capsule. Phones show one column; from tablet width up, two columns, and an odd
+ * last card sits centred. Spacing follows the iOS grid (16/20 margins, 20 px gaps, 22 px card corners). */
+
+interface GameCard { id: string; to: string; name: string; kicker: string; modes: string; pitch: string; from: string; to2: string; tint: string; glyph: ReactNode; art?: ReactNode; isNew?: boolean }
+
+const stroke = { fill: 'none', stroke: '#fff', strokeWidth: 2.2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+const G = {
+  mafia: <svg viewBox="0 0 32 32" className="h-full w-full"><path {...stroke} d="M5 20c3 2 19 2 22 0M8 19.5 10 10c.3-1.5 2-2 3.3-1.2L16 10.5l2.7-1.7c1.3-.8 3-.3 3.3 1.2l2 9.5" /><path {...stroke} d="M9 15.5c4 1.4 10 1.4 14 0" /></svg>,
+  undercover: <svg viewBox="0 0 32 32" className="h-full w-full"><path {...stroke} d="M3 16s5-8 13-8 13 8 13 8-5 8-13 8S3 16 3 16Z" /><circle {...stroke} cx="16" cy="16" r="4" /><path {...stroke} d="M5 27 27 5" /></svg>,
+  coldcase: <svg viewBox="0 0 32 32" className="h-full w-full"><rect {...stroke} x="5" y="6" width="22" height="16" rx="5" /><path {...stroke} d="M11 22v5l5-5" /><path {...stroke} d="M13.5 12a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5M16 18.6v.1" /></svg>,
+  sketch: <svg viewBox="0 0 32 32" className="h-full w-full"><path {...stroke} d="M21 5.5 26.5 11 12 25.5 5 27l1.5-7L21 5.5Z" /><path {...stroke} d="m18 8.5 5.5 5.5" /></svg>,
+  cases: <svg viewBox="0 0 32 32" className="h-full w-full"><path {...stroke} d="M4 9.5C4 8 5 7 6.5 7H12l2.5 3h11c1.4 0 2.5 1.1 2.5 2.5v11c0 1.4-1.1 2.5-2.5 2.5h-19C5 26 4 25 4 23.5v-14Z" /><path {...stroke} d="m12 18 3 3 5.5-6" /></svg>,
+  deepcover: <svg viewBox="0 0 32 32" className="h-full w-full"><path {...stroke} d="M22 4.5A11.5 11.5 0 1 0 27.5 22 9 9 0 0 1 22 4.5Z" /><path {...stroke} strokeWidth={1.8} d="M13 19c-2.5-2.5-5.5-2-6 0s3 3 6 0Zm0 0c2.5-2.5 5.5-2 6 0s-3 3-6 0Zm0 0v3" /></svg>,
+  alibi: <svg viewBox="0 0 32 32" className="h-full w-full"><circle {...stroke} cx="16" cy="16" r="11" /><path {...stroke} d="M16 9v7l4.5 3" /><path {...stroke} d="M10 27l-2 3M22 27l2 3" /></svg>,
+  casino: <svg viewBox="0 0 32 32" className="h-full w-full"><circle {...stroke} cx="16" cy="16" r="11" /><circle {...stroke} cx="16" cy="16" r="6" /><path {...stroke} d="M16 5v4M16 23v4M5 16h4M23 16h4M8.2 8.2l2.8 2.8M21 21l2.8 2.8M8.2 23.8 11 21M21 11l2.8-2.8" /></svg>
+};
+
+/** which shelf each game sits on */
+const SHELF: Record<string, 'party' | 'solo'> = { mafia: 'party', undercover: 'party', alibi: 'party', coldcase: 'party', sketch: 'party', deepcover: 'solo', cases: 'solo', casino: 'solo' };
+/** the seven icons, for the intro */
+export const GAME_ICONS = [['#ff453a', 'mafia'], ['#ff9f0a', 'undercover'], ['#8fb8ff', 'deepcover'], ['#64d2ff', 'coldcase'], ['#ff9f5a', 'sketch'], ['#30d158', 'cases'], ['#ff375f', 'casino']] as const;
+export const GLYPHS = G;
+
+function games(): GameCard[] {
+  return [
+    { modes: t('Online · one phone · bots'), id: 'mafia', to: '/menu', name: 'Mafia', kicker: t('Party · 4–15 players'), pitch: t('Secret roles. Every night someone dies, every day the town votes. Lie well and survive until morning.'), from: '#3a0b12', to2: '#120507', tint: '#ff453a', glyph: G.mafia },
+    { modes: t('Online · one phone'), id: 'undercover', to: '/undercover', name: 'Undercover', kicker: t('Party · 3+ players'), pitch: t('Everyone gets a secret word. One of you got a different one. Give clues, spot the odd one out, vote them away.'), from: '#3b2a12', to2: '#140f08', tint: '#ff9f0a', glyph: G.undercover },
+    { modes: t('Daily · Ascent · Rooms'), id: 'deepcover', to: '/deepcover', name: 'Deep Cover', kicker: t('Daily · solo or up to 6'), pitch: t('Help Luna the moth fly to the red moon. Rare answers send her soaring. Now with rooms: fly together.'), from: '#1b2a55', to2: '#070a1a', tint: '#8fb8ff', glyph: G.deepcover, isNew: true },
+    { modes: t('Rooms · Daily Witness'), id: 'alibi', to: '/alibi', name: 'Alibi', kicker: t('Party · 3–8 players'), pitch: t('Everyone read what happened that night, except one. Answer the details together and catch the liar.'), from: '#3a2a10', to2: '#120c05', tint: '#f5c26b', glyph: G.alibi, isNew: true },
+    { modes: t('Online · one phone'), id: 'coldcase', to: '/coldcase', name: 'Cold Case', kicker: t('Party · 2+ players'), pitch: t('Someone hides a word. Ask anything; they can only answer yes, no, maybe or don’t know.'), from: '#16324a', to2: '#081019', tint: '#64d2ff', glyph: G.coldcase },
+    { modes: t('Online · one phone'), id: 'sketch', to: '/sketch', name: 'Sketch Artist', kicker: t('Party · 2+ players'), pitch: t('One player draws the word, live. Everyone else races to name it. Faster guesses, more points.'), from: '#44230f', to2: '#140a05', tint: '#ff9f5a', glyph: G.sketch },
+    { modes: t('Story · daily case'), id: 'cases', to: '/cases', name: 'Case of the Day', kicker: t('Solo · logic'), pitch: t('A detective story in six cases, then a new logic case every day. Read the clues, fill the grid, name the culprit.'), from: '#173a26', to2: '#07120b', tint: '#30d158', glyph: G.cases },
+    { modes: t('Four tables · the vault'), id: 'casino', to: '/casino', name: 'Casino Heist', kicker: t('Solo · chips'), pitch: t('Blackjack, roulette, slots and dice. Win big and the house starts watching, then crack the vault.'), from: '#44112a', to2: '#14050c', tint: '#ff375f', glyph: G.casino }
+  ];
+}
+
+/** iOS-style app icon: a 22.37% corner squircle with a soft top light. */
+export function AppIcon({ g, size = 56 }: { g: GameCard; size?: number }) {
+  return (
+    <span className="relative flex shrink-0 items-center justify-center overflow-hidden" style={{ width: size, height: size, borderRadius: size * 0.2237, background: `linear-gradient(160deg, ${g.tint}, color-mix(in srgb, ${g.tint} 45%, #000))`, boxShadow: '0 1px 0 rgba(255,255,255,0.18) inset, 0 6px 16px -6px rgba(0,0,0,0.6)' }}>
+      <span style={{ width: size * 0.56, height: size * 0.56 }}>{g.glyph}</span>
+    </span>
+  );
+}
+
+/** A soft, round moon that breathes slowly (no harsh glow). */
+export function SoftMoon({ size = 120, tint = '238,241,250', className = '', style, id }: { size?: number; tint?: string; className?: string; style?: CSSProperties; id?: string }) {
+  return (
+    <div data-home-moon={id} className={`pointer-events-none ${className.includes('absolute') ? '' : 'relative'} ${className}`} style={{ width: size, height: size, ...style }}>
+      <div className="ios-breathe absolute -inset-[70%] rounded-full" style={{ background: `radial-gradient(circle, rgba(${tint},0.16), rgba(${tint},0.05) 40%, transparent 68%)` }} />
+      <div className="absolute inset-0 rounded-full" style={{ background: `radial-gradient(circle at 36% 32%, #fff, rgba(${tint},1) 42%, rgba(${tint},0.78) 80%)`, boxShadow: `0 0 ${size * 0.35}px rgba(${tint},0.25)` }}>
+        {[[28, 38, 15], [58, 26, 9], [60, 60, 17], [34, 68, 8]].map(([x, y, s], k) => <span key={k} className="absolute rounded-full" style={{ left: `${x}%`, top: `${y}%`, width: `${s}%`, height: `${s}%`, background: 'radial-gradient(circle at 40% 40%, rgba(80,90,120,0.16), rgba(80,90,120,0.05))' }} />)}
+      </div>
+    </div>
+  );
+}
+
+function Card({ g, k, last }: { g: GameCard; k: number; last?: boolean }) {
+  const go = () => { sfx.click(); setPrefs({ lastGame: g.id }); navigate(g.to); };
+  return (
+    <motion.article
+      data-game={g.id}
+      initial={{ opacity: 0, y: 60 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '0px 0px -40px 0px' }}
+      transition={{ ...SPRING, delay: 0.05 * (k % 2) }}
+      whileHover={{ y: -4 }}
+      whileTap={{ scale: 0.98 }}
+      onClick={go}
+      className="group relative w-full cursor-pointer overflow-hidden rounded-[22px] md:w-[calc(50%-10px)]"
+      style={{ background: 'rgba(28,28,30,0.78)', boxShadow: '0 0 0 0.5px rgba(255,255,255,0.08) inset, 0 18px 40px -22px rgba(0,0,0,0.9)' }}
+    >
+      {/* artwork band */}
+      <div className="relative h-[136px] overflow-hidden" style={{ background: `radial-gradient(120% 90% at 85% 0%, color-mix(in srgb, ${g.tint} 38%, transparent), transparent 60%), linear-gradient(160deg, ${g.from}, ${g.to2})` }}>
+        <div className="absolute -bottom-10 -right-6 opacity-[0.16] transition-transform duration-500 group-hover:-translate-y-1 group-hover:rotate-[-4deg]" style={{ width: 190, height: 190 }}>{g.glyph}</div>
+        {last && <span className="absolute right-4 top-4 rounded-full px-2.5 py-[3px] text-[11px] font-semibold uppercase tracking-[0.04em]" style={{ background: 'rgba(0,0,0,0.4)', color: '#fff', backdropFilter: 'blur(12px)' }}>↺ {t('Last played')}</span>}
+        {g.id === 'deepcover' && <SoftMoon size={56} className="absolute" style={{ right: 150, top: 52 }} />}
+        <div className="absolute left-4 top-4 flex items-center gap-2 text-[12px] font-semibold uppercase leading-4 tracking-[0.06em]" style={{ color: 'rgba(255,255,255,0.72)' }}>
+          {g.kicker}
+          {g.isNew && <span className="rounded-full px-2 py-[2px] text-[11px] tracking-[0.04em]" style={{ background: g.tint, color: '#04060d' }}>{t('New')}</span>}
+        </div>
+      </div>
+      {/* body */}
+      <div className="flex items-center gap-3 px-4 pt-4">
+        <AppIcon g={g} />
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-[20px] font-semibold leading-[25px] tracking-[-0.02em]" style={{ fontFamily: IOS.display }}>{g.name}</h2>
+          <div className="truncate text-[13px] leading-[18px]" style={{ color: IOS.label2 }}>{g.modes}</div>
+        </div>
+        <span className="flex h-[30px] min-w-[72px] items-center justify-center rounded-full px-4 text-[15px] font-bold tracking-[-0.01em]" style={{ background: IOS.fill, color: g.tint }}>{t('Play game')}</span>
+      </div>
+      <div className="px-4 pb-4 pt-3"><p className="overflow-hidden text-[15px] leading-5" style={{ color: IOS.label2, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{g.pitch}</p></div>
+    </motion.article>
+  );
+}
+
+export function Home() {
+  const prefs = usePrefs();
+  const all = games();
+  const lastId = prefs.lastGame;
+  const list = lastId && all.some((g) => g.id === lastId) ? [all.find((g) => g.id === lastId)!, ...all.filter((g) => g.id !== lastId)] : all;
+  const [menu, setMenu] = useState(false);
+  const [catching, setCatching] = useState(false);
+  const revealed = useIntroDone();
+  // the page scroll drives the parallax moon and the collapsing title
+  const { scrollY } = useScroll();
+  const moonY = useTransform(scrollY, (v) => -v * 0.45);
+  const titleOpacity = useTransform(scrollY, [0, 70], [1, 0]);
+  const titleScale = useTransform(scrollY, [0, 70], [1, 0.94]);
+  const barOpacity = useTransform(scrollY, [50, 90], [0, 1]);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => scrollY.on('change', (v) => setScrolled(v > 60)), [scrollY]);
+  const wide = typeof window !== 'undefined' && window.innerWidth >= 640;
+  const waiting = dailyWaiting();
+  const events = BANNERS.filter((b) => b.endsAt && bannerOpen(b) && b.endsAt > Date.now());
+  const gifts = claimable();
+  const coins = wallet().coins;
+  const dkey = todayKey();
+  const dcDay = prefs.deepcover?.daily?.[dkey];
+  const alDay = prefs.alibi?.daily?.[dkey];
+  type TodayItem = { id: string; kicker: string; title: string; sub: string; art: string; bg: string; go: () => void };
+  const today_items: TodayItem[] = [
+    ...(waiting ? [{ id: 'bonus', kicker: t('Daily bonus'), title: t('Catch the fireflies'), sub: t('Day {n} of 7 · extra coins', { n: streakState().next }), art: '✨', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(255,214,10,0.45), transparent 60%), linear-gradient(150deg, #3a2a06, #120c02)', go: () => setCatching(true) }] : []),
+    { id: 'dc', kicker: 'Deep Cover · ' + t('Daily'), title: dcDay ? `${dcDay.depth.toLocaleString('id-ID')} m` : t('Seven new cases'), sub: dcDay ? (dcDay.placed?.rank ? t('#{rank} of {total} today', { rank: dcDay.placed.rank, total: dcDay.placed.total }) : t('See today’s board')) : t('Fly Luna to the red moon'), art: '🌙', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(143,184,255,0.45), transparent 60%), linear-gradient(150deg, #1b2a55, #070a1a)', go: () => navigate(dcDay ? '/deepcover-board' : '/deepcover-daily') },
+    { id: 'al', kicker: 'Alibi · ' + t('Daily Witness'), title: alDay ? `${alDay.score}/${alDay.of}` : t('A new night to remember'), sub: alDay ? t('A new night at midnight.') : t('Read it once, answer from memory'), art: '🕯️', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(245,194,107,0.42), transparent 60%), linear-gradient(150deg, #3a2a10, #120c05)', go: () => navigate(alDay ? '/alibi' : '/alibi-daily') },
+    { id: 'cases', kicker: 'Case of the Day', title: t('Today’s case'), sub: t('Read the clues, name the culprit'), art: '🗂️', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(48,209,88,0.38), transparent 60%), linear-gradient(150deg, #173a26, #07120b)', go: () => navigate('/cases') },
+    ...events.map((b) => { const ms = (b.endsAt ?? 0) - Date.now(); const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000); return { id: 'ev-' + b.id, kicker: t('Event'), title: t(b.name), sub: t('Limited banner · ends in {d}d {h}h', { d, h }), art: '🌠', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(191,90,242,0.45), transparent 60%), linear-gradient(150deg, #2a1240, #0c0614)', go: () => navigate('/wish') }; })
+  ];
+  const today = new Date().toLocaleDateString(prefs.lang === 'id' ? 'id-ID' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' });
+  return (
+    <div className="relative min-h-full overflow-hidden" style={{ background: 'radial-gradient(90% 50% at 80% -5%, rgba(80,100,170,0.28), transparent 60%), linear-gradient(180deg, #05060c 0%, #000 60%)' }}>
+      {/* the sky: stars, a shooting star now and then */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[70vh]">
+        {Array.from({ length: 34 }, (_, k) => <span key={k} className="skin-star absolute rounded-full" style={{ left: `${(k * 37.3) % 100}%`, top: `${(k * 19.7) % 60}%`, width: k % 6 ? 1.5 : 2, height: k % 6 ? 1.5 : 2, background: '#fff', opacity: 0.18 + (k % 4) * 0.08, animationDuration: `${5 + (k % 5)}s` }} />)}
+        <span className="home-shoot absolute h-px w-36" style={{ right: '18%', top: '9%', background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.9))' }} />
+      </div>
+      {/* the moon: floats, breathes, slides away slower than the page (parallax), clouds drift across it */}
+      <motion.div className="pointer-events-none absolute" style={{ right: wide ? 'max(28px, calc(50% - 500px))' : 20, top: wide ? 88 : 104, y: moonY, visibility: revealed ? 'visible' : 'hidden' }}>
+        <div className="home-float">
+          <SoftMoon id="home" size={wide ? 88 : 52} />
+        </div>
+        <div className="absolute -inset-x-[180%] top-[30%] h-[60%] overflow-hidden" aria-hidden style={{ WebkitMaskImage: 'linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent)', maskImage: 'linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent)' }}>
+          <div className="home-cloud absolute h-full w-[70%] rounded-full" style={{ background: 'radial-gradient(ellipse at 50% 55%, rgba(170,180,215,0.22), rgba(170,180,215,0.08) 50%, transparent 72%)', animationDuration: '46s' }} />
+          <div className="home-cloud absolute top-[35%] h-[70%] w-[50%] rounded-full" style={{ background: 'radial-gradient(ellipse at 50% 55%, rgba(170,180,215,0.16), transparent 70%)', animationDuration: '63s', animationDelay: '-30s' }} />
+        </div>
+      </motion.div>
+
+      {/* the compact bar that takes over when the big title scrolls away, like iOS */}
+      <motion.div className="fixed inset-x-0 top-0 z-40 pt-[env(safe-area-inset-top)]" style={{ opacity: barOpacity, pointerEvents: scrolled ? 'auto' : 'none', background: 'rgba(10,10,14,0.72)', backdropFilter: 'saturate(180%) blur(20px)', WebkitBackdropFilter: 'saturate(180%) blur(20px)', boxShadow: '0 0.5px 0 rgba(255,255,255,0.1)' }}>
+        <div className="mx-auto grid h-11 max-w-[1040px] grid-cols-[1fr_auto_1fr] items-center px-4 sm:px-5">
+          <span />
+          <span className="text-[17px] font-semibold tracking-[-0.02em]" style={{ fontFamily: IOS.display }}>Nightfalls</span>
+          <span className="flex justify-end"><MenuButton badge={gifts} onClick={() => setMenu(true)} /></span>
+        </div>
+      </motion.div>
+
+      <IosPage wide>
+        {/* top bar: profile on the left, wallet and menu on the right */}
+        <motion.div className="flex h-[52px] items-center justify-between pt-[env(safe-area-inset-top)]" initial={false} animate={{ y: revealed ? 0 : -70 }} transition={SPRING}>
+          <button type="button" onClick={() => { sfx.click(); navigate('/profile'); }} className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 active:opacity-60" style={{ background: IOS.fill2 }} aria-label={t('Profile')}>
+            <Avatar index={prefs.avatar} photo={prefs.photo} frame={prefs.frame} size={28} ring={false} />
+            <span className="max-w-[8rem] truncate text-[15px] font-medium">{prefs.name}</span>
+          </button>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => { sfx.click(); navigate('/shop'); }} className="flex h-9 items-center gap-1.5 rounded-full px-3 text-[15px] font-semibold tabular-nums active:opacity-60" style={{ background: IOS.fill2 }} aria-label={t('Shop')}><span className="text-[13px]">🪙</span>{coins.toLocaleString('id-ID')}</button>
+            <MenuButton badge={gifts} onClick={() => setMenu(true)} />
+          </div>
+        </motion.div>
+
+        <motion.header className="pb-6 pt-6" style={{ visibility: revealed ? 'visible' : 'hidden', opacity: titleOpacity, scale: titleScale, transformOrigin: '0 50%' }}>
+          <div className="text-[13px] font-semibold uppercase leading-[18px] tracking-[0.04em]" style={{ color: IOS.label2 }}>{today}</div>
+          <h1 data-home-title className="mt-1 text-[34px] font-bold leading-[41px] tracking-[-0.025em] sm:text-[40px] sm:leading-[48px]" style={{ fontFamily: IOS.display }}>Nightfalls</h1>
+          <p className="mt-1 max-w-[calc(100%-72px)] text-[17px] leading-[22px] sm:max-w-[30rem]" style={{ color: IOS.label2 }}>{t('Eight games for one long night. Pick one.')}</p>
+        </motion.header>
+
+        {/* today: a rail of things waiting for you */}
+        {revealed && (
+          <section className="-mx-4 sm:-mx-5">
+            <div className="flex items-baseline justify-between px-4 sm:px-5"><h2 className="text-[22px] font-bold tracking-[-0.02em]" style={{ fontFamily: IOS.display }}>{t('Today')}</h2><span className="text-[13px]" style={{ color: IOS.label2 }}>{t('swipe')} →</span></div>
+            <div className="home-rail mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-2 sm:scroll-px-5 sm:px-5">
+              {today_items.map((it, k) => (
+                <motion.button key={it.id} id={it.id === 'bonus' ? 'daily-bonus' : undefined} data-today={it.id} type="button" initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} transition={{ ...SPRING, delay: 0.05 * k }} whileTap={{ scale: 0.97 }} onClick={() => { sfx.click(); it.go(); }}
+                  className="relative flex h-[168px] w-[272px] shrink-0 snap-start flex-col justify-end overflow-hidden rounded-[22px] p-4 text-left" style={{ background: it.bg, boxShadow: '0 0 0 0.5px rgba(255,255,255,0.1) inset, 0 16px 34px -20px rgba(0,0,0,0.9)' }}>
+                  <span className="pointer-events-none absolute -right-3 -top-4 text-[92px] opacity-90" style={{ filter: 'drop-shadow(0 10px 20px rgba(0,0,0,0.4))' }}>{it.art}</span>
+                  <span className="text-[12px] font-semibold uppercase tracking-[0.06em]" style={{ color: 'rgba(255,255,255,0.72)' }}>{it.kicker}</span>
+                  <span className="mt-0.5 text-[20px] font-bold leading-6 tracking-[-0.02em]" style={{ fontFamily: IOS.display }}>{it.title}</span>
+                  <span className="mt-0.5 text-[13px]" style={{ color: 'rgba(255,255,255,0.7)' }}>{it.sub}</span>
+                </motion.button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* the games, in two shelves; two up on wide screens, an odd last one in the middle */}
+        {revealed && ([['party', t('Play together'), t('One phone or a room code')], ['solo', t('On your own'), t('Daily puzzles and the casino')]] as const).map(([sec, title, sub]) => (
+          <section key={sec} data-shelf={sec} className="mt-9">
+            <div className="mb-3 flex items-baseline justify-between"><h2 className="text-[22px] font-bold tracking-[-0.02em]" style={{ fontFamily: IOS.display }}>{title}</h2><span className="text-[13px]" style={{ color: IOS.label2 }}>{sub}</span></div>
+            <div className="flex flex-wrap justify-center gap-5">
+              {list.filter((g) => SHELF[g.id] === sec).map((g, k) => <Card key={g.id} g={g} k={k} last={g.id === lastId} />)}
+            </div>
+          </section>
+        ))}
+        {!revealed && <div className="min-h-[60vh]" />}
+
+        <div className="mx-auto max-w-[680px]">
+          <p className="mt-10 text-center text-[12px] leading-4" style={{ color: IOS.label3, visibility: revealed ? 'visible' : 'hidden' }}>Nightfalls · v{GAME_VERSION} · {t('online or one phone')}</p>
+        </div>
+      </IosPage>
+      <AppMenu open={menu} onClose={() => setMenu(false)} />
+      <AnimatePresence>{catching && <DailyCatch onClose={() => setCatching(false)} />}</AnimatePresence>
+    </div>
+  );
+}

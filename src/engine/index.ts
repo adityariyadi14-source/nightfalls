@@ -6,3 +6,4 @@ export * from './game';
 export * from './view';
 export * from './maps';
 export * from './traits';
+export * from './bots';

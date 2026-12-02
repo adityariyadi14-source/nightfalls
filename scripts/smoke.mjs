@@ -1,6 +1,8 @@
 // Protocol-level smoke test: 5 clients play a full game against the real server.
 import { spawn } from 'node:child_process';
 import WebSocket from 'ws';
+import { rmSync } from 'node:fs';
+rmSync('/tmp/nf-smoke.json', { force: true });
 
 const PORT = 8790;
 const srv = spawn('node_modules/.bin/tsx', ['server/index.ts'], { env: { ...process.env, PORT: String(PORT), DATA_FILE: '/tmp/nf-smoke.json' }, stdio: ['ignore', 'pipe', 'inherit'] });
@@ -57,7 +59,10 @@ const roles = Object.fromEntries(bots.map((b) => [b.name, b.me.role]));
 console.log('roles:', roles);
 for (const b of bots) b.send({ t: 'ackReveal' });
 await sleep(700);
-assert(bots.every((b) => b.game.phase === 'night'), 'night 1 after all acks');
+assert(bots.every((b) => b.game.phase === 'discussion' && b.game.day === 0), 'first morning after all acks');
+bots[0].send({ t: 'skipPhase' });
+await sleep(500);
+assert(bots.every((b) => b.game.phase === 'night'), 'night 1 after the first morning');
 
 // Reconnect test: Ben drops and comes back with same identity
 const ben = bots[1];
@@ -132,6 +137,9 @@ await sleep(150);
 assert(mafia.errors.at(-1)?.includes('accused'), 'accused cannot judge');
 for (const b of [doctor, detective, citizens[1]]) b.send({ t: 'judge', verdict: 'guilty' });
 await sleep(800);
+assert(bots[0].game.phase === 'voteResult' && bots[0].game.ending, 'verdict plays before the game ends');
+bots[0].send({ t: 'skipPhase' });
+await sleep(600);
 const g = bots[0].game;
 assert(g.phase === 'gameOver', 'game over after mafia executed, phase=' + g.phase);
 assert(g.lastVote.trial?.guilty === 3 && g.lastVote.trial?.spared === false, 'trial tally recorded');

@@ -1,9 +1,11 @@
-// Builds docs/index.html: the offline pass-and-play edition as a standalone page for GitHub Pages.
-// GitHub Pages only serves static files, so online rooms (which need the Node server) are hidden.
+// Builds docs/index.html: one standalone page for GitHub Pages / any static host / opening as a file.
+// Includes pass-and-play and peer-to-peer private rooms (the host's browser runs the game).
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
-execSync('node scripts/build-artifact.mjs', { stdio: 'inherit' });
-const page = fs.readFileSync('artifact/nightfall.html', 'utf8');
+const TMP = 'artifact/.p2p.html';
+execSync('node scripts/build-artifact.mjs', { stdio: 'inherit', env: { ...process.env, VITE_P2P: '1', OUT_FILE: TMP } });
+const page = fs.readFileSync(TMP, 'utf8');
+fs.rmSync(TMP, { force: true });
 const split = page.indexOf('<div id="root"></div>');
 const head = page.slice(0, split);
 const body = page.slice(split);

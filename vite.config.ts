@@ -1,3 +1,4 @@
+/// <reference types="vitest" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -11,5 +12,6 @@ export default defineConfig({
       '/api': { target: 'http://localhost:8787' }
     }
   },
-  build: { outDir: 'dist', sourcemap: false }
+  build: { outDir: 'dist', sourcemap: false },
+  test: { exclude: ['**/node_modules/**', 'release/**', 'dist/**', 'artifact/**'] }
 });

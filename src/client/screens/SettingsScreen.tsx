@@ -1,3 +1,4 @@
+import { isCalm } from '../lib/motion';
 import { useState } from 'react';
 import { Avatar, AVATARS } from '../components/Avatar';
 import { Button, Field, Page, Panel, Toggle, TopBar } from '../components/ui';
@@ -31,6 +32,8 @@ export function SettingsScreen() {
         <Panel title={t("Sound")}>
           <div className="grid gap-2 sm:grid-cols-2">
             <Toggle checked={prefs.sfx} onChange={(v) => setPrefs({ sfx: v })} label="Sound effects" />
+            <Toggle checked={prefs.haptics !== false} onChange={(v) => setPrefs({ haptics: v })} label="Vibration" hint="Buzz on taps and big moments (Android phones)" />
+            <Toggle checked={isCalm()} onChange={(v) => setPrefs({ calm: v })} label="Reduce motion" hint="Stops looping effects and shaking. Easier on the eyes." />
             <Toggle checked={prefs.music} onChange={(v) => { setPrefs({ music: v }); syncMusic(); }} label="Ambient music" hint="Procedurally generated" />
           </div>
           <Field label="Volume" hint={`${Math.round(prefs.volume * 100)}%`}>

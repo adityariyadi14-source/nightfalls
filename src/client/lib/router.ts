@@ -10,7 +10,30 @@ export type Route =
   | { name: 'local-play' }
   | { name: 'stats' }
   | { name: 'settings' }
-  | { name: 'rules' };
+  | { name: 'rules' }
+  | { name: 'intro' }
+  | { name: 'practice' }
+  | { name: 'undercover' }
+  | { name: 'coldcase' }
+  | { name: 'cases' }
+  | { name: 'deepcover'; mode?: 'daily' | 'ascent' | 'board'; n?: number }
+  | { name: 'casino'; table?: 'blackjack' | 'roulette' | 'slots' | 'dice' | 'heist' }
+  | { name: 'case'; id: string }
+  | { name: 'sketch' }
+  | { name: 'sketch-local' }
+  | { name: 'coldcase-local' }
+  | { name: 'undercover-local' }
+  | { name: 'undercover-intro' }
+  | { name: 'undercover-join' }
+  | { name: 'gacha' }
+  | { name: 'closet' }
+  | { name: 'profile' }
+  | { name: 'admin' }
+  | { name: 'alibi' }
+  | { name: 'alibi-daily' }
+  | { name: 'shop' }
+  | { name: 'account' }
+  | { name: 'rewards' };
 
 /**
  * Routes live in plain `#name` fragments (letters, digits, hyphens) so links work inside
@@ -19,6 +42,14 @@ export type Route =
 export function parseHash(h: string): Route {
   const raw = h.replace(/^#\/?/, '').replace(/\//g, '-');
   if (raw.startsWith('join-')) return { name: 'join', code: raw.slice(5).toUpperCase() };
+  if (raw === 'deepcover') return { name: 'deepcover' };
+  if (raw === 'deepcover-daily') return { name: 'deepcover', mode: 'daily' };
+  if (raw === 'deepcover-board') return { name: 'deepcover', mode: 'board' };
+  if (raw === 'deepcover-unlimited' || raw === 'deepcover-ascent-unlimited') return { name: 'deepcover', mode: 'ascent', n: 0 };
+  if (/^deepcover-ascent-(7|10|15|20)$/.test(raw)) return { name: 'deepcover', mode: 'ascent', n: Number(raw.slice(17)) };
+  if (raw === 'casino') return { name: 'casino' };
+  if (['casino-blackjack', 'casino-roulette', 'casino-slots', 'casino-dice', 'casino-heist'].includes(raw)) return { name: 'casino', table: raw.slice(7) as 'blackjack' };
+  if (raw.startsWith('case-')) return { name: 'case', id: raw.slice(5) };
   switch (raw) {
     case '': return { name: 'landing' };
     case 'menu': return { name: 'menu' };
@@ -31,6 +62,26 @@ export function parseHash(h: string): Route {
     case 'options':
     case 'settings': return { name: 'settings' };
     case 'rules': return { name: 'rules' };
+    case 'intro': return { name: 'intro' };
+    case 'practice': return { name: 'practice' };
+    case 'undercover': return { name: 'undercover' };
+    case 'coldcase': return { name: 'coldcase' };
+    case 'cases': return { name: 'cases' };
+    case 'sketch': return { name: 'sketch' };
+    case 'sketch-local': return { name: 'sketch-local' };
+    case 'coldcase-local': return { name: 'coldcase-local' };
+    case 'undercover-local': return { name: 'undercover-local' };
+    case 'undercover-intro': return { name: 'undercover-intro' };
+    case 'undercover-join': return { name: 'undercover-join' };
+    case 'gacha': case 'wish': return { name: 'gacha' };
+    case 'closet': return { name: 'closet' };
+    case 'profile': return { name: 'profile' };
+    case 'admin': return { name: 'admin' };
+    case 'alibi': return { name: 'alibi' };
+    case 'alibi-daily': return { name: 'alibi-daily' };
+    case 'shop': return { name: 'shop' };
+    case 'account': return { name: 'account' };
+    case 'rewards': return { name: 'rewards' };
     default: return { name: 'landing' };
   }
 }

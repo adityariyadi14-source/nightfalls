@@ -1,0 +1,61 @@
+import { DEEPCOVER_API } from '../../shared/config';
+import type { LineId } from '../../shared/voice';
+import { getPrefs } from './prefs';
+import { decodeClip, playClip } from './audio';
+
+/* The narrator and Luna. Recordings that ship with the site (voice/<lang>/<line>.mp3) come first;
+ * otherwise ElevenLabs through the game's Worker. Clips are decoded once and played through the game's
+ * AudioContext (unlocked by the first tap, so phones do not block later lines). Lines queue up instead
+ * of cutting each other off; if several pile up, only the newest waiting one is kept. */
+
+let workerOff = false;
+const clips = new Map<string, Promise<AudioBuffer | null>>();
+
+export const voiceAvailable = () => typeof window !== 'undefined';
+export const voiceOn = () => voiceAvailable() && getPrefs().voice !== false;
+
+async function bytes(lang: string, id: LineId): Promise<ArrayBuffer | null> {
+  try {
+    const r = await fetch(`voice/${lang}/${id}.mp3`);
+    const type = r.headers.get('content-type') ?? '';
+    if (r.ok && /audio|octet/.test(type)) return await r.arrayBuffer();
+  } catch { /* not on this site */ }
+  if (!DEEPCOVER_API || workerOff) return null;
+  try {
+    const r = await fetch(`${DEEPCOVER_API}/tts?line=${id}&lang=${lang}&v=2`);
+    if (r.status === 404) { workerOff = true; return null; }
+    return r.ok ? await r.arrayBuffer() : null;
+  } catch { return null; }
+}
+
+function load(id: LineId): Promise<AudioBuffer | null> {
+  const lang = getPrefs().lang === 'en' ? 'en' : 'id';
+  const key = `${lang}:${id}`;
+  let p = clips.get(key);
+  if (!p) {
+    p = bytes(lang, id).then((b) => (b ? decodeClip(b) : null)).then((buf) => { if (!buf) clips.delete(key); return buf; });
+    clips.set(key, p);
+  }
+  return p;
+}
+
+/** Fetch lines ahead of time so they play without a gap. */
+export function preloadVoice(ids: LineId[]) { if (voiceOn()) ids.forEach((id) => void load(id)); }
+
+let busy = false;
+let waiting: LineId | null = null;
+async function next() {
+  if (busy || !waiting) return;
+  const id = waiting;
+  waiting = null;
+  busy = true;
+  const buf = await load(id);
+  if (!buf || !voiceOn() || !playClip(buf, Math.min(1, Math.max(0.2, (getPrefs().volume ?? 0.6) * 1.3)), () => { busy = false; void next(); })) { busy = false; void next(); }
+}
+
+/** Speak a line after the one playing now (if any). */
+export function say(id: LineId) {
+  if (!voiceOn()) return;
+  waiting = id;
+  void next();
+}

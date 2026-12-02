@@ -1,5 +1,6 @@
 import type { WebSocket } from 'ws';
 import {
+  ROLES,
   ackReveal,
   addSystemChat,
   advance,
@@ -19,12 +20,25 @@ import {
   validateRoles,
   isMafia,
   castJudgment,
-  submitLastWords
+  submitLastWords,
+  postChat,
+  inspectClue
 } from '../src/engine';
+import type { ChatMessage } from '../src/engine';
 import type { Verdict } from '../src/engine';
 import type { GameSettings, GameState } from '../src/engine';
 import type { NightActionKind } from '../src/engine/game';
-import type { LobbyPlayerInfo, MatchRecord, RoomStatus, RoomView, S2C } from '../src/shared/protocol';
+import type { AlAction, CcAction, DcAction, SkAction, GameType, LobbyPlayerInfo, MatchRecord, RoomStatus, RoomView, S2C, UcAction } from '../src/shared/protocol';
+import { buildCcView, ccAccept, ccAnswer, ccAsk, ccGiveUp, ccGuess, ccNext, ccPass, ccRemovePlayer, ccSet, ccTick, createCcGame, defaultCcSettings, sanitizeCcSettings, validateCc } from '../src/coldcase/engine';
+import type { CcSettings, CcState } from '../src/coldcase/engine';
+import { buildSkView, createSkGame, defaultSkSettings, sanitizeSkSettings, skChoose, skClear, skGuess, skRemovePlayer, skStroke, skTick, skUndo, validateSk } from '../src/sketch/engine';
+import type { SkSettings, SkState } from '../src/sketch/engine';
+import { buildDcView, createDcGame, dcChecking, dcEmote, dcGuess, dcNext, dcRemovePlayer, dcSkin, dcTick, DC_MAX_PLAYERS, defaultDcSettings, sanitizeDcSettings, validateDc } from '../src/deepcover/multi';
+import type { DcSettings, DcState } from '../src/deepcover/multi';
+import { alNext, alPick, alRemovePlayer, alTick, alVote, AL_MAX, buildAlView, createAlGame, defaultAlSettings, sanitizeAlSettings, validateAl } from '../src/alibi/engine';
+import type { AlSettings, AlState } from '../src/alibi/engine';
+import { buildUcView, createUcGame, defaultUcSettings, suggestedCounts, ucPoints, sanitizeUcSettings, ucAck, ucAdvance, ucChat, ucClue, ucGuess, ucRemovePlayer, ucTick, ucVote, validateUc } from '../src/undercover/engine';
+import type { UcSettings, UcState } from '../src/undercover/engine';
 
 export interface Client {
   ws: WebSocket;
@@ -32,6 +46,7 @@ export interface Client {
   name: string;
   avatar: number;
   photo?: string;
+  frame?: string;
   roomCode: string | null;
   alive: boolean; // ping/pong liveness
 }
@@ -41,6 +56,7 @@ interface Seat {
   name: string;
   avatar: number;
   photo?: string;
+  frame?: string;
   connected: boolean;
   socket: WebSocket | null;
   disconnectedAt: number | null;
@@ -52,7 +68,8 @@ const ALLOWED_SETTING_KEYS: (keyof GameSettings)[] = [
   'roles', 'discussionSeconds', 'votingSeconds', 'nightSeconds', 'revealSeconds', 'voteMode', 'tieRule',
   'revealRolesOnDeath', 'allowSkipVote', 'doctorSelfHeal', 'sheriffShots', 'sheriffGuilt', 'survivorVests',
   'randomEvents', 'eventChance', 'firstNightKill', 'mafiaChat', 'theme', 'map',
-  'trial', 'defenseSeconds', 'judgmentSeconds', 'lastWords', 'hardMode'
+  'trial', 'defenseSeconds', 'judgmentSeconds', 'lastWords', 'hardMode', 'secretVotes', 'mafiaChooseScene', 'firstMorning', 'firstMorningSeconds', 'realisticMode', 'interference',
+  'playMode', 'roleSet', 'moveCards', 'gmHost'
 ];
 
 const clampInt = (v: unknown, min: number, max: number, dflt: number) => {
@@ -72,7 +89,7 @@ export function sanitizeSettings(base: GameSettings, patch: Partial<GameSettings
         if (typeof v !== 'object' || !v) break;
         const roles: GameSettings['roles'] = {};
         for (const [r, n] of Object.entries(v as Record<string, unknown>)) {
-          if (['citizen', 'detective', 'doctor', 'bodyguard', 'sheriff', 'mafia', 'godfather', 'silencer', 'jester', 'survivor', 'cupid', 'bomb', 'baker'].includes(r)) {
+          if ((Object.keys(ROLES) as string[]).includes(r)) {
             const c = clampInt(n, 0, 10, 0);
             if (c > 0) (roles as Record<string, number>)[r] = c;
           }
@@ -80,6 +97,7 @@ export function sanitizeSettings(base: GameSettings, patch: Partial<GameSettings
         out.roles = roles;
         break;
       }
+      case 'firstMorningSeconds': out.firstMorningSeconds = clampInt(v, 20, 600, base.firstMorningSeconds ?? 90); break;
       case 'discussionSeconds': out.discussionSeconds = clampInt(v, 20, 600, base.discussionSeconds); break;
       case 'votingSeconds': out.votingSeconds = clampInt(v, 15, 300, base.votingSeconds); break;
       case 'nightSeconds': out.nightSeconds = clampInt(v, 15, 180, base.nightSeconds); break;
@@ -93,6 +111,8 @@ export function sanitizeSettings(base: GameSettings, patch: Partial<GameSettings
       case 'tieRule': if (v === 'noElimination' || v === 'random' || v === 'revote') out.tieRule = v; break;
       case 'theme': if (typeof v === 'string' && v.length < 32) out.theme = v; break;
       case 'map': if (v === 'random' || v === 'village' || v === 'house' || v === 'hospital' || v === 'villa') out.map = v; break;
+      case 'playMode': if (v === 'classic' || v === 'task' || v === 'realistic') out.playMode = v; break;
+      case 'roleSet': out.roleSet = v === 'important' || v === 'nocitizen' || v === 'random' ? v : undefined; break;
       default:
         (out as unknown as Record<string, unknown>)[k] = Boolean(v);
     }
@@ -108,6 +128,22 @@ export class Room {
   seats: Seat[] = [];
   settings: GameSettings;
   game: GameState | null = null;
+  gameType: GameType = 'mafia';
+  ucSettings: UcSettings = defaultUcSettings(6);
+  uc: UcState | null = null;
+  /** Undercover/Blank counts follow the player count until the host sets them by hand */
+  ucAuto = true;
+  /** Undercover points, kept for as long as the room lives */
+  ucScores: Record<string, number> = {};
+  ucScoredGame: string | null = null;
+  ccSettings: CcSettings = defaultCcSettings();
+  cc: CcState | null = null;
+  skSettings: SkSettings = defaultSkSettings();
+  sk: SkState | null = null;
+  dcSettings: DcSettings = defaultDcSettings();
+  dc: DcState | null = null;
+  alSettings: AlSettings = defaultAlSettings();
+  al: AlState | null = null;
   createdAt = Date.now();
   lastActivity = Date.now();
   private dirty = false;
@@ -132,7 +168,9 @@ export class Room {
     if (this.seat(c.guestId)) return this.reconnect(c);
     if (this.status !== 'lobby') return 'This game is already in progress.';
     if (this.seats.length >= MAX_ONLINE_PLAYERS) return 'This room is full.';
-    this.seats.push({ id: c.guestId, name: c.name, avatar: c.avatar, photo: c.photo, connected: true, socket: c.ws, disconnectedAt: null });
+    if (this.gameType === 'deepcover' && this.seats.length >= DC_MAX_PLAYERS ) return 'This room is full.';
+    if (this.gameType === 'alibi' && this.seats.length >= AL_MAX) return 'This room is full.';
+    this.seats.push({ id: c.guestId, name: c.name, avatar: c.avatar, photo: c.photo, frame: c.frame, connected: true, socket: c.ws, disconnectedAt: null });
     this.touch();
     this.systemToast(`${c.name} joined the room.`, 'info', c.guestId);
     return null;
@@ -148,9 +186,15 @@ export class Room {
     s.connected = true;
     s.disconnectedAt = null;
     s.name = c.name || s.name;
-    if (this.status !== 'playing') s.photo = c.photo;
+    if (this.status !== 'playing') { s.photo = c.photo; s.frame = c.frame; }
     const gp = this.game?.players.find((p) => p.id === c.guestId);
     if (gp) gp.connected = true;
+    const up = this.uc?.players.find((p) => p.id === c.guestId);
+    if (up) up.connected = true;
+    const dp = this.dc?.players.find((p) => p.id === c.guestId);
+    if (dp) dp.connected = true;
+    const ap = this.al?.players.find((p) => p.id === c.guestId);
+    if (ap) ap.connected = true;
     this.touch();
     return null;
   }
@@ -163,6 +207,12 @@ export class Room {
     s.disconnectedAt = Date.now();
     const gp = this.game?.players.find((p) => p.id === guestId);
     if (gp) gp.connected = false;
+    const up = this.uc?.players.find((p) => p.id === guestId);
+    if (up) up.connected = false;
+    const dp = this.dc?.players.find((p) => p.id === guestId);
+    if (dp) dp.connected = false;
+    const ap = this.al?.players.find((p) => p.id === guestId);
+    if (ap) ap.connected = false;
     this.touch();
   }
 
@@ -174,9 +224,34 @@ export class Room {
       removePlayer(this.game, guestId, Date.now());
       if (this.game.phase === 'gameOver') this.finishGame();
     }
+    if (this.uc && this.status === 'playing') {
+      ucRemovePlayer(this.uc, guestId, Date.now());
+      if (this.uc.phase === 'gameOver') this.ucEnd();
+    }
+    if (this.sk && this.status === 'playing') {
+      skRemovePlayer(this.sk, guestId, Date.now());
+      if (this.sk.phase === 'gameOver') this.status = 'ended';
+    }
+    if (this.dc && this.status === 'playing') {
+      dcRemovePlayer(this.dc, guestId, Date.now());
+      if (this.dc.phase === 'gameOver') this.status = 'ended';
+    }
+    if (this.al && this.status === 'playing') {
+      alRemovePlayer(this.al, guestId, Date.now());
+      if (this.al.phase === 'gameOver') this.status = 'ended';
+    }
+    if (this.cc && this.status === 'playing') {
+      ccRemovePlayer(this.cc, guestId, Date.now());
+      if (this.cc.phase === 'gameOver') this.status = 'ended';
+    }
     if (this.hostId === guestId && this.seats.length) {
       this.hostId = (this.seats.find((x) => x.connected) ?? this.seats[0]).id;
       if (this.game) this.game.players.forEach((p) => (p.isHost = p.id === this.hostId));
+      if (this.uc) this.uc.players.forEach((p) => (p.isHost = p.id === this.hostId));
+      if (this.cc) this.cc.players.forEach((p) => (p.isHost = p.id === this.hostId));
+      if (this.sk) this.sk.players.forEach((p) => (p.isHost = p.id === this.hostId));
+      if (this.dc) this.dc.players.forEach((p) => (p.isHost = p.id === this.hostId));
+      if (this.al) this.al.players.forEach((p) => (p.isHost = p.id === this.hostId));
     }
     this.systemToast(`${s.name} ${reason === 'kicked' ? 'was removed from' : 'left'} the room.`, 'warn');
     this.touch();
@@ -191,12 +266,177 @@ export class Room {
     return null;
   }
 
-  updateProfile(id: string, name: string, avatar: number, photo?: string) {
+  setGameType(by: string, type: GameType): string | null {
+    if (by !== this.hostId) return 'Only the host can choose the game.';
+    if (this.status === 'playing') return 'Cannot switch games mid-game.';
+    if (type !== 'mafia' && type !== 'undercover' && type !== 'coldcase' && type !== 'sketch' && type !== 'deepcover' && type !== 'alibi') return 'Unknown game.';
+    if (type === 'alibi' && this.seats.length > AL_MAX) return `Alibi fits at most ${AL_MAX} players.`;
+    if (type === 'deepcover' && this.seats.length > DC_MAX_PLAYERS) return `Deep Cover fits at most ${DC_MAX_PLAYERS} players.`;
+    this.gameType = type;
+    this.touch();
+    return null;
+  }
+
+  updateUcSettings(by: string, patch: Partial<UcSettings>): string | null {
+    if (by !== this.hostId) return 'Only the host can change settings.';
+    if (this.status === 'playing') return 'Cannot change settings mid-game.';
+    if (patch && ('undercovers' in patch || 'blanks' in patch)) this.ucAuto = false;
+    this.ucSettings = sanitizeUcSettings(this.ucSettings, patch ?? {});
+    this.touch();
+    return null;
+  }
+
+  updateSkSettings(by: string, patch: Partial<SkSettings>): string | null {
+    if (by !== this.hostId) return 'Only the host can change settings.';
+    if (this.status === 'playing') return 'Cannot change settings mid-game.';
+    this.skSettings = sanitizeSkSettings(this.skSettings, patch ?? {});
+    this.touch();
+    return null;
+  }
+
+  updateAlSettings(by: string, patch: Partial<AlSettings>): string | null {
+    if (by !== this.hostId) return 'Only the host can change settings.';
+    if (this.status === 'playing') return 'Cannot change settings mid-game.';
+    this.alSettings = sanitizeAlSettings(this.alSettings, patch ?? {});
+    this.touch();
+    return null;
+  }
+
+  alAction(id: string, action: AlAction): string | null {
+    const g = this.al;
+    if (!g || this.status !== 'playing') return 'No game.';
+    const now = Date.now();
+    let err: string | null = null;
+    switch (action?.a) {
+      case 'pick': err = alPick(g, id, Number(action.option), now); break;
+      case 'vote': err = alVote(g, id, String(action.target ?? ''), now); break;
+      case 'next': err = alNext(g, id, now); break;
+      default: err = 'Unknown action.';
+    }
+    if (g.phase === 'gameOver') this.status = 'ended';
+    if (!err) this.touch();
+    return err;
+  }
+
+  updateDcSettings(by: string, patch: Partial<DcSettings>): string | null {
+    if (by !== this.hostId) return 'Only the host can change settings.';
+    if (this.status === 'playing') return 'Cannot change settings mid-game.';
+    this.dcSettings = sanitizeDcSettings(this.dcSettings, patch ?? {});
+    this.touch();
+    return null;
+  }
+
+  dcAction(id: string, action: DcAction): string | null {
+    const g = this.dc;
+    if (!g || this.status !== 'playing') return 'No game.';
+    const now = Date.now();
+    let err: string | null = null;
+    switch (action?.a) {
+      case 'guess': err = dcGuess(g, id, String(action.text ?? ''), now, action.ai ?? null); break;
+      case 'checking': err = dcChecking(g, id, !!action.off); break;
+      case 'emote': err = dcEmote(g, id, String(action.e ?? ''), now); break;
+      case 'skin': err = dcSkin(g, id, String(action.skin ?? '')); break;
+      case 'next': err = dcNext(g, id, now); break;
+      default: err = 'Unknown action.';
+    }
+    if (g.phase === 'gameOver') this.status = 'ended';
+    if (!err) this.touch();
+    return err;
+  }
+
+  skAction(id: string, action: SkAction): string | null {
+    const g = this.sk;
+    if (!g || this.status !== 'playing') return 'No game.';
+    const now = Date.now();
+    let err: string | null = null;
+    switch (action?.a) {
+      case 'choose': err = skChoose(g, id, Number(action.index), now); break;
+      case 'stroke': err = skStroke(g, id, action.stroke); break;
+      case 'undo': err = skUndo(g, id); break;
+      case 'clear': err = skClear(g, id); break;
+      case 'guess': err = skGuess(g, id, String(action.text ?? ''), now); break;
+      default: err = 'Unknown action.';
+    }
+    if (g.phase === 'gameOver') this.status = 'ended';
+    if (!err) this.touch();
+    return err;
+  }
+
+  updateCcSettings(by: string, patch: Partial<CcSettings>): string | null {
+    if (by !== this.hostId) return 'Only the host can change settings.';
+    if (this.status === 'playing') return 'Cannot change settings mid-game.';
+    this.ccSettings = sanitizeCcSettings(this.ccSettings, patch ?? {});
+    this.touch();
+    return null;
+  }
+
+  ccAction(id: string, action: CcAction): string | null {
+    const g = this.cc;
+    if (!g || this.status !== 'playing') return 'No game.';
+    const now = Date.now();
+    let err: string | null = null;
+    switch (action?.a) {
+      case 'set': err = ccSet(g, id, action.kind, String(action.secret ?? ''), String(action.hint ?? ''), now); break;
+      case 'ask': err = ccAsk(g, id, String(action.text ?? ''), now); break;
+      case 'answer': err = ccAnswer(g, id, action.answer); break;
+      case 'guess': err = ccGuess(g, id, String(action.text ?? ''), now); break;
+      case 'accept': err = ccAccept(g, id, now); break;
+      case 'giveup': err = ccGiveUp(g, id, now); break;
+      case 'pass': err = ccPass(g, id, id === this.hostId); break;
+      case 'next': {
+        const c = g.cases[g.round];
+        if (g.phase !== 'reveal') { err = 'Not yet.'; break; }
+        if (id !== this.hostId && id !== c?.guesser && id !== c?.setter) { err = 'Waiting for the host.'; break; }
+        ccNext(g, now);
+        if ((g.phase as string) === 'gameOver') this.status = 'ended';
+        break;
+      }
+      default: err = 'Unknown action.';
+    }
+    if (g.phase === 'gameOver') this.status = 'ended';
+    if (!err) this.touch();
+    return err;
+  }
+
+  /** An Undercover game just ended: bank the points once. */
+  private ucEnd() {
+    const g = this.uc;
+    if (!g) return;
+    this.status = 'ended';
+    if (this.ucScoredGame !== g.id) {
+      this.ucScoredGame = g.id;
+      for (const [id, n] of Object.entries(ucPoints(g))) this.ucScores[id] = (this.ucScores[id] ?? 0) + n;
+    }
+    this.touch();
+  }
+
+  effectiveUcSettings(n = this.seats.filter((s) => s.connected).length): UcSettings {
+    return this.ucAuto ? { ...this.ucSettings, ...suggestedCounts(Math.max(3, n)) } : this.ucSettings;
+  }
+
+  ucAction(id: string, action: UcAction): string | null {
+    const g = this.uc;
+    if (!g || this.status !== 'playing') return 'No game.';
+    const now = Date.now();
+    let err: string | null = null;
+    switch (action?.a) {
+      case 'ack': ucAck(g, id); break;
+      case 'clue': err = ucClue(g, id, String(action.text ?? ''), now); break;
+      case 'vote': err = ucVote(g, id, action.target === null ? null : String(action.target)); break;
+      case 'guess': err = ucGuess(g, id, String(action.text ?? ''), now); break;
+      default: err = 'Unknown action.';
+    }
+    if (!err) this.touch();
+    return err;
+  }
+
+  updateProfile(id: string, name: string, avatar: number, photo?: string, frame?: string) {
     const s = this.seat(id);
     if (!s || this.status === 'playing') return;
     s.name = name;
     s.avatar = avatar;
     s.photo = photo;
+    s.frame = frame;
     this.touch();
   }
 
@@ -215,18 +455,80 @@ export class Room {
     if (by !== this.hostId) return 'Only the host can start the game.';
     if (this.status === 'playing') return 'Game already running.';
     const players = this.seats.filter((s) => s.connected);
-    if (players.length < MIN_PLAYERS) return `Need at least ${MIN_PLAYERS} connected players.`;
-    const err = validateRoles(this.settings, players.length);
+    if (this.gameType === 'alibi') {
+      const err = validateAl(players.length);
+      if (err) return err;
+      this.seats = players;
+      this.game = null; this.uc = null; this.cc = null; this.sk = null; this.dc = null;
+      this.al = createAlGame(players.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, isHost: s.id === this.hostId, connected: true })), this.alSettings, Date.now());
+      this.status = 'playing';
+      this.touch();
+      return null;
+    }
+    if (this.gameType === 'deepcover') {
+      const err = validateDc(players.length);
+      if (err) return err;
+      this.seats = players;
+      this.game = null;
+      this.uc = null;
+      this.cc = null;
+      this.sk = null;
+      this.dc = createDcGame(players.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, isHost: s.id === this.hostId, connected: true })), this.dcSettings, Date.now());
+      this.status = 'playing';
+      this.touch();
+      return null;
+    }
+    if (this.gameType === 'sketch') {
+      const err = validateSk(players.length);
+      if (err) return err;
+      this.seats = players;
+      this.game = null;
+      this.uc = null;
+      this.cc = null;
+      this.sk = createSkGame(players.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, isHost: s.id === this.hostId, connected: true })), this.skSettings, Date.now());
+      this.status = 'playing';
+      this.touch();
+      return null;
+    }
+    if (this.gameType === 'coldcase') {
+      const err = validateCc(players.length);
+      if (err) return err;
+      this.seats = players;
+      this.game = null;
+      this.uc = null;
+      this.cc = createCcGame(players.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, isHost: s.id === this.hostId, connected: true })), this.ccSettings, Date.now());
+      this.status = 'playing';
+      this.touch();
+      return null;
+    }
+    if (this.gameType === 'undercover') {
+      this.ucSettings = this.effectiveUcSettings(players.length);
+      const err = validateUc(this.ucSettings, players.length);
+      if (err) return err;
+      this.seats = players;
+      this.game = null;
+      this.uc = createUcGame(players.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, isHost: s.id === this.hostId, connected: true })), this.ucSettings, randomSeed(), Date.now());
+      this.status = 'playing';
+      this.touch();
+      return null;
+    }
+    // the host may sit out and run the game: they keep their seat (to watch) but get no role
+    const gm = !!this.settings.gmHost;
+    const playing = gm ? players.filter((s) => s.id !== this.hostId) : players;
+    if (playing.length < MIN_PLAYERS) return gm ? `Need at least ${MIN_PLAYERS} players besides the host.` : `Need at least ${MIN_PLAYERS} connected players.`;
+    const err = validateRoles(this.settings, playing.length);
     if (err) return err;
     // Drop seats that are disconnected so they don't get roles.
     this.seats = players;
     const now = Date.now();
+    this.uc = null;
     this.game = createGame(
-      players.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, isHost: s.id === this.hostId, connected: s.connected })),
+      playing.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, isHost: s.id === this.hostId, connected: s.connected })),
       this.settings,
       randomSeed(),
       now
     );
+    this.game.gmId = gm ? this.hostId : null;
     this.status = 'playing';
     this.touch();
     return null;
@@ -236,6 +538,11 @@ export class Room {
     if (by !== this.hostId) return 'Only the host can restart.';
     if (this.status !== 'ended') return 'Game is still running.';
     this.game = null;
+    this.uc = null;
+    this.cc = null;
+    this.sk = null;
+    this.dc = null;
+    this.al = null;
     this.status = 'lobby';
     this.lobbyChat = [];
     this.seats = this.seats.filter((s) => s.connected);
@@ -269,6 +576,13 @@ export class Room {
     return err;
   }
 
+  inspectClue(id: string, index: number): string | null {
+    if (!this.game) return 'No game.';
+    const err = inspectClue(this.game, id, index);
+    if (!err) this.touch();
+    return err;
+  }
+
   lastWords(id: string, text: string): string | null {
     if (!this.game) return 'No game.';
     const err = submitLastWords(this.game, id, text, Date.now());
@@ -276,11 +590,16 @@ export class Room {
     return err;
   }
 
-  chat(id: string, text: string, channel: 'public' | 'mafia' | 'dead'): string | null {
+  chat(id: string, text: string, channel: ChatMessage['channel']): string | null {
     const s = this.seat(id);
     if (!s) return 'Not in room.';
     const clean = String(text ?? '').trim().slice(0, 280);
     if (!clean) return null;
+    if (this.uc && this.status === 'playing') {
+      const err = ucChat(this.uc, id, clean, Date.now());
+      if (!err) this.touch();
+      return err;
+    }
     const g = this.game;
     if (!g || this.status !== 'playing') {
       // lobby/ended chat is public
@@ -292,29 +611,22 @@ export class Room {
       this.touch();
       return null;
     }
-    const p = g.players.find((x) => x.id === id);
-    if (!p) return 'Not in game.';
-    if (channel === 'public') {
-      if (!p.alive) return 'The dead cannot speak to the living.';
-      if (p.silenced) return 'You have been silenced today.';
-      if (!['discussion', 'voting', 'dayAnnounce', 'voteResult', 'defense', 'judgment'].includes(g.phase)) return 'You can only speak during the day.';
-      if (g.phase === 'defense' && g.trial && g.trial.accused !== id) return 'Only the accused may speak during the defense.';
-    } else if (channel === 'mafia') {
-      if (!isMafia(p.role)) return 'Not allowed.';
-      if (!g.settings.mafiaChat) return 'Mafia chat is disabled.';
-      if (g.phase !== 'night' && g.phase !== 'roleReveal') return 'Mafia can only whisper at night.';
-    } else if (channel === 'dead') {
-      if (p.alive) return 'Not allowed.';
-    }
-    g.chat.push({ id: randomId(8), from: id, name: s.name, text: clean, channel, ts: Date.now() });
-    if (g.chat.length > 400) g.chat = g.chat.slice(-400);
-    this.touch();
-    return null;
+    const err = postChat(g, id, clean, channel, Date.now());
+    if (!err) this.touch();
+    return err;
   }
 
   lobbyChat: GameState['chat'] = [];
 
   skipPhase(by: string): string | null {
+    if (this.uc && this.status === 'playing') {
+      if (by !== this.hostId) return 'Only the host can skip.';
+      if (!['reveal', 'clues', 'discuss', 'result'].includes(this.uc.phase)) return 'This phase cannot be skipped.';
+      ucAdvance(this.uc, Date.now());
+      if (this.uc.phase === 'gameOver') this.ucEnd();
+      this.touch();
+      return null;
+    }
     const g = this.game;
     if (!g) return 'No game.';
     if (by !== this.hostId) return 'Only the host can skip.';
@@ -331,6 +643,26 @@ export class Room {
       for (const s of [...this.seats]) {
         if (!s.connected && s.disconnectedAt && now - s.disconnectedAt > LOBBY_DISCONNECT_GRACE) this.removeSeat(s.id, 'timeout');
       }
+    }
+    if (this.sk && this.status === 'playing') {
+      if (skTick(this.sk, now)) this.touch();
+      if (this.sk.phase === 'gameOver') this.status = 'ended';
+    }
+    if (this.al && this.status === 'playing') {
+      if (alTick(this.al, now)) this.touch();
+      if (this.al.phase === 'gameOver') this.status = 'ended';
+    }
+    if (this.dc && this.status === 'playing') {
+      if (dcTick(this.dc, now)) this.touch();
+      if (this.dc.phase === 'gameOver') this.status = 'ended';
+    }
+    if (this.cc && this.status === 'playing') {
+      if (ccTick(this.cc, now)) this.touch();
+      if (this.cc.phase === 'gameOver') this.status = 'ended';
+    }
+    if (this.uc && this.status === 'playing') {
+      if (ucTick(this.uc, now)) this.touch();
+      if (this.uc.phase === 'gameOver') this.ucEnd();
     }
     const g = this.game;
     if (g && this.status === 'playing') {
@@ -382,9 +714,21 @@ export class Room {
   }
 
   view(forId: string): RoomView {
-    const players: LobbyPlayerInfo[] = this.seats.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, isHost: s.id === this.hostId, connected: s.connected }));
+    const players: LobbyPlayerInfo[] = this.seats.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, isHost: s.id === this.hostId, connected: s.connected }));
     const game = this.game ? buildView(this.game, forId) : null;
     return {
+      gameType: this.gameType,
+      ucSettings: this.effectiveUcSettings(),
+      uc: this.uc ? buildUcView(this.uc, forId) : null,
+      ucScores: this.ucScores,
+      ccSettings: this.ccSettings,
+      cc: this.cc ? buildCcView(this.cc, forId) : null,
+      skSettings: this.skSettings,
+      sk: this.sk ? buildSkView(this.sk, forId) : null,
+      dcSettings: this.dcSettings,
+      dc: this.dc ? buildDcView(this.dc, forId) : null,
+      alSettings: this.alSettings,
+      al: this.al ? buildAlView(this.al, forId) : null,
       chat: this.lobbyChat,
       code: this.code,
       isPublic: this.isPublic,
@@ -394,7 +738,7 @@ export class Room {
       settings: this.settings,
       game,
       serverNow: Date.now(),
-      maxPlayers: MAX_ONLINE_PLAYERS
+      maxPlayers: this.gameType === 'deepcover' ? DC_MAX_PLAYERS : this.gameType === 'alibi' ? AL_MAX : MAX_ONLINE_PLAYERS
     };
   }
 

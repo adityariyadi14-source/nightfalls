@@ -6,10 +6,11 @@ import { Button, Toggle } from './ui';
 import { usePrefs, setPrefs, getPrefs } from '../lib/prefs';
 import { fileToSource, renderPhoto } from '../lib/photo';
 import { send, useOnline } from '../online/socket';
-import { ONLINE_AVAILABLE } from '../lib/env';
+import { SERVER_AVAILABLE as ONLINE_AVAILABLE } from '../lib/env';
 import { sfx } from '../lib/audio';
 import { toast } from '../lib/toast';
 import { t } from '../lib/i18n';
+import { wornTag } from '../lib/cosmetics';
 
 function hash(s: string) {
   let h = 2166136261;
@@ -50,7 +51,7 @@ function Barcode({ seed }: { seed: string }) {
 
 function syncProfile() {
   const p = getPrefs();
-  send({ t: 'updateProfile', name: p.name, avatar: p.avatar, photo: p.photo ?? null });
+  send({ t: 'updateProfile', name: p.name, avatar: p.avatar, photo: p.photo ?? null, frame: wornTag() });
 }
 
 /**

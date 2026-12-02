@@ -23,7 +23,7 @@ const ctxs = [];
 const pages = [];
 const mkCtx = async (name, storage) => {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, storageState: storage });
-  if (!storage) await ctx.addInitScript((n) => { if (!localStorage.getItem('nightfall.prefs.v1')) localStorage.setItem('nightfall.prefs.v1', JSON.stringify({ name: n, avatar: 3, theme: 'midnight', sfx: false, music: false, volume: 0.5, guestId: null, secret: null, localId: 'x' })); }, name);
+  if (!storage) await ctx.addInitScript((n) => { if (!localStorage.getItem('nightfall.prefs.v1')) localStorage.setItem('nightfall.prefs.v1', JSON.stringify({ name: n, avatar: 3, theme: 'midnight', sfx: false, music: false, volume: 0.5, guestId: null, secret: null, localId: 'x', onboarded: true, introSeen: true })); }, name);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.error(`[${name}] pageerror`, e.message));
   return [ctx, page];
@@ -46,7 +46,7 @@ try {
   const [host, ...others] = pages;
   await host.goto(`${BASE}/#/`);
   await shot(host, '01-landing');
-  await host.click('text=Play now');
+  await host.click('[data-game="mafia"]');
   await host.waitForSelector('text=Create room');
   await shot(host, '02-menu');
   await host.click('text=Create room');
@@ -72,6 +72,7 @@ try {
   assert(await host.locator('text=hello everyone').count() === 1, 'lobby chat synced to host');
   // Host changes a setting via modal
   await host.click('button:has-text("Game settings")');
+  await host.click('[role=tab]:has-text("Rules")');
   await host.waitForSelector('text=Tie-break');
   await host.click('button:has-text("Revote")');
   await host.click('button:has-text("Done")');
@@ -92,9 +93,15 @@ try {
     await p.click('button:has-text("I\'m ready")');
   }
   console.log('roles:', roles);
+  await waitPhase(/First morning/);
+  assert((await pages[1].locator('text=How you win').count()) >= 1, 'first morning shows the role guide');
+  assert((await pages[1].locator('text=Roles in this game').count()) >= 1, 'first morning lists the roles in play');
+  await sleep(800);
+  await shot(pages[1], '05b-first-morning');
+  await host.click('button:has-text("Start the first night")');
   await waitPhase(/Night 1/);
   await sleep(2500); // transition
-  await shot(pages[Object.values(roles).indexOf('Mafia')], '06-night-mafia');
+  await shot(pages[Object.values(roles).findIndex((r) => r === 'Mafia' || r === 'Godfather')], '06-night-mafia');
 
   // Reconnect: Ben closes and reopens
   const benState = await ctxs[1].storageState();
@@ -118,9 +125,12 @@ try {
     if (await cards.count()) await cards.first().click();
   }
   await waitPhase(/Dawn 1/, 15000);
-  await sleep(1500);
+  await sleep(2500);
+  await shot(host, '06b-kill-cinematic');
+  for (const p of pages) if (await p.locator('button:has-text("▸▸")').count()) await p.click('button:has-text("▸▸")', { timeout: 1500 }).catch(() => {});
+  await sleep(500);
   await shot(host, '07-dawn');
-  await host.click('button:has-text("Skip to discussion")');
+  await host.click('button:has-text("Skip to discussion"), button:has-text("See how it ends")', { timeout: 15000 }).catch(async (e) => { for (const [i, p] of pages.entries()) await shot(p, 'zz-first-' + i); console.log('PHASES', await Promise.all(pages.map((p) => p.locator('header [data-phase]').textContent()))); throw e; });
   await waitPhase(/Discussion 1/);
   await sleep(2000);
   // chat
@@ -169,7 +179,7 @@ try {
       for (const p of pages) { const cards = p.locator('section .card-player.selectable'); if (await cards.count()) await cards.first().click(); }
       await waitPhase(/Dawn|Game over/, 60000);
     } else if (/Dawn/.test(cur)) {
-      await sleep(800); await host.click('button:has-text("Skip to discussion")'); await waitPhase(/Discussion|Game over/);
+      await sleep(800); if (await host.locator('button:has-text("▸▸")').count()) await host.click('button:has-text("▸▸")', { timeout: 1500 }).catch(() => {}); await sleep(300); await host.click('button:has-text("Skip to discussion"), button:has-text("See how it ends")', { timeout: 15000 }).catch(async (e) => { await shot(host, 'zz-fail'); for (const [i, p] of pages.entries()) await shot(p, 'zz-fail-' + i); throw e; }); await waitPhase(/Discussion|Game over/);
     } else if (/Discussion/.test(cur)) {
       await sleep(800); await host.click('button:has-text("End discussion")'); await waitPhase(/Voting|Game over/);
     } else if (/Voting/.test(cur)) {
@@ -184,7 +194,7 @@ try {
       for (const p of pages) { const g = p.locator('button:has-text("Guilty")').first(); if (await g.count()) await g.click().catch(() => {}); }
       await waitPhase(/Verdict|Game over/, 60000);
     } else if (/Verdict/.test(cur)) {
-      await sleep(800); await host.click('button:has-text("Continue")').catch(() => {}); await waitPhase(/Night|Game over/);
+      await sleep(800); await host.click('button:has-text("Continue"), button:has-text("See how it ends")').catch(() => {}); await waitPhase(/Night|Game over/);
     }
   }
   const fin = await allPhase();
@@ -219,7 +229,7 @@ try {
   let steps = 0; let over = false; let seenNight = false; let seenBallot = false; let seenNightShot = false; let seenBallotShot = false;
   while (steps++ < 400) {
     if (await lp.locator('text=Play again').count()) { over = true; break; }
-    const clickFirst = async (sel) => { const l = lp.locator(sel).first(); if (await l.count() && await l.isEnabled()) { await l.click({ force: true, timeout: 3000 }).catch(() => {}); return true; } return false; };
+    const clickFirst = async (sel) => { const l = lp.locator(sel).first(); if (await l.count() && await l.isEnabled({ timeout: 1000 }).catch(() => false)) { await l.click({ force: true, timeout: 3000 }).catch(() => {}); return true; } return false; };
     if (await clickFirst('button:has-text("show me")')) { await sleep(150); continue; }
     if (await lp.locator('button:has-text("Got it")').count()) {
       if (!(await lp.locator('button:has-text("Got it")').isEnabled())) { if (await lp.locator('.cursor-pointer').count()) await lp.locator('.cursor-pointer').first().click({ force: true }); await sleep(900); }
@@ -245,9 +255,13 @@ try {
       await sleep(100);
       await clickFirst('button:has-text("pass the device")'); await sleep(150); continue;
     }
+    if (await clickFirst('button:has-text("▸▸")')) { await sleep(150); continue; }
+    if (await clickFirst('button:has-text("Done, hide it")')) { await sleep(150); continue; }
+    if (await clickFirst('button:has-text("Start the first night")')) { await sleep(600); continue; }
+    if (await clickFirst('button:has-text("See how it ends")')) { await sleep(600); continue; }
     if (await clickFirst('button:has-text("Begin discussion")')) { await sleep(600); continue; }
     if (await clickFirst('button:has-text("Open the vote")')) { await sleep(600); continue; }
-    if (await clickFirst('button:has-text("Continue")')) { await sleep(600); continue; }
+    if (await clickFirst('button:has-text("Continue"), button:has-text("See how it ends")')) { await sleep(600); continue; }
     await sleep(200);
   }
   assert(seenNight && seenBallot, 'local game went through night prompts and secret ballots');

@@ -5,6 +5,9 @@ import type { RoleId } from '../../engine';
 import { Icon, RoleIcon } from './Icon';
 import { t } from '../lib/i18n';
 import { sfx } from '../lib/audio';
+import { cardSkin, consOf } from '../lib/cosmetics';
+import { CardBack } from './Skins';
+import { getPrefs, usePrefs } from '../lib/prefs';
 
 export function RoleBadge({ role, size = 'sm' }: { role: RoleId; size?: 'sm' | 'md' }) {
   const r = ROLES[role];
@@ -25,6 +28,8 @@ const reduceMotion = () => typeof window !== 'undefined' && !!window.matchMedia?
  * then on tap spins ~2.5 turns on its vertical axis with a wobble, decelerates, and lands face up.
  */
 export function RoleCard({ role, onRevealed }: { role: RoleId; onRevealed?: () => void }) {
+  usePrefs();
+  const skin = cardSkin();
   const r = ROLES[role];
   const controls = useAnimationControls();
   const [state, setState] = useState<'rising' | 'ready' | 'spinning' | 'shown'>('rising');
@@ -109,7 +114,12 @@ export function RoleCard({ role, onRevealed }: { role: RoleId; onRevealed?: () =
         role="button"
         aria-label={state === 'shown' ? t(`Your role: ${t(r.name)}`) : t('Reveal your role')}
       >
-        {/* back: sealed case file */}
+        {/* back: sealed case file (dressed in the player's card skin, if any) */}
+        {skin ? (
+          <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', transform: 'translateZ(1px)', visibility: state === 'shown' ? 'hidden' : 'visible' }}>
+            <CardBack skin={skin} cons={consOf(getPrefs().cardSkin)} pulse={state === 'ready'} footer={state === 'ready' ? <span className="cursor-blink">{t("Tap to decrypt")}</span> : state === 'spinning' ? t('Decrypting…') : t('Incoming file')} />
+          </div>
+        ) : (
         <div className="absolute inset-0 flex flex-col overflow-hidden border border-line bg-panel" style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', boxShadow: '0 20px 40px -18px rgb(0 0 0 / 0.9)' }}>
           <div className="flex items-center justify-between border-b border-line px-3 py-2 text-[10px] font-bold tracking-[0.2em] text-muted">
             <span>{t("SUBJECT FILE")}</span>
@@ -126,10 +136,11 @@ export function RoleCard({ role, onRevealed }: { role: RoleId; onRevealed?: () =
             {state === 'ready' ? <span className="cursor-blink">{t("Tap to decrypt")}</span> : state === 'spinning' ? t('Decrypting…') : t('Incoming file')}
           </div>
         </div>
+        )}
         {/* front: role dossier */}
         <div
           className="absolute inset-0 flex flex-col overflow-hidden border bg-panel"
-          style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', transform: 'rotateY(180deg)', borderColor: r.color, boxShadow: state === 'shown' ? `0 0 0 1px ${r.color}55, 0 0 60px -15px ${r.color}aa` : 'none' }}
+          style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', transform: 'rotateY(180deg)', borderColor: r.color, boxShadow: state === 'shown' ? `${skin ? `0 0 0 3px ${skin.edge}, ` : ''}0 0 0 1px ${r.color}55, 0 0 60px -15px ${r.color}aa` : skin ? `0 0 0 3px ${skin.edge}` : 'none' }}
         >
           {state === 'shown' && <motion.div className="pointer-events-none absolute inset-0 z-10" initial={{ x: '-120%' }} animate={{ x: '120%' }} transition={{ duration: 0.9, ease: 'easeOut' }} style={{ background: 'linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.22) 50%, transparent 65%)' }} />}
           <div className="flex items-center justify-between px-3 py-2 text-[10px] font-bold tracking-[0.2em]" style={{ background: r.color, color: 'rgb(var(--c-bg))' }}>

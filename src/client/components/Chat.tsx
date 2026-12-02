@@ -13,7 +13,7 @@ export function Chat({
   className = ''
 }: {
   messages: ChatMessage[];
-  channel: 'public' | 'mafia' | 'dead';
+  channel: 'public' | 'mafia' | 'dead' | 'lovers';
   onSend: (text: string) => void;
   disabled?: string | false;
   placeholder?: string;
@@ -33,11 +33,11 @@ export function Chat({
     onSend(t);
     setText('');
   };
-  const tint = channel === 'mafia' ? 'border-danger/40' : channel === 'dead' ? 'border-zinc-500/40' : 'border-line/50';
+  const tint = channel === 'mafia' ? 'border-danger/40' : channel === 'dead' ? 'border-zinc-500/40' : channel === 'lovers' ? 'border-pink-400/50' : 'border-line/50';
   return (
     <div className={`flex h-full min-h-0 flex-col ${className}`}>
       <div ref={ref} className="scrollbar-thin min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
-        {list.length === 0 && <p className="py-6 text-center text-xs text-muted">{t(channel === 'mafia' ? 'Whisper to your allies.' : channel === 'dead' ? 'The dead can speak freely here.' : 'Say something to the town.')}</p>}
+        {list.length === 0 && <p className="py-6 text-center text-xs text-muted">{t(channel === 'mafia' ? 'Whisper to your allies.' : channel === 'dead' ? 'The dead can speak freely here.' : channel === 'lovers' ? 'Only your lover can read this.' : 'Say something to the town.')}</p>}
         {list.map((m) => (
           <div key={m.id} className={`rounded-lg px-2 py-1 text-sm ${m.from === 'system' ? 'italic text-muted' : m.from === meId ? 'bg-accent/10' : 'bg-ink/40'}`}>
             {m.from !== 'system' && <span className="mr-1.5 font-semibold text-accent2">{m.name}</span>}

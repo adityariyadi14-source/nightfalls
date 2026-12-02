@@ -21,7 +21,8 @@ export function TrialScreen({ view, actions, voterId }: { view: ClientView; acti
   const me = view.me;
   const voter = voterId ?? me?.id ?? null;
   const voterP = voter ? view.players.find((p) => p.id === voter) : null;
-  const canJudge = judging && !!voterP && voterP.alive && voter !== trial?.accused;
+  const lostVote = !!(me && me.id === voter && me.noVoteToday);
+  const canJudge = judging && !!voterP && (voterP.alive || !!voterP.risen) && voter !== trial?.accused && !lostVote;
   const [picked, setPicked] = useState<Verdict | null>(null);
   const mine = picked ?? trial?.myVerdict ?? null;
   useEffect(() => setPicked(null), [voterId, view.phase]);
@@ -54,7 +55,7 @@ export function TrialScreen({ view, actions, voterId }: { view: ClientView; acti
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass flex flex-col items-center p-6 text-center">
             <div className="label">{t('On trial')}</div>
             <motion.div className="mt-4" animate={judging ? {} : { rotate: [0, -1.5, 1.5, 0] }} transition={{ repeat: Infinity, duration: 2.4 }}>
-              <Avatar index={accused.avatar} photo={accused.photo} size={104} />
+              <Avatar index={accused.avatar} photo={accused.photo} frame={accused.frame} size={104} />
             </motion.div>
             <h3 className="title glitch mt-4 text-5xl">{accused.name}</h3>
             <p className="mt-2 max-w-md text-[13px] text-fg/80">
@@ -68,7 +69,7 @@ export function TrialScreen({ view, actions, voterId }: { view: ClientView; acti
 
           {judging && voterId && voterP && (
             <div className="glass flex items-center gap-3 p-3">
-              <Avatar index={voterP.avatar} photo={voterP.photo} size={40} />
+              <Avatar index={voterP.avatar} photo={voterP.photo} frame={voterP.frame} size={40} />
               <div>
                 <div className="font-semibold">{t('{name}, cast your verdict', { name: voterP.name })}</div>
                 <div className="text-xs text-muted">{t('Your choice is secret.')}</div>
@@ -85,14 +86,14 @@ export function TrialScreen({ view, actions, voterId }: { view: ClientView; acti
                   <VerdictButton active={mine === 'abstain'} tone="muted" icon="skip" label="Abstain" onClick={() => cast('abstain')} />
                 </div>
               ) : (
-                <p className="text-sm text-muted">{voter === trial.accused ? t('You are on trial. You cannot vote.') : t('Only the living can judge.')}</p>
+                <p className="text-sm text-muted">{voter === trial.accused ? t('You are on trial. You cannot vote.') : lostVote ? t('You lost your vote on a bad bet.') : t('Only the living can judge.')}</p>
               )}
             </Panel>
           )}
 
           {judging && voterId && (
-            <Button size="lg" className="w-full" disabled={!mine} onClick={() => actions.done?.()}>
-              Confirm & pass the device
+            <Button size="lg" className="w-full" disabled={!mine && canJudge} onClick={() => actions.done?.()}>
+              {t(actions.practice ? 'Confirm' : 'Confirm & pass the device')}
             </Button>
           )}
           {!judging && (actions.isHost || actions.mode === 'local') && (
@@ -103,8 +104,8 @@ export function TrialScreen({ view, actions, voterId }: { view: ClientView; acti
         </div>
 
         {actions.mode === 'online' && me && (
-          <Panel title={me.alive ? 'Town square' : 'Graveyard chat'} className="flex h-[24rem] flex-col lg:h-auto">
-            {me.alive ? (
+          <Panel title={me.alive || me.risen ? 'Town square' : 'Graveyard chat'} className="flex h-[24rem] flex-col lg:h-auto">
+            {me.alive || me.risen ? (
               <Chat
                 messages={view.chat}
                 channel="public"
@@ -161,7 +162,7 @@ export function OpenJudgment({ view, onJudge, onCount }: { view: ClientView; onJ
         <div className="divide-y divide-line/50">
           {voters.map((p) => (
             <div key={p.id} className="flex items-center gap-3 py-2">
-              <Avatar index={p.avatar} photo={p.photo} size={32} />
+              <Avatar index={p.avatar} photo={p.photo} frame={p.frame} size={32} />
               <span className="min-w-0 flex-1 truncate text-[13px] font-bold uppercase">{p.name}</span>
               {(['guilty', 'innocent'] as const).map((v) => (
                 <button

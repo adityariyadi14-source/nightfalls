@@ -1,6 +1,12 @@
 node_modules
 dist
+docs
+release
 server/data
+artifact/*.html
+artifact/.build
+artifact/.build-alt
+worker/node_modules
+worker/.wrangler
 *.log
 .DS_Store
-artifact/.build

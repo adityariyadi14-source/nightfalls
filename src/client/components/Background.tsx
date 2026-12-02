@@ -46,10 +46,21 @@ function Rain() {
   return <canvas ref={ref} />;
 }
 
-export function Background({ theme, day, inGame, rain }: { theme?: string; day?: boolean; inGame?: boolean; rain?: boolean }) {
+export function Background({ theme, day, inGame, rain, uc }: { theme?: string; day?: boolean; inGame?: boolean; rain?: boolean; uc?: boolean }) {
   const prefs = usePrefs();
-  const id = theme ?? prefs.theme;
+  const id = uc ? 'undercover' : theme ?? prefs.theme;
   useEffect(() => applyTheme(id), [id]);
+  if (uc) {
+    return (
+      <div className="scene uc" aria-hidden>
+        <div className="smoke" />
+        <div className="lamp" />
+        {Array.from({ length: 18 }, (_, i) => (
+          <span key={i} className="dust" style={{ left: `${(i * 53) % 100}%`, top: `${55 + ((i * 29) % 45)}%`, animationDuration: `${9 + (i % 6) * 2}s`, animationDelay: `${-i * 1.3}s` }} />
+        ))}
+      </div>
+    );
+  }
   return (
     <>
       <div className={`scene ${day ? 'day' : ''} ${inGame ? 'in-game' : ''}`} aria-hidden>

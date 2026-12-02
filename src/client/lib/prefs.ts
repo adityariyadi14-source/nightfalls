@@ -6,6 +6,8 @@ export interface Prefs {
   avatar: number;
   theme: string;
   sfx: boolean;
+  /** spoken narrator and Luna (ElevenLabs); on unless turned off */
+  voice?: boolean;
   music: boolean;
   volume: number; // 0..1
   reducedMotion: boolean;
@@ -17,6 +19,74 @@ export interface Prefs {
   photoPixel: boolean;
   /** when this device's resident card was issued */
   issuedAt?: number;
+  /** the player confirmed their name and photo at least once */
+  onboarded?: boolean;
+  /** saw the game introduction */
+  introSeen?: boolean;
+  /** the shell's look: the original noir pages or the iOS-style ones */
+  look?: 'classic' | 'modern';
+  /** cosmetics: coins, owned frames, the one worn, gacha pity, last daily bonus, games already paid out */
+  coins?: number;
+  owned?: string[];
+  frame?: string;
+  /** worn Mafia role-card skin and Undercover polaroid skin (item ids) */
+  cardSkin?: string;
+  /** Case of the Day: story chapters cleared (stars) and daily cases solved, by date and difficulty */
+  cases?: { story: Record<string, number>; daily: Record<string, Record<string, { stars: number; ms: number }>> };
+  /** Stellas waiting to be constellated, per item */
+  stellas?: Record<string, number>;
+  /** Shards of Moon / Lup (pull currencies for the card and photo banners) and their banners' pity */
+  moonShards?: number;
+  lupShards?: number;
+  /** Shards of Dusk / Ink / Lamp: Cold Case, Sketch Artist and Case of the Day banners */
+  duskShards?: number;
+  inkShards?: number;
+  lampShards?: number;
+  /** worn Cold Case folder, Sketch Artist paper and Case of the Day notebook skins */
+  ccSkin?: string;
+  /** Luna's skin and Shards of Luna (Deep Cover) */
+  lunaSkin?: string;
+  lunaShards?: number;
+  skSkin?: string;
+  caseSkin?: string;
+  bannerPity?: Record<string, { leg: number; myth: number }>;
+  polaroid?: string;
+  pity?: number;
+  pulls?: number;
+  fates?: number;
+  stdFates?: number;
+  stats?: Record<string, unknown>;
+  daily?: { date: string; counts: Record<string, number>; claimed: string[]; bonus: boolean };
+  streak?: { last: string; day: number };
+  achClaimed?: string[];
+  cons?: Record<string, number>;
+  shards?: number;
+  levels?: Record<string, number>;
+  firstTenUsed?: boolean;
+  mythicPity?: number;
+  mythicPityStd?: number;
+  mythicGuaranteed?: boolean;
+  lastDaily?: string;
+  paidGames?: string[];
+  /** signed-in cloud account, if any */
+  cloudUid?: string;
+  cloudEmail?: string;
+  /** saw the Undercover tutorial */
+  ucIntroSeen?: boolean;
+  /** slide tutorials already seen, by game */
+  tutSeen?: Record<string, boolean>;
+  /** Alibi: the solo Daily, by date */
+  alibi?: { daily: Record<string, { score: number; of: number; ms: number }> };
+  /** the game opened most recently, for the home screen */
+  lastGame?: string;
+  /** vibrate on taps and events (phones that support it) */
+  haptics?: boolean;
+  /** Casino Heist: chips (never coins), heat, records */
+  casino?: { chips: number; day: string; heat: number; best: number; heists: number; caught: number; spins: number };
+  /** Deep Cover: results by date (depth and the answers given) and the deepest day */
+  deepcover?: { daily: Record<string, { depth: number; picks: (string | null)[]; tiers: number[]; typed?: (string | null)[]; placed?: { rank: number | null; total: number } }>; best: number; ascent?: Record<string, number> };
+  /** reduce motion: looping effects stop (unset = follow the phone's own setting) */
+  calm?: boolean;
   guestId: string | null;
   secret: string | null;
   localId: string;
@@ -71,4 +141,10 @@ export function usePrefs() {
     },
     () => prefs
   );
+}
+
+/** Call back on every change (used by the cloud save). */
+export function onPrefs(l: () => void) {
+  listeners.add(l);
+  return () => listeners.delete(l);
 }

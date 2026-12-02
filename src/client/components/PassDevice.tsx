@@ -5,7 +5,7 @@ import { Icon } from './Icon';
 import { t } from '../lib/i18n';
 import { sfx } from '../lib/audio';
 
-export function PassDevice({ name, avatar, photo, what, onReady }: { name: string; avatar: number; photo?: string; what: string; onReady: () => void }) {
+export function PassDevice({ name, avatar, photo, frame, what, onReady }: { name: string; avatar: number; photo?: string; frame?: string; what: string; onReady: () => void }) {
   return (
     <div className="flex min-h-[80vh] flex-col items-center justify-center px-4 text-center">
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass w-full max-w-sm p-7">
@@ -14,7 +14,7 @@ export function PassDevice({ name, avatar, photo, what, onReady }: { name: strin
         </div>
         <p className="mt-5 text-[12px] uppercase tracking-[0.2em] text-muted">{t("Pass the device to")}</p>
         <div className="my-5 flex justify-center">
-          <Avatar index={avatar} photo={photo} size={96} />
+          <Avatar index={avatar} photo={photo} frame={frame} size={96} />
         </div>
         <h2 className="title glitch text-6xl">{name}</h2>
         <p className="mt-3 text-[13px] text-fg/80">{t(what)}</p>

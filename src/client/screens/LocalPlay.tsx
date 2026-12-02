@@ -19,6 +19,9 @@ import {
   localVote,
   localJudge,
   localLastWords,
+  localInspectClue,
+  localChat,
+  localBotChat,
   useLocalGame
 } from '../local/localGame';
 import { toast } from '../lib/toast';
@@ -26,6 +29,8 @@ import { sfx } from '../lib/audio';
 import { t } from '../lib/i18n';
 import { OpenJudgment, TrialScreen } from '../game/TrialScreen';
 import { PlayerGrid } from '../components/PlayerGrid';
+import { MorningReport } from '../game/MorningReport';
+import { hasMorningReport } from '../game/morningInfo';
 
 export function LocalPlay() {
   const game = useLocalGame();
@@ -34,11 +39,19 @@ export function LocalPlay() {
     if (!game) navigate('/local');
   }, [game]);
   const stage = game?.stage;
-  const privateId = stage && stage.kind !== 'table' ? stage.playerId : null;
+  const practice = game?.practice?.human ?? null;
+  const privateId = practice ?? (stage && stage.kind !== 'table' ? stage.playerId : null);
+  // practice: bots talk during the day
+  useEffect(() => {
+    if (!practice || !game || !['discussion', 'dayAnnounce', 'voting'].includes(game.state.phase)) return;
+    const iv = setInterval(() => localBotChat(), 3500 + Math.random() * 2500);
+    return () => clearInterval(iv);
+  }, [practice, game?.state.phase, game?.state.day]);
 
   const actions = useMemo<GameActions>(
     () => ({
       mode: 'local',
+      practice: !!practice,
       isHost: true,
       clockOffset: 0,
       ackReveal: () => {},
@@ -62,7 +75,16 @@ export function LocalPlay() {
         const err = localLastWords(playerId, text);
         if (err) toast(err, 'error');
       },
-      chat: () => {},
+      chat: (text, channel) => {
+        if (!privateId) return;
+        const err = localChat(privateId, text, channel);
+        if (err) toast(err, 'error');
+      },
+      inspectClue: (index) => {
+        if (!privateId) return;
+        const err = localInspectClue(privateId, index);
+        if (err) toast(err, 'error');
+      },
       skipPhase: () => localTableContinue(),
       playAgain: () => localRematch(),
       leave: () => (game?.state.phase === 'gameOver' ? navigate('/menu') : setConfirmLeave(true)),
@@ -88,10 +110,10 @@ export function LocalPlay() {
   let content: React.ReactNode;
   if (stage.kind === 'pass') {
     const p = state.players.find((x) => x.id === stage.playerId)!;
-    const what = stage.next === 'reveal' ? t('to see their secret role') : stage.next === 'night' ? t(`Night ${state.day}: to make their move in secret`) : stage.next === 'judge' ? t('to give a secret verdict') : t('to cast a secret vote');
+    const what = stage.next === 'reveal' ? t('to see their secret role') : stage.next === 'night' ? t(`Night ${state.day}: to make their move in secret`) : stage.next === 'judge' ? t('to give a secret verdict') : stage.next === 'morning' ? t('to read their private morning report') : t('to cast a secret vote');
     content = (
       <GameShell view={buildView(state, null)} actions={actions}>
-        <PassDevice name={p.name} avatar={p.avatar} photo={p.photo} what={what} onReady={localPassReady} />
+        <PassDevice name={p.name} avatar={p.avatar} photo={p.photo} frame={p.frame} what={what} onReady={localPassReady} />
       </GameShell>
     );
   } else if (stage.kind === 'reveal') {
@@ -104,6 +126,16 @@ export function LocalPlay() {
     content = (
       <GameShell view={view} actions={actions}>
         <NightScreen key={stage.playerId} view={view} actions={actions} />
+      </GameShell>
+    );
+  } else if (stage.kind === 'morning') {
+    content = (
+      <GameShell view={view} actions={actions}>
+        <div className="mx-auto max-w-md space-y-4 py-4">
+          <h2 className="title text-center text-4xl">{t('Morning, {name}', { name: view.players.find((p) => p.id === view.me?.id)?.name ?? '' })}</h2>
+          {hasMorningReport(view) ? <MorningReport view={view} actions={actions} /> : <Panel><p className="text-center text-sm text-muted">{t('Nothing unusual happened to you last night.')}</p></Panel>}
+          <Button size="lg" className="w-full" onClick={() => localPrivateDone()}>{t('Done, hide it')}</Button>
+        </div>
       </GameShell>
     );
   } else if (stage.kind === 'ballot') {
@@ -164,7 +196,7 @@ function OpenVote() {
             const target = v ? (v.targetId ? view.players.find((x) => x.id === v.targetId)?.name : t('skip')) : null;
             return (
               <button key={p.id} onClick={() => { sfx.select(); setVoter(p.id); }} className={`card-player selectable ${voter === p.id ? 'selected' : ''}`}>
-                <Avatar index={p.avatar} photo={p.photo} size={44} />
+                <Avatar index={p.avatar} photo={p.photo} frame={p.frame} size={44} />
                 <span className="text-xs font-semibold">{p.name}{p.id === view.doubleVoter ? ' · elder' : ''}</span>
                 <span className={`chip !text-[10px] ${target ? '!border-accent2/50 !text-accent2' : ''}`}>{target ? `→ ${target}` : t('not voted')}</span>
               </button>
@@ -178,7 +210,7 @@ function OpenVote() {
             const n = view.voteTally[p.id] ?? 0;
             return (
               <button key={p.id} disabled={!voter || voter === p.id} onClick={() => { const err = localVote(voter!, p.id); if (err) toast(err, 'error'); else { sfx.vote(); setVoter(null); } }} className={`card-player ${voter && voter !== p.id ? 'selectable' : 'opacity-50'}`}>
-                <Avatar index={p.avatar} photo={p.photo} size={44} />
+                <Avatar index={p.avatar} photo={p.photo} frame={p.frame} size={44} />
                 <span className="text-xs font-semibold">{p.name}</span>
                 <span className="font-display text-xl font-black">{n}</span>
               </button>

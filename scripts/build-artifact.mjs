@@ -4,7 +4,7 @@ import { build } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const outDir = path.resolve('artifact/.build');
+const outDir = path.resolve(process.env.OUT_FILE ? 'artifact/.build-alt' : 'artifact/.build');
 process.env.VITE_ARTIFACT = '1';
 await build({ base: './', logLevel: 'warn', build: { outDir, emptyOutDir: true, assetsInlineLimit: 100_000_000, modulePreload: false } });
 
@@ -31,7 +31,8 @@ ${css}
 ${js}
 </script>
 `;
-fs.mkdirSync('artifact', { recursive: true });
-fs.writeFileSync('artifact/nightfall.html', page);
+const OUT = process.env.OUT_FILE || 'artifact/nightfall.html';
+fs.mkdirSync(path.dirname(OUT), { recursive: true });
+fs.writeFileSync(OUT, page);
 fs.rmSync(outDir, { recursive: true, force: true });
-console.log(`artifact/nightfall.html ${(page.length / 1024).toFixed(0)} KB`);
+console.log(`${OUT} ${(page.length / 1024).toFixed(0)} KB`);
