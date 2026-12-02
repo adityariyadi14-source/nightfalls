@@ -2217,6 +2217,7 @@ export const ID: Record<string, string> = {
   "Tap to pick": "Ketuk untuk pilih",
   "Win the 50/50 and you get your pick.": "Menang 50/50, kamu dapat pilihanmu.",
   "Pick the Mythical you want. Until then, a win gives either one.": "Pilih Mythical yang kamu mau. Sebelum memilih, menang 50/50 memberi salah satunya secara acak.",
+  "Nightfalls terminal": "Terminal Nightfalls",
   "Sunny kitten": "Kucing mentari",
   "Black lace": "Renda hitam",
   "Bunny lace": "Renda kelinci",

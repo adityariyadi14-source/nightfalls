@@ -20,7 +20,7 @@ the optional Node server (`server/index.ts`). Engines are pure TypeScript under 
 - `npx tsc --noEmit -p .` — typecheck
 - `npx vitest run` — unit tests (engines, Worker logic)
 - `npm run build:pages` — builds `docs/index.html` (the site); `npm run build:artifact` — the preview build
-- e2e (Playwright, headless Chromium): `node scripts/<name>.mjs` — `smoke`, `ui-e2e`, `e2e` (Mafia), `practice-e2e`,
+- e2e (Playwright, headless Chromium): `node scripts/<name>.mjs` (`e2e` serves `dist/`, so run `npm run build` first; the rest use `docs/index.html`) — `smoke`, `ui-e2e`, `e2e` (Mafia), `practice-e2e`,
   `p2p-e2e`, `gm-e2e` (host as game master), `uc-e2e`, `cc-e2e`, `sk-e2e`, `cases-e2e`, `casino-e2e`,
   `deepcover-e2e`, `dc-room-e2e`, `alibi-e2e`. Run them one at a time (fixed ports); a failed run can leave
   `scripts/mock-worker.ts` holding port 9051 (`pkill -f mock-worker.ts`).
