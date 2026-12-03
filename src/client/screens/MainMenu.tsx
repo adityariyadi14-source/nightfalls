@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { myFrame } from '../lib/cosmetics';
 import { motion } from 'framer-motion';
 import { Avatar, AVATARS } from '../components/Avatar';
 import { Button, Modal, Page } from '../components/ui';
@@ -119,7 +120,7 @@ export function MainMenu() {
   };
   const card = (
     <button onClick={() => { sfx.click(); setName(prefs.name); setEdit(true); }} className="glass group flex w-full items-center gap-4 p-4 text-left transition hover:border-accent/70">
-      <Avatar index={prefs.avatar} photo={prefs.photo} frame={prefs.frame} size={52} />
+      <Avatar index={prefs.avatar} photo={prefs.photo} frame={myFrame()} size={52} />
       <div className="min-w-0 flex-1">
         <div className="label">{t("Resident card")}</div>
         <div className="title mt-1 truncate text-3xl">{prefs.name}</div>

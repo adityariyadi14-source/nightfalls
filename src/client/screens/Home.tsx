@@ -10,7 +10,7 @@ import { sfx } from '../lib/audio';
 import { GAME_VERSION } from '../../shared/protocol';
 import { Avatar } from '../components/Avatar';
 import { claimable } from '../lib/progress';
-import { wallet } from '../lib/cosmetics';
+import { wallet, myFrame } from '../lib/cosmetics';
 import { IOS, IosPage, SPRING } from '../components/ios';
 import { AppMenu, MenuButton } from '../components/AppMenu';
 import { DailyCatch, dailyWaiting } from '../components/DailyCatch';
@@ -188,7 +188,7 @@ export function Home() {
         {/* top bar: profile on the left, wallet and menu on the right */}
         <motion.div className="relative z-10 flex items-center justify-between pt-[env(safe-area-inset-top)]" style={{ height: 'calc(52px + env(safe-area-inset-top))' }} initial={false} animate={{ y: revealed ? 0 : -70 }} transition={SPRING}>
           <button type="button" onClick={() => { sfx.click(); navigate('/profile'); }} className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 active:opacity-60" style={{ background: IOS.fill2 }} aria-label={t('Profile')}>
-            <Avatar index={prefs.avatar} photo={prefs.photo} frame={prefs.frame} size={28} ring={false} />
+            <Avatar index={prefs.avatar} photo={prefs.photo} frame={myFrame()} size={28} ring={false} />
             <span className="max-w-[8rem] truncate text-[15px] font-medium">{prefs.name}</span>
           </button>
           <div className="flex items-center gap-2">

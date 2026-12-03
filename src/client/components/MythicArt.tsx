@@ -77,9 +77,11 @@ function Galaxy({ id, small }: { id: string; small: boolean }) {
       })}
       <g>
         {spin(46)}
-        {dust.map((d, i) => (
+        {/* the dust as one path per colour; a few specks twinkle on their own */}
+        {Array.from(new Set(dust.map((d) => d.c))).map((c) => <path key={c} fill={c} opacity="0.7" d={dust.filter((d, i) => d.c === c && i % 7 !== 0).map((d) => `M${d.x.toFixed(1)} ${d.y.toFixed(1)}m-${d.s.toFixed(2)} 0a${d.s.toFixed(2)} ${d.s.toFixed(2)} 0 1 0 ${(d.s * 2).toFixed(2)} 0a${d.s.toFixed(2)} ${d.s.toFixed(2)} 0 1 0 -${(d.s * 2).toFixed(2)} 0`).join('')} />)}
+        {dust.filter((_, i) => i % 7 === 0).map((d, i) => (
           <circle key={i} cx={d.x} cy={d.y} r={d.s} fill={d.c} opacity={d.o}>
-            {i % 7 === 0 && <animate attributeName="opacity" values={`${d.o};0.1;${d.o}`} dur={`${2 + (i % 5)}s`} repeatCount="indefinite" />}
+            <animate attributeName="opacity" values={`${d.o};0.1;${d.o}`} dur={`${2 + (i % 5)}s`} repeatCount="indefinite" />
           </circle>
         ))}
       </g>

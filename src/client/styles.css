@@ -637,3 +637,10 @@ html.calm .home-cloud, html.calm .home-shoot, html.calm .home-float { animation:
 @keyframes nf-rain { from { transform: translate3d(0, -20vh, 0) rotate(12deg); } to { transform: translate3d(-12vh, 120vh, 0) rotate(12deg); } }
 .nf-rain { position: absolute; top: 0; width: 1px; height: 14vh; background: linear-gradient(180deg, transparent, rgba(200,210,230,0.45)); animation: nf-rain linear infinite; will-change: transform; }
 @keyframes nf-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* Christmas: snow and fairy lights, on the compositor */
+.xmas-flake { position: absolute; top: -3%; border-radius: 9999px; background: #fff; filter: blur(0.4px); will-change: transform; animation: xmas-fall 10s linear infinite; }
+@keyframes xmas-fall { 0% { transform: translate3d(0, 0, 0); } 33% { transform: translate3d(var(--sway, 20px), 36vh, 0); } 66% { transform: translate3d(calc(var(--sway, 20px) * -0.5), 72vh, 0); } 100% { transform: translate3d(0, 108vh, 0); } }
+.xmas-bulb { animation: xmas-blink 2s ease-in-out infinite; }
+@keyframes xmas-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.32; } }
+@media (prefers-reduced-motion: reduce) { .xmas-flake, .xmas-bulb { animation: none; } }

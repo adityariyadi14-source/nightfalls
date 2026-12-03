@@ -19,14 +19,13 @@ function seeded(seed: number) { let h = seed >>> 0; return () => ((h = (Math.imu
 
 export function useXmasFx() { const p = usePrefs(); return xmasOn() && p.xmasFx !== false; }
 
-/** Snow over everything (it never catches a tap). */
+/** Snow over everything (it never catches a tap). Pure CSS, so it costs nothing on the main thread. */
 export function Snowfall({ n = 38, z = 40 }: { n?: number; z?: number }) {
   const flakes = useMemo(() => { const r = seeded(25); return Array.from({ length: n }, () => ({ x: r() * 100, s: 2 + r() * 4, d: 7 + r() * 9, b: -r() * 16, sway: 10 + r() * 30, o: 0.35 + r() * 0.5 })); }, [n]);
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden" style={{ zIndex: z }}>
       {flakes.map((f, i) => (
-        <motion.span key={i} className="absolute top-[-3%] rounded-full bg-white" style={{ left: `${f.x}%`, width: f.s, height: f.s, opacity: f.o, filter: 'blur(0.4px)', willChange: 'transform' }}
-          animate={{ y: ['0vh', '106vh'], x: [0, f.sway, -f.sway / 2, 0] }} transition={{ duration: f.d, repeat: Infinity, delay: f.b, ease: 'linear' }} />
+        <span key={i} className="xmas-flake" style={{ left: `${f.x}%`, width: f.s, height: f.s, opacity: f.o, animationDuration: `${f.d}s`, animationDelay: `${f.b}s`, ['--sway' as string]: `${f.sway}px` }} />
       ))}
     </div>
   );
@@ -45,7 +44,7 @@ export function XmasLights() {
         const x = (i + 0.5) * (100 / n);
         const y = 4 + Math.abs(Math.sin((x / 10) * Math.PI)) * 9;
         const c = colours[i % colours.length];
-        return <motion.span key={i} className="absolute h-2.5 w-2 rounded-b-full" style={{ left: `${x}%`, top: y, background: c, boxShadow: `0 0 10px 2px ${c}` }} animate={{ opacity: [1, 0.35, 1] }} transition={{ duration: 1.6 + (i % 4) * 0.4, repeat: Infinity, delay: i * 0.15 }} />;
+        return <span key={i} className="xmas-bulb absolute h-2.5 w-2 rounded-b-full" style={{ left: `${x}%`, top: y, background: c, boxShadow: `0 0 10px 2px ${c}`, animationDuration: `${1.6 + (i % 4) * 0.4}s`, animationDelay: `${i * 0.15}s` }} />;
       })}
     </div>
   );
@@ -130,7 +129,7 @@ export function XmasGameFx({ game, z = 25 }: { game: XGame; z?: number }) {
       {Array.from({ length: bulbs }, (_, i) => {
         const x = (i + 0.5) * (100 / bulbs);
         const c = HANG_COL[i % 4];
-        return <motion.span key={i} className="absolute h-2 w-1.5 rounded-b-full" style={{ left: `${x}%`, top: 3 + Math.abs(Math.sin((x / 10) * Math.PI)) * 7, background: c, boxShadow: `0 0 9px 2px ${c}` }} animate={calm ? undefined : { opacity: [1, 0.3, 1] }} transition={{ duration: 2, repeat: Infinity, delay: (i / bulbs) * 2 }} />;
+        return <span key={i} className={`${calm ? '' : 'xmas-bulb '}absolute h-2 w-1.5 rounded-b-full`} style={{ left: `${x}%`, top: 3 + Math.abs(Math.sin((x / 10) * Math.PI)) * 7, background: c, boxShadow: `0 0 9px 2px ${c}`, animationDuration: '2s', animationDelay: `${(i / bulbs) * 2}s` }} />;
       })}
       {!calm && <Snowfall n={16 + lv * 3} z={0} />}
       {/* C1: a warm glow in the corners */}

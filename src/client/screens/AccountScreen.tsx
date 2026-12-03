@@ -8,7 +8,7 @@ import { sfx } from '../lib/audio';
 import { t } from '../lib/i18n';
 import { toast } from '../lib/toast';
 import { cloudEnabled, preloadCloud, resetPassword, signInEmail, signInGoogle, signOutCloud, signUpEmail, useCloud } from '../lib/cloud';
-import { syncProfile } from '../lib/cosmetics';
+import { syncProfile, myFrame } from '../lib/cosmetics';
 import { fileToSource, isPixelPhoto, renderPhoto } from '../lib/photo';
 
 /** Small round button in the corner: your face, or "Sign in". */
@@ -16,7 +16,7 @@ export function AccountChip() {
   const prefs = usePrefs();
   return (
     <button type="button" onClick={() => { sfx.click(); navigate('/profile'); }} className="flex items-center gap-2 rounded-full border border-white/15 bg-black/50 py-1 pl-1 pr-3 text-[12px] text-[#f3ece0]">
-      <Avatar index={prefs.avatar} photo={prefs.photo} frame={prefs.frame && (prefs.levels?.[prefs.frame] ?? 1) > 1 ? `${prefs.frame}@${prefs.levels![prefs.frame]}` : prefs.frame} size={28} ring={false} />
+      <Avatar index={prefs.avatar} photo={prefs.photo} frame={myFrame()} size={28} ring={false} />
       <span className="max-w-[7rem] truncate">{prefs.name}</span>
       {!prefs.cloudUid && <span className="rounded-full bg-[#d9a21b] px-1.5 text-[10px] font-bold uppercase text-[#2a1805]">{t('Sign in')}</span>}
     </button>

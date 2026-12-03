@@ -4,7 +4,7 @@ import { navigate } from '../lib/router';
 import { setPrefs, usePrefs } from '../lib/prefs';
 import { EXCHANGE, MIDNIGHT, NY_GIFT, NY_YEAR, claimGift, exBought, exchange, exchangeOn, giftReady, nyOn, nyState, nyStruck, useNy, yearRecap, type YearRecap } from '../lib/newyear';
 import { useXmas } from '../lib/xmas';
-import { itemById, RARITY } from '../lib/cosmetics';
+import { itemById, RARITY, myFrame } from '../lib/cosmetics';
 import { Avatar } from '../components/Avatar';
 import { Fireworks } from '../components/Fireworks';
 import { sfx } from '../lib/audio';
@@ -109,7 +109,7 @@ export function NewYear() {
           </section>
         )}
       </div>
-      <AnimatePresence>{story && <YearStory onClose={() => setStory(false)} name={prefs.name} avatar={prefs.avatar} photo={prefs.photo} frame={prefs.frame} />}</AnimatePresence>
+      <AnimatePresence>{story && <YearStory onClose={() => setStory(false)} name={prefs.name} avatar={prefs.avatar} photo={prefs.photo} frame={myFrame()} />}</AnimatePresence>
     </div>
   );
 }

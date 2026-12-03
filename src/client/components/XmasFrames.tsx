@@ -435,12 +435,13 @@ export function FrostlightWreath({ id, small }: { id: string; small: boolean }) 
       <g>
         {spin(5.5)}
         <path d={`M${P(-150, 92)[0]} ${P(-150, 92)[1]} A92 92 0 0 1 ${P(-92, 92)[0]} ${P(-92, 92)[1]}`} fill="none" stroke={`url(#${id}-comet)`} strokeWidth="2.2" strokeLinecap="round" />
-        <circle cx={P(-92, 92)[0]} cy={P(-92, 92)[1]} r="2.6" fill="#fff6d0" style={{ filter: 'drop-shadow(0 0 4px #ffe08a)' }} />
+        <circle cx={P(-92, 92)[0]} cy={P(-92, 92)[1]} r="2.6" fill="#fff6d0" />
       </g>
       {/* the evergreen */}
       <circle cx="50" cy="50" r="69" fill="none" stroke="#062e16" strokeWidth="22" />
-      {needles.map((l, i) => <line key={i} x1={l.x} y1={l.y} x2={l.x2} y2={l.y2} stroke={l.c} strokeWidth="2.4" strokeLinecap="round" />)}
-      {needles.filter((l) => l.frost).map((l, i) => <circle key={`f${i}`} cx={l.x2} cy={l.y2} r="1.1" fill="#f4fbff" opacity="0.9" />)}
+      {/* one path per shade of green (a few elements, not hundreds), frosted tips as one more */}
+      {Array.from(new Set(needles.map((l) => l.c))).map((c) => <path key={c} d={needles.filter((l) => l.c === c).map((l) => `M${l.x.toFixed(1)} ${l.y.toFixed(1)}L${l.x2.toFixed(1)} ${l.y2.toFixed(1)}`).join('')} stroke={c} strokeWidth="2.4" strokeLinecap="round" fill="none" />)}
+      <path d={needles.filter((l) => l.frost).map((l) => `M${l.x2.toFixed(1)} ${l.y2.toFixed(1)}m-1.1 0a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0`).join('')} fill="#f4fbff" opacity="0.9" />
       {/* a gold ribbon wound round it, its shine sliding along */}
       <circle cx="50" cy="50" r="69" fill="none" stroke={`url(#${id}-ribbon)`} strokeWidth="4.2" strokeDasharray="10 12" />
       <circle cx="50" cy="50" r="69" fill="none" stroke="#fff8d8" strokeWidth="1" strokeDasharray="3 19" opacity="0.9">

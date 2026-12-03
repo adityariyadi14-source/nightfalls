@@ -9,7 +9,7 @@ import { navigate } from '../lib/router';
 import { getPrefs, setPrefs, usePrefs } from '../lib/prefs';
 import { fileToSource, renderPhoto } from '../lib/photo';
 import { toast } from '../lib/toast';
-import { rewardGame, wornTag } from '../lib/cosmetics';
+import { rewardGame, wornTag, myFrame } from '../lib/cosmetics';
 import { claimable } from '../lib/progress';
 import { connect, send, useOnline } from '../online/socket';
 import { ROOMS_AVAILABLE as ONLINE_AVAILABLE, P2P_MODE } from '../lib/env';
@@ -72,7 +72,7 @@ export function AgentCard() {
         <div className="flex flex-col items-center gap-1.5">
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
           <motion.button type="button" whileTap={{ scale: 0.95 }} whileHover={{ rotate: 0 }} initial={{ rotate: -4 }} animate={{ rotate: -4 }} onClick={() => fileRef.current?.click()} className="group relative border-[6px] border-b-[22px] border-white bg-white shadow-[0_6px_12px_rgba(0,0,0,0.45)]" aria-label={t('Change photo')}>
-            <Avatar index={prefs.avatar} photo={prefs.photo} frame={prefs.frame && (prefs.levels?.[prefs.frame] ?? 1) > 1 ? `${prefs.frame}@${prefs.levels![prefs.frame]}` : prefs.frame} size={78} ring={false} />
+            <Avatar index={prefs.avatar} photo={prefs.photo} frame={myFrame()} size={78} ring={false} />
             <span className="absolute inset-x-0 -bottom-[19px] text-center text-[10px] uppercase tracking-wider text-[#1c1816]/70">{t('Photo')} ✎</span>
           </motion.button>
           {prefs.photo ? (

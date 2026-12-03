@@ -58,7 +58,7 @@ function Moth({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fly
           <path d="M-10 -10 L-46 -32 M-14 -4 L-56 -20 M-10 8 L-34 30 M-6 14 L-22 42" stroke="#fff" strokeWidth="2.2" opacity="0.55" strokeLinecap="round" />
           <path d="M0 -6 C-18 -34 -52 -40 -58 -24" fill="none" stroke="#f4fbff" strokeWidth="2.4" strokeDasharray="2 2.6" strokeLinecap="round" />
           {[[-50, -30, '#ff4d5a'], [-40, -34, '#ffd24a'], [-28, -31, '#4dd68a'], [-16, -22, '#5ab4ff'], [-36, 34, '#ffd24a'], [-24, 44, '#ff4d5a']].map(([x, y, c], k) => (
-            <circle key={k} cx={x as number} cy={y as number} r="2.1" fill={c as string} style={{ filter: `drop-shadow(0 0 2px ${c})` }}>
+            <circle key={k} cx={x as number} cy={y as number} r="2.1" fill={c as string}>
               <animate attributeName="opacity" values="0.35;1;0.35" dur="1.6s" begin={`${k * 0.27}s`} repeatCount="indefinite" />
             </circle>
           ))}

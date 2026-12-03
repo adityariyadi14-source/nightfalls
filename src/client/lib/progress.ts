@@ -205,7 +205,47 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'wishes50', name: 'Stargazer', text: 'Make 50 wishes', icon: 'moon', goal: 50, value: () => wallet().pulls, reward: { coins: 300 } },
   { id: 'frames10', name: 'Collector', text: 'Own 10 frames', icon: 'photo', goal: 10, value: () => wallet().owned.length, reward: { coins: 300 } },
   { id: 'legend', name: 'Legend', text: 'Get a Legendary frame', icon: 'crown', goal: 1, value: () => ownedOf('legendary'), reward: { coins: 200 } },
-  { id: 'myth', name: 'Myth', text: 'Get a Mythical frame', icon: 'bolt', goal: 1, value: () => ownedOf('mythical'), reward: { coins: 500 } }
+  { id: 'myth', name: 'Myth', text: 'Get a Mythical frame', icon: 'bolt', goal: 1, value: () => ownedOf('mythical'), reward: { coins: 500 } },
+  // more games
+  { id: 'games250', name: 'Night after night', text: 'Finish 250 games', icon: 'moon', goal: 250, value: () => stats().games, reward: { coins: 1000, enh: 2 } },
+  { id: 'wins100', name: 'Unstoppable', text: 'Win 100 games', icon: 'crown', goal: 100, value: () => stats().wins, reward: { coins: 800, enh: 1 } },
+  { id: 'mafia25', name: 'Made man', text: 'Play 25 games of Mafia', icon: 'godfather', goal: 25, value: () => stats().mafiaGames, reward: { coins: 400 } },
+  { id: 'mafia100', name: 'Family business', text: 'Play 100 games of Mafia', icon: 'mafia', goal: 100, value: () => stats().mafiaGames, reward: { coins: 800, std: 2 } },
+  { id: 'don20', name: 'The Godfather', text: 'Win 20 times on the Mafia team', icon: 'godfather', goal: 20, value: () => stats().mafiaTeamWins, reward: { coins: 600, enh: 1 } },
+  { id: 'hero40', name: 'Pillar of the town', text: 'Win 40 times with the Town', icon: 'mayor', goal: 40, value: () => stats().townWins, reward: { coins: 600, enh: 1 } },
+  { id: 'roles20', name: 'Thousand faces', text: 'Play 20 different Mafia roles', icon: 'shapeshifter', goal: 20, value: () => stats().roles.length, reward: { coins: 600, std: 1 } },
+  { id: 'uc25', name: 'Word on the street', text: 'Play 25 games of Undercover', icon: 'eye', goal: 25, value: () => stats().ucGames, reward: { coins: 400 } },
+  { id: 'uc100', name: 'Master of disguise', text: 'Play 100 games of Undercover', icon: 'spy', goal: 100, value: () => stats().ucGames, reward: { coins: 800, std: 2 } },
+  { id: 'white3', name: 'Blank stare', text: 'Guess the civilians’ word 3 times as Mr. White', icon: 'key', goal: 3, value: () => stats().mrWhiteGuesses, reward: { coins: 500 } },
+  { id: 'online50', name: 'Life of the party', text: 'Finish 50 games in online rooms', icon: 'globe', goal: 50, value: () => stats().onlineGames, reward: { coins: 600, enh: 1 } },
+  // Deep Cover, Case of the Day, the casino
+  { id: 'dc1k', name: 'Above the rooftops', text: 'Fly Luna 1,000 m in Deep Cover', icon: 'moon', goal: 1000, value: () => getPrefs().deepcover?.best ?? 0, reward: { coins: 300 } },
+  { id: 'dc5k', name: 'Into the clouds', text: 'Fly Luna 5,000 m in Deep Cover', icon: 'moon', goal: 5000, value: () => getPrefs().deepcover?.best ?? 0, reward: { coins: 600 } },
+  { id: 'dc15k', name: 'Touch the moon', text: 'Fly Luna 15,000 m in Deep Cover', icon: 'moon', goal: 15000, value: () => getPrefs().deepcover?.best ?? 0, reward: { coins: 1000, enh: 1 } },
+  { id: 'dcdays7', name: 'Moth to a flame', text: 'Play the Deep Cover daily on 7 days', icon: 'sun', goal: 7, value: () => Object.keys(getPrefs().deepcover?.daily ?? {}).length, reward: { coins: 400 } },
+  { id: 'dcdays30', name: 'Every night', text: 'Play the Deep Cover daily on 30 days', icon: 'sun', goal: 30, value: () => Object.keys(getPrefs().deepcover?.daily ?? {}).length, reward: { coins: 1000, enh: 1 } },
+  { id: 'cases5', name: 'Junior detective', text: 'Solve 5 daily cases in Case of the Day', icon: 'detective', goal: 5, value: () => Object.keys(getPrefs().cases?.daily ?? {}).length, reward: { coins: 300 } },
+  { id: 'cases30', name: 'Inspector', text: 'Solve 30 daily cases in Case of the Day', icon: 'detective', goal: 30, value: () => Object.keys(getPrefs().cases?.daily ?? {}).length, reward: { coins: 800, std: 1 } },
+  { id: 'stars18', name: 'Case closed', text: 'Earn 18 stars in the Case of the Day story', icon: 'book', goal: 18, value: () => Object.values(getPrefs().cases?.story ?? {}).reduce((a, n) => a + n, 0), reward: { coins: 600 } },
+  { id: 'heist1', name: 'Safecracker', text: 'Crack a vault in Casino Heist', icon: 'lock', goal: 1, value: () => getPrefs().casino?.heists ?? 0, reward: { coins: 300 } },
+  { id: 'heist10', name: 'Ocean’s ten', text: 'Crack 10 vaults in Casino Heist', icon: 'key', goal: 10, value: () => getPrefs().casino?.heists ?? 0, reward: { coins: 800 } },
+  { id: 'chips5k', name: 'High roller', text: 'Reach 5,000 chips in the casino', icon: 'chart', goal: 5000, value: () => getPrefs().casino?.best ?? 0, reward: { coins: 500 } },
+  // collecting
+  { id: 'wishes200', name: 'Wish upon a star', text: 'Make 200 wishes', icon: 'moon', goal: 200, value: () => wallet().pulls, reward: { coins: 600, enh: 1 } },
+  { id: 'wishes500', name: 'Starfall', text: 'Make 500 wishes', icon: 'bolt', goal: 500, value: () => wallet().pulls, reward: { coins: 1000, enh: 2 } },
+  { id: 'items30', name: 'Wardrobe', text: 'Own 30 skins', icon: 'photo', goal: 30, value: () => wallet().owned.length, reward: { coins: 500 } },
+  { id: 'items60', name: 'Museum', text: 'Own 60 skins', icon: 'photo', goal: 60, value: () => wallet().owned.length, reward: { coins: 1000, std: 2 } },
+  { id: 'legend5', name: 'Legendary hoard', text: 'Own 5 Legendary skins', icon: 'crown', goal: 5, value: () => ownedOf('legendary'), reward: { coins: 600 } },
+  { id: 'myth3', name: 'Living myth', text: 'Own 3 Mythical skins', icon: 'bolt', goal: 3, value: () => ownedOf('mythical'), reward: { coins: 1000, enh: 1 } },
+  { id: 'cons1', name: 'First star', text: 'Light a constellation on any skin', icon: 'moon', goal: 1, value: () => Math.max(0, ...Object.values(getPrefs().cons ?? {})), reward: { coins: 300 } },
+  { id: 'cons6', name: 'Full sky', text: 'Raise a skin to constellation C6', icon: 'crown', goal: 6, value: () => Math.max(0, ...Object.values(getPrefs().cons ?? {})), reward: { coins: 1500, enh: 2 } },
+  { id: 'silent', name: 'All is calm', text: 'Collect the whole Silent Night set', icon: 'sun', goal: 7, value: () => ['xmas-wreath', 'card-xmas', 'pol-xmas', 'cc-xmas', 'sk-xmas', 'cf-xmas', 'moth-xmas'].filter((id) => wallet().owned.includes(id)).length, reward: { coins: 1225, enh: 2 } },
+  // Christmas and friends
+  { id: 'advent10', name: 'Door to door', text: 'Open 10 advent calendar doors', icon: 'door', goal: 10, value: () => getPrefs().xmas?.advent.length ?? 0, reward: { coins: 500 } },
+  { id: 'advent25', name: 'Christmas morning', text: 'Open all 25 advent calendar doors', icon: 'door', goal: 25, value: () => getPrefs().xmas?.advent.length ?? 0, reward: { coins: 2512, enh: 3 } },
+  { id: 'friends5', name: 'Good company', text: 'Add 5 friends', icon: 'citizen', goal: 5, value: () => getPrefs().friends?.length ?? 0, reward: { coins: 400 } },
+  { id: 'met20', name: 'Social butterfly', text: 'Play with 20 different people', icon: 'globe', goal: 20, value: () => getPrefs().recent?.length ?? 0, reward: { coins: 500 } },
+  { id: 'streak30', name: 'Never miss a night', text: 'Claim the login bonus 30 days in a row', icon: 'sun', goal: 30, value: () => stats().bestStreak, reward: { coins: 1500, enh: 2 } }
 ];
 
 export function achState(a: Achievement) {

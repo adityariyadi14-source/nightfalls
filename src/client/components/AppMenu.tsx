@@ -9,7 +9,7 @@ import { sfx, setVolume } from '../lib/audio';
 import { t } from '../lib/i18n';
 import { setPrefs, usePrefs } from '../lib/prefs';
 import { claimable } from '../lib/progress';
-import { wallet } from '../lib/cosmetics';
+import { wallet, myFrame } from '../lib/cosmetics';
 import { GAME_VERSION } from '../../shared/protocol';
 import { setLook } from '../lib/look';
 import { voiceAvailable } from '../lib/voice';
@@ -50,7 +50,7 @@ export function AppMenu({ open, onClose }: { open: boolean; onClose: () => void 
               </div>
               {/* the profile card */}
               <button type="button" onClick={() => go('/profile')} className="mt-2 flex items-center gap-3 rounded-[12px] p-3 text-left active:bg-white/10" style={{ background: IOS.cell }}>
-                <Avatar index={prefs.avatar} photo={prefs.photo} frame={prefs.frame} size={56} ring={false} />
+                <Avatar index={prefs.avatar} photo={prefs.photo} frame={myFrame()} size={56} ring={false} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[20px] font-semibold tracking-[-0.02em]">{prefs.name}</span>
                   <span className="block text-[13px]" style={{ color: IOS.label2 }}>{prefs.cloudUid ? t('Signed in · progress is saved') : t('Guest · sign in to keep your progress')}</span>

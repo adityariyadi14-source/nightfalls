@@ -486,6 +486,15 @@ export function wornTag(): string | null {
   return frame + pol || null;
 }
 
+/** The frame I wear, with its level and constellation, for my own avatar (`frame={myFrame()}`). */
+export function myFrame(): string | undefined {
+  const p = getPrefs();
+  if (!p.frame) return undefined;
+  const lv = p.levels?.[p.frame] ?? 1;
+  const c = p.cons?.[p.frame];
+  return (lv > 1 ? `${p.frame}@${lv}` : p.frame) + (c ? `#${c}` : '');
+}
+
 /** Buy Fates with coins. The very first ten are half price. */
 export function buyFates(n: 1 | 10, kind: FateKind = 'enhanced'): boolean {
   const w = wallet();

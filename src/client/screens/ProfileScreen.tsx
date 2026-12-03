@@ -5,7 +5,7 @@ import { navigate } from '../lib/router';
 import { t } from '../lib/i18n';
 import { getPrefs, usePrefs } from '../lib/prefs';
 import { stats } from '../lib/progress';
-import { wallet, FRAMES } from '../lib/cosmetics';
+import { wallet, FRAMES, myFrame } from '../lib/cosmetics';
 import { toast } from '../lib/toast';
 import { sfx } from '../lib/audio';
 import { useLook } from '../lib/look';
@@ -129,7 +129,7 @@ function ProfileModern() {
         <NavBar back="/" backLabel="Nightfalls" title={t('Profile')} right={<button type="button" onClick={() => { sfx.click(); document.getElementById('edit-profile')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className="h-11 px-1 text-[17px]" style={{ color: IOS.blue }}>{t('Edit')}</button>} />
         <motion.div className="mt-2 flex flex-col items-center text-center" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={SPRING}>
           <button type="button" aria-label={t('Change photo')} onClick={() => window.dispatchEvent(new Event('nf-pick-photo'))} className="relative rounded-full active:opacity-70">
-            <Avatar index={prefs.avatar} photo={prefs.photo} frame={prefs.frame} size={96} />
+            <Avatar index={prefs.avatar} photo={prefs.photo} frame={myFrame()} size={96} />
             <span className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full text-[13px]" style={{ background: IOS.blue, boxShadow: '0 0 0 3px #000' }}>📷</span>
           </button>
           <h1 className="mt-4 text-[28px] font-bold tracking-[-0.02em]" style={{ fontFamily: IOS.display }}>{prefs.name}</h1>

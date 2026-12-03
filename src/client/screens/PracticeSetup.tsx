@@ -10,7 +10,7 @@ import { usePrefs } from '../lib/prefs';
 import { navigate } from '../lib/router';
 import { startPracticeGame } from '../local/localGame';
 import { t } from '../lib/i18n';
-import { wornTag } from '../lib/cosmetics';
+import { wornTag, myFrame } from '../lib/cosmetics';
 
 const build = (preset: PresetId, total: number, theme: GameSettings['theme']): GameSettings => {
   const r = presetRoles(preset, total);
@@ -58,7 +58,7 @@ export function PracticeSetup() {
         <Panel title="Table">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex -space-x-2">
-              <Avatar index={prefs.avatar} photo={prefs.photo} frame={prefs.frame && (prefs.levels?.[prefs.frame] ?? 1) > 1 ? `${prefs.frame}@${prefs.levels![prefs.frame]}` : prefs.frame} size={40} />
+              <Avatar index={prefs.avatar} photo={prefs.photo} frame={myFrame()} size={40} />
               {Array.from({ length: Math.min(bots, 8) }, (_, i) => (
                 <motion.div key={i} initial={{ y: -12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: i * 0.04 }}>
                   <Avatar index={(prefs.avatar + 3 + i * 5) % 24} size={40} />
