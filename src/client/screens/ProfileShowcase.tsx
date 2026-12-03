@@ -68,7 +68,8 @@ const TIERS = [
   { a: '#ffe08a', b: '#a8650c', ring: '#fff3c4' },
   { a: '#ffb3ec', b: '#6a3cc9', ring: '#ffe6fb' }
 ];
-const tierOf = (v: number, steps: number[]) => (v <= 0 ? 0 : 1 + steps.filter((s) => v >= s).length);
+/** 0 locked, then Bronze, Silver, Gold and Mythic as the four steps are passed. */
+const tierOf = (v: number, steps: number[]) => Math.min(4, Math.max(v > 0 ? 1 : 0, steps.filter((s) => v >= s).length));
 const TIER_NAME = ['', 'Bronze', 'Silver', 'Gold', 'Mythic'];
 
 function Medal({ icon, tier, size = 58, glow }: { icon: string; tier: number; size?: number; glow?: boolean }) {
@@ -232,7 +233,7 @@ function ProfileTab({ accent, display, onPick, onEdit }: { accent: string; displ
             <Medal icon={m.icon} tier={m.tier} glow={m.tier >= 3} size={big ? 64 : 50} />
             <div className="mt-1 text-[14px] font-bold tabular-nums text-white">{m.value}</div>
             <div className="line-clamp-1 text-[11px] text-white/60">{m.label}</div>
-            {m.tier > 0 && <div className="text-[9px] font-bold uppercase tracking-wider" style={{ color: TIERS[m.tier].a }}>{t(TIER_NAME[m.tier])}</div>}
+            {m.tier > 0 && <div className="text-[9px] font-bold uppercase tracking-wider" style={{ color: TIERS[Math.min(4, m.tier)].a }}>{t(TIER_NAME[m.tier])}</div>}
           </motion.div>
         ))}
       </div>

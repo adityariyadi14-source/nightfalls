@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import { Crash } from './components/Crash';
 import './styles.css';
 import { initPwa } from './lib/pwa';
 
@@ -13,6 +14,8 @@ if (import.meta.env.PROD && import.meta.env.VITE_ARTIFACT !== '1' && 'serviceWor
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    <Crash>
+      <App />
+    </Crash>
   </React.StrictMode>
 );
