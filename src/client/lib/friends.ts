@@ -6,6 +6,7 @@ import type { LobbyPlayerInfo } from '../../shared/protocol';
 import { cleanFid } from '../../shared/protocol';
 import { wornTag } from './cosmetics';
 import { cleanCard, markSocial, myCard, receiveSocial, type PublicCard } from './social';
+import { getProfile, listenInbox, ONLINE_MS, publishProfile, sendInbox, stopInbox, type InboxItem } from './socialCloud';
 
 /* ============================================================ friends
  * Everyone you share a room with is remembered ("played with"); star them to make them a friend, or add a
@@ -62,7 +63,8 @@ export function addFriend(fid: string, look?: Partial<Friend>): 'added' | 'alrea
   const known = (getPrefs().recent ?? []).find((r) => r.fid === id);
   setPrefs({ friends: [...friends, { fid: id, name: '?', avatar: 0, seen: 0, ...known, ...look }] });
   void ping(id);
-  // let them know, so they can add me back with one tap
+  // let them know, so they can add me back with one tap (through the server, or phone to phone)
+  void sendInbox(myFid(), secret(), id, { kind: 'request', look: { ...me() } });
   void talk(id, { t: 'request', from: me() }, false);
   return 'added';
 }
@@ -114,7 +116,11 @@ function me(): Friend {
   return { fid: myFid(), name: p.name, avatar: p.avatar, photo: p.photo && p.photo.length < 24000 ? p.photo : undefined, frame: wornTag() ?? undefined, seen: Date.now() };
 }
 /** The room I am in, shared with friends so they can join (only while it is still in the lobby). */
-export function setMyRoom(code: string | null, game: string | null, inGame: boolean) { myRoom = { code, game, inGame }; }
+export function setMyRoom(code: string | null, game: string | null, inGame: boolean) {
+  const changed = myRoom.inGame !== inGame || myRoom.game !== game;
+  myRoom = { code, game, inGame };
+  if (changed) void publish();
+}
 
 function cleanLook(f: Partial<Friend> | undefined): Friend | null {
   const fid = cleanFid(f?.fid);
@@ -165,6 +171,7 @@ let peerFid = '';
 let retry: ReturnType<typeof setTimeout> | null = null;
 export function startFriendNet() {
   const fid = myFid();
+  if (fid && typeof window !== 'undefined') void startCloud(fid);
   if (typeof window === 'undefined' || !canUsePeerRooms() || !fid) return;
   if (peer && !peer.destroyed && peerFid === fid) return;
   if (peer) { try { peer.destroy(); } catch { /* gone */ } peer = null; }
@@ -196,6 +203,8 @@ function talk(fid: string, msg: Msg, wait = true): Promise<Msg | null> {
     if (!peer || peer.destroyed) { startFriendNet(); if (!peer) return resolve(null); }
     let done = false;
     const finish = (v: Msg | null) => { if (!done) { done = true; resolve(v); } };
+    // never wait forever (no link to the friends server at all, for one)
+    setTimeout(() => finish(null), 8000);
     const p = peer!;
     const tryConnect = () => {
       const conn = p.connect(PEER(fid), { reliable: true });
@@ -214,12 +223,22 @@ function talk(fid: string, msg: Msg, wait = true): Promise<Msg | null> {
 
 /** Is this friend online, and where? */
 export async function ping(fid: string) {
+  // the server knows when they were last seen (works without a direct link); the phone tells which room
+  void getProfile(fid).then((pr) => {
+    if (!pr) return;
+    const look = cleanLook(pr as Partial<Friend>);
+    if (look) refreshLook(look);
+    const online = Date.now() - (pr.seenMs ?? 0) < ONLINE_MS;
+    const old = presence.get(fid);
+    if (!old?.online || !old.room) presence.set(fid, { online: online || !!old?.online, room: old?.room ?? null, game: (pr.game as string) ?? old?.game ?? null, inGame: !!pr.inGame, checked: Date.now() });
+    emit();
+  });
   const r = await talk(fid, { t: 'ping', from: me() });
   if (r && r.t === 'pong') {
     const look = cleanLook(r.from);
     if (look) refreshLook(look);
     presence.set(fid, { online: true, room: r.room ?? null, game: r.game ?? null, inGame: !!r.inGame, checked: Date.now() });
-  } else presence.set(fid, { online: false, checked: Date.now() });
+  } else if (!presence.get(fid)?.online || Date.now() - (presence.get(fid)?.checked ?? 0) > 10000) presence.set(fid, { online: false, checked: Date.now() });
   emit();
 }
 export async function pingAll() { await Promise.all((getPrefs().friends ?? []).map((f) => ping(f.fid))); }
@@ -227,8 +246,11 @@ export async function pingAll() { await Promise.all((getPrefs().friends ?? []).m
 /** Invite a friend to my room. */
 export async function sendInvite(fid: string): Promise<boolean> {
   if (!myRoom.code) return false;
-  const r = await talk(fid, { t: 'invite', from: me(), code: myRoom.code, game: myRoom.game }, false);
-  return !!r;
+  const [viaServer, viaPhone] = await Promise.all([
+    sendInbox(myFid(), secret(), fid, { kind: 'invite', look: { ...me() }, code: myRoom.code, game: myRoom.game }),
+    talk(fid, { t: 'invite', from: me(), code: myRoom.code, game: myRoom.game }, false)
+  ]);
+  return viaServer || !!viaPhone;
 }
 
 /* ------------------------------------------------------------ profiles */
@@ -236,6 +258,9 @@ const cards = new Map<string, PublicCard>();
 export const cachedCard = (fid: string) => cards.get(fid) ?? null;
 /** Ask a player for their public card (null when they cannot be reached). */
 export async function fetchCard(fid: string): Promise<PublicCard | null> {
+  const pr = await getProfile(fid);
+  const fromServer = pr ? cleanCard(pr) : null;
+  if (fromServer) { cards.set(fid, fromServer); emit(); return fromServer; }
   const r = await talk(fid, { t: 'card', from: me() });
   const c = r && r.t === 'cardOk' ? cleanCard(r.card) : null;
   if (c) { cards.set(fid, c); emit(); }
@@ -244,8 +269,57 @@ export async function fetchCard(fid: string): Promise<PublicCard | null> {
 /** Like or follow someone (or take it back); resolves with their updated card. */
 export async function sendSocial(fid: string, kind: 'like' | 'unlike' | 'follow' | 'unfollow'): Promise<PublicCard | null> {
   markSocial(fid, kind);
+  if (await sendInbox(myFid(), secret(), fid, { kind, look: { ...me() } })) {
+    // they count it when they next open the game; show it right away
+    const c = (await fetchCard(fid)) ?? cachedCard(fid);
+    if (!c) return null;
+    const d = kind === 'like' ? 1 : kind === 'unlike' ? -1 : 0, e = kind === 'follow' ? 1 : kind === 'unfollow' ? -1 : 0;
+    const shown = { ...c, likes: Math.max(0, c.likes + d), followers: Math.max(0, c.followers + e) };
+    cards.set(fid, shown); emit();
+    return shown;
+  }
   const r = await talk(fid, { t: 'social', from: me(), kind });
   const c = r && r.t === 'cardOk' ? cleanCard(r.card) : null;
   if (c) { cards.set(fid, c); emit(); }
   return c;
+}
+
+/* ------------------------------------------------------------ through the server (Firebase) */
+const secret = () => getPrefs().friendSecret ?? '';
+let cloudFid = '';
+let lastPublished = '';
+let beat: ReturnType<typeof setInterval> | null = null;
+function publicData() { return { ...myCard(wornTag() ?? undefined), inGame: myRoom.inGame, game: myRoom.game }; }
+/** Put my profile up when it changed (or as a heartbeat, so friends see me online). */
+async function publish(force = false) {
+  if (!cloudFid || cloudFid !== myFid()) return;
+  const data = publicData();
+  const key = JSON.stringify(data);
+  if (!force && key === lastPublished) return;
+  if (await publishProfile(cloudFid, secret(), data)) lastPublished = key;
+}
+function onInbox(i: InboxItem) {
+  const from = cleanLook({ ...(i.look ?? {}), fid: i.from } as Partial<Friend>);
+  if (!from) return;
+  if (i.kind === 'request') { if (isFriend(from.fid)) refreshLook(from); else { request = { from, at: Date.now() }; emit(); } }
+  else if (i.kind === 'invite') {
+    const known = isFriend(from.fid) || (getPrefs().recent ?? []).some((r) => r.fid === from.fid);
+    const code = typeof i.code === 'string' && /^[A-Z0-9]{4,8}$/.test(i.code) ? i.code : null;
+    if (known && code) { invite = { from, code, game: typeof i.game === 'string' ? i.game : null, at: Date.now() }; emit(); }
+  } else receiveSocial(from.fid, i.kind);
+}
+async function startCloud(fid: string) {
+  if (cloudFid === fid) return;
+  if (cloudFid) stopInbox();
+  cloudFid = fid;
+  lastPublished = '';
+  await publish(true);
+  if (cloudFid !== fid) return;
+  if (!(await listenInbox(fid, secret(), onInbox))) return;
+  if (!beat) {
+    beat = setInterval(() => { if (document.visibilityState === 'visible') void publish(true); }, 120000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void publish(true); });
+    let t: ReturnType<typeof setTimeout> | null = null;
+    onPrefs(() => { if (t) clearTimeout(t); t = setTimeout(() => void publish(), 8000); });
+  }
 }

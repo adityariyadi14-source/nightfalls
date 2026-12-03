@@ -105,6 +105,8 @@ export interface Prefs {
   localId: string;
   /** public id other players use to add you as a friend (kept in the cloud save) */
   friendId?: string;
+  /** proves the friend code is mine to the friends server (kept with the account, never shown) */
+  friendSecret?: string;
   /** people you added as friends, and people you played with recently */
   friends?: Friend[];
   recent?: Friend[];
@@ -130,13 +132,15 @@ function load(): Prefs {
     guestId: null,
     secret: null,
     localId: randomId(12),
-    friendId: randomId(10)
+    friendId: randomId(10),
+    friendSecret: randomId(24)
   };
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const saved = { ...base, ...JSON.parse(raw) } as Prefs;
       if (!saved.friendId) saved.friendId = randomId(10);
+      if (!saved.friendSecret) saved.friendSecret = randomId(24);
       if (!THEME_IDS.includes(saved.theme)) saved.theme = base.theme; // themes from the old look
       return saved;
     }
