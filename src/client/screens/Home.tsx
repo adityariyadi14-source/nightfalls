@@ -7,7 +7,7 @@ import { navigate } from '../lib/router';
 import { t } from '../lib/i18n';
 import { getPrefs, setPrefs, usePrefs } from '../lib/prefs';
 import { sfx } from '../lib/audio';
-import { GAME_VERSION } from '../../shared/protocol';
+import { GAME_VERSION, VERSION_LABEL } from '../../shared/protocol';
 import { Avatar } from '../components/Avatar';
 import { claimable } from '../lib/progress';
 import { wallet, myFrame } from '../lib/cosmetics';
@@ -233,7 +233,7 @@ export function Home() {
         {!revealed && <div className="min-h-[60vh]" />}
 
         <div className="mx-auto max-w-[680px]">
-          <p className="mt-10 text-center text-[12px] leading-4" style={{ color: IOS.label3, visibility: revealed ? 'visible' : 'hidden' }}>Nightfalls · v{GAME_VERSION} · {t('online or one phone')}</p>
+          <p className="mt-10 text-center text-[12px] leading-4" style={{ color: IOS.label3, visibility: revealed ? 'visible' : 'hidden' }}>Nightfalls · v{VERSION_LABEL} · {t('online or one phone')}</p>
         </div>
       </IosPage>
       <AppMenu open={menu} onClose={() => setMenu(false)} />

@@ -10,7 +10,7 @@ import { t } from '../lib/i18n';
 import { setPrefs, usePrefs } from '../lib/prefs';
 import { claimable } from '../lib/progress';
 import { wallet, myFrame } from '../lib/cosmetics';
-import { GAME_VERSION } from '../../shared/protocol';
+import { GAME_VERSION, VERSION_LABEL } from '../../shared/protocol';
 import { setLook } from '../lib/look';
 import { voiceAvailable } from '../lib/voice';
 import { AppGroup } from './AppInstall';
@@ -87,7 +87,7 @@ export function AppMenu({ open, onClose }: { open: boolean; onClose: () => void 
                 <Row icon="📖" iconBg="#0a84ff" title={t('How to play')} subtitle={t('A short lesson for each game')} onClick={() => setHowList(true)} />
                 <Row icon="🌙" iconBg="#1c1c3a" title={t('Watch the intro again')} onClick={() => { try { sessionStorage.removeItem('nightfall.intro.session'); } catch { /* */ } onClose(); navigate('/'); setTimeout(() => location.reload(), 50); }} />
               </Group>
-              <p className="mt-6 text-center text-[12px]" style={{ color: IOS.label3 }}>Nightfalls v{GAME_VERSION}</p>
+              <p className="mt-6 text-center text-[12px]" style={{ color: IOS.label3 }}>Nightfalls v{VERSION_LABEL}</p>
             </motion.aside>
           </motion.div>
         )}

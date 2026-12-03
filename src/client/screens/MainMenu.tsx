@@ -12,7 +12,7 @@ import { sfx } from '../lib/audio';
 import { claimable } from '../lib/progress';
 import { t } from '../lib/i18n';
 import { LangSwitch } from '../components/LangSwitch';
-import { GAME_VERSION } from '../../shared/protocol';
+import { GAME_VERSION, VERSION_LABEL } from '../../shared/protocol';
 import { ResidentCard } from '../components/ResidentCard';
 import { ROOMS_AVAILABLE as ONLINE_AVAILABLE, SERVER_AVAILABLE, P2P_MODE } from '../lib/env';
 
@@ -146,7 +146,7 @@ export function MainMenu() {
           <button type="button" onClick={() => { sfx.click(); navigate('/'); }} className="inline-flex items-center gap-1.5 border border-line px-2 py-1 text-fg hover:border-accent hover:text-accent"><Icon name="back" size={12} /> {t('Choose game')}</button>
           <span className="hidden sm:inline"><span className="text-accent">■</span> {t("Nightfalls terminal")}</span>
         </span>
-        <span className="flex items-center gap-3"><LangSwitch /><span className="tabular-nums">{clock} · <span className={statusColor}>{statusText}</span> · v{GAME_VERSION}</span></span>
+        <span className="flex items-center gap-3"><LangSwitch /><span className="tabular-nums">{clock} · <span className={statusColor}>{statusText}</span> · v{VERSION_LABEL}</span></span>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-x-12">

@@ -24,7 +24,7 @@ the optional Node server (`server/index.ts`). Engines are pure TypeScript under 
   `p2p-e2e`, `gm-e2e` (host as game master), `uc-e2e`, `cc-e2e`, `sk-e2e`, `cases-e2e`, `casino-e2e`,
   `deepcover-e2e`, `dc-room-e2e`, `alibi-e2e`, `cloud-e2e` (two devices on a fake Firebase: account switch, sign-out, spending, console edits), `friends-e2e` (two phones: add friends, presence, invite and join), `spectate-e2e` (a latecomer watches a running Mafia game), `profile-e2e` (tap a player in a room: profile, flex skins, like, follow, (+) friend). Run them one at a time (fixed ports); a failed run can leave
   `scripts/mock-worker.ts` holding port 9051 (`pkill -f mock-worker.ts`).
-- Bump `GAME_VERSION` in `src/shared/protocol.ts` for every release (shown on the home screen; host and guests must match).
+- Bump `GAME_VERSION` in `src/shared/protocol.ts` for every release (host and guests must match). Players see it as `VERSION_LABEL`: 149 shows as 14.9.
 - Ship only when typecheck, unit tests and the relevant e2e suites pass.
 
 ## The Worker (`worker/`, Cloudflare)

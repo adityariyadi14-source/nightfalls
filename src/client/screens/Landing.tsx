@@ -9,7 +9,7 @@ import { getPrefs } from '../lib/prefs';
 import { LangSwitch } from '../components/LangSwitch';
 import { RoleIcon } from '../components/Icon';
 import { sfx } from '../lib/audio';
-import { GAME_VERSION } from '../../shared/protocol';
+import { GAME_VERSION, VERSION_LABEL } from '../../shared/protocol';
 import { SpyMark } from '../undercover/kit';
 import { AccountChip } from './AccountScreen';
 import { RewardsButton } from '../components/RewardsButton';
@@ -261,7 +261,7 @@ export function Landing() {
             </div>
           </motion.button>
         </div>
-        <p className="mt-6 text-center text-[11px] uppercase tracking-[0.25em] text-muted">v{GAME_VERSION} · {t('online or one phone')}</p>
+        <p className="mt-6 text-center text-[11px] uppercase tracking-[0.25em] text-muted">v{VERSION_LABEL} · {t('online or one phone')}</p>
       </div>
     </div>
   );
