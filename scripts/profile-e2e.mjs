@@ -69,6 +69,20 @@ try {
   await A.goto(BASE + '#profile'); await sleep(2000);
   await A.locator('[data-my-flex]').scrollIntoViewIfNeeded();
   await A.screenshot({ path: '/tmp/nf-shots/profile-mine.png' });
+  // on a wide screen the profile is a showcase: menu, pass with medals, and the flex skins on a stage
+  await A.setViewportSize({ width: 1280, height: 800 }); await sleep(800);
+  assert(await A.locator('[data-profile-showcase]').count() === 1, 'wide screen shows the showcase');
+  assert(await A.locator('[data-medal]').count() === 6, 'six medals on the pass');
+  assert(await A.locator('[data-stage] [data-flex], [data-stage] svg').count() > 0, 'a skin stands on the stage');
+  await A.click('[data-stage-next]'); await sleep(500);
+  await A.click('[data-tab=achievements]'); await sleep(400);
+  assert(await A.locator('[data-ach]').count() > 10, 'the achievements tab shows every medal');
+  await A.click('[data-tab=profile]'); await sleep(400);
+  await A.screenshot({ path: '/tmp/nf-shots/profile-showcase.png' });
+  await A.click('[data-edit-profile]'); await sleep(600);
+  assert(await A.locator('[data-my-flex]').count() === 1 && await A.locator('[data-profile-showcase]').count() === 0, 'edit opens the full page');
+  await A.click('[data-back-showcase]'); await sleep(500);
+  assert(await A.locator('[data-profile-showcase]').count() === 1, 'and back to the showcase');
   assert(errs.length === 0, 'no page errors ' + JSON.stringify(errs));
 } catch (e) { failed = true; console.error(e); }
 await b.close(); web.close(); peerSrv.kill();

@@ -184,15 +184,6 @@ export function MyFlex({ classic }: { classic?: boolean }) {
   const so = useSocial();
   const [picking, setPicking] = useState(false);
   const flex = myFlex();
-  const owned = wallet().owned;
-  const choices = FRAMES.filter((f) => owned.includes(f.id) && f.rarity !== 'common').sort((a, b) => RARITY_ORDER.indexOf(b.rarity) - RARITY_ORDER.indexOf(a.rarity) || (prefs.cons?.[b.id] ?? 0) - (prefs.cons?.[a.id] ?? 0));
-  const picked = so.flex?.length ? so.flex : flex.map((f) => f.id);
-  const toggle = (id: string) => {
-    sfx.click();
-    if (picked.includes(id)) setFlex(picked.filter((x) => x !== id));
-    else if (picked.length < FLEX_MAX) setFlex([...picked, id]);
-    else toast(t('Up to {n} skins.', { n: FLEX_MAX }), 'warn');
-  };
   const box = classic ? 'border border-white/15 bg-black/40 p-4' : 'rounded-[14px] p-4';
   return (
     <section data-my-flex className={`mt-4 ${box}`} style={classic ? undefined : { background: IOS.cell }}>
@@ -211,31 +202,46 @@ export function MyFlex({ classic }: { classic?: boolean }) {
       {flex.length === 0 ? <p className="mt-2 text-[13px] opacity-60">{t('Pick the skins you want to show off on your profile.')}</p> : (
         <div className="mt-3 grid grid-cols-2 gap-x-2 gap-y-4 sm:grid-cols-3 lg:grid-cols-6">{flex.map((f) => <FlexThumb key={f.id} item={f} avatar={prefs.avatar} photo={prefs.photo} size={48} />)}</div>
       )}
-      <AnimatePresence>
-        {picking && (
-          <motion.div className="ios fixed inset-0 z-[86] flex items-end justify-center bg-black/60 sm:items-center" style={{ fontFamily: IOS.font, color: IOS.label }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setPicking(false)}>
-            <motion.div data-flex-picker className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[22px] p-4 sm:m-3 sm:max-w-2xl sm:rounded-[22px] lg:max-w-4xl" style={{ background: '#1c1c1e' }} initial={{ y: 60 }} animate={{ y: 0 }} exit={{ y: 60 }} onClick={(e) => e.stopPropagation()}>
-              <div className="flex items-center justify-between">
-                <div className="text-[17px] font-semibold">{t('Choose your flex')} · {picked.length}/{FLEX_MAX}</div>
-                <button type="button" onClick={() => setPicking(false)} className="text-[17px] font-semibold" style={{ color: IOS.blue }}>{t('Done')}</button>
-              </div>
-              {choices.length === 0 ? <p className="mt-6 pb-6 text-center text-[14px]" style={{ color: IOS.label2 }}>{t('Get skins from WISH to show them off here.')}</p> : (
-                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5">
-                  {choices.map((d) => {
-                    const on = picked.includes(d.id);
-                    return (
-                      <button key={d.id} type="button" data-pick={d.id} onClick={() => toggle(d.id)} className="relative rounded-[14px] p-2" style={{ background: on ? 'rgba(10,132,255,0.18)' : 'rgba(255,255,255,0.04)', boxShadow: on ? `inset 0 0 0 2px ${IOS.blue}` : undefined }}>
-                        {on && <span className="absolute right-1.5 top-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full text-[12px] font-bold" style={{ background: IOS.blue }}>{picked.indexOf(d.id) + 1}</span>}
-                        <FlexThumb item={{ id: d.id, cons: prefs.cons?.[d.id] ?? 0, level: slotOf(d) === 'frame' ? prefs.levels?.[d.id] ?? 1 : 1 }} avatar={prefs.avatar} photo={prefs.photo} size={44} />
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <AnimatePresence>{picking && <FlexPicker onClose={() => setPicking(false)} />}</AnimatePresence>
     </section>
+  );
+}
+
+/** Pick up to six skins to show off. */
+export function FlexPicker({ onClose }: { onClose: () => void }) {
+  const prefs = usePrefs();
+  const so = useSocial();
+  const flex = myFlex();
+  const owned = wallet().owned;
+  const choices = FRAMES.filter((f) => owned.includes(f.id) && f.rarity !== 'common').sort((a, b) => RARITY_ORDER.indexOf(b.rarity) - RARITY_ORDER.indexOf(a.rarity) || (prefs.cons?.[b.id] ?? 0) - (prefs.cons?.[a.id] ?? 0));
+  const picked = so.flex?.length ? so.flex : flex.map((f) => f.id);
+  const toggle = (id: string) => {
+    sfx.click();
+    if (picked.includes(id)) setFlex(picked.filter((x) => x !== id));
+    else if (picked.length < FLEX_MAX) setFlex([...picked, id]);
+    else toast(t('Up to {n} skins.', { n: FLEX_MAX }), 'warn');
+  };
+  return (
+    <motion.div className="ios fixed inset-0 z-[86] flex items-end justify-center bg-black/60 sm:items-center" style={{ fontFamily: IOS.font, color: IOS.label }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+      <motion.div data-flex-picker className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[22px] p-4 sm:m-3 sm:max-w-2xl sm:rounded-[22px] lg:max-w-4xl" style={{ background: '#1c1c1e' }} initial={{ y: 60 }} animate={{ y: 0 }} exit={{ y: 60 }} onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <div className="text-[17px] font-semibold">{t('Choose your flex')} · {picked.length}/{FLEX_MAX}</div>
+          <button type="button" onClick={onClose} className="text-[17px] font-semibold" style={{ color: IOS.blue }}>{t('Done')}</button>
+        </div>
+        {choices.length === 0 ? <p className="mt-6 pb-6 text-center text-[14px]" style={{ color: IOS.label2 }}>{t('Get skins from WISH to show them off here.')}</p> : (
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5">
+            {choices.map((d) => {
+              const on = picked.includes(d.id);
+              return (
+                <button key={d.id} type="button" data-pick={d.id} onClick={() => toggle(d.id)} className="relative rounded-[14px] p-2" style={{ background: on ? 'rgba(10,132,255,0.18)' : 'rgba(255,255,255,0.04)', boxShadow: on ? `inset 0 0 0 2px ${IOS.blue}` : undefined }}>
+                  {on && <span className="absolute right-1.5 top-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full text-[12px] font-bold" style={{ background: IOS.blue }}>{picked.indexOf(d.id) + 1}</span>}
+                  <FlexThumb item={{ id: d.id, cons: prefs.cons?.[d.id] ?? 0, level: slotOf(d) === 'frame' ? prefs.levels?.[d.id] ?? 1 : 1 }} avatar={prefs.avatar} photo={prefs.photo} size={44} />
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </motion.div>
+    </motion.div>
   );
 }

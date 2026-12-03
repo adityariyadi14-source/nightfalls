@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
+import { ProfileShowcase, useWide } from './ProfileShowcase';
 import { MyFlex } from '../components/PlayerProfile';
 import { Avatar } from '../components/Avatar';
 import { Group, IOS, IosButton, IosPage, NavBar, Row, SPRING } from '../components/ios';
@@ -20,7 +22,7 @@ import { ACHIEVEMENTS, achState } from '../lib/progress';
 
 const fmt = (n: number) => Math.round(n).toLocaleString('id-ID');
 
-function numbers() {
+export function numbers() {
   const p = getPrefs();
   const s = stats();
   const dc = p.deepcover;
@@ -109,8 +111,18 @@ export async function shareCard() {
 }
 
 export function ProfileScreen() {
-  if (useLook() === 'classic') return <ProfileClassic />;
-  return <ProfileModern />;
+  const look = useLook();
+  const wide = useWide();
+  const [list, setList] = useState(false);
+  if (wide && !list) return <ProfileShowcase onEdit={() => setList(true)} />;
+  const page = look === 'classic' ? <ProfileClassic /> : <ProfileModern />;
+  if (!wide) return page;
+  return (
+    <>
+      {page}
+      <button type="button" data-back-showcase onClick={() => { sfx.click(); setList(false); window.scrollTo(0, 0); }} className="fixed bottom-5 right-5 z-[40] rounded-full border border-white/15 bg-black/70 px-4 py-2.5 text-[14px] font-semibold text-white shadow-lg backdrop-blur" style={{ marginBottom: 'env(safe-area-inset-bottom)' }}>✦ {t('Showcase')}</button>
+    </>
+  );
 }
 
 function ProfileModern() {
