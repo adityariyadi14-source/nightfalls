@@ -3647,4 +3647,9 @@ export const ID: Record<string, string> = {
   "Last night every power in town did nothing. Only the Mafia moved.": "Semalam semua kekuatan di kota tidak jalan. Hanya Mafia yang bergerak.",
   "A green trail leads to": "Jejak hijau mengarah ke",
   "One of them is the Humbug.": "Salah satunya adalah The Humbug.",
+  "Nobody with that code is online. Check the code, and ask your friend to open Nightfalls, then try again.": "Tidak ada yang online dengan kode itu. Cek lagi kodenya, minta temanmu membuka Nightfalls, lalu coba lagi.",
+  "Looking…": "Mencari…",
+  "{name} added you as a friend": "{name} menambahkanmu sebagai teman",
+  "Add back": "Tambah balik",
+  "Friend code": "Kode teman",
 };

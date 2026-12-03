@@ -1,6 +1,6 @@
 import { XmasEvent } from './screens/XmasEvent';
 import { NewYear, NewYearLayer } from './screens/NewYear';
-import { Friends, InvitePopup } from './screens/Friends';
+import { FriendRequestPopup, Friends, InvitePopup } from './screens/Friends';
 import { ProfileHost } from './components/PlayerProfile';
 import { startFriendNet } from './lib/friends';
 import { XmasGameFx, XmasIntroLayer, XmasLayer } from './components/XmasFx';
@@ -47,8 +47,8 @@ import { bootCloud } from './lib/cloud';
 import { ROOMS_AVAILABLE } from './lib/env';
 
 export default function App() {
-  // friends can see you online and invite you while the app is open (only once you have met someone)
-  useEffect(() => { const id = setTimeout(() => { const p = getPrefs(); if ((p.friends?.length ?? 0) + (p.recent?.length ?? 0) > 0) startFriendNet(); }, 3000); return () => clearTimeout(id); }, []);
+  // friends can see you online, add you by your code and invite you, whenever the app is open
+  useEffect(() => { const id = setTimeout(() => startFriendNet(), 2500); return () => clearTimeout(id); }, []);
   const parsed = useRoute();
   const [initialRoute] = useState(parsed.name);
   const route = !ROOMS_AVAILABLE && ['create', 'join', 'room'].includes(parsed.name) ? { name: 'menu' as const } : parsed;
@@ -130,6 +130,7 @@ export default function App() {
       <XmasLayer route={route.name} inGame={inGame} />
       <NewYearLayer inGame={inGame} />
       <InvitePopup />
+      <FriendRequestPopup />
       <ProfileHost />
       {route.name === 'undercover-local' && <XmasGameFx game="uc" />}
       {initialRoute === 'landing' && <><Intro /><XmasIntroLayer /></>}

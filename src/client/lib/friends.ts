@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import Peer, { type DataConnection } from 'peerjs';
-import { getPrefs, setPrefs, usePrefs, type Friend } from './prefs';
+import { getPrefs, onPrefs, setPrefs, usePrefs, type Friend } from './prefs';
 import { peerOptions, canUsePeerRooms } from '../online/p2p';
 import type { LobbyPlayerInfo } from '../../shared/protocol';
 import { cleanFid } from '../../shared/protocol';
@@ -62,7 +62,20 @@ export function addFriend(fid: string, look?: Partial<Friend>): 'added' | 'alrea
   const known = (getPrefs().recent ?? []).find((r) => r.fid === id);
   setPrefs({ friends: [...friends, { fid: id, name: '?', avatar: 0, seen: 0, ...known, ...look }] });
   void ping(id);
+  // let them know, so they can add me back with one tap
+  void talk(id, { t: 'request', from: me() }, false);
   return 'added';
+}
+/** Add a friend by their code, but only once their phone has answered: no made-up codes, and their name and
+ *  look come with them. 'offline' when nobody with that code has Nightfalls open right now. */
+export async function addFriendByCode(code: string): Promise<'added' | 'already' | 'bad' | 'self' | 'full' | 'offline'> {
+  const id = cleanFid(code?.trim().toLowerCase());
+  if (!id) return 'bad';
+  if (id === myFid()) return 'self';
+  if (isFriend(id)) return 'already';
+  const card = await fetchCard(id);
+  if (!card) return 'offline';
+  return addFriend(id, { name: card.name, avatar: card.avatar, photo: card.photo, frame: card.frame });
 }
 export function removeFriend(fid: string) { setPrefs({ friends: (getPrefs().friends ?? []).filter((f) => f.fid !== fid) }); }
 export function useFriends() { const p = usePrefs(); return { friends: p.friends ?? [], recent: p.recent ?? [] }; }
@@ -76,10 +89,13 @@ type Msg =
   | { t: 'invite'; from: Friend; code: string; game?: string | null }
   | { t: 'card'; from: Friend }
   | { t: 'cardOk'; from: Friend; card: unknown }
-  | { t: 'social'; from: Friend; kind: 'like' | 'unlike' | 'follow' | 'unfollow' };
+  | { t: 'social'; from: Friend; kind: 'like' | 'unlike' | 'follow' | 'unfollow' }
+  | { t: 'request'; from: Friend };
 
 const presence = new Map<string, Presence>();
 let invite: Invite | null = null;
+/** someone added me as a friend: offer to add them back */
+let request: { from: Friend; at: number } | null = null;
 let peer: Peer | null = null;
 let myRoom: { code: string | null; game: string | null; inGame: boolean } = { code: null, game: null, inGame: false };
 const subs = new Set<() => void>();
@@ -87,9 +103,10 @@ let ver = 0;
 const emit = () => { ver++; subs.forEach((f) => f()); };
 export function useFriendNet() {
   useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => ver);
-  return { presence, invite, listening: !!peer && !peer.disconnected };
+  return { presence, invite, request, listening: !!peer && !peer.disconnected };
 }
 export const dismissInvite = () => { invite = null; emit(); };
+export const dismissRequest = () => { request = null; emit(); };
 
 /** What friends see about me. Photos are left out unless small. */
 function me(): Friend {
@@ -130,6 +147,10 @@ function onData(conn: DataConnection, raw: unknown) {
     if (m.t === 'social' && ['like', 'unlike', 'follow', 'unfollow'].includes(m.kind)) receiveSocial(from.fid, m.kind);
     conn.send({ t: 'cardOk', from: me(), card: myCard(wornTag() ?? undefined) } satisfies Msg);
     setTimeout(() => conn.close(), 1500);
+  } else if (m.t === 'request') {
+    if (isFriend(from.fid)) refreshLook(from);
+    else { request = { from, at: Date.now() }; emit(); }
+    setTimeout(() => conn.close(), 500);
   } else if (m.t === 'invite') {
     // invites only from friends or people played with: no spam from strangers
     const known = isFriend(from.fid) || (getPrefs().recent ?? []).some((r) => r.fid === from.fid);
@@ -139,18 +160,35 @@ function onData(conn: DataConnection, raw: unknown) {
   }
 }
 
-/** Start listening for friends (once). */
+/** Start listening for friends: on my current friend code (again, if the code changed, e.g. after signing in). */
+let peerFid = '';
+let retry: ReturnType<typeof setTimeout> | null = null;
 export function startFriendNet() {
-  if (peer || !canUsePeerRooms() || !myFid() || typeof window === 'undefined') return;
+  const fid = myFid();
+  if (typeof window === 'undefined' || !canUsePeerRooms() || !fid) return;
+  if (peer && !peer.destroyed && peerFid === fid) return;
+  if (peer) { try { peer.destroy(); } catch { /* gone */ } peer = null; }
+  if (retry) { clearTimeout(retry); retry = null; }
+  peerFid = fid;
   try {
-    peer = new Peer(PEER(myFid()), peerOptions());
-    peer.on('connection', (conn) => { conn.on('data', (d) => onData(conn, d)); });
-    peer.on('open', emit);
-    // the same account open on another device already holds the id: this one just doesn't listen
-    peer.on('error', (e: { type?: string }) => { if (e?.type === 'unavailable-id') { peer?.destroy(); peer = null; } emit(); });
-    peer.on('disconnected', () => { setTimeout(() => peer?.reconnect(), 3000); });
+    const p = new Peer(PEER(fid), peerOptions());
+    peer = p;
+    p.on('connection', (conn) => { conn.on('data', (d) => onData(conn, d)); });
+    p.on('open', emit);
+    p.on('error', (e: { type?: string }) => {
+      // the same account is open on another device (or tab) and holds the code: try again in a while
+      if (e?.type === 'unavailable-id' || e?.type === 'server-error' || e?.type === 'network' || e?.type === 'socket-error') {
+        try { p.destroy(); } catch { /* gone */ }
+        if (peer === p) peer = null;
+        if (!retry) retry = setTimeout(() => { retry = null; startFriendNet(); }, 20000);
+      }
+      emit();
+    });
+    p.on('disconnected', () => { setTimeout(() => { if (peer === p && !p.destroyed) p.reconnect(); }, 3000); });
   } catch { peer = null; }
 }
+// signing in can bring the account's own friend code: listen on that one from then on
+if (typeof window !== 'undefined') onPrefs(() => { if (peerFid && myFid() && myFid() !== peerFid) startFriendNet(); });
 
 /** Open a short connection to a friend and send a message; resolves with their answer, or null. */
 function talk(fid: string, msg: Msg, wait = true): Promise<Msg | null> {

@@ -3,7 +3,7 @@ import { openProfile } from '../components/PlayerProfile';
 import { AnimatePresence, motion } from 'framer-motion';
 import { IosPage, NavBar, IOS } from '../components/ios';
 import { Avatar } from '../components/Avatar';
-import { addFriend, dismissInvite, isFriend, myFid, pingAll, removeFriend, sendInvite, useFriendNet, useFriends, ping } from '../lib/friends';
+import { addFriend, addFriendByCode, dismissInvite, dismissRequest, isFriend, myFid, pingAll, removeFriend, sendInvite, useFriendNet, useFriends, ping } from '../lib/friends';
 import type { Friend } from '../lib/prefs';
 import { navigate } from '../lib/router';
 import { sfx } from '../lib/audio';
@@ -33,10 +33,14 @@ export function Friends({ roomCode }: { roomCode?: string | null }) {
   const [open, setOpen] = useState<Friend | null>(null);
   useEffect(() => { void pingAll(); const id = setInterval(() => void pingAll(), 30000); return () => clearInterval(id); }, [friends.length]);
   const list = tab === 'friends' ? friends : recent;
-  const add = () => {
-    const r = addFriend(code);
+  const [adding, setAdding] = useState(false);
+  const add = async () => {
+    if (adding) return;
+    setAdding(true);
+    const r = await addFriendByCode(code);
+    setAdding(false);
     if (r === 'added') { sfx.success(); toast(t('Friend added'), 'success'); setCode(''); setTab('friends'); }
-    else toast(t(r === 'self' ? 'That is your own code.' : r === 'already' ? 'Already your friend.' : r === 'full' ? 'Your friend list is full.' : 'That code does not look right.'), 'warn');
+    else toast(t(r === 'self' ? 'That is your own code.' : r === 'already' ? 'Already your friend.' : r === 'full' ? 'Your friend list is full.' : r === 'offline' ? 'Nobody with that code is online. Check the code, and ask your friend to open Nightfalls, then try again.' : 'That code does not look right.'), 'warn', 6000);
   };
   const copyCode = async () => { try { await navigator.clipboard.writeText(myFid()); toast(t('Friend code copied'), 'success'); } catch { toast(myFid(), 'info', 6000); } };
   return (
@@ -48,7 +52,7 @@ export function Friends({ roomCode }: { roomCode?: string | null }) {
           <button type="button" data-my-code onClick={copyCode} className="mt-1 font-mono text-[24px] font-bold tracking-[0.15em]">{myFid()}</button>
           <div className="mt-3 flex gap-2">
             <input value={code} onChange={(e) => setCode(e.target.value.toLowerCase())} maxLength={16} placeholder={t('Add a friend by code')} className="h-10 min-w-0 flex-1 rounded-[10px] bg-black/40 px-3 font-mono text-[15px] outline-none" />
-            <button type="button" data-add-code onClick={add} disabled={!code.trim()} className="h-10 rounded-[10px] px-4 text-[15px] font-semibold disabled:opacity-40" style={{ background: IOS.blue }}>{t('Add')}</button>
+            <button type="button" data-add-code onClick={() => void add()} disabled={!code.trim() || adding} className="h-10 rounded-[10px] px-4 text-[15px] font-semibold disabled:opacity-40" style={{ background: IOS.blue }}>{adding ? t('Looking…') : t('Add')}</button>
           </div>
         </div>
 
@@ -138,8 +142,8 @@ export function InvitePopup() {
   return (
     <AnimatePresence>
       {invite && (
-        <motion.div data-invite-popup className="ios fixed inset-x-0 top-0 z-[160] flex justify-center p-3" style={{ fontFamily: IOS.font, color: IOS.label }} initial={{ y: -120 }} animate={{ y: 0 }} exit={{ y: -120 }} transition={{ type: 'spring', stiffness: 300, damping: 28 }}>
-          <div className="flex w-full max-w-md items-center gap-3 rounded-[18px] p-3" style={{ background: 'rgba(28,28,30,0.96)', boxShadow: '0 10px 40px rgba(0,0,0,0.6)', backdropFilter: 'blur(20px)' }}>
+        <motion.div data-invite-popup className="ios pointer-events-none fixed inset-x-0 top-0 z-[160] flex justify-center p-3" style={{ fontFamily: IOS.font, color: IOS.label }} initial={{ y: -120 }} animate={{ y: 0 }} exit={{ y: -120 }} transition={{ type: 'spring', stiffness: 300, damping: 28 }}>
+          <div className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[18px] p-3" style={{ background: 'rgba(28,28,30,0.96)', boxShadow: '0 10px 40px rgba(0,0,0,0.6)', backdropFilter: 'blur(20px)' }}>
             <Avatar index={invite.from.avatar} photo={invite.from.photo} frame={invite.from.frame} size={44} ring={false} />
             <div className="min-w-0 flex-1">
               <div className="truncate text-[15px] font-semibold">{t('{name} invites you', { name: invite.from.name })}</div>
@@ -147,6 +151,29 @@ export function InvitePopup() {
             </div>
             <button type="button" onClick={dismissInvite} className="px-2 text-[15px]" style={{ color: IOS.label2 }}>{t('Later')}</button>
             <button type="button" data-join-invite onClick={() => { const c = invite.code; dismissInvite(); navigate(`/join-${c}`); }} className="rounded-full px-4 py-2 text-[15px] font-semibold text-black" style={{ background: '#30d158' }}>{t('Join')}</button>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/** Someone added me as a friend: add them back with one tap. */
+export function FriendRequestPopup() {
+  const { request } = useFriendNet();
+  useEffect(() => { if (request) sfx.notify(); }, [request?.at]);
+  return (
+    <AnimatePresence>
+      {request && (
+        <motion.div data-friend-request className="ios pointer-events-none fixed inset-x-0 bottom-0 z-[160] flex justify-center p-3" style={{ fontFamily: IOS.font, color: IOS.label, paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }} initial={{ y: 140 }} animate={{ y: 0 }} exit={{ y: 140 }} transition={{ type: 'spring', stiffness: 300, damping: 28 }}>
+          <div className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[18px] p-3" style={{ background: 'rgba(28,28,30,0.96)', boxShadow: '0 10px 40px rgba(0,0,0,0.6)', backdropFilter: 'blur(20px)' }}>
+            <Avatar index={request.from.avatar} photo={request.from.photo} frame={request.from.frame} size={44} ring={false} />
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[15px] font-semibold">{t('{name} added you as a friend', { name: request.from.name })}</div>
+              <div className="truncate font-mono text-[12px]" style={{ color: IOS.label2 }}>{request.from.fid}</div>
+            </div>
+            <button type="button" onClick={dismissRequest} className="px-2 text-[15px]" style={{ color: IOS.label2 }}>{t('Later')}</button>
+            <button type="button" data-accept-request onClick={() => { const f = request.from; dismissRequest(); addFriend(f.fid, f); sfx.success(); toast(t('Friend added'), 'success'); }} className="rounded-full px-4 py-2 text-[15px] font-semibold text-black" style={{ background: '#30d158' }}>{t('Add back')}</button>
           </div>
         </motion.div>
       )}

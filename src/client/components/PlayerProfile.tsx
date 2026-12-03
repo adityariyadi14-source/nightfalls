@@ -83,7 +83,7 @@ function FriendBtn({ look, compact }: { look: Look; compact?: boolean }) {
 }
 
 function MiniProfile({ look }: { look: Look }) {
-  const mine = look.fid && look.fid === myFid();
+  const mine = !!look.fid && look.fid === myFid();
   return (
     <motion.div className="ios fixed inset-0 z-[85] flex items-end justify-center bg-black/50 sm:items-center" style={{ fontFamily: IOS.font, color: IOS.label }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => set(null)}>
       <motion.div data-mini-profile className="m-3 w-full max-w-xs rounded-[20px] p-4 text-center" style={{ background: 'radial-gradient(80% 60% at 50% 0%, rgba(120,90,255,0.3), transparent 70%), #1c1c1e' }} initial={{ y: 40, scale: 0.95 }} animate={{ y: 0, scale: 1 }} exit={{ y: 40, scale: 0.95 }} transition={{ type: 'spring', stiffness: 380, damping: 30 }} onClick={(e) => e.stopPropagation()}>
@@ -103,8 +103,9 @@ function FullProfile({ look }: { look: Look }) {
   usePrefs();
   useFriendNet();
   const so = useSocial();
-  const mine = !look.fid || look.fid === myFid();
-  const [state, setState] = useState<'loading' | 'ok' | 'offline'>(mine ? 'ok' : 'loading');
+  // only my own code is me: a player without a code (an older version) is someone else, shown as they look
+  const mine = !!look.fid && look.fid === myFid();
+  const [state, setState] = useState<'loading' | 'ok' | 'offline'>(mine ? 'ok' : look.fid ? 'loading' : 'offline');
   const card: PublicCard | null = mine ? myCard(myFrame()) : look.fid ? cachedCard(look.fid) : null;
   useEffect(() => {
     if (mine || !look.fid) return;
@@ -145,7 +146,7 @@ function FullProfile({ look }: { look: Look }) {
           ))}
         </div>
         {/* actions */}
-        {!mine && (
+        {!mine && look.fid && (
           <div className="mx-5 mt-3 flex gap-2">
             <motion.button type="button" data-like whileTap={{ scale: 0.92 }} onClick={() => act(liked ? 'unlike' : 'like')} className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[12px] text-[15px] font-semibold" style={{ background: liked ? 'rgba(255,55,95,0.2)' : IOS.fill2, color: liked ? '#ff375f' : IOS.label }}>
               <motion.span key={String(liked)} initial={{ scale: 0.4 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 12 }}>{liked ? '♥' : '♡'}</motion.span> {liked ? t('Liked') : t('Like')}

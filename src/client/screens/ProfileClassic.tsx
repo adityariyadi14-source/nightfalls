@@ -86,7 +86,7 @@ function PlayerPass({ onPhoto }: { onPhoto: () => void }) {
           <div className="min-w-0 flex-1">
             <div className="text-[9px] uppercase tracking-[0.25em] text-[#8c8173]">{t('Name')}</div>
             <div className="truncate font-['Anton'] text-[clamp(1.6rem,7vw,2.3rem)] uppercase leading-none text-[#f3ece0]">{prefs.name}</div>
-            <div className="mt-1.5 font-mono text-[11px] tracking-wider text-[#c9bfae]">{residentNumber(id ?? 'guest')}</div>
+            <div className="mt-1.5 font-mono text-[11px] tracking-wider text-[#c9bfae]">{t('Friend code')}: {prefs.friendId ?? '—'}</div>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider">
               {prefs.cloudUid ? <span className="rounded-full bg-[#7ddc8c]/15 px-2 py-0.5 text-[#7ddc8c]">● {t('Synced')}</span> : <span className="rounded-full bg-white/10 px-2 py-0.5 text-[#c9bfae]">{t('Guest')}</span>}
               {worn && <span className="rounded-full px-2 py-0.5" style={{ background: `${tint}26`, color: tint }}>{t(worn.name)}</span>}

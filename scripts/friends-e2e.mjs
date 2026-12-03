@@ -70,6 +70,19 @@ try {
   await B.locator('[data-friend="friend0abcd"] button').first().click(); await sleep(1200);
   assert((await B.locator('[data-friend-card]').count()) === 1, 'the friend card opens');
   await B.screenshot({ path: '/tmp/nf-shots/friends-card.png' }).catch(() => {});
+  // 6. adding by code: a made-up code is refused; a real one (online) is added, and they are asked to add back
+  const C = await open('Cy', 2);
+  await C.goto(BASE + '#friends'); await sleep(3500);
+  await C.fill('input[placeholder]', 'zzzzzzzzzz'); await C.click('[data-add-code]'); await sleep(8000);
+  assert(!((await prefs(C)).friends ?? []).length, 'a code nobody has is not added');
+  await A.goto(BASE + '#friends'); await sleep(3500);
+  await C.fill('input[placeholder]', 'friend0abcd'); await C.click('[data-add-code]'); await sleep(4000);
+  const cf = (await prefs(C)).friends ?? [];
+  assert(cf.length === 1 && cf[0].name === 'Ava', 'Cy added Ava by her code, with her name: ' + JSON.stringify(cf.map((f) => f.name)));
+  await A.waitForSelector('[data-friend-request]', { timeout: 8000 });
+  await A.screenshot({ path: '/tmp/nf-shots/friends-request.png' }).catch(() => {});
+  await A.click('[data-accept-request]'); await sleep(800);
+  assert(((await prefs(A)).friends ?? []).some((f) => f.fid === 'friend2abcd' && f.name === 'Cy'), 'Ava added Cy back from the request');
   assert(errs.length === 0, 'no page errors ' + JSON.stringify(errs));
 } catch (e) { failed = true; console.error(e); }
 await b.close(); web.close(); peerSrv.kill();

@@ -213,7 +213,7 @@ function ProfileTab({ accent, display, onPick, onEdit }: { accent: string; displ
           </button>
           <div className="min-w-0 flex-1">
             <div className="truncate text-[clamp(20px,2.4vw,30px)] font-bold leading-tight text-white" style={{ fontFamily: display }}>{prefs.name}</div>
-            <button type="button" onClick={copy} className="mt-0.5 font-mono text-[11px] tracking-wider text-white/60">ID: {id ? id.toUpperCase() : residentNumber(prefs.localId ?? 'guest')} ⧉</button>
+            <button type="button" onClick={copy} className="mt-0.5 font-mono text-[11px] tracking-wider text-white/60">{t('Friend code')}: {id || '—'} ⧉</button>
             <div className="mt-1.5 flex flex-wrap gap-1.5 text-[10px] font-bold uppercase tracking-wider">
               <span className="rounded-full px-2 py-0.5" style={{ background: `${accent}26`, color: accent }}>✦ {collectorTitle()}</span>
               {wornDef && <span className="rounded-full px-2 py-0.5" style={{ background: `${tint}26`, color: tint }}>{t(wornDef.name)}</span>}
