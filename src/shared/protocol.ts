@@ -1,6 +1,6 @@
 /** Bump on every release: host and guests must run the same game rules. */
-export const GAME_VERSION = 150;
-/** How the version is shown to players: 150 reads as 15.0. */
+export const GAME_VERSION = 151;
+/** How the version is shown to players: 151 reads as 15.1. */
 export const VERSION_LABEL = `${Math.floor(GAME_VERSION / 10)}.${GAME_VERSION % 10}`;
 
 import type { ChatMessage, ClientView, GameSettings, RoleId, Team } from '../engine/types';

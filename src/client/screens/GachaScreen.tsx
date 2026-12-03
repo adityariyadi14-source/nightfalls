@@ -1119,8 +1119,10 @@ export function ConstellationChart({ id, lit, highlight, size = 260, color }: { 
               <motion.circle key={k} r="6" fill="none" stroke={color} strokeWidth="1.5" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: [0.5, 5], opacity: [1, 0] }} transition={{ duration: 1.4, delay: 0.85 + k * 0.3, repeat: Infinity, repeatDelay: 1 }} />
             ))}
             {on && <circle r="7" fill={color} opacity="0.25"><animate attributeName="r" values="5;10;5" dur={`${2 + i * 0.3}s`} repeatCount="indefinite" /><animate attributeName="opacity" values="0.35;0.08;0.35" dur={`${2 + i * 0.3}s`} repeatCount="indefinite" /></circle>}
-            <motion.path d="M0 -9 L2 -2 L9 0 L2 2 L0 9 L-2 2 L-9 0 L-2 -2 Z" fill={on ? '#fff' : color} fillOpacity={on ? 1 : 0.22} style={{ filter: on ? `drop-shadow(0 0 4px ${color}) drop-shadow(0 0 10px ${color})` : undefined }} initial={isFresh ? { scale: 0, opacity: 0, rotate: -180 } : false} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 9, delay: isFresh ? 0.8 : 0 }} />
-            <text y="20" textAnchor="middle" fontSize="8" fill={on ? '#fff' : color} fillOpacity={on ? 0.9 : 0.35} fontFamily="Anton, Impact" letterSpacing="1">C{i + 1}</text>
+            {on && <circle r="4.5" fill={color} opacity="0.55" />}
+            <motion.path d="M0 -9 L2 -2 L9 0 L2 2 L0 9 L-2 2 L-9 0 L-2 -2 Z" fill={on ? '#fff' : color} fillOpacity={on ? 1 : 0.22} initial={isFresh ? { scale: 0, opacity: 0, rotate: -180 } : false} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 9, delay: isFresh ? 0.8 : 0 }} />
+            {/* the label sits outside the star, away from the centre, so no line runs through it */}
+            <text x={((n.x - 100) / Math.hypot(n.x - 100, n.y - 100)) * 17} y={((n.y - 100) / Math.hypot(n.x - 100, n.y - 100)) * 17 + 3} textAnchor="middle" fontSize="8" fill={on ? '#fff' : color} fillOpacity={on ? 0.9 : 0.35} fontFamily="Anton, Impact" letterSpacing="1">C{i + 1}</text>
           </g>
         );
       })}
@@ -1142,6 +1144,7 @@ function StellaIcon({ size = 40, color = '#ffe08a' }: { size?: number; color?: s
 
 function ConstellationModal({ id, onClose }: { id: string; onClose: () => void }) {
   usePrefs();
+  const wideCons = typeof window !== 'undefined' && window.innerWidth >= 640;
   const f = itemById(id)!;
   const w = wallet();
   const lit = w.cons[id] ?? 0;
@@ -1159,18 +1162,27 @@ function ConstellationModal({ id, onClose }: { id: string; onClose: () => void }
   };
   return (
     <motion.div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-black/85 px-5 py-8 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-      <motion.div key={`shake-${run}`} className="relative w-full max-w-sm overflow-hidden rounded-[18px] border border-white/15 p-5 text-center text-white" style={{ background: `radial-gradient(70% 50% at 50% 35%, ${col}22, #0b0814 75%)` }} initial={run ? { x: 0 } : { scale: 0.9, y: 20 }} animate={run ? { x: [0, -6, 5, -4, 3, 0], transition: { delay: 0.85, duration: 0.5 } } : { scale: 1, y: 0 }} onClick={(e) => e.stopPropagation()}>
+      <motion.div key={`shake-${run}`} className="relative w-full max-w-sm overflow-hidden rounded-[18px] border border-white/15 p-5 text-center text-white sm:max-w-3xl sm:p-7" style={{ background: `radial-gradient(70% 50% at 50% 35%, ${col}22, #0b0814 75%)` }} initial={run ? { x: 0 } : { scale: 0.9, y: 20 }} animate={run ? { x: [0, -6, 5, -4, 3, 0], transition: { delay: 0.85, duration: 0.5 } } : { scale: 1, y: 0 }} onClick={(e) => e.stopPropagation()}>
         {run > 0 && <motion.div key={`flash-${run}`} className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(circle at 50% 40%, ${col}, transparent 70%)` }} initial={{ opacity: 0 }} animate={{ opacity: [0, 0, 0.9, 0] }} transition={{ duration: 1.6, times: [0, 0.5, 0.58, 1] }} />}
-        <div className="relative text-[11px] uppercase tracking-[0.3em]"><RarityName r={f.rarity} /></div>
-        <div className="relative font-['Anton'] text-[28px] uppercase leading-tight">{t(f.name)}</div>
-        <div className="relative mx-auto mt-2 flex items-center justify-center" style={{ width: 280, height: 280 }}>
-          <div className="absolute inset-0 flex items-center justify-center"><ConstellationChart key={`c-${run}`} id={id} lit={lit} highlight={fresh ?? undefined} size={280} color={col} /></div>
-          <motion.div key={`item-${run}`} className="relative" initial={run ? { scale: 1 } : false} animate={run ? { scale: [1, 0.85, 1.18, 1] } : {}} transition={{ duration: 1.2, times: [0, 0.4, 0.7, 1] }}><Preview frame={f} size={70} /></motion.div>
+        <div className="relative sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-6 sm:text-left">
+        <div>
+        <div className="relative text-[11px] uppercase tracking-[0.3em] sm:hidden"><RarityName r={f.rarity} /></div>
+        <div className="relative font-['Anton'] text-[28px] uppercase leading-tight sm:hidden">{t(f.name)}</div>
+        <div className="relative mx-auto mt-2 flex aspect-square w-full max-w-[280px] items-center justify-center sm:max-w-[360px]">
+          <div className="absolute inset-0 flex items-center justify-center"><ConstellationChart key={`c-${run}`} id={id} lit={lit} highlight={fresh ?? undefined} size={wideCons ? 360 : 280} color={col} /></div>
+          <motion.div key={`item-${run}`} className="relative" initial={run ? { scale: 1 } : false} animate={run ? { scale: [1, 0.85, 1.18, 1] } : {}} transition={{ duration: 1.2, times: [0, 0.4, 0.7, 1] }}><Preview frame={f} size={wideCons ? 84 : 66} /></motion.div>
         </div>
+        </div>
+        <div>
+        <div className="relative hidden text-[11px] uppercase tracking-[0.3em] sm:block"><RarityName r={f.rarity} /></div>
+        <div className="relative hidden font-['Anton'] text-[34px] uppercase leading-tight sm:block">{t(f.name)}</div>
         <motion.div key={`lv-${run}`} className="relative font-['Anton'] text-[22px] tracking-wide" style={{ color: col }} initial={run ? { scale: 2.2, opacity: 0, letterSpacing: '0.5em' } : false} animate={{ scale: 1, opacity: 1, letterSpacing: '0.04em' }} transition={{ delay: run ? 1 : 0, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}>{t('Constellation')} C{lit}{fresh ? ` · ${t(CONS_NAMES[fresh - 1])}` : ''}</motion.div>
-        <div className="relative mt-3 grid grid-cols-3 gap-1.5 text-[11px]">
+        <div className="relative mt-3 grid grid-cols-3 gap-1.5">
           {CONS_NAMES.map((n, i) => (
-            <motion.div key={n} className={`rounded-[8px] border px-1.5 py-1 ${i < lit ? 'border-white/30 bg-white/10 text-white' : 'border-white/10 text-white/35'}`} animate={fresh === i + 1 ? { boxShadow: [`0 0 0 ${col}00`, `0 0 18px ${col}`, `0 0 6px ${col}`] } : {}} transition={{ delay: 1, duration: 1 }}>C{i + 1} · {t(n)}</motion.div>
+            <motion.div key={n} className={`flex min-h-[46px] flex-col items-center justify-center rounded-[8px] border px-1 py-1 text-center ${i < lit ? 'border-white/30 bg-white/10 text-white' : 'border-white/10 text-white/35'}`} animate={fresh === i + 1 ? { boxShadow: [`0 0 0 ${col}00`, `0 0 18px ${col}`, `0 0 6px ${col}`] } : {}} transition={{ delay: 1, duration: 1 }}>
+              <span className="font-['Anton'] text-[13px] leading-none tracking-wide" style={i < lit ? { color: col } : undefined}>C{i + 1}</span>
+              <span className="mt-1 w-full truncate text-[11px] leading-none">{t(n)}</span>
+            </motion.div>
           ))}
         </div>
         {lit < MAX_CONS && (
@@ -1181,6 +1193,8 @@ function ConstellationModal({ id, onClose }: { id: string; onClose: () => void }
         )}
         <p className="relative mt-3 text-[12px] text-white/65">{t('Every duplicate becomes a Stella. Spend one here to light the next star, up to C{n}.', { n: MAX_CONS })}</p>
         <button type="button" onClick={onClose} className="relative mt-3 w-full rounded-[10px] bg-[#efe9df] py-2.5 font-['Anton'] text-[16px] uppercase text-[#1c1816]">{t('OK')}</button>
+        </div>
+        </div>
       </motion.div>
     </motion.div>
   );
