@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { FIREBASE_CONFIG } from './firebaseConfig';
-import { getPrefs, onPrefs, setPrefs } from './prefs';
+import { getPrefs, onPrefs, setPrefs, prefsStored } from './prefs';
 import { syncProfile } from './cosmetics';
 import { blankSave, mergeSave, pickSave, sameSave, type Save } from './cloudMerge';
 
@@ -179,6 +179,8 @@ function applySave(data: Save) {
 /** Brings this device and the account together: the device's changes on top of the cloud. */
 function syncCloud(): Promise<void> {
   if (syncing) { again = true; return syncing; }
+  // this device could not save its own progress (storage full): do not send a half-saved state to the account
+  if (!prefsStored()) return Promise.resolve();
   syncing = (async () => {
     const { db, F } = await load();
     const u = user;
@@ -204,9 +206,10 @@ function syncCloud(): Promise<void> {
         data = cloud;
         write = false;
       } else if (rev === base.rev && sameSave(cloud, base.data)) {
-        // nothing changed in the cloud since this device last saw it
-        data = local;
-        write = !sameSave(local, base.data);
+        // nothing changed in the cloud since this device last saw it (merged all the same, so an old copy of the
+        // save on this device can never take constellations, stars or skins away from the account)
+        data = mergeSave(base.data, local, cloud);
+        write = !sameSave(data, cloud);
       } else {
         // the cloud changed: another device, or an edit made by hand in the Firebase console (which does not
         // touch `rev`). Its changes go under this device's, so neither is lost.

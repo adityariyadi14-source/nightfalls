@@ -13,6 +13,8 @@ export type Save = Record<string, unknown>;
 const NUMBERS = new Set(['coins', 'moonShards', 'lupShards', 'duskShards', 'inkShards', 'lampShards', 'lunaShards', 'fates', 'shards', 'stdFates', 'pulls', 'pity', 'mythicPity', 'mythicPityStd']);
 /** Maps of counters (skin id -> number): the same, key by key. */
 const NUMBER_MAPS = new Set(['stellas', 'cons', 'levels']);
+/** Maps that only ever go up (constellations, frame stars): never lower than either side. */
+const NEVER_DOWN = new Set(['cons', 'levels']);
 /** Lists that only grow: everything from both sides. */
 const SETS = new Set(['owned', 'achClaimed', 'paidGames']);
 
@@ -41,7 +43,9 @@ export function mergeSave(base: Save, local: Save, cloud: Save): Save {
       if (!keys.size) continue;
       const m: Record<string, number> = {};
       for (const key of keys) {
-        const v = num(cm[key]) + (num(lm[key]) - num(bm[key]));
+        let v = num(cm[key]) + (num(lm[key]) - num(bm[key]));
+        // a constellation or a star is never taken away: an old copy of the save on one device must not lower it
+        if (NEVER_DOWN.has(k)) v = Math.max(v, num(cm[key]), num(lm[key]));
         if (v > 0) m[key] = k === 'levels' ? Math.max(1, v) : v;
       }
       out[k] = m;

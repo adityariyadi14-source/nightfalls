@@ -150,9 +150,23 @@ const listeners = new Set<() => void>();
 export function getPrefs() {
   return prefs;
 }
+let stored = true;
+/** False when the last save could not be written even after slimming it (storage full or blocked). */
+export const prefsStored = () => stored;
+/** The same prefs without the large, replaceable parts: other players' photos and the original of my photo. */
+function slim(p: Prefs): Prefs {
+  const noPhoto = <T extends { photo?: string }>(l?: T[]) => l?.map((x) => ({ ...x, photo: undefined }));
+  return { ...p, photoSrc: undefined, recent: noPhoto(p.recent), friends: noPhoto(p.friends) };
+}
+function write(p: Prefs) {
+  try { localStorage.setItem(KEY, JSON.stringify(p)); return true; } catch { return false; }
+}
 export function setPrefs(patch: Partial<Prefs>) {
   prefs = { ...prefs, ...patch };
-  try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* ignore */ }
+  // the browser's storage can fill up: then keep the progress and drop the photos, rather than silently keep an old save
+  if (write(prefs)) stored = true;
+  else if (write(slim(prefs))) { prefs = slim(prefs); stored = true; }
+  else stored = false;
   listeners.forEach((l) => l());
 }
 export function usePrefs() {
