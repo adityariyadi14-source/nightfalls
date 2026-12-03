@@ -150,7 +150,7 @@ export function DayScreen({ view, actions }: { view: ClientView; actions: GameAc
               <div className="font-display text-xl leading-tight">{t('{name} is the {role}!', { name: view.players.find((p) => p.id === night.news!.targetId)?.name ?? '?', role: t(ROLES[night.news.role].name) })}</div>
             </motion.div>
           )}
-          {night.xmasStolen && <GrinchNotice trail={night.greenTrail ?? []} />}
+          {night.xmasStolen && <HumbugNotice trail={night.greenTrail ?? []} />}
           {night.floodlit && <LighthouseNotice />}
           {(night.alarms ?? []).map((a) => <AlarmNotice key={a.room} room={a.room} stopped={a.stopped} />)}
           {night.publicFootage && (
@@ -275,11 +275,11 @@ function HeartMonitor({ view, data }: { view: ClientView; data: { sheriff: strin
   );
 }
 
-/** Dawn note after the Grinch stole Christmas: green snow, an empty tree, and the green trail's three names. */
-function GrinchNotice({ trail }: { trail: string[] }) {
+/** Dawn note after the Humbug stole Christmas: green snow, an empty tree, and the green trail's three names. */
+function HumbugNotice({ trail }: { trail: string[] }) {
   const flakes = Array.from({ length: 18 }, (_, i) => i);
   return (
-    <motion.div data-grinch-notice initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }} className="relative mx-auto mt-4 max-w-sm overflow-hidden border border-[#7ddc6a]/60 bg-[#0a1a0e] p-3 text-left">
+    <motion.div data-humbug-notice initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }} className="relative mx-auto mt-4 max-w-sm overflow-hidden border border-[#7ddc6a]/60 bg-[#0a1a0e] p-3 text-left">
       {flakes.map((i) => (
         <motion.span key={i} className="pointer-events-none absolute h-1.5 w-1.5 rounded-full bg-[#8dff6a]" style={{ left: `${(i * 37) % 100}%`, top: -6, opacity: 0.7, boxShadow: '0 0 6px #8dff6a' }} animate={{ y: [0, 150], x: [0, i % 2 ? 8 : -8, 0] }} transition={{ repeat: Infinity, duration: 3 + (i % 5) * 0.6, delay: (i % 7) * 0.4, ease: 'linear' }} />
       ))}
@@ -300,7 +300,7 @@ function GrinchNotice({ trail }: { trail: string[] }) {
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {trail.map((n, k) => <motion.span key={n} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 1 + k * 0.25 }} className="rounded-full border border-[#7ddc6a]/50 bg-[#7ddc6a]/15 px-2.5 py-0.5 text-[13px] font-semibold text-white">{n}</motion.span>)}
           </div>
-          <div className="mt-1 text-[11px] text-fg/60">{t('One of them is the Grinch.')}</div>
+          <div className="mt-1 text-[11px] text-fg/60">{t('One of them is the Humbug.')}</div>
         </div>
       )}
     </motion.div>

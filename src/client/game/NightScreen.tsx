@@ -67,7 +67,7 @@ export const PROMPT_TITLE: Record<NightPrompt['kind'], { title: string; verb: st
   serialkiller: { title: 'Choose your victim', verb: 'Marked' },
   janitor: { title: 'Clean up or frame someone', verb: 'Ready' },
   framer: { title: 'Frame a player', verb: 'Framed' },
-  grinch: { title: 'Steal the presents', verb: 'Robbed' },
+  humbug: { title: 'Steal the presents', verb: 'Robbed' },
   stealxmas: { title: 'Steal Christmas', verb: 'Stolen' },
   coroner: { title: 'Examine a body', verb: 'Examining' },
   tracker: { title: 'Follow a player', verb: 'Following' },
@@ -98,7 +98,7 @@ const BOOL_MOVES: Record<string, string> = { live: 'Go live', seance: 'Hold the 
 const PAIR_MOVES: Record<string, [string, string]> = { truearrow: ['First player', 'Second player'], hijack: ['Whose device?', 'Where their power goes'] };
 
 type Pick = string | null | boolean | string[];
-const FX_KINDS: Record<string, true> = { serialkiller: true, framer: true, grinch: true, coroner: true, tracker: true, journalist: true, veteran: true, janitor: true, doctor: true, bodyguard: true, mafia: true, sheriff: true, detective: true, silencer: true, cupid: true, baker: true, hacker: true, locksmith: true, lightkeeper: true, oracle: true, gambler: true, shapeshifter: true, retributionist: true, survivor: true };
+const FX_KINDS: Record<string, true> = { serialkiller: true, framer: true, humbug: true, coroner: true, tracker: true, journalist: true, veteran: true, janitor: true, doctor: true, bodyguard: true, mafia: true, sheriff: true, detective: true, silencer: true, cupid: true, baker: true, hacker: true, locksmith: true, lightkeeper: true, oracle: true, gambler: true, shapeshifter: true, retributionist: true, survivor: true };
 
 export function NightScreen({ view, actions }: { view: ClientView; actions: GameActions }) {
   const me = view.me!;

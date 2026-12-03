@@ -67,7 +67,7 @@ function pickTarget(state: GameState, botId: string, prompt: NightPrompt, rng: R
     case 'serialkiller':
     case 'silencer':
     case 'framer':
-    case 'grinch': {
+    case 'humbug': {
       const foes = pool.filter((t) => !friends.has(t));
       // hunt the loudest threats first: players who look like they have night powers
       const threats = foes.filter((t) => ['detective', 'doctor', 'sheriff', 'security', 'tracker', 'oracle'].includes(getPlayer(state, t)!.role) && rng.next() < 0.35);

@@ -3624,7 +3624,7 @@ export const ID: Record<string, string> = {
   "Rising collector": "Kolektor pemula",
   "Newcomer": "Pendatang baru",
   "Copied": "Disalin",
-  "The Grinch": "The Grinch",
+  "The Humbug": "The Humbug",
   "Steal one player’s power each night.": "Curi kekuatan satu pemain tiap malam.",
   "You are part of the Mafia. Each night, steal the presents of one player: their power does nothing tonight, and they wake up knowing it was stolen. You cannot rob the same player two nights in a row. You also help choose the Mafia target.": "Kamu bagian dari Mafia. Tiap malam, curi kado satu pemain: kekuatannya tidak jalan malam ini, dan paginya dia tahu kadonya dicuri. Kamu tidak bisa merampok pemain yang sama dua malam berturut-turut. Kamu juga ikut memilih target Mafia.",
   "Your sack is full after stealing Christmas. You can rob again on night {n}.": "Karungmu masih penuh setelah mencuri Natal. Kamu bisa merampok lagi pada malam {n}.",
@@ -3646,5 +3646,5 @@ export const ID: Record<string, string> = {
   "Christmas was stolen!": "Natal telah dicuri!",
   "Last night every power in town did nothing. Only the Mafia moved.": "Semalam semua kekuatan di kota tidak jalan. Hanya Mafia yang bergerak.",
   "A green trail leads to": "Jejak hijau mengarah ke",
-  "One of them is the Grinch.": "Salah satunya adalah The Grinch.",
+  "One of them is the Humbug.": "Salah satunya adalah The Humbug.",
 };

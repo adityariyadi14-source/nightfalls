@@ -27,7 +27,7 @@ export type RoleId =
   | 'serialkiller'
   | 'janitor'
   | 'framer'
-  | 'grinch'
+  | 'humbug'
   | 'coroner'
   | 'tracker'
   | 'spy'
@@ -251,10 +251,10 @@ export interface PlayerState {
   framerPauseUntil?: number;
   decoyUsed?: boolean;
   smearUsed?: boolean;
-  /** The Grinch: who was robbed last night, when each player was last robbed, and the big theft */
-  grinchLast?: string;
-  grinchRobbed?: Record<string, number>;
-  grinchPauseUntil?: number;
+  /** The Humbug: who was robbed last night, when each player was last robbed, and the big theft */
+  humbugLast?: string;
+  humbugRobbed?: Record<string, number>;
+  humbugPauseUntil?: number;
   stealXmasUsed?: boolean;
   /** who killed this player (for the Coroner's line-up) */
   killedBy?: string;
@@ -334,8 +334,8 @@ export interface NightActions {
   decoy: Record<string, boolean>;
   /** Framer's mass hysteria */
   smear: Record<string, boolean>;
-  /** The Grinch: rob one player's power tonight, or steal Christmas from the whole town */
-  grinch: Record<string, string | null>;
+  /** The Humbug: rob one player's power tonight, or steal Christmas from the whole town */
+  humbug: Record<string, string | null>;
   stealxmas: Record<string, boolean>;
   /** realistic mode */
   hide: Record<string, string | null>;
@@ -384,7 +384,7 @@ export interface NightReport {
   guarded: boolean;
   silenced: string | null;
   /** private results */
-  /** The Grinch stole Christmas: every town power failed; the three names of the green trail */
+  /** The Humbug stole Christmas: every town power failed; the three names of the green trail */
   xmasStolen?: boolean;
   greenTrail?: string[];
   investigations: Record<string, { targetId: string; result: 'suspicious' | 'innocent' }>;
@@ -569,7 +569,7 @@ export interface PublicPlayer {
 }
 
 export interface NightPrompt {
-  kind: 'mafia' | 'scene' | 'hide' | 'truearrow' | 'crumbs' | 'lineup' | 'gps' | 'daylight' | 'live' | 'seance' | 'martial' | 'wire' | 'curfew' | 'gag' | 'hijack' | 'fakedeath' | 'erase' | 'scapegoat' | 'decoy' | 'smear' | 'grinch' | 'stealxmas' | 'contract' | 'surgery' | 'stakeout' | 'repair' | 'flash' | 'roomsense' | 'floodlight' | 'lockroom' | 'alarm' | 'replay' | 'doublebet' | 'frenzy' | 'wiretap' | 'premonition' | 'bond' | 'laststand' | 'rise' | 'intimidate' | 'fakeguilt' | 'switchtarget' | 'rumor' | 'interrogate' | 'raid' | 'security' | 'serialkiller' | 'janitor' | 'framer' | 'coroner' | 'tracker' | 'veteran' | 'journalist' | 'detective' | 'doctor' | 'bodyguard' | 'sheriff' | 'silencer' | 'survivor' | 'cupid' | 'baker' | 'hacker' | 'locksmith' | 'oracle' | 'gambler' | 'lightkeeper' | 'shapeshifter' | 'retributionist' | 'none';
+  kind: 'mafia' | 'scene' | 'hide' | 'truearrow' | 'crumbs' | 'lineup' | 'gps' | 'daylight' | 'live' | 'seance' | 'martial' | 'wire' | 'curfew' | 'gag' | 'hijack' | 'fakedeath' | 'erase' | 'scapegoat' | 'decoy' | 'smear' | 'humbug' | 'stealxmas' | 'contract' | 'surgery' | 'stakeout' | 'repair' | 'flash' | 'roomsense' | 'floodlight' | 'lockroom' | 'alarm' | 'replay' | 'doublebet' | 'frenzy' | 'wiretap' | 'premonition' | 'bond' | 'laststand' | 'rise' | 'intimidate' | 'fakeguilt' | 'switchtarget' | 'rumor' | 'interrogate' | 'raid' | 'security' | 'serialkiller' | 'janitor' | 'framer' | 'coroner' | 'tracker' | 'veteran' | 'journalist' | 'detective' | 'doctor' | 'bodyguard' | 'sheriff' | 'silencer' | 'survivor' | 'cupid' | 'baker' | 'hacker' | 'locksmith' | 'oracle' | 'gambler' | 'lightkeeper' | 'shapeshifter' | 'retributionist' | 'none';
   targets: string[];
   canSkip: boolean;
   submitted: boolean;

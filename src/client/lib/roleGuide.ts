@@ -28,7 +28,7 @@ const GUIDES: Record<RoleId, Guide> = {
     day: ['Frame people who are getting close to the truth.', 'Jebak orang yang mulai mendekati kebenaran.'],
     win: MAFIA_WIN
   },
-  grinch: {
+  humbug: {
     night: ['Steal one player’s presents: their power does nothing tonight. Not the same player two nights in a row.', 'Curi kado satu pemain: kekuatannya tidak jalan malam ini. Tidak boleh orang yang sama dua malam berturut-turut.'],
     day: ['Rob the Detective or the Doctor before they find you. Once per game you can steal Christmas from the whole town.', 'Rampok Detektif atau Dokter sebelum mereka menemukanmu. Sekali per game kamu bisa mencuri Natal dari seluruh kota.'],
     win: MAFIA_WIN
