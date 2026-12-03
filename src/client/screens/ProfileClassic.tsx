@@ -79,7 +79,7 @@ function PlayerPass({ onPhoto }: { onPhoto: () => void }) {
           <span>Nightfalls</span><span>{t('Player pass')}</span>
         </div>
         <div className="relative mt-3 flex items-center gap-4">
-          <button type="button" onClick={onPhoto} className="relative shrink-0" aria-label={t('Change photo')}>
+          <button type="button" onClick={onPhoto} className="relative mx-9 my-10 shrink-0" aria-label={t('Change photo')}>
             <Avatar index={prefs.avatar} photo={prefs.photo} frame={wornTag() ?? undefined} size={92} ring={false} />
             <span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border border-black/40 bg-[#efe9df] text-[#1c1816]"><Icon name="photo" size={14} /></span>
           </button>

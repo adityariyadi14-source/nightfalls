@@ -9,7 +9,7 @@ import { IOS } from './ios';
 import { FRAMES, itemById, RARITY, RARITY_ORDER, slotOf, myFrame, wallet } from '../lib/cosmetics';
 import { addFriend, cachedCard, fetchCard, isFriend, myFid, sendSocial, startFriendNet, useFriendNet, useFriends } from '../lib/friends';
 import { FLEX_MAX, myCard, myFlex, setFlex, useSocial, type FlexItem, type PublicCard } from '../lib/social';
-import { usePrefs } from '../lib/prefs';
+import { getPrefs, usePrefs } from '../lib/prefs';
 import { sfx } from '../lib/audio';
 import { toast } from '../lib/toast';
 import { t } from '../lib/i18n';
@@ -28,6 +28,8 @@ const set = (v: Open) => { open = v; subs.forEach((f) => f()); };
 export const openProfile = (look: Look, full = false) => set({ look, full });
 const useOpen = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => open);
 
+/** "Following" as in people you follow (the plain key is the Tracker's "Membuntuti") */
+const FOLLOWING = () => (getPrefs().lang === 'id' ? 'Mengikuti' : 'Following');
 const RCOL: Record<string, string> = { mythical: '#ff8a9a', legendary: '#ffc94a', epic: '#c77dff', rare: '#5ab0ff', common: '#c9c3b8' };
 
 /** One skin someone shows off, with its name and constellation. */
@@ -39,7 +41,7 @@ export function FlexThumb({ item, avatar, photo, size = 64 }: { item: FlexItem; 
   const col = RCOL[def.rarity] ?? '#fff';
   return (
     <div data-flex={def.id} className="flex flex-col items-center gap-1 text-center">
-      <div className="relative flex items-center justify-center" style={{ width: size * 1.35, height: size * 1.35 }}>
+      <div className="relative flex items-center justify-center" style={{ width: size * 1.8, height: size * 1.8 }}>
         <Still>
           {slot === 'frame' ? <Avatar index={avatar} photo={photo} frame={tag} size={size} ring={false} />
             : slot === 'card' ? <MiniCard def={def} size={size} cons={item.cons} />
@@ -48,8 +50,8 @@ export function FlexThumb({ item, avatar, photo, size = 64 }: { item: FlexItem; 
             : def.doc ? <MiniDoc def={def} size={size} cons={item.cons} /> : null}
         </Still>
       </div>
-      <div className="max-w-[7rem] truncate text-[12px] font-semibold leading-tight">{t(def.name)}</div>
-      <div className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider" style={{ color: col }}>
+      <div className="line-clamp-2 w-full max-w-[8.5rem] break-words text-[12px] font-semibold leading-tight">{t(def.name)}</div>
+      <div className="flex max-w-full flex-wrap items-center justify-center gap-x-1 gap-y-0.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: col }}>
         <span>{t(RARITY[def.rarity].name)}</span>
         {item.cons > 0 && <span className="rounded-full px-1.5 text-[10px]" style={{ background: `${col}26` }}>C{item.cons}</span>}
         {item.level > 1 && <span className="text-white/70">{'★'.repeat(item.level)}</span>}
@@ -85,8 +87,8 @@ function MiniProfile({ look }: { look: Look }) {
   return (
     <motion.div className="ios fixed inset-0 z-[85] flex items-end justify-center bg-black/50 sm:items-center" style={{ fontFamily: IOS.font, color: IOS.label }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => set(null)}>
       <motion.div data-mini-profile className="m-3 w-full max-w-xs rounded-[20px] p-4 text-center" style={{ background: 'radial-gradient(80% 60% at 50% 0%, rgba(120,90,255,0.3), transparent 70%), #1c1c1e' }} initial={{ y: 40, scale: 0.95 }} animate={{ y: 0, scale: 1 }} exit={{ y: 40, scale: 0.95 }} transition={{ type: 'spring', stiffness: 380, damping: 30 }} onClick={(e) => e.stopPropagation()}>
-        <div className="flex justify-center pb-2 pt-6"><Avatar index={look.avatar} photo={look.photo} frame={look.frame} size={76} /></div>
-        <div className="mt-4 truncate text-[20px] font-bold">{look.name}</div>
+        <div className="flex justify-center" style={{ paddingTop: 40, paddingBottom: 42 }}><Avatar index={look.avatar} photo={look.photo} frame={look.frame} size={76} /></div>
+        <div className="truncate text-[20px] font-bold">{look.name}</div>
         <div className="mt-3 flex gap-2">
           <button type="button" data-view-profile onClick={() => { sfx.click(); set({ look, full: true }); }} className="h-11 flex-1 rounded-[12px] text-[15px] font-semibold" style={{ background: IOS.blue }}>{t('View profile')}</button>
           {!mine && <FriendBtn look={look} compact />}
@@ -124,10 +126,13 @@ function FullProfile({ look }: { look: Look }) {
   const frameCons = Number(show.frame?.match(/#(\d)/)?.[1] ?? 0);
   return (
     <motion.div className="ios fixed inset-0 z-[86] flex items-end justify-center bg-black/60 sm:items-center" style={{ fontFamily: IOS.font, color: IOS.label }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => set(null)}>
-      <motion.div data-full-profile className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-[24px] sm:m-3 sm:rounded-[24px]" style={{ background: 'radial-gradient(90% 40% at 50% 0%, rgba(120,90,255,0.35), transparent 75%), #141416' }} initial={{ y: 80 }} animate={{ y: 0 }} exit={{ y: 80 }} transition={{ type: 'spring', stiffness: 320, damping: 32 }} onClick={(e) => e.stopPropagation()}>
+      <motion.div data-full-profile className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-[24px] sm:m-3 sm:max-w-2xl sm:rounded-[24px] lg:max-w-4xl" style={{ background: 'radial-gradient(90% 40% at 50% 0%, rgba(120,90,255,0.35), transparent 75%), #141416' }} initial={{ y: 80 }} animate={{ y: 0 }} exit={{ y: 80 }} transition={{ type: 'spring', stiffness: 320, damping: 32 }} onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-end p-3"><button type="button" onClick={() => set(null)} className="h-8 w-8 rounded-full text-[15px]" style={{ background: IOS.fill2 }}>✕</button></div>
-        <div className="flex justify-center pb-4 pt-6"><Avatar index={show.avatar} photo={show.photo} frame={show.frame} size={112} /></div>
-        <div className="mt-6 px-5 text-center">
+        <div className="lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-2">
+        <div>
+        {/* the frame's art spills out about half the photo's size each way: leave it the room */}
+        <div className="flex justify-center" style={{ paddingTop: 56, paddingBottom: 60 }}><Avatar index={show.avatar} photo={show.photo} frame={show.frame} size={112} /></div>
+        <div className="px-5 text-center">
           <div className="text-[26px] font-bold leading-tight">{show.name}</div>
           {frameDef && <div className="mt-1 text-[13px] font-semibold" style={{ color: RCOL[frameDef.rarity] }}>{t(frameDef.name)}{frameCons ? ` · C${frameCons}` : ''}</div>}
           {state === 'loading' && <div className="mt-1 text-[12px]" style={{ color: IOS.label3 }}>{t('Loading their profile…')}</div>}
@@ -135,7 +140,7 @@ function FullProfile({ look }: { look: Look }) {
         </div>
         {/* likes, followers, following */}
         <div className="mx-5 mt-4 grid grid-cols-3 gap-2 text-center">
-          {[[show.likes, t('Likes')], [show.followers, t('Followers')], [show.following, t('Following')]].map(([n, l]) => (
+          {[[show.likes, t('Likes')], [show.followers, t('Followers')], [show.following, FOLLOWING()]].map(([n, l]) => (
             <div key={String(l)} className="rounded-[14px] py-2.5" style={{ background: IOS.fill2 }}><div className="text-[20px] font-bold tabular-nums" data-count={l}>{Number(n).toLocaleString('id-ID')}</div><div className="text-[12px]" style={{ color: IOS.label2 }}>{l}</div></div>
           ))}
         </div>
@@ -145,10 +150,12 @@ function FullProfile({ look }: { look: Look }) {
             <motion.button type="button" data-like whileTap={{ scale: 0.92 }} onClick={() => act(liked ? 'unlike' : 'like')} className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[12px] text-[15px] font-semibold" style={{ background: liked ? 'rgba(255,55,95,0.2)' : IOS.fill2, color: liked ? '#ff375f' : IOS.label }}>
               <motion.span key={String(liked)} initial={{ scale: 0.4 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 12 }}>{liked ? '♥' : '♡'}</motion.span> {liked ? t('Liked') : t('Like')}
             </motion.button>
-            <button type="button" data-follow onClick={() => act(following ? 'unfollow' : 'follow')} className="h-11 flex-1 rounded-[12px] text-[15px] font-semibold" style={{ background: following ? IOS.fill2 : IOS.blue, color: following ? IOS.label2 : '#fff' }}>{following ? `✓ ${t('Following')}` : t('Follow')}</button>
+            <button type="button" data-follow onClick={() => act(following ? 'unfollow' : 'follow')} className="h-11 flex-1 rounded-[12px] text-[15px] font-semibold" style={{ background: following ? IOS.fill2 : IOS.blue, color: following ? IOS.label2 : '#fff' }}>{following ? `✓ ${FOLLOWING()}` : t('Follow')}</button>
             <FriendBtn look={look} />
           </div>
         )}
+        </div>
+        <div className="lg:pt-4">
         {/* numbers */}
         <div className="mx-5 mt-4 grid grid-cols-3 gap-2 text-center">
           {[[show.games, t('Games')], [show.wins, t('Wins')], [`${show.deepBest.toLocaleString('id-ID')} m`, 'Deep Cover'], [show.mafia, 'Mafia'], [show.uc, 'Undercover']].map(([n, l]) => (
@@ -159,10 +166,12 @@ function FullProfile({ look }: { look: Look }) {
         <div className="mx-5 mb-6 mt-5">
           <div className="text-[13px] font-semibold uppercase tracking-[0.04em]" style={{ color: IOS.label2 }}>✨ {t('Flex')}</div>
           {show.flex.length === 0 ? <p className="mt-2 text-[13px]" style={{ color: IOS.label3 }}>{mine ? t('Pick the skins you want to show off on your profile.') : t('Nothing to show off yet.')}</p> : (
-            <div className="mt-2 grid grid-cols-3 gap-x-2 gap-y-4 rounded-[16px] p-3" style={{ background: 'rgba(255,255,255,0.04)' }}>
+            <div className="mt-2 grid grid-cols-2 gap-x-2 gap-y-4 rounded-[16px] p-3 sm:grid-cols-3" style={{ background: 'rgba(255,255,255,0.04)' }}>
               {show.flex.map((f) => <FlexThumb key={f.id} item={f} avatar={show.avatar} photo={show.photo} size={52} />)}
             </div>
           )}
+        </div>
+        </div>
         </div>
       </motion.div>
     </motion.div>
@@ -188,7 +197,7 @@ export function MyFlex({ classic }: { classic?: boolean }) {
   return (
     <section data-my-flex className={`mt-4 ${box}`} style={classic ? undefined : { background: IOS.cell }}>
       <div className="grid grid-cols-3 gap-2 text-center">
-        {[[so.likers.length, t('Likes')], [so.followers.length, t('Followers')], [so.following.length, t('Following')]].map(([n, l]) => (
+        {[[so.likers.length, t('Likes')], [so.followers.length, t('Followers')], [so.following.length, FOLLOWING()]].map(([n, l]) => (
           <div key={String(l)}><div className="text-[20px] font-bold tabular-nums">{Number(n).toLocaleString('id-ID')}</div><div className="text-[12px] opacity-60">{l}</div></div>
         ))}
       </div>
@@ -200,18 +209,18 @@ export function MyFlex({ classic }: { classic?: boolean }) {
         </div>
       </div>
       {flex.length === 0 ? <p className="mt-2 text-[13px] opacity-60">{t('Pick the skins you want to show off on your profile.')}</p> : (
-        <div className="mt-3 grid grid-cols-3 gap-x-2 gap-y-4">{flex.map((f) => <FlexThumb key={f.id} item={f} avatar={prefs.avatar} photo={prefs.photo} size={48} />)}</div>
+        <div className="mt-3 grid grid-cols-2 gap-x-2 gap-y-4 sm:grid-cols-3 lg:grid-cols-6">{flex.map((f) => <FlexThumb key={f.id} item={f} avatar={prefs.avatar} photo={prefs.photo} size={48} />)}</div>
       )}
       <AnimatePresence>
         {picking && (
           <motion.div className="ios fixed inset-0 z-[86] flex items-end justify-center bg-black/60 sm:items-center" style={{ fontFamily: IOS.font, color: IOS.label }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setPicking(false)}>
-            <motion.div data-flex-picker className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[22px] p-4 sm:m-3 sm:rounded-[22px]" style={{ background: '#1c1c1e' }} initial={{ y: 60 }} animate={{ y: 0 }} exit={{ y: 60 }} onClick={(e) => e.stopPropagation()}>
+            <motion.div data-flex-picker className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-[22px] p-4 sm:m-3 sm:max-w-2xl sm:rounded-[22px] lg:max-w-4xl" style={{ background: '#1c1c1e' }} initial={{ y: 60 }} animate={{ y: 0 }} exit={{ y: 60 }} onClick={(e) => e.stopPropagation()}>
               <div className="flex items-center justify-between">
                 <div className="text-[17px] font-semibold">{t('Choose your flex')} · {picked.length}/{FLEX_MAX}</div>
                 <button type="button" onClick={() => setPicking(false)} className="text-[17px] font-semibold" style={{ color: IOS.blue }}>{t('Done')}</button>
               </div>
               {choices.length === 0 ? <p className="mt-6 pb-6 text-center text-[14px]" style={{ color: IOS.label2 }}>{t('Get skins from WISH to show them off here.')}</p> : (
-                <div className="mt-3 grid grid-cols-3 gap-2">
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5">
                   {choices.map((d) => {
                     const on = picked.includes(d.id);
                     return (

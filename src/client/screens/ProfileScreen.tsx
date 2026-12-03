@@ -128,12 +128,12 @@ function ProfileModern() {
     <div className="relative min-h-full" style={{ background: 'radial-gradient(80% 45% at 50% 0%, rgba(94,92,230,0.22), transparent 70%), linear-gradient(180deg, #07070f, #000 70%)' }}>
       <IosPage>
         <NavBar back="/" backLabel="Nightfalls" title={t('Profile')} right={<button type="button" onClick={() => { sfx.click(); document.getElementById('edit-profile')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className="h-11 px-1 text-[17px]" style={{ color: IOS.blue }}>{t('Edit')}</button>} />
-        <motion.div className="mt-2 flex flex-col items-center text-center" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={SPRING}>
+        <motion.div className="mt-12 flex flex-col items-center text-center" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={SPRING}>
           <button type="button" aria-label={t('Change photo')} onClick={() => window.dispatchEvent(new Event('nf-pick-photo'))} className="relative rounded-full active:opacity-70">
             <Avatar index={prefs.avatar} photo={prefs.photo} frame={myFrame()} size={96} />
             <span className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full text-[13px]" style={{ background: IOS.blue, boxShadow: '0 0 0 3px #000' }}>📷</span>
           </button>
-          <h1 className="mt-4 text-[28px] font-bold tracking-[-0.02em]" style={{ fontFamily: IOS.display }}>{prefs.name}</h1>
+          <h1 className="mt-14 text-[28px] font-bold tracking-[-0.02em]" style={{ fontFamily: IOS.display }}>{prefs.name}</h1>
           <p className="text-[15px]" style={{ color: IOS.label2 }}>{prefs.cloudUid ? t('Signed in · progress is saved') : t('Guest · sign in to keep your progress')}</p>
           <IosButton id="share-card" className="mt-4" size="medium" kind="tinted" onClick={shareCard}>↗ {t('Share profile card')}</IosButton>
         </motion.div>
