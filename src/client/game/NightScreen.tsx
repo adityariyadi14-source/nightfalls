@@ -67,6 +67,8 @@ export const PROMPT_TITLE: Record<NightPrompt['kind'], { title: string; verb: st
   serialkiller: { title: 'Choose your victim', verb: 'Marked' },
   janitor: { title: 'Clean up or frame someone', verb: 'Ready' },
   framer: { title: 'Frame a player', verb: 'Framed' },
+  grinch: { title: 'Steal the presents', verb: 'Robbed' },
+  stealxmas: { title: 'Steal Christmas', verb: 'Stolen' },
   coroner: { title: 'Examine a body', verb: 'Examining' },
   tracker: { title: 'Follow a player', verb: 'Following' },
   veteran: { title: 'Go on alert tonight?', verb: 'On alert' },
@@ -91,12 +93,12 @@ export const PROMPT_TITLE: Record<NightPrompt['kind'], { title: string; verb: st
   none: { title: 'Tonight', verb: '' }
 };
 /** the move cards that are a yes / no, and what "yes" says */
-const BOOL_MOVES: Record<string, string> = { live: 'Go live', seance: 'Hold the séance', martial: 'Declare martial law', curfew: 'Lock down the town', fakedeath: 'Fake my death', decoy: 'Hide behind the crowd', smear: 'Start the hysteria' };
+const BOOL_MOVES: Record<string, string> = { live: 'Go live', seance: 'Hold the séance', martial: 'Declare martial law', curfew: 'Lock down the town', fakedeath: 'Fake my death', decoy: 'Hide behind the crowd', smear: 'Start the hysteria', stealxmas: 'Steal Christmas' };
 /** the move cards that pick two players, and what each pick means */
 const PAIR_MOVES: Record<string, [string, string]> = { truearrow: ['First player', 'Second player'], hijack: ['Whose device?', 'Where their power goes'] };
 
 type Pick = string | null | boolean | string[];
-const FX_KINDS: Record<string, true> = { serialkiller: true, framer: true, coroner: true, tracker: true, journalist: true, veteran: true, janitor: true, doctor: true, bodyguard: true, mafia: true, sheriff: true, detective: true, silencer: true, cupid: true, baker: true, hacker: true, locksmith: true, lightkeeper: true, oracle: true, gambler: true, shapeshifter: true, retributionist: true, survivor: true };
+const FX_KINDS: Record<string, true> = { serialkiller: true, framer: true, grinch: true, coroner: true, tracker: true, journalist: true, veteran: true, janitor: true, doctor: true, bodyguard: true, mafia: true, sheriff: true, detective: true, silencer: true, cupid: true, baker: true, hacker: true, locksmith: true, lightkeeper: true, oracle: true, gambler: true, shapeshifter: true, retributionist: true, survivor: true };
 
 export function NightScreen({ view, actions }: { view: ClientView; actions: GameActions }) {
   const me = view.me!;
@@ -273,7 +275,7 @@ function PromptPanel({ prompt, view, localValue, onPick, task, shared, inCard }:
       </div>
     );
   }
-  if (['contract', 'janitor', 'surgery', 'stakeout', 'repair', 'flash', 'roomsense', 'floodlight', 'lockroom', 'intimidate', 'fakeguilt', 'switchtarget', 'rumor', 'interrogate', 'alarm', 'replay', 'doublebet', 'frenzy', 'wiretap', 'premonition', 'bond', 'laststand', 'rise', 'truearrow', 'crumbs', 'lineup', 'gps', 'daylight', 'live', 'seance', 'martial', 'wire', 'curfew', 'gag', 'hijack', 'fakedeath', 'erase', 'scapegoat', 'decoy', 'smear'].includes(prompt.kind)) return <SkillPrompt prompt={prompt} view={view} current={current} onPick={onPick} meta={meta} lockedChip={lockedChip} bare={inCard} />;
+  if (['contract', 'janitor', 'surgery', 'stakeout', 'repair', 'flash', 'roomsense', 'floodlight', 'lockroom', 'intimidate', 'fakeguilt', 'switchtarget', 'rumor', 'interrogate', 'alarm', 'replay', 'doublebet', 'frenzy', 'wiretap', 'premonition', 'bond', 'laststand', 'rise', 'truearrow', 'crumbs', 'lineup', 'gps', 'daylight', 'live', 'seance', 'martial', 'wire', 'curfew', 'gag', 'hijack', 'fakedeath', 'erase', 'scapegoat', 'decoy', 'smear', 'stealxmas'].includes(prompt.kind)) return <SkillPrompt prompt={prompt} view={view} current={current} onPick={onPick} meta={meta} lockedChip={lockedChip} bare={inCard} />;
   if (prompt.kind === 'hacker') return <HackerPrompt prompt={prompt} view={view} current={current} onPick={onPick} meta={meta} lockedChip={lockedChip} />;
   if (prompt.kind === 'none' && prompt.note?.startsWith('ERROR')) {
     return (
@@ -534,7 +536,7 @@ function SkillPrompt({ prompt, view, current, onPick, meta, lockedChip, bare }: 
     : k === 'lineup' || k === 'daylight' ? <Focus seed={seed} onDone={() => setSolved(true)} />
     : k === 'gag' ? <RansomNote seed={seed} onDone={() => setSolved(true)} />
     : k === 'erase' ? <Scrub onDone={() => setSolved(true)} />
-    : k === 'scapegoat' || k === 'smear' ? <WaxSeal onDone={() => setSolved(true)} />
+    : k === 'scapegoat' || k === 'smear' || k === 'stealxmas' ? <WaxSeal onDone={() => setSolved(true)} />
     : k === 'fakeguilt' || k === 'switchtarget' || k === 'rumor' ? null
     : <Wires seed={seed} onDone={() => setSolved(true)} />;
   const label = typeof current === 'string' ? (view.players.find((p) => p.id === current)?.name ?? t(current.toUpperCase() === current ? current : current)) : Array.isArray(current) ? current.map((id) => view.players.find((p) => p.id === id)?.name ?? '?').join(' · ') : current === true ? t(meta.verb) : '';

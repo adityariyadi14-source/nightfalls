@@ -76,6 +76,8 @@ export function buildView(state: GameState, viewerId: string | null): ClientView
           revived: lastReport.revived ?? [],
           interrogation: lastReport.interrogation ?? null,
           floodlit: !!lastReport.floodlit,
+          xmasStolen: !!lastReport.xmasStolen,
+          greenTrail: lastReport.greenTrail ?? [],
           alarms: lastReport.alarms ?? [],
           publicFootage: lastReport.publicFootage ?? null,
           myCamera: me ? lastReport.cameras?.[me.id] ?? null : null,

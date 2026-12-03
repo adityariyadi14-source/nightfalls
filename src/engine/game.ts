@@ -79,7 +79,7 @@ export function validateRoles(settings: GameSettings, count: number): string | n
   const roles = settings.roles;
   const total = Object.values(roles).reduce((a, b) => a + (b ?? 0), 0);
   if (total > count) return `Too many special roles (${total}) for ${count} players.`;
-  const mafiaCount = (roles.mafia ?? 0) + (roles.godfather ?? 0) + (roles.silencer ?? 0) + (roles.hacker ?? 0) + (roles.shapeshifter ?? 0) + (roles.janitor ?? 0) + (roles.framer ?? 0);
+  const mafiaCount = (Object.entries(roles) as [RoleId, number][]).filter(([r]) => ROLES[r] && isMafia(r)).reduce((a, [, n]) => a + (n ?? 0), 0);
   if ((roles.twin ?? 0) !== 0 && roles.twin !== 2) return 'Twins come in pairs: add exactly two.';
   if ((roles.security ?? 0) > 0 && !settings.realisticMode) return 'The Security Guard needs Realistic mode.';
   if ((roles.lightkeeper ?? 0) > 0 && !(roles.locksmith ?? 0) && !(roles.hacker ?? 0) && !settings.realisticMode) return 'The Lightkeeper needs a Locksmith, a Hacker or Realistic mode.';
@@ -192,7 +192,7 @@ export function createGame(
 }
 
 function emptyActions() {
-  return { mafia: {}, detective: {}, doctor: {}, bodyguard: {}, sheriff: {}, silencer: {}, survivor: {}, cupid: {}, baker: {}, hacker: {}, locksmith: {}, oracle: {}, lightkeeper: {}, shapeshifter: {}, retributionist: {}, gambler: {}, scene: {}, serialkiller: {}, janitor: {}, framer: {}, coroner: {}, tracker: {}, veteran: {}, journalist: {}, hide: {}, raid: {}, security: {}, contract: {}, surgery: {}, stakeout: {}, repair: {}, flash: {}, roomsense: {}, floodlight: {}, lockroom: {}, intimidate: {}, fakeguilt: {}, switchtarget: {}, rumor: {}, interrogate: {}, alarm: {}, replay: {}, doublebet: {}, frenzy: {}, wiretap: {}, premonition: {}, bond: {}, laststand: {}, rise: {}, truearrow: {}, crumbs: {}, lineup: {}, gps: {}, daylight: {}, live: {}, seance: {}, martial: {}, wire: {}, curfew: {}, gag: {}, hijack: {}, fakedeath: {}, erase: {}, scapegoat: {}, decoy: {}, smear: {} };
+  return { mafia: {}, detective: {}, doctor: {}, bodyguard: {}, sheriff: {}, silencer: {}, survivor: {}, cupid: {}, baker: {}, hacker: {}, locksmith: {}, oracle: {}, lightkeeper: {}, shapeshifter: {}, retributionist: {}, gambler: {}, scene: {}, serialkiller: {}, janitor: {}, framer: {}, coroner: {}, tracker: {}, veteran: {}, journalist: {}, hide: {}, raid: {}, security: {}, contract: {}, surgery: {}, stakeout: {}, repair: {}, flash: {}, roomsense: {}, floodlight: {}, lockroom: {}, intimidate: {}, fakeguilt: {}, switchtarget: {}, rumor: {}, interrogate: {}, alarm: {}, replay: {}, doublebet: {}, frenzy: {}, wiretap: {}, premonition: {}, bond: {}, laststand: {}, rise: {}, truearrow: {}, crumbs: {}, lineup: {}, gps: {}, daylight: {}, live: {}, seance: {}, martial: {}, wire: {}, curfew: {}, gag: {}, hijack: {}, fakedeath: {}, erase: {}, scapegoat: {}, decoy: {}, smear: {}, grinch: {}, stealxmas: {} };
 }
 
 // ---------------------------------------------------------------------------
@@ -671,6 +671,13 @@ export function getNightPrompts(state: GameState, playerId: string, ignoreHand =
       if (me.framerPauseUntil && state.day < me.framerPauseUntil) { prompts.push({ kind: 'none', targets: [], canSkip: true, submitted: true, current: null, note: `Your scapegoat plan fell apart. You can frame again on night ${me.framerPauseUntil}.` }); break; }
       prompts.push({ kind: 'framer', targets: alivePlayers(state).filter((p) => !isMafia(p.role)).map((p) => p.id), canSkip: true, submitted: me.id in state.actions.framer, current: state.actions.framer[me.id] ?? null, note: 'If the Detective investigates this player tonight, they look Suspicious.' });
       break;
+    case 'grinch': {
+      if (me.grinchPauseUntil && state.day < me.grinchPauseUntil) { prompts.push({ kind: 'none', targets: [], canSkip: true, submitted: true, current: null, note: `Your sack is full after stealing Christmas. You can rob again on night ${me.grinchPauseUntil}.` }); break; }
+      const robbed = me.grinchRobbed ?? {};
+      const targets = alivePlayers(state).filter((p) => !isMafia(p.role) && !p.fakeDead && p.id !== me.grinchLast && !(me.stealXmasUsed && robbed[p.id] !== undefined && state.day - robbed[p.id] < 3)).map((p) => p.id);
+      prompts.push({ kind: 'grinch', targets, canSkip: true, submitted: me.id in state.actions.grinch, current: state.actions.grinch[me.id] ?? null, note: me.stealXmasUsed ? 'Steal someone’s presents: their power does nothing tonight. You cannot rob anyone you robbed in the last three nights.' : 'Steal someone’s presents: their power does nothing tonight. You cannot rob the same player two nights in a row.' });
+      break;
+    }
     case 'coroner': {
       const bodies = state.players.filter((p) => !p.alive || p.fakeDead).map((p) => p.id);
       if (!bodies.length) prompts.push({ kind: 'none', targets: [], canSkip: true, submitted: true, current: null, note: 'No bodies to examine yet.' });
@@ -794,6 +801,9 @@ export function getNightPrompts(state: GameState, playerId: string, ignoreHand =
       case 'framer':
         if (!me.smearUsed) move('smear', 'Once per game: mass hysteria. For two nights every Detective check on the town comes back Suspicious, while the Mafia and you come back Innocent. Cost: a 75% chance it only half works: one night, half the town picked at random, and you still look Suspicious.', {}, true);
         break;
+      case 'grinch':
+        if (!me.stealXmasUsed) move('stealxmas', 'Once per game: steal Christmas. Tonight every power in the town does nothing: no protection, no checks, no shots. Only the Mafia moves. Cost: a green trail. At dawn the town gets three suspects and one of them is you. After that you cannot rob anyone for two nights, and never the same player within three nights.', {}, true);
+        break;
       case 'survivor':
         if (!me.decoyUsed && (me.vestsLeft ?? 0) > 0) move('decoy', 'Once per game: a human shield. Every attack on you tonight hits a random player instead. Cost: all your vests are used up.', {}, true);
         break;
@@ -869,7 +879,7 @@ export function submitNightAction(
     state.actions.stakeout[playerId] = target;
     return null;
   }
-  if (kind === 'survivor' || kind === 'repair' || kind === 'veteran' || kind === 'fakeguilt' || kind === 'alarm' || kind === 'replay' || kind === 'doublebet' || kind === 'wiretap' || kind === 'premonition' || kind === 'bond' || kind === 'laststand' || kind === 'live' || kind === 'seance' || kind === 'martial' || kind === 'curfew' || kind === 'fakedeath' || kind === 'decoy' || kind === 'smear') {
+  if (kind === 'survivor' || kind === 'repair' || kind === 'veteran' || kind === 'fakeguilt' || kind === 'alarm' || kind === 'replay' || kind === 'doublebet' || kind === 'wiretap' || kind === 'premonition' || kind === 'bond' || kind === 'laststand' || kind === 'live' || kind === 'seance' || kind === 'martial' || kind === 'curfew' || kind === 'fakedeath' || kind === 'decoy' || kind === 'smear' || kind === 'stealxmas') {
     state.actions[kind][playerId] = Boolean(target);
     return null;
   }
@@ -1172,6 +1182,47 @@ export function resolveNight(state: GameState, now: number): NightReport {
     }
   }
   const scrambled = (...ids: string[]) => ids.some((id) => hacked.has(id));
+
+  // The Grinch: stolen presents. A robbed player's power does nothing tonight (hiding still works).
+  const robAll = (id: string) => {
+    let had = false;
+    for (const key of Object.keys(state.actions) as (keyof typeof state.actions)[]) {
+      if (key === 'hide' || key === 'raid' || key === 'mafia' || key === 'scene') continue;
+      const bucket = state.actions[key] as Record<string, unknown>;
+      if (id in bucket && bucket[id] !== null && bucket[id] !== false) had = true;
+      delete bucket[id];
+    }
+    return had;
+  };
+  const xmasThief = Object.entries(state.actions.stealxmas).find(([id, on]) => on && getPlayer(state, id)?.alive && !getPlayer(state, id)?.stealXmasUsed)?.[0];
+  if (xmasThief) {
+    const g = getPlayer(state, xmasThief)!;
+    g.stealXmasUsed = true;
+    g.grinchPauseUntil = state.day + 3;
+    delete state.actions.grinch[xmasThief];
+    for (const p of alivePlayers(state)) if (!isMafia(p.role)) robAll(p.id);
+    report.xmasStolen = true;
+    addLog(state, now, 'event', 'Christmas was stolen! Last night every power in town did nothing.');
+    // the green trail: three suspects, one of them the Grinch
+    const others = rng.shuffle(alivePlayers(state).filter((p) => p.id !== g.id && !p.fakeDead)).slice(0, 2);
+    const trail = rng.shuffle([g, ...others]).map((p) => p.name);
+    report.greenTrail = trail;
+    addLog(state, now, 'event', `A green trail in the snow leads to three houses: ${trail.join(', ')}. One of them stole Christmas.`);
+    addLog(state, now, 'info', 'You stole Christmas. But you left a green trail: your name is among the three suspects.', [g.id]);
+  } else {
+    for (const [gId, target] of Object.entries(state.actions.grinch)) {
+      const g = getPlayer(state, gId);
+      const t = target ? getPlayer(state, target) : undefined;
+      if (!g || !g.alive || !t || !t.alive || isMafia(t.role)) continue;
+      g.grinchLast = t.id;
+      g.grinchRobbed = { ...(g.grinchRobbed ?? {}), [t.id]: state.day };
+      const had = robAll(t.id);
+      addLog(state, now, 'info', 'Your presents were stolen last night! Your power did nothing.', [t.id]);
+      addLog(state, now, 'info', had ? `You stole ${t.name}'s presents. Their power did nothing tonight.` : `You stole ${t.name}'s presents, but they had not used a power tonight.`, [gId]);
+    }
+  }
+  // a night without a robbery frees the last victim again
+  for (const g of state.players) if (g.role === 'grinch' && g.grinchLast && g.grinchRobbed?.[g.grinchLast] !== state.day) g.grinchLast = undefined;
 
   // The second set of secret moves, part one: what has to happen before anyone acts.
   const acts = state.actions as unknown as Record<string, Record<string, unknown>>;

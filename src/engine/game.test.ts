@@ -1658,6 +1658,56 @@ describe('the second set of secret moves', () => {
       expect(r.investigations[det.id].result).toBe(st.smear!.all ? 'innocent' : 'suspicious');
     }
   });
+  it('Grinch: a robbed Doctor saves nobody, and the same player cannot be robbed two nights running', () => {
+    const st = gameWith({ grinch: 1, mafia: 1, doctor: 1, detective: 1 }, 8, { firstNightKill: true });
+    const g = byRole(st, 'grinch')[0], m = byRole(st, 'mafia')[0], doc = byRole(st, 'doctor')[0];
+    const c = st.players.find((p) => p.role === 'citizen')!;
+    expect(getNightPrompts(st, g.id).find((p) => p.kind === 'grinch')?.targets).toContain(doc.id);
+    expect(getNightPrompts(st, g.id).find((p) => p.kind === 'grinch')?.targets).not.toContain(m.id);
+    submitNightAction(st, g.id, 'grinch', doc.id);
+    submitNightAction(st, doc.id, 'doctor', c.id);
+    submitNightAction(st, m.id, 'mafia', c.id);
+    submitNightAction(st, g.id, 'mafia', c.id);
+    const r = resolveNight(st, 3000);
+    expect(c.alive).toBe(false);
+    expect(r.saved).toBe(false);
+    expect(st.log.some((l) => l.text.includes('presents were stolen') && l.onlyFor?.includes(doc.id))).toBe(true);
+    if (st.phase === 'gameOver') return;
+    advance(st, 3001); advance(st, 3002);
+    st.players.filter((p) => p.alive).forEach((p) => castVote(st, p.id, null));
+    resolveVotes(st, 3003); advance(st, 3004);
+    expect(st.phase).toBe('night');
+    expect(getNightPrompts(st, g.id).find((p) => p.kind === 'grinch')?.targets).not.toContain(doc.id);
+  });
+  it('Grinch: stealing Christmas stops every town power, leaves a green trail, then a two-night pause and a three-night rule', () => {
+    const st = gameWith({ grinch: 1, mafia: 1, doctor: 1, detective: 1 }, 8, { firstNightKill: true });
+    const g = byRole(st, 'grinch')[0], m = byRole(st, 'mafia')[0], doc = byRole(st, 'doctor')[0], det = byRole(st, 'detective')[0];
+    const c = st.players.find((p) => p.role === 'citizen')!;
+    submitNightAction(st, g.id, 'stealxmas', true);
+    submitNightAction(st, det.id, 'detective', m.id);
+    submitNightAction(st, doc.id, 'doctor', c.id);
+    submitNightAction(st, m.id, 'mafia', c.id);
+    const r = resolveNight(st, 3000);
+    expect(r.xmasStolen).toBe(true);
+    expect(r.investigations[det.id]).toBeUndefined();
+    expect(c.alive).toBe(false);
+    expect(r.greenTrail).toHaveLength(3);
+    expect(r.greenTrail).toContain(g.name);
+    expect(g.stealXmasUsed).toBe(true);
+    expect(buildView(st, det.id).lastNight?.greenTrail).toContain(g.name);
+    // the next two nights: no robbing; the third night: robbing again
+    const day = st.day;
+    for (const d of [day + 1, day + 2]) {
+      st.day = d; st.phase = 'night';
+      expect(getNightPrompts(st, g.id).some((p) => p.kind === 'grinch')).toBe(false);
+      expect(getNightPrompts(st, g.id).some((p) => p.kind === 'stealxmas')).toBe(false);
+    }
+    st.day = day + 3;
+    g.grinchRobbed = { [doc.id]: day + 1, [det.id]: day };
+    const targets = getNightPrompts(st, g.id).find((p) => p.kind === 'grinch')?.targets ?? [];
+    expect(targets).not.toContain(doc.id); // robbed two nights ago: still within three nights
+    expect(targets).toContain(det.id); // robbed three nights ago: free again
+  });
   it('Survivor: the human shield sends the attack elsewhere and burns every vest', () => {
     const st = gameWith({ mafia: 1, survivor: 1, doctor: 1 }, 7, { firstNightKill: true });
     const sv = byRole(st, 'survivor')[0], m = byRole(st, 'mafia')[0];

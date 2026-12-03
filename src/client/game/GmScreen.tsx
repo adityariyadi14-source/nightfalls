@@ -16,7 +16,7 @@ import { t } from '../lib/i18n';
  * cover it), and tonight's choices stay folded away. The narrator's voice plays from this screen too. */
 
 const PHASE: Record<string, string> = { roleReveal: 'Cards are dealt', night: 'Night', dayAnnounce: 'Dawn', discussion: 'Discussion', voting: 'Voting', defense: 'Defense', judgment: 'Judgment', voteResult: 'Verdict', gameOver: 'Game over' };
-const KIND: Record<string, string> = { mafia: 'kills', raid: 'raids', hide: 'hides in', doctor: 'protects', detective: 'investigates', sheriff: 'shoots', bodyguard: 'guards', silencer: 'silences', locksmith: 'locks', tracker: 'follows', oracle: 'studies', baker: 'bakes for', cupid: 'pairs', framer: 'frames', janitor: 'cleans', security: 'watches', gambler: 'bets on' };
+const KIND: Record<string, string> = { mafia: 'kills', raid: 'raids', hide: 'hides in', doctor: 'protects', detective: 'investigates', sheriff: 'shoots', bodyguard: 'guards', silencer: 'silences', locksmith: 'locks', tracker: 'follows', oracle: 'studies', baker: 'bakes for', cupid: 'pairs', framer: 'frames', grinch: 'robs', janitor: 'cleans', security: 'watches', gambler: 'bets on' };
 
 export function GmScreen({ view, actions }: { view: ClientView; actions: GameActions }) {
   const [shown, setShown] = useState<Set<string>>(new Set());

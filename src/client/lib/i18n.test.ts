@@ -4,7 +4,7 @@ import { t } from './i18n';
 import { TRAITS, ROLES, EVENTS, MAPS, CLUES, CAUSE_METHOD, createGame, defaultSettings, ackReveal, advance, getNightPrompts, submitNightAction, castVote, castJudgment, alivePlayers, validateRoles } from '../../engine';
 import type { RoleId } from '../../engine';
 
-const SAME_OK = new Set(['Mafia', 'Medium', 'Veteran', 'Sheriff', 'Godfather', 'Cupid', 'Nightfall', 'Host', 'OK', 'Online', 'Volume', 'Data', 'Username', 'Password', 'Enter', 'ON', 'OFF', 'Menu', 'Voting', 'Mainframe', 'Sheriff shots', 'mint', 'lavender', 'stopwatch', 'jackpot', 'pedal', 'tripod', 'orbit', 'oven', 'Status']);
+const SAME_OK = new Set(['Mafia', 'The Grinch', 'Medium', 'Veteran', 'Sheriff', 'Godfather', 'Cupid', 'Nightfall', 'Host', 'OK', 'Online', 'Volume', 'Data', 'Username', 'Password', 'Enter', 'ON', 'OFF', 'Menu', 'Voting', 'Mainframe', 'Sheriff shots', 'mint', 'lavender', 'stopwatch', 'jackpot', 'pedal', 'tripod', 'orbit', 'oven', 'Status']);
 
 describe('Indonesian translation', () => {
   beforeAll(() => setPrefs({ lang: 'id' }));

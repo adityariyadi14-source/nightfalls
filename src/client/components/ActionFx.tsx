@@ -9,7 +9,7 @@ import { t } from '../lib/i18n';
 export type FxKind =
   | 'doctor' | 'bodyguard' | 'mafia' | 'sheriff' | 'detective' | 'silencer' | 'cupid' | 'baker' | 'hacker'
   | 'locksmith' | 'lightkeeper' | 'oracle' | 'gambler' | 'shapeshifter' | 'retributionist' | 'survivor'
-  | 'serialkiller' | 'framer' | 'coroner' | 'tracker' | 'journalist' | 'veteran' | 'janitor';
+  | 'serialkiller' | 'framer' | 'grinch' | 'coroner' | 'tracker' | 'journalist' | 'veteran' | 'janitor';
 
 interface FxDef {
   color: string;
@@ -37,6 +37,7 @@ const FX: Record<FxKind, FxDef> = {
   survivor: { color: '#b4dc66', icon: 'survivor', caption: 'You strap on a vest.', sound: () => sfx.shield() },
   serialkiller: { color: '#e6e6e6', icon: 'serialkiller', caption: 'Tonight, {name} is yours.', sound: () => sfx.knife() },
   framer: { color: '#b5546e', icon: 'framer', caption: 'The evidence now points at {name}.', sound: () => sfx.stamp() },
+  grinch: { color: '#4caf50', icon: 'grinch', caption: 'You sneak off with {name}’s presents.', sound: () => sfx.stamp() },
   coroner: { color: '#a3d2c4', icon: 'coroner', caption: 'You pull back the sheet on {name}.', sound: () => sfx.scan() },
   tracker: { color: '#c9b37a', icon: 'tracker', caption: 'You follow {name} into the dark.', sound: () => sfx.scan() },
   journalist: { color: '#e8e2c9', icon: 'journalist', caption: 'Tomorrow’s headline: {name}.', sound: () => sfx.stamp() },

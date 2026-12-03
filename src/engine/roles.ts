@@ -297,6 +297,17 @@ export const ROLES: Record<RoleId, RoleDef> = {
     color: '#b5546e',
     category: 'special'
   },
+  grinch: {
+    id: 'grinch',
+    name: 'The Grinch',
+    team: 'mafia',
+    short: 'Steal one player’s power each night.',
+    description: 'You are part of the Mafia. Each night, steal the presents of one player: their power does nothing tonight, and they wake up knowing it was stolen. You cannot rob the same player two nights in a row. You also help choose the Mafia target.',
+    nightAction: true,
+    icon: 'GRN',
+    color: '#4caf50',
+    category: 'special'
+  },
   coroner: {
     id: 'coroner',
     name: 'Coroner',
@@ -426,6 +437,7 @@ export const ROLE_ORDER: RoleId[] = [
   'executioner',
   'janitor',
   'framer',
+  'grinch',
   'coroner',
   'tracker',
   'spy',
@@ -490,7 +502,7 @@ export const PRESETS: { id: PresetId; name: string; description: string }[] = [
   { id: 'random', name: 'Random', description: 'Different special roles every game.' }
 ];
 
-const MAFIA_SPECIALS: RoleId[] = ['silencer', 'hacker', 'shapeshifter', 'janitor', 'framer'];
+const MAFIA_SPECIALS: RoleId[] = ['silencer', 'hacker', 'shapeshifter', 'janitor', 'framer', 'grinch'];
 
 /** Builds a playable role set for a preset. Mafia-team specials take regular Mafia slots, never add to them. */
 export function presetRoles(id: PresetId, count: number, seed = Date.now()): { roles: Partial<Record<RoleId, number>>; realisticMode: boolean } {
@@ -561,7 +573,7 @@ export const ROLE_SETS: { id: RoleSetId; name: string; description: string }[] =
   { id: 'random', name: 'Random', description: 'A mix: some Citizens and some special roles, different every game.' }
 ];
 
-const MAFIA_SPECIAL_POOL: RoleId[] = ['silencer', 'framer', 'janitor', 'shapeshifter', 'hacker'];
+const MAFIA_SPECIAL_POOL: RoleId[] = ['silencer', 'framer', 'janitor', 'shapeshifter', 'hacker', 'grinch'];
 
 /** Roles for a quick-setup role set. Mafia numbers always follow suggestRoles, so balance stays the same. */
 export function roleSetRoles(id: RoleSetId, count: number, mode: PlayMode, seed = Date.now()): Partial<Record<RoleId, number>> {

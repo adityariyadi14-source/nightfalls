@@ -28,6 +28,11 @@ const GUIDES: Record<RoleId, Guide> = {
     day: ['Frame people who are getting close to the truth.', 'Jebak orang yang mulai mendekati kebenaran.'],
     win: MAFIA_WIN
   },
+  grinch: {
+    night: ['Steal one player’s presents: their power does nothing tonight. Not the same player two nights in a row.', 'Curi kado satu pemain: kekuatannya tidak jalan malam ini. Tidak boleh orang yang sama dua malam berturut-turut.'],
+    day: ['Rob the Detective or the Doctor before they find you. Once per game you can steal Christmas from the whole town.', 'Rampok Detektif atau Dokter sebelum mereka menemukanmu. Sekali per game kamu bisa mencuri Natal dari seluruh kota.'],
+    win: MAFIA_WIN
+  },
   coroner: {
     night: ['Examine one body: you learn the true role and which side killed them, even a cleaned body.', 'Periksa satu mayat: kamu tahu peran aslinya dan pihak mana yang membunuhnya, termasuk mayat yang sudah dibersihkan.'],
     day: ['Use autopsies to expose lies about who was who.', 'Pakai hasil otopsi untuk membongkar kebohongan soal peran orang.'],

@@ -28,6 +28,7 @@ const P: Record<string, string> = {
   serialkiller: 'M12 3c-4 0-7 3-7 7 0 5 3 9 7 11 4-2 7-6 7-11 0-4-3-7-7-7z M8.5 10.5l2 1 M15.5 10.5l-2 1 M10 16h4',
   janitor: 'M6 10h12l-1.5 10h-9z M9 10V7a3 3 0 0 1 6 0v3 M19 3l-4 7',
   framer: 'M4 4h16v16H4z M7 7h10v10H7z M12 10v4 M10 12h4',
+  grinch: 'M4 11h16v9H4z M3 8h18v3H3z M12 8v12 M12 8c-1.5-3.5-5.5-3.5-4.5-.5 M12 8c1.5-3.5 5.5-3.5 4.5-.5',
   coroner: 'M4 8l6-4h10v16H10l-6-4z M8 12h.01 M13 9h4 M13 13h4',
   tracker: 'M8 3c1.5 0 2 2 2 4s-1 4-2 4-2-2-2-4 .5-4 2-4z M7 13h2v2H7z M16 9c1.5 0 2 2 2 4s-1 4-2 4-2-2-2-4 .5-4 2-4z M15 19h2v2h-2z',
   spy: 'M4 14v-2a8 8 0 0 1 16 0v2 M4 14h3v5H4z M17 14h3v5h-3z M12 21v-3',

@@ -150,6 +150,7 @@ export function DayScreen({ view, actions }: { view: ClientView; actions: GameAc
               <div className="font-display text-xl leading-tight">{t('{name} is the {role}!', { name: view.players.find((p) => p.id === night.news!.targetId)?.name ?? '?', role: t(ROLES[night.news.role].name) })}</div>
             </motion.div>
           )}
+          {night.xmasStolen && <GrinchNotice trail={night.greenTrail ?? []} />}
           {night.floodlit && <LighthouseNotice />}
           {(night.alarms ?? []).map((a) => <AlarmNotice key={a.room} room={a.room} stopped={a.stopped} />)}
           {night.publicFootage && (
@@ -270,6 +271,38 @@ function HeartMonitor({ view, data }: { view: ClientView; data: { sheriff: strin
         <strong style={{ color }}>{data.spike ? t('Their heart was racing.') : t('They stayed calm.')}</strong>
       </div>
       <div className="mt-1 text-[10px] text-muted">{t('Nerves are not proof: innocent hearts race too, sometimes.')}</div>
+    </motion.div>
+  );
+}
+
+/** Dawn note after the Grinch stole Christmas: green snow, an empty tree, and the green trail's three names. */
+function GrinchNotice({ trail }: { trail: string[] }) {
+  const flakes = Array.from({ length: 18 }, (_, i) => i);
+  return (
+    <motion.div data-grinch-notice initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }} className="relative mx-auto mt-4 max-w-sm overflow-hidden border border-[#7ddc6a]/60 bg-[#0a1a0e] p-3 text-left">
+      {flakes.map((i) => (
+        <motion.span key={i} className="pointer-events-none absolute h-1.5 w-1.5 rounded-full bg-[#8dff6a]" style={{ left: `${(i * 37) % 100}%`, top: -6, opacity: 0.7, boxShadow: '0 0 6px #8dff6a' }} animate={{ y: [0, 150], x: [0, i % 2 ? 8 : -8, 0] }} transition={{ repeat: Infinity, duration: 3 + (i % 5) * 0.6, delay: (i % 7) * 0.4, ease: 'linear' }} />
+      ))}
+      <div className="relative flex items-center gap-3">
+        <svg viewBox="0 0 24 30" className="h-14 w-11 shrink-0" aria-hidden>
+          <path d="M12 2 L20 16 H15 L21 26 H3 L9 16 H4 Z" fill="none" stroke="#7ddc6a" strokeWidth="1.4" strokeDasharray="3 2" />
+          <rect x="10" y="26" width="4" height="3" fill="#6b4a2a" />
+          <path d="M12 0.5 l1 2 2 .3-1.5 1.4.4 2-1.9-1-1.9 1 .4-2-1.5-1.4 2-.3z" fill="#3a4a3a" />
+        </svg>
+        <div>
+          <div className="title text-xl text-[#9dff7a]">{t('Christmas was stolen!')}</div>
+          <div className="text-[12px] text-fg/85">{t('Last night every power in town did nothing. Only the Mafia moved.')}</div>
+        </div>
+      </div>
+      {trail.length > 0 && (
+        <div className="relative mt-3 border-t border-[#7ddc6a]/30 pt-2">
+          <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#9dff7a]">{t('A green trail leads to')}</div>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {trail.map((n, k) => <motion.span key={n} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 1 + k * 0.25 }} className="rounded-full border border-[#7ddc6a]/50 bg-[#7ddc6a]/15 px-2.5 py-0.5 text-[13px] font-semibold text-white">{n}</motion.span>)}
+          </div>
+          <div className="mt-1 text-[11px] text-fg/60">{t('One of them is the Grinch.')}</div>
+        </div>
+      )}
     </motion.div>
   );
 }

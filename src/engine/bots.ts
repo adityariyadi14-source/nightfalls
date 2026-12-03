@@ -66,7 +66,8 @@ function pickTarget(state: GameState, botId: string, prompt: NightPrompt, rng: R
     case 'mafia':
     case 'serialkiller':
     case 'silencer':
-    case 'framer': {
+    case 'framer':
+    case 'grinch': {
       const foes = pool.filter((t) => !friends.has(t));
       // hunt the loudest threats first: players who look like they have night powers
       const threats = foes.filter((t) => ['detective', 'doctor', 'sheriff', 'security', 'tracker', 'oracle'].includes(getPlayer(state, t)!.role) && rng.next() < 0.35);
@@ -113,7 +114,7 @@ export function botNight(state: GameState, botId: string) {
     else if (kind === 'stakeout') submitNightAction(state, botId, kind, rng.next() < 0.25 ? (pr.rooms ? rng.pick(pr.rooms) : rng.pick(pr.targets)) : null);
     else if (kind === 'survivor') submitNightAction(state, botId, kind, rng.next() < 0.5);
     else if (kind === 'veteran') submitNightAction(state, botId, kind, rng.next() < 0.3);
-    else if (kind === 'live' || kind === 'seance' || kind === 'martial' || kind === 'curfew' || kind === 'fakedeath' || kind === 'decoy' || kind === 'smear') submitNightAction(state, botId, kind, rng.next() < (kind === 'decoy' ? 0.4 : kind === 'martial' || kind === 'fakedeath' ? 0.2 : 0.3));
+    else if (kind === 'live' || kind === 'seance' || kind === 'martial' || kind === 'curfew' || kind === 'fakedeath' || kind === 'decoy' || kind === 'smear' || kind === 'stealxmas') submitNightAction(state, botId, kind, rng.next() < (kind === 'decoy' ? 0.4 : kind === 'martial' || kind === 'fakedeath' ? 0.2 : 0.3));
     else if (kind === 'crumbs' || kind === 'lineup' || kind === 'gps' || kind === 'daylight' || kind === 'wire' || kind === 'gag' || kind === 'erase' || kind === 'scapegoat') submitNightAction(state, botId, kind, rng.next() < (kind === 'lineup' ? 0.5 : kind === 'daylight' ? 0.25 : 0.33) ? pickTarget(state, botId, pr, rng) : null);
     else if (kind === 'truearrow' || kind === 'hijack') {
       const pool = kind === 'hijack' ? pr.targets.filter((id) => !isMafia(getPlayer(state, id)?.role ?? 'citizen')) : pr.targets;
