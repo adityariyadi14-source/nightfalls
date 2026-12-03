@@ -1,7 +1,8 @@
 import { DEEPCOVER_API } from '../../shared/config';
 import type { LineId } from '../../shared/voice';
 import { getPrefs } from './prefs';
-import { decodeClip, playClip, stopClip } from './audio';
+import { decodeClip, leadIn, playClip, stopClip } from './audio';
+import { speechSegments, wordTimes } from './speechTiming';
 
 /* The narrator and Luna. Recordings that ship with the site (voice/<lang>/<line>.mp3) come first;
  * otherwise ElevenLabs through the game's Worker. Clips are decoded once and played through the game's
@@ -69,3 +70,18 @@ export async function playLine(id: LineId): Promise<number> {
   return playClip(buf, Math.min(1, Math.max(0.2, (getPrefs().volume ?? 0.6) * 1.3)), () => {}) ? buf.duration : 0;
 }
 export { stopClip as stopLine };
+
+/** Play one line now and say when each word of `text` is spoken (seconds from now), read from the recording itself. */
+export async function playLineTimed(id: LineId, text: string): Promise<{ secs: number; times: number[] | null }> {
+  if (!voiceOn()) return { secs: 0, times: null };
+  const buf = await load(id);
+  if (!buf) return { secs: 0, times: null };
+  let times: number[] | null = null;
+  try {
+    const lead = leadIn(buf);
+    times = wordTimes(text, speechSegments(buf.getChannelData(0), buf.sampleRate, lead), buf.duration - lead);
+  } catch { times = null; }
+  stopClip();
+  const ok = playClip(buf, Math.min(1, Math.max(0.2, (getPrefs().volume ?? 0.6) * 1.3)), () => {});
+  return ok ? { secs: buf.duration, times } : { secs: 0, times: null };
+}

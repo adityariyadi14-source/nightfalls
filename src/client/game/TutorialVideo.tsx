@@ -5,8 +5,8 @@ import { Avatar } from '../components/Avatar';
 import { RoleIcon } from '../components/Icon';
 import { ROLES, type GameSettings, type RoleId } from '../../engine';
 import { getPrefs } from '../lib/prefs';
-import { playLine, preloadVoice, stopLine } from '../lib/voice';
-import { sfx } from '../lib/audio';
+import { playLineTimed, preloadVoice, stopLine } from '../lib/voice';
+import { setMusicMood, sfx } from '../lib/audio';
 import { t } from '../lib/i18n';
 
 /* ============================================================ the Mafia tutorial video
@@ -46,11 +46,14 @@ export function TutorialVideo({ onDone, settings }: { onDone: () => void; settin
   const [k, setK] = useState(-1); // -1: the opening titles
   const [dur, setDur] = useState(8);
   const [ending, setEnding] = useState(false);
+  // when the narration started (ms) and when each word of it is spoken (s): subtitles and sound follow it
+  const [timing, setTiming] = useState<{ at: number; times: number[] } | null>(null);
   const done = useRef(false);
   const finish = () => { if (done.current) return; done.current = true; stopLine(); sfx.cardDeal(); setEnding(true); setTimeout(onDone, 1600); };
   useEffect(() => {
     preloadVoice(shots.map((s) => s.line));
     sfx.night();
+    setMusicMood('night');
     const a = setTimeout(() => setK(0), 3400);
     return () => { clearTimeout(a); stopLine(); };
   }, []);
@@ -62,17 +65,31 @@ export function TutorialVideo({ onDone, settings }: { onDone: () => void; settin
     const started = Date.now();
     const base = minSecs(shots[k]);
     setDur(base);
+    setTiming(null);
     sfx.whoosh();
+    const cues: ReturnType<typeof setTimeout>[] = [];
     // the narration starts once the wipe has opened the shot
     const lead = setTimeout(() => {
-      void playLine(shots[k].line).then((voice) => {
+      const text = caption(shots[k].line);
+      void playLineTimed(shots[k].line, text).then(({ secs: voice, times }) => {
         if (!alive) return;
+        if (voice && times) {
+          setTiming({ at: Date.now(), times });
+          // sound on the words as they are spoken
+          let last = -9;
+          text.split(/\s+/).forEach((w, i) => {
+            const hit = WORD_SFX.find(([re]) => re.test(w));
+            if (!hit || times[i] - last < 1.2 || cues.length >= 3) return;
+            last = times[i];
+            cues.push(setTimeout(() => alive && hit[1](), Math.max(0, times[i] * 1000 + 60)));
+          });
+        }
         const secs = Math.max(base, voice + 1.4);
         setDur(secs);
         timer = setTimeout(() => alive && setK((x) => x + 1), Math.max(500, secs * 1000 - (Date.now() - started)));
       });
     }, 500);
-    return () => { alive = false; clearTimeout(lead); if (timer) clearTimeout(timer); };
+    return () => { alive = false; clearTimeout(lead); if (timer) clearTimeout(timer); cues.forEach(clearTimeout); };
   }, [k]);
   const shot = k >= 0 && k < shots.length ? shots[k] : null;
   return (
@@ -95,7 +112,7 @@ export function TutorialVideo({ onDone, settings }: { onDone: () => void; settin
         </AnimatePresence>
         <Vignette />
         <Grain />
-        {shot && !ending && <Subtitle key={shot.line} text={caption(shot.line)} secs={dur} />}
+        {shot && !ending && <Subtitle key={shot.line} text={caption(shot.line)} secs={dur} timing={timing} />}
         {/* letterbox bars and a progress line that follows the real length of each shot */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[4.5%] bg-black" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[4.5%] bg-black" />
@@ -171,17 +188,55 @@ function Chapter({ n, title }: { n: number; title: string }) {
 }
 
 const KEY = /^(mafia|warga|town|townsfolk|kota|dokter|doctor|detektif|detective|voting|vote|malam|night|netral|neutral|kartu|card|pagi|morning|bohong|lie|menang|wins?|rahasia|secret|task)[.,!?…]*$/i;
-/** Subtitles that appear word by word across most of the shot; the key words light up. */
-function Subtitle({ text, secs }: { text: string; secs: number }) {
+/** Words the narrator says that get a sound of their own, the moment they are spoken. */
+const WORD_SFX: [RegExp, () => void][] = [
+  [/^mafia/i, () => sfx.stab()],
+  [/^(dokter|doctor|melindungi|protects?)/i, () => sfx.shield()],
+  [/^(detektif|detective|menyelidiki|investigates?)/i, () => sfx.oracle()],
+  [/^(korban|victim|fell)/i, () => sfx.death()],
+  [/^(voting|vote)/i, () => sfx.gavel()],
+  [/^(kartu|card)/i, () => sfx.cardSpin()],
+  [/^(malam|night)/i, () => sfx.night()],
+  [/^(pagi|morning)/i, () => sfx.day()],
+  [/^(menang|wins?)/i, () => sfx.success()],
+  [/^(bohong|berbohong|lie)/i, () => sfx.glitch()],
+  [/^(rahasia|secret)/i, () => sfx.reveal()],
+  [/^(siap|ready)/i, () => sfx.cardDeal()]
+];
+
+/** Subtitles that follow the narrator: one sentence at a time, the words lighting up as they are spoken
+ *  (read from the recording), the key words in colour. Without a recording they keep a steady pace. */
+function Subtitle({ text, secs, timing }: { text: string; secs: number; timing: { at: number; times: number[] } | null }) {
   const words = text.split(' ');
-  const per = Math.min(0.32, Math.max(0.08, (secs * 0.6) / words.length));
+  const [mounted] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const iv = setInterval(() => setNow(Date.now()), 60); return () => clearInterval(iv); }, []);
+  // without a recording (or before it starts) the words come at a steady pace across most of the shot
+  const per = Math.min(0.42, Math.max(0.16, (secs * 0.7) / words.length));
+  const paced = now - mounted > 1600 && !timing;
+  if (!timing && !paced) return null;
+  const origin = timing ? timing.at : mounted + 700;
+  const times = timing ? timing.times : words.map((_, i) => i * per);
+  const t = (now - origin) / 1000;
+  // sentences: a new one starts after . ? ! or …
+  const starts: number[] = [0];
+  words.forEach((w, i) => { if (i < words.length - 1 && /[.?!…]$/.test(w)) starts.push(i + 1); });
+  let si = 0;
+  starts.forEach((st, k) => { if ((times[st] ?? 0) - 0.05 <= t) si = k; });
+  if (t < (times[0] ?? 0) - 0.05) return null;
+  const from = starts[si], to = starts[si + 1] ?? words.length;
   return (
-    <div className="pointer-events-none absolute inset-x-[7%] bottom-[8%] text-center" style={{ fontSize: cq(1.85), lineHeight: 1.5 }}>
-      <span className="rounded-[0.5cqw] px-[1cqw] py-[0.3cqw] [box-decoration-break:clone]" style={{ background: 'rgba(0,0,0,0.55)' }}>
-        {words.map((w, i) => (
-          <motion.span key={i} className="inline-block font-semibold" style={{ color: KEY.test(w) ? (/(mafia|bohong|lie)/i.test(w) ? '#ff6b78' : GOLD) : '#fff', marginRight: '0.32em' }} initial={{ opacity: 0, y: '0.4em', filter: 'blur(4px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ delay: 0.7 + i * per, duration: 0.3 }}>{w}</motion.span>
-        ))}
-      </span>
+    <div className="pointer-events-none absolute inset-x-[8%] bottom-[8%] flex justify-center text-center" style={{ fontSize: cq(1.95), lineHeight: 1.45 }}>
+      <AnimatePresence mode="wait">
+        <motion.span key={si} className="rounded-[0.6cqw] px-[1.2cqw] py-[0.35cqw] [box-decoration-break:clone]" style={{ background: 'rgba(0,0,0,0.6)' }} initial={{ opacity: 0, y: '0.3em' }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: '-0.3em' }} transition={{ duration: 0.18 }}>
+          {words.slice(from, to).map((w, j) => {
+            const i = from + j;
+            const said = (times[i] ?? 0) <= t + 0.02;
+            const key = KEY.test(w);
+            return <span key={i} className="inline-block font-semibold transition-[opacity,color,transform] duration-150" style={{ color: said ? (key ? (/(mafia|bohong|lie)/i.test(w) ? '#ff6b78' : GOLD) : '#fff') : 'rgba(255,255,255,0.38)', transform: said ? 'none' : 'translateY(0.08em)', marginRight: j < to - from - 1 ? '0.32em' : 0, textShadow: said && key ? `0 0 0.6em ${/(mafia|bohong|lie)/i.test(w) ? '#ff6b78' : GOLD}66` : undefined }}>{w}</span>;
+          })}
+        </motion.span>
+      </AnimatePresence>
     </div>
   );
 }

@@ -617,7 +617,7 @@ export function playClip(buf: AudioBuffer, volume: number, onEnd: () => void): b
 }
 /** Where the voice starts: recordings often open with a moment of silence, which would feel like lag. */
 const leads = new WeakMap<AudioBuffer, number>();
-function leadIn(buf: AudioBuffer): number {
+export function leadIn(buf: AudioBuffer): number {
   const known = leads.get(buf);
   if (known !== undefined) return known;
   const d = buf.getChannelData(0);
