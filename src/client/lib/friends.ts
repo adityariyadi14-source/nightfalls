@@ -315,7 +315,12 @@ async function startCloud(fid: string) {
   lastPublished = '';
   await publish(true);
   if (cloudFid !== fid) return;
-  if (!(await listenInbox(fid, secret(), onInbox))) return;
+  if (!(await listenInbox(fid, secret(), onInbox))) {
+    // the server is not reachable yet (or not set up yet): try again in a minute
+    cloudFid = '';
+    setTimeout(() => { if (!cloudFid) void startCloud(myFid()); }, 60000);
+    return;
+  }
   if (!beat) {
     beat = setInterval(() => { if (document.visibilityState === 'visible') void publish(true); }, 120000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void publish(true); });

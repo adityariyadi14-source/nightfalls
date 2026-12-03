@@ -45,14 +45,15 @@ function connect(): Promise<Fs | null> {
 async function claim(fid: string, secret: string): Promise<Fs | null> {
   const c = await connect();
   if (!c) return null;
-  if (claimed?.fid === fid) return claimed.ok ? c : null;
+  // a claim that worked is remembered; one that failed (rules not set up yet, a bad moment) is tried again
+  if (claimed?.fid === fid && claimed.ok) return c;
   const { db, F, uid } = c;
   // the first device of this code stores its secret; later ones are refused, which is fine
   await F.setDoc(F.doc(db, 'fkeys', fid), { secret }).catch(() => {});
   await F.setDoc(F.doc(db, 'fclaims', `${fid}_${uid}`), { fid, secret }).catch(() => {});
   // the claim worked if this device may now read its own inbox
   const ok = await F.getDocs(F.query(F.collection(db, 'inbox', fid, 'items'), F.limit(1))).then(() => true, () => false);
-  claimed = { fid, ok };
+  claimed = ok ? { fid, ok } : null;
   return ok ? c : null;
 }
 
