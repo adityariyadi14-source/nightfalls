@@ -176,6 +176,15 @@ export function GameShell({ view, actions, conn, roomCode, children, spectating 
             <Button variant="ghost" onClick={() => { setPrefs({ sfx: !prefs.sfx }); }}><Icon name="sound" size={14} /> {prefs.sfx ? t('SFX on') : t('SFX off')}</Button>
             <Button variant="ghost" onClick={() => { setPrefs({ music: !prefs.music }); syncMusic(); }}><Icon name="music" size={14} /> {prefs.music ? t('Music on') : t('Music off')}</Button>
           </div>
+          {/* the language, switched mid-game: only this screen changes, everyone else keeps their own */}
+          <div data-game-lang className="flex items-center gap-2">
+            <span className="flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-muted"><Icon name="globe" size={14} /> {t('Language')}</span>
+            <div className="ml-auto grid grid-cols-2 gap-1">
+              {(['id', 'en'] as const).map((l) => (
+                <button key={l} type="button" data-lang={l} onClick={() => { sfx.click(); setPrefs({ lang: l }); }} className={`border px-3 py-1.5 text-[12px] font-bold uppercase tracking-wider ${prefs.lang === l ? 'border-accent bg-accent/15 text-accent' : 'border-line/60 text-muted'}`}>{l === 'id' ? 'Indonesia' : 'English'}</button>
+              ))}
+            </div>
+          </div>
           <Button variant="danger" className="w-full" onClick={() => { setMenu(false); actions.leave(); }}>{actions.mode === 'online' ? t('Leave game') : t('Abandon game')}</Button>
           <Button variant="ghost" className="w-full" onClick={() => setMenu(false)}>{t("Close")}</Button>
         </div>
