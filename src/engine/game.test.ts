@@ -1604,16 +1604,59 @@ describe('the second set of secret moves', () => {
     expect(privateTo(st, det.id)).toContain('A page was torn');
     expect(privateTo(st, det.id)).not.toContain('Investigation:');
   });
-  it('Framer: a scapegoat voted out is shown as Mafia', () => {
-    const st = gameWith({ mafia: 1, framer: 1, doctor: 1 }, 8);
-    const f = byRole(st, 'framer')[0], goat = cit(st);
-    submitNightAction(st, f.id, 'scapegoat', goat.id);
-    resolveNight(st, 3000);
-    toVote(st, 3500);
-    st.players.filter((p) => p.alive && p.id !== goat.id).forEach((p) => castVote(st, p.id, goat.id));
-    resolveVotes(st, 4000);
-    expect(goat.alive).toBe(false);
-    expect(buildView(st, cit(st, 1).id).players.find((p) => p.id === goat.id)?.role).toBe('mafia');
+  it('Framer: mass hysteria rigs the Detective for two nights, or half-works for one', () => {
+    let full = 0, half = 0, second = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const st = gameWith({ mafia: 1, framer: 1, detective: 1, doctor: 1 }, 9);
+      st.seed = seed * 7919;
+      const f = byRole(st, 'framer')[0], m = byRole(st, 'mafia')[0], det = byRole(st, 'detective')[0];
+      const c = st.players.find((p) => p.role === 'citizen')!;
+      submitNightAction(st, f.id, 'smear', true);
+      submitNightAction(st, det.id, 'detective', c.id);
+      const r = resolveNight(st, 3000);
+      expect(f.smearUsed).toBe(true);
+      expect(st.smear).toBeTruthy();
+      if (st.smear!.all) {
+        full++;
+        expect(r.investigations[det.id].result).toBe('suspicious');
+        expect(st.smear!.until).toBe(st.day + 1);
+        // the next night: the Mafia look clean, and so does the Framer
+        if (st.phase !== 'gameOver') {
+          advance(st, 5001); advance(st, 5002);
+          st.players.filter((p) => p.alive).forEach((p) => castVote(st, p.id, null));
+          resolveVotes(st, 5003);
+          advance(st, 5004);
+        }
+        if (st.phase === 'night' && det.alive && m.alive) {
+          submitNightAction(st, det.id, 'detective', m.id);
+          const r2 = resolveNight(st, 9000);
+          expect(r2.investigations[det.id]?.result).toBe('innocent');
+          second++;
+        }
+      } else {
+        half++;
+        const pool = st.players.filter((p) => p.alive && p.id !== f.id).length;
+        expect(st.smear!.targets.length).toBe(Math.ceil(pool / 2));
+        expect(st.smear!.targets).not.toContain(f.id);
+        expect(st.smear!.until).toBe(st.day);
+        expect(r.investigations[det.id].result).toBe(st.smear!.targets.includes(c.id) ? 'suspicious' : 'innocent');
+      }
+    }
+    // roughly one in four works fully
+    expect(full).toBeGreaterThan(2);
+    expect(half).toBeGreaterThan(full);
+    expect(second).toBeGreaterThan(0);
+  });
+  it('Framer: a half-working hysteria still shows the Framer as Suspicious', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const st = gameWith({ mafia: 1, framer: 1, detective: 1, doctor: 1 }, 9);
+      st.seed = seed * 104723;
+      const f = byRole(st, 'framer')[0], det = byRole(st, 'detective')[0];
+      submitNightAction(st, f.id, 'smear', true);
+      submitNightAction(st, det.id, 'detective', f.id);
+      const r = resolveNight(st, 3000);
+      expect(r.investigations[det.id].result).toBe(st.smear!.all ? 'innocent' : 'suspicious');
+    }
   });
   it('Survivor: the human shield sends the attack elsewhere and burns every vest', () => {
     const st = gameWith({ mafia: 1, survivor: 1, doctor: 1 }, 7, { firstNightKill: true });

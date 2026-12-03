@@ -87,10 +87,11 @@ export const PROMPT_TITLE: Record<NightPrompt['kind'], { title: string; verb: st
   erase: { title: 'Wipe a memory', verb: 'Wiped' },
   scapegoat: { title: 'Scapegoat', verb: 'Chosen' },
   decoy: { title: 'Human shield', verb: 'Hidden' },
+  smear: { title: 'Mass hysteria', verb: 'Spread' },
   none: { title: 'Tonight', verb: '' }
 };
 /** the move cards that are a yes / no, and what "yes" says */
-const BOOL_MOVES: Record<string, string> = { live: 'Go live', seance: 'Hold the séance', martial: 'Declare martial law', curfew: 'Lock down the town', fakedeath: 'Fake my death', decoy: 'Hide behind the crowd' };
+const BOOL_MOVES: Record<string, string> = { live: 'Go live', seance: 'Hold the séance', martial: 'Declare martial law', curfew: 'Lock down the town', fakedeath: 'Fake my death', decoy: 'Hide behind the crowd', smear: 'Start the hysteria' };
 /** the move cards that pick two players, and what each pick means */
 const PAIR_MOVES: Record<string, [string, string]> = { truearrow: ['First player', 'Second player'], hijack: ['Whose device?', 'Where their power goes'] };
 
@@ -272,7 +273,7 @@ function PromptPanel({ prompt, view, localValue, onPick, task, shared, inCard }:
       </div>
     );
   }
-  if (['contract', 'janitor', 'surgery', 'stakeout', 'repair', 'flash', 'roomsense', 'floodlight', 'lockroom', 'intimidate', 'fakeguilt', 'switchtarget', 'rumor', 'interrogate', 'alarm', 'replay', 'doublebet', 'frenzy', 'wiretap', 'premonition', 'bond', 'laststand', 'rise', 'truearrow', 'crumbs', 'lineup', 'gps', 'daylight', 'live', 'seance', 'martial', 'wire', 'curfew', 'gag', 'hijack', 'fakedeath', 'erase', 'scapegoat', 'decoy'].includes(prompt.kind)) return <SkillPrompt prompt={prompt} view={view} current={current} onPick={onPick} meta={meta} lockedChip={lockedChip} bare={inCard} />;
+  if (['contract', 'janitor', 'surgery', 'stakeout', 'repair', 'flash', 'roomsense', 'floodlight', 'lockroom', 'intimidate', 'fakeguilt', 'switchtarget', 'rumor', 'interrogate', 'alarm', 'replay', 'doublebet', 'frenzy', 'wiretap', 'premonition', 'bond', 'laststand', 'rise', 'truearrow', 'crumbs', 'lineup', 'gps', 'daylight', 'live', 'seance', 'martial', 'wire', 'curfew', 'gag', 'hijack', 'fakedeath', 'erase', 'scapegoat', 'decoy', 'smear'].includes(prompt.kind)) return <SkillPrompt prompt={prompt} view={view} current={current} onPick={onPick} meta={meta} lockedChip={lockedChip} bare={inCard} />;
   if (prompt.kind === 'hacker') return <HackerPrompt prompt={prompt} view={view} current={current} onPick={onPick} meta={meta} lockedChip={lockedChip} />;
   if (prompt.kind === 'none' && prompt.note?.startsWith('ERROR')) {
     return (
@@ -533,7 +534,7 @@ function SkillPrompt({ prompt, view, current, onPick, meta, lockedChip, bare }: 
     : k === 'lineup' || k === 'daylight' ? <Focus seed={seed} onDone={() => setSolved(true)} />
     : k === 'gag' ? <RansomNote seed={seed} onDone={() => setSolved(true)} />
     : k === 'erase' ? <Scrub onDone={() => setSolved(true)} />
-    : k === 'scapegoat' ? <WaxSeal onDone={() => setSolved(true)} />
+    : k === 'scapegoat' || k === 'smear' ? <WaxSeal onDone={() => setSolved(true)} />
     : k === 'fakeguilt' || k === 'switchtarget' || k === 'rumor' ? null
     : <Wires seed={seed} onDone={() => setSolved(true)} />;
   const label = typeof current === 'string' ? (view.players.find((p) => p.id === current)?.name ?? t(current.toUpperCase() === current ? current : current)) : Array.isArray(current) ? current.map((id) => view.players.find((p) => p.id === id)?.name ?? '?').join(' · ') : current === true ? t(meta.verb) : '';

@@ -192,7 +192,7 @@ export function createGame(
 }
 
 function emptyActions() {
-  return { mafia: {}, detective: {}, doctor: {}, bodyguard: {}, sheriff: {}, silencer: {}, survivor: {}, cupid: {}, baker: {}, hacker: {}, locksmith: {}, oracle: {}, lightkeeper: {}, shapeshifter: {}, retributionist: {}, gambler: {}, scene: {}, serialkiller: {}, janitor: {}, framer: {}, coroner: {}, tracker: {}, veteran: {}, journalist: {}, hide: {}, raid: {}, security: {}, contract: {}, surgery: {}, stakeout: {}, repair: {}, flash: {}, roomsense: {}, floodlight: {}, lockroom: {}, intimidate: {}, fakeguilt: {}, switchtarget: {}, rumor: {}, interrogate: {}, alarm: {}, replay: {}, doublebet: {}, frenzy: {}, wiretap: {}, premonition: {}, bond: {}, laststand: {}, rise: {}, truearrow: {}, crumbs: {}, lineup: {}, gps: {}, daylight: {}, live: {}, seance: {}, martial: {}, wire: {}, curfew: {}, gag: {}, hijack: {}, fakedeath: {}, erase: {}, scapegoat: {}, decoy: {} };
+  return { mafia: {}, detective: {}, doctor: {}, bodyguard: {}, sheriff: {}, silencer: {}, survivor: {}, cupid: {}, baker: {}, hacker: {}, locksmith: {}, oracle: {}, lightkeeper: {}, shapeshifter: {}, retributionist: {}, gambler: {}, scene: {}, serialkiller: {}, janitor: {}, framer: {}, coroner: {}, tracker: {}, veteran: {}, journalist: {}, hide: {}, raid: {}, security: {}, contract: {}, surgery: {}, stakeout: {}, repair: {}, flash: {}, roomsense: {}, floodlight: {}, lockroom: {}, intimidate: {}, fakeguilt: {}, switchtarget: {}, rumor: {}, interrogate: {}, alarm: {}, replay: {}, doublebet: {}, frenzy: {}, wiretap: {}, premonition: {}, bond: {}, laststand: {}, rise: {}, truearrow: {}, crumbs: {}, lineup: {}, gps: {}, daylight: {}, live: {}, seance: {}, martial: {}, wire: {}, curfew: {}, gag: {}, hijack: {}, fakedeath: {}, erase: {}, scapegoat: {}, decoy: {}, smear: {} };
 }
 
 // ---------------------------------------------------------------------------
@@ -400,6 +400,7 @@ export function beginNight(state: GameState, now: number) {
   state.activeEvent = rollEvent(state, NIGHT_EVENTS, now);
   if (state.activeEvent === 'peaceful_night' && state.day === 1) state.activeEvent = null;
   if (state.contract && state.contract.day < state.day) state.contract = null;
+  if (state.smear && state.smear.until < state.day) state.smear = null;
   if (state.scapegoat && state.scapegoat.until < state.day) {
     const f = getPlayer(state, state.scapegoat.framer);
     if (f) {
@@ -791,7 +792,7 @@ export function getNightPrompts(state: GameState, playerId: string, ignoreHand =
         if (!me.eraseUsed) move('erase', 'Once per game: wipe a memory. Everything this player found out tonight is erased. Cost: your clean-up kit is spent for the next two nights.', { targets: others });
         break;
       case 'framer':
-        if (!me.scapegoatUsed && !(me.framerPauseUntil && state.day < me.framerPauseUntil)) move('scapegoat', 'Once per game: make a scapegoat. If the town votes this player out in the next two days, they are shown as Mafia. Cost: if not, the plan collapses and you cannot frame anyone for two nights.', { targets: town });
+        if (!me.smearUsed) move('smear', 'Once per game: mass hysteria. For two nights every Detective check on the town comes back Suspicious, while the Mafia and you come back Innocent. Cost: a 75% chance it only half works: one night, half the town picked at random, and you still look Suspicious.', {}, true);
         break;
       case 'survivor':
         if (!me.decoyUsed && (me.vestsLeft ?? 0) > 0) move('decoy', 'Once per game: a human shield. Every attack on you tonight hits a random player instead. Cost: all your vests are used up.', {}, true);
@@ -868,7 +869,7 @@ export function submitNightAction(
     state.actions.stakeout[playerId] = target;
     return null;
   }
-  if (kind === 'survivor' || kind === 'repair' || kind === 'veteran' || kind === 'fakeguilt' || kind === 'alarm' || kind === 'replay' || kind === 'doublebet' || kind === 'wiretap' || kind === 'premonition' || kind === 'bond' || kind === 'laststand' || kind === 'live' || kind === 'seance' || kind === 'martial' || kind === 'curfew' || kind === 'fakedeath' || kind === 'decoy') {
+  if (kind === 'survivor' || kind === 'repair' || kind === 'veteran' || kind === 'fakeguilt' || kind === 'alarm' || kind === 'replay' || kind === 'doublebet' || kind === 'wiretap' || kind === 'premonition' || kind === 'bond' || kind === 'laststand' || kind === 'live' || kind === 'seance' || kind === 'martial' || kind === 'curfew' || kind === 'fakedeath' || kind === 'decoy' || kind === 'smear') {
     state.actions[kind][playerId] = Boolean(target);
     return null;
   }
@@ -1666,6 +1667,22 @@ export function resolveNight(state: GameState, now: number): NightReport {
   chainDeaths(state, deaths, dead, rng);
   for (const d of deaths) if (d.cause === 'serial' && d.by) { const sk = getPlayer(state, d.by); if (sk) sk.skKills = (sk.skKills ?? 0) + 1; }
 
+  // Framer's mass hysteria, started tonight: rigs every Detective check for two nights, or half-works (75%).
+  for (const [fId, on] of Object.entries(state.actions.smear)) {
+    const f = getPlayer(state, fId);
+    if (!on || !f || !f.alive || f.smearUsed) continue;
+    f.smearUsed = true;
+    if (rng.next() < 0.25) {
+      state.smear = { framer: fId, until: state.day + 1, all: true, targets: [] };
+      addLog(state, now, 'info', 'Mass hysteria: for two nights every check on the town comes back Suspicious, and the family looks clean.', mafiaMembers(state).map((m) => m.id));
+    } else {
+      const pool = rng.shuffle(alivePlayers(state).filter((p) => p.id !== fId));
+      state.smear = { framer: fId, until: state.day, all: false, targets: pool.slice(0, Math.ceil(pool.length / 2)).map((p) => p.id) };
+      addLog(state, now, 'info', 'The hysteria only half caught on: tonight, half the town looks Suspicious, and so do you.', [fId]);
+    }
+  }
+  const smear = state.smear && state.day <= state.smear.until ? state.smear : null;
+
   // 7. Investigations (can be fooled by disguises and scrambled by hacks).
   for (const [detId, target] of Object.entries(state.actions.detective)) {
     if (!target || state.activeEvent === 'fog') continue;
@@ -1674,6 +1691,8 @@ export function resolveNight(state: GameState, now: number): NightReport {
     const seen = identityOf(t);
     const framed = Object.values(state.actions.framer).includes(target) || !!state.actions.fakeguilt[target];
     let result: 'suspicious' | 'innocent' = framed || (isMafia(seen.role) && seen.role !== 'godfather') ? 'suspicious' : 'innocent';
+    if (smear?.all) result = isMafia(t.role) || t.id === smear.framer ? 'innocent' : 'suspicious';
+    else if (smear && (smear.targets.includes(t.id) || t.id === smear.framer)) result = 'suspicious';
     if (scrambled(detId, target)) result = result === 'suspicious' ? 'innocent' : 'suspicious';
     report.investigations[detId] = { targetId: target, result };
     addLog(state, now, 'info', `Investigation: ${t.name} is ${result.toUpperCase()}.`, [detId]);

@@ -3586,4 +3586,10 @@ export const ID: Record<string, string> = {
   "Play with 20 different people": "Main bareng 20 orang berbeda",
   "Never miss a night": "Tak pernah absen",
   "Claim the login bonus 30 days in a row": "Ambil bonus login 30 hari berturut-turut",
+  "Once per game: mass hysteria. For two nights every Detective check on the town comes back Suspicious, while the Mafia and you come back Innocent. Cost: a 75% chance it only half works: one night, half the town picked at random, and you still look Suspicious.": "Sekali per game: histeria massal. Selama dua malam, setiap pengecekan Detektif pada warga hasilnya Mencurigakan, sementara Mafia dan kamu hasilnya Tidak bersalah. Harga: 75% kemungkinan cuma setengah berhasil: hanya satu malam, hanya setengah warga yang dipilih acak, dan kamu tetap terlihat Mencurigakan.",
+  "Mass hysteria": "Histeria massal",
+  "Spread": "Disebar",
+  "Start the hysteria": "Mulai histerianya",
+  "Mass hysteria: for two nights every check on the town comes back Suspicious, and the family looks clean.": "Histeria massal: selama dua malam, setiap pengecekan pada warga hasilnya Mencurigakan, dan keluarga Mafia terlihat bersih.",
+  "The hysteria only half caught on: tonight, half the town looks Suspicious, and so do you.": "Histerianya cuma setengah berhasil: malam ini setengah warga terlihat Mencurigakan, begitu juga kamu.",
 };

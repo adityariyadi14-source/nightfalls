@@ -249,6 +249,7 @@ export interface PlayerState {
   /** Framer: no framing before this night */
   framerPauseUntil?: number;
   decoyUsed?: boolean;
+  smearUsed?: boolean;
   /** who killed this player (for the Coroner's line-up) */
   killedBy?: string;
 }
@@ -325,6 +326,8 @@ export interface NightActions {
   erase: Record<string, string | null>;
   scapegoat: Record<string, string | null>;
   decoy: Record<string, boolean>;
+  /** Framer's mass hysteria */
+  smear: Record<string, boolean>;
   /** realistic mode */
   hide: Record<string, string | null>;
   raid: Record<string, string | null>;
@@ -521,6 +524,9 @@ export interface GameState {
   martial?: { mayor: string; day: number } | null;
   /** Framer's scapegoat: if voted out by `until`, shown as Mafia */
   scapegoat?: { target: string; framer: string; until: number } | null;
+  /** Framer's mass hysteria: every Detective check until `until` is rigged. `all`: the whole town looks Suspicious and the
+   *  Mafia (and the Framer) look Innocent; otherwise only `targets` look Suspicious, and so does the Framer. */
+  smear?: { framer: string; until: number; all: boolean; targets: string[] } | null;
   /** playerId -> last words */
   lastWords: Record<string, string>;
   revealAcks: string[];
@@ -551,7 +557,7 @@ export interface PublicPlayer {
 }
 
 export interface NightPrompt {
-  kind: 'mafia' | 'scene' | 'hide' | 'truearrow' | 'crumbs' | 'lineup' | 'gps' | 'daylight' | 'live' | 'seance' | 'martial' | 'wire' | 'curfew' | 'gag' | 'hijack' | 'fakedeath' | 'erase' | 'scapegoat' | 'decoy' | 'contract' | 'surgery' | 'stakeout' | 'repair' | 'flash' | 'roomsense' | 'floodlight' | 'lockroom' | 'alarm' | 'replay' | 'doublebet' | 'frenzy' | 'wiretap' | 'premonition' | 'bond' | 'laststand' | 'rise' | 'intimidate' | 'fakeguilt' | 'switchtarget' | 'rumor' | 'interrogate' | 'raid' | 'security' | 'serialkiller' | 'janitor' | 'framer' | 'coroner' | 'tracker' | 'veteran' | 'journalist' | 'detective' | 'doctor' | 'bodyguard' | 'sheriff' | 'silencer' | 'survivor' | 'cupid' | 'baker' | 'hacker' | 'locksmith' | 'oracle' | 'gambler' | 'lightkeeper' | 'shapeshifter' | 'retributionist' | 'none';
+  kind: 'mafia' | 'scene' | 'hide' | 'truearrow' | 'crumbs' | 'lineup' | 'gps' | 'daylight' | 'live' | 'seance' | 'martial' | 'wire' | 'curfew' | 'gag' | 'hijack' | 'fakedeath' | 'erase' | 'scapegoat' | 'decoy' | 'smear' | 'contract' | 'surgery' | 'stakeout' | 'repair' | 'flash' | 'roomsense' | 'floodlight' | 'lockroom' | 'alarm' | 'replay' | 'doublebet' | 'frenzy' | 'wiretap' | 'premonition' | 'bond' | 'laststand' | 'rise' | 'intimidate' | 'fakeguilt' | 'switchtarget' | 'rumor' | 'interrogate' | 'raid' | 'security' | 'serialkiller' | 'janitor' | 'framer' | 'coroner' | 'tracker' | 'veteran' | 'journalist' | 'detective' | 'doctor' | 'bodyguard' | 'sheriff' | 'silencer' | 'survivor' | 'cupid' | 'baker' | 'hacker' | 'locksmith' | 'oracle' | 'gambler' | 'lightkeeper' | 'shapeshifter' | 'retributionist' | 'none';
   targets: string[];
   canSkip: boolean;
   submitted: boolean;

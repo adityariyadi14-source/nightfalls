@@ -113,7 +113,7 @@ export function botNight(state: GameState, botId: string) {
     else if (kind === 'stakeout') submitNightAction(state, botId, kind, rng.next() < 0.25 ? (pr.rooms ? rng.pick(pr.rooms) : rng.pick(pr.targets)) : null);
     else if (kind === 'survivor') submitNightAction(state, botId, kind, rng.next() < 0.5);
     else if (kind === 'veteran') submitNightAction(state, botId, kind, rng.next() < 0.3);
-    else if (kind === 'live' || kind === 'seance' || kind === 'martial' || kind === 'curfew' || kind === 'fakedeath' || kind === 'decoy') submitNightAction(state, botId, kind, rng.next() < (kind === 'decoy' ? 0.4 : kind === 'martial' || kind === 'fakedeath' ? 0.2 : 0.3));
+    else if (kind === 'live' || kind === 'seance' || kind === 'martial' || kind === 'curfew' || kind === 'fakedeath' || kind === 'decoy' || kind === 'smear') submitNightAction(state, botId, kind, rng.next() < (kind === 'decoy' ? 0.4 : kind === 'martial' || kind === 'fakedeath' ? 0.2 : 0.3));
     else if (kind === 'crumbs' || kind === 'lineup' || kind === 'gps' || kind === 'daylight' || kind === 'wire' || kind === 'gag' || kind === 'erase' || kind === 'scapegoat') submitNightAction(state, botId, kind, rng.next() < (kind === 'lineup' ? 0.5 : kind === 'daylight' ? 0.25 : 0.33) ? pickTarget(state, botId, pr, rng) : null);
     else if (kind === 'truearrow' || kind === 'hijack') {
       const pool = kind === 'hijack' ? pr.targets.filter((id) => !isMafia(getPlayer(state, id)?.role ?? 'citizen')) : pr.targets;
