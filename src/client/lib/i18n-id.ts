@@ -3610,4 +3610,5 @@ export const ID: Record<string, string> = {
   "Preview": "Pratinjau",
   "Choose your flex": "Pilih skin pamer",
   "Get skins from WISH to show them off here.": "Dapatkan skin dari WISH untuk dipamerkan di sini.",
+  "Profile frame": "Bingkai profil",
 };
