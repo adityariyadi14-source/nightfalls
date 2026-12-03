@@ -14,8 +14,9 @@ import { navigate } from '../lib/router';
 import { toast } from '../lib/toast';
 import { isFriend, addFriend, recordRoom, setMyRoom, startFriendNet, useFriends } from '../lib/friends';
 import { InviteSheet } from './Friends';
+import { openProfile } from '../components/PlayerProfile';
 import { SpectatorScreen } from '../game/SpectatorScreen';
-import { setMusicMood } from '../lib/audio';
+import { setMusicMood, sfx } from '../lib/audio';
 import { connect, send, useOnline } from '../online/socket';
 import { t } from '../lib/i18n';
 import { P2P_MODE } from '../lib/env';
@@ -209,18 +210,19 @@ function Lobby() {
           >
             <PlayerGrid>
               {room.players.map((p) => (
-                <motion.div key={p.id} layout initial={{ opacity: 0, y: -40, scale: 0.8 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 22 }}>
+                <motion.div key={p.id} layout className="relative" initial={{ opacity: 0, y: -40, scale: 0.8 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 22 }}>
                 <PlayerCard
                   p={{ ...p, alive: true, silenced: false, role: null, team: null }}
                   meId={me}
-                  footer={p.id !== me && (isHost || (p.fid && !isFriend(p.fid))) ? (
-                    <span className="flex items-center gap-2">
-                      {p.fid && !isFriend(p.fid) && <button data-add-friend={p.fid} className="text-[11px] text-accent2 hover:underline" onClick={() => { addFriend(p.fid!, { name: p.name, avatar: p.avatar, photo: p.photo, frame: p.frame }); toast(t('Friend added'), 'success'); }}>＋ {t('Friend')}</button>}
-                      {isHost && <button className="text-[11px] text-danger hover:underline" onClick={() => send({ t: 'kick', playerId: p.id })}>{t("remove")}</button>}
-                    </span>
-                  ) : p.fid && isFriend(p.fid) && p.id !== me ? <span className="text-[11px] text-muted">★ {t('Friend')}</span> : undefined}
+                  onSelect={() => { sfx.click(); openProfile({ fid: p.fid, name: p.name, avatar: p.avatar, photo: p.photo, frame: p.frame }); }}
+                  footer={isHost && p.id !== me ? <button className="text-[11px] text-danger hover:underline" onClick={(e) => { e.stopPropagation(); send({ t: 'kick', playerId: p.id }); }}>{t("remove")}</button> : p.fid && isFriend(p.fid) && p.id !== me ? <span className="text-[11px] text-muted">★ {t('Friend')}</span> : undefined}
                   badge={!p.connected ? <span className="chip !text-[10px]">{t("reconnecting\u2026")}</span> : undefined}
                 />
+                {/* add as a friend, right from the corner of their card */}
+                {p.id !== me && p.fid && !isFriend(p.fid) && (
+                  <motion.button type="button" data-add-friend={p.fid} aria-label={t('Add friend')} whileTap={{ scale: 0.85 }} onClick={(e) => { e.stopPropagation(); addFriend(p.fid!, { name: p.name, avatar: p.avatar, photo: p.photo, frame: p.frame }); sfx.success(); toast(t('Friend added'), 'success'); }}
+                    className="absolute -right-1.5 -top-1.5 z-10 flex h-7 w-7 items-center justify-center rounded-full text-[18px] font-bold leading-none text-black" style={{ background: '#30d158', boxShadow: '0 0 0 2px rgba(0,0,0,0.7), 0 2px 6px rgba(0,0,0,0.5)' }}>+</motion.button>
+                )}
                 </motion.div>
               ))}
               {Array.from({ length: Math.max(0, minPlayers - room.players.length) }).map((_, i) => (

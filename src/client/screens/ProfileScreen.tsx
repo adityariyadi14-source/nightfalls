@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { MyFlex } from '../components/PlayerProfile';
 import { Avatar } from '../components/Avatar';
 import { Group, IOS, IosButton, IosPage, NavBar, Row, SPRING } from '../components/ios';
 import { navigate } from '../lib/router';
@@ -139,6 +140,7 @@ function ProfileModern() {
         <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {tiles.map(([label, value, tint], k) => <Tile key={label} label={label} value={value} tint={tint} k={k} />)}
         </div>
+        <MyFlex />
         <Group header={t('More')}>
           <Row icon="🎩" iconBg="#ff453a" title={t('Mafia match history')} onClick={() => navigate('/stats')} />
           <Row icon="🏆" iconBg="#9db8ff" title={t('Deep Cover leaderboard')} onClick={() => navigate('/deepcover-board')} />

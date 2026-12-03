@@ -5,6 +5,7 @@ import { peerOptions, canUsePeerRooms } from '../online/p2p';
 import type { LobbyPlayerInfo } from '../../shared/protocol';
 import { cleanFid } from '../../shared/protocol';
 import { wornTag } from './cosmetics';
+import { cleanCard, markSocial, myCard, receiveSocial, type PublicCard } from './social';
 
 /* ============================================================ friends
  * Everyone you share a room with is remembered ("played with"); star them to make them a friend, or add a
@@ -72,7 +73,10 @@ export interface Invite { from: Friend; code: string; game?: string | null; at: 
 type Msg =
   | { t: 'ping'; from: Friend }
   | { t: 'pong'; from: Friend; room?: string | null; game?: string | null; inGame?: boolean }
-  | { t: 'invite'; from: Friend; code: string; game?: string | null };
+  | { t: 'invite'; from: Friend; code: string; game?: string | null }
+  | { t: 'card'; from: Friend }
+  | { t: 'cardOk'; from: Friend; card: unknown }
+  | { t: 'social'; from: Friend; kind: 'like' | 'unlike' | 'follow' | 'unfollow' };
 
 const presence = new Map<string, Presence>();
 let invite: Invite | null = null;
@@ -121,6 +125,11 @@ function onData(conn: DataConnection, raw: unknown) {
     conn.send({ t: 'pong', from: me(), room: mutual && !myRoom.inGame ? myRoom.code : null, game: mutual ? myRoom.game : null, inGame: myRoom.inGame } satisfies Msg);
     setTimeout(() => conn.close(), 1500);
     refreshLook(from);
+  } else if (m.t === 'card' || m.t === 'social') {
+    // my public card, and likes and follows: anyone may ask or send
+    if (m.t === 'social' && ['like', 'unlike', 'follow', 'unfollow'].includes(m.kind)) receiveSocial(from.fid, m.kind);
+    conn.send({ t: 'cardOk', from: me(), card: myCard(wornTag() ?? undefined) } satisfies Msg);
+    setTimeout(() => conn.close(), 1500);
   } else if (m.t === 'invite') {
     // invites only from friends or people played with: no spam from strangers
     const known = isFriend(from.fid) || (getPrefs().recent ?? []).some((r) => r.fid === from.fid);
@@ -182,4 +191,23 @@ export async function sendInvite(fid: string): Promise<boolean> {
   if (!myRoom.code) return false;
   const r = await talk(fid, { t: 'invite', from: me(), code: myRoom.code, game: myRoom.game }, false);
   return !!r;
+}
+
+/* ------------------------------------------------------------ profiles */
+const cards = new Map<string, PublicCard>();
+export const cachedCard = (fid: string) => cards.get(fid) ?? null;
+/** Ask a player for their public card (null when they cannot be reached). */
+export async function fetchCard(fid: string): Promise<PublicCard | null> {
+  const r = await talk(fid, { t: 'card', from: me() });
+  const c = r && r.t === 'cardOk' ? cleanCard(r.card) : null;
+  if (c) { cards.set(fid, c); emit(); }
+  return c;
+}
+/** Like or follow someone (or take it back); resolves with their updated card. */
+export async function sendSocial(fid: string, kind: 'like' | 'unlike' | 'follow' | 'unfollow'): Promise<PublicCard | null> {
+  markSocial(fid, kind);
+  const r = await talk(fid, { t: 'social', from: me(), kind });
+  const c = r && r.t === 'cardOk' ? cleanCard(r.card) : null;
+  if (c) { cards.set(fid, c); emit(); }
+  return c;
 }

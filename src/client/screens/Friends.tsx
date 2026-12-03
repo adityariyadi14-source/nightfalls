@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { openProfile } from '../components/PlayerProfile';
 import { AnimatePresence, motion } from 'framer-motion';
 import { IosPage, NavBar, IOS } from '../components/ios';
 import { Avatar } from '../components/Avatar';
@@ -117,6 +118,7 @@ export function FriendCard({ f, onClose, roomCode }: { f: Friend | null; onClose
             </div>
             <div className="mt-2 font-mono text-[12px] tracking-[0.15em]" style={{ color: IOS.label3 }}>{f.fid}</div>
             <div className="flex flex-col gap-2 p-5">
+              <button type="button" data-friend-view onClick={() => { onClose(); openProfile({ fid: f.fid, name: f.name, avatar: f.avatar, photo: f.photo, frame: f.frame }, true); }} className="h-11 rounded-[12px] text-[16px] font-semibold" style={{ background: IOS.fill2, color: IOS.blue }}>{t('View profile')}</button>
               {isFriend(f.fid) && pr?.room && !roomCode && <button type="button" onClick={() => { onClose(); navigate(`/join-${pr.room}`); }} className="h-12 rounded-[12px] text-[17px] font-semibold text-black" style={{ background: '#30d158' }}>{t('Join their room')}</button>}
               {isFriend(f.fid) && roomCode && <InviteBtn fid={f.fid} />}
               {!isFriend(f.fid) && <button type="button" onClick={() => { addFriend(f.fid, f); sfx.success(); toast(t('Friend added'), 'success'); }} className="h-12 rounded-[12px] text-[17px] font-semibold" style={{ background: IOS.blue }}>＋ {t('Add as friend')}</button>}

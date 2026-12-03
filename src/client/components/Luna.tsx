@@ -246,7 +246,7 @@ export function useIdleShow(enabled: boolean) {
 }
 
 /** A small Luna wearing a skin, for the Closet and the WISH screen. A big Mythical preview plays its show once. */
-export function MiniMoth({ def, size }: { def: FrameDef; size: number }) {
+export function MiniMoth({ def, size, cons }: { def: FrameDef; size: number; cons?: number }) {
   const th = consTheme(def);
   const glow = th.color;
   const [idle, setIdle] = useState(0);
@@ -255,7 +255,7 @@ export function MiniMoth({ def, size }: { def: FrameDef; size: number }) {
     <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
       <div className="absolute inset-[10%] rounded-full" style={{ background: `radial-gradient(circle, ${glow}33, transparent 70%)` }} />
       <Luna skin={def.moth} size={size} beat={def.rarity === 'mythical' ? 0.45 : 0.8} idle={idle} />
-      <span className="pointer-events-none absolute inset-0"><LunaCons id={def.id} size={size} /></span>
+      <span className="pointer-events-none absolute inset-0"><LunaCons id={def.id} size={size} cons={cons} /></span>
     </div>
   );
 }

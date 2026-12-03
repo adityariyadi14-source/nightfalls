@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { MyFlex } from '../components/PlayerProfile';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Avatar, AVATARS } from '../components/Avatar';
 import { Icon } from '../components/Icon';
@@ -196,6 +197,7 @@ export function ProfileClassic() {
                 <div key={k} className="rounded-[10px] bg-white/5 py-2"><div className="px-1 text-[10px] uppercase tracking-[0.2em] text-[#8c8173]">{k === 'Mafia' || k === 'Undercover' ? k : t(k)}</div><div className="font-['Anton'] text-[22px] text-[#f3ece0]">{v}</div></div>
               ))}
             </div>
+            <MyFlex classic />
             <div className="mt-3 space-y-2">
               <button type="button" onClick={() => { sfx.click(); navigate('/rewards'); }} className={linkBtn}><span>{t('Achievements')} <span className="text-[#c9bfae]">{achDone}/{ACHIEVEMENTS.length}</span></span><span>→</span></button>
               <button type="button" onClick={() => { sfx.click(); navigate('/stats'); }} className={linkBtn}><span>{t('Mafia match history')}</span><span>→</span></button>

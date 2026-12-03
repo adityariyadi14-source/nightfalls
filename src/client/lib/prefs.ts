@@ -108,6 +108,8 @@ export interface Prefs {
   /** people you added as friends, and people you played with recently */
   friends?: Friend[];
   recent?: Friend[];
+  /** who liked and follows me, who I like and follow, and the skins I show off */
+  social?: { likers: string[]; followers: string[]; following: string[]; liked: string[]; flex?: string[] };
 }
 
 const KEY = 'nightfall.prefs.v1';

@@ -1,6 +1,7 @@
 import { XmasEvent } from './screens/XmasEvent';
 import { NewYear, NewYearLayer } from './screens/NewYear';
 import { Friends, InvitePopup } from './screens/Friends';
+import { ProfileHost } from './components/PlayerProfile';
 import { startFriendNet } from './lib/friends';
 import { XmasGameFx, XmasIntroLayer, XmasLayer } from './components/XmasFx';
 import { useEffect, useState } from 'react';
@@ -129,6 +130,7 @@ export default function App() {
       <XmasLayer route={route.name} inGame={inGame} />
       <NewYearLayer inGame={inGame} />
       <InvitePopup />
+      <ProfileHost />
       {route.name === 'undercover-local' && <XmasGameFx game="uc" />}
       {initialRoute === 'landing' && <><Intro /><XmasIntroLayer /></>}
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.28, ease: 'easeOut' }} key={route.name + ('table' in route ? route.table ?? '' : '') + ('mode' in route ? `${route.mode ?? ''}${'n' in route ? route.n ?? '' : ''}` : '')} className={`min-h-full ${ucRoute ? 'uc' : ''}`}>

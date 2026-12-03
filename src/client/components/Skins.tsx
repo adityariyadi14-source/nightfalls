@@ -391,10 +391,10 @@ function ClockScene() {
 }
 
 /** Small card preview for the closet and the wish screen. */
-export function MiniCard({ def, size }: { def: FrameDef; size: number }) {
+export function MiniCard({ def, size, cons }: { def: FrameDef; size: number; cons?: number }) {
   return (
     <div className="relative overflow-hidden rounded-[4px]" style={{ width: size * 0.7, height: size }}>
-      {def.card && <CardBack skin={def.card} compact={size < 180} cons={consOf(def.id)} />}
+      {def.card && <CardBack skin={def.card} compact={size < 180} cons={cons ?? consOf(def.id)} />}
     </div>
   );
 }
@@ -569,7 +569,7 @@ function Starfish() {
 export const pinStyle = (pol?: PolSkin): CSSProperties | undefined => (pol?.pin ? { background: `radial-gradient(circle at 35% 30%, #fff8 0 18%, ${pol.pin} 45%, #000a 100%)` } : undefined);
 
 /** Small polaroid preview with the player's own face. */
-export function MiniPolaroid({ def, size }: { def: FrameDef; size: number }) {
+export function MiniPolaroid({ def, size, cons }: { def: FrameDef; size: number; cons?: number }) {
   const prefs = usePrefs();
   const pol = def.pol;
   const inner = Math.round(size * 0.72);
@@ -581,7 +581,7 @@ export function MiniPolaroid({ def, size }: { def: FrameDef; size: number }) {
       <div className="absolute inset-x-0 bottom-0 h-[3px]" />
       <span className="absolute inset-x-1 truncate text-center font-['Permanent_Marker'] leading-none" style={{ color: pol?.ink, bottom: Math.round(pad * 0.6), fontSize: Math.max(7, Math.round(size * 0.12)) }}>{prefs.name}</span>
       <PolaroidExtras pol={pol} />
-      <ConsAura level={consOf(def.id)} size={inner + pad * 2} round={false} color={consTheme(def).color} charm={consTheme(def).charm} />
+      <ConsAura level={cons ?? consOf(def.id)} size={inner + pad * 2} round={false} color={consTheme(def).color} charm={consTheme(def).charm} />
     </div>
   );
 }

@@ -16,11 +16,11 @@ import { Charm, ConsAura } from './ConsAura';
  *     and the star-owl's eyes opening now and then       and a golden shimmer
  * All SVG + SMIL, centred on Luna; the box is the size she is drawn at.
  */
-export function LunaCons({ id, size }: { id?: string | null; size: number }) {
+export function LunaCons({ id, size, cons }: { id?: string | null; size: number; cons?: number }) {
   const def = itemById(id);
   const calm = useCalm();
   if (!def?.moth) return null;
-  const lv = consOf(def.id);
+  const lv = cons ?? consOf(def.id);
   if (!lv) return null;
   if (def.id === 'moth-owl' && !calm) return <OwlCons lv={lv} size={size} />;
   if (def.id === 'moth-firefly' && !calm) return <FireflyCons lv={lv} size={size} />;
