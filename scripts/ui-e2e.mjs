@@ -46,7 +46,9 @@ try {
   for (const label of ['Closet', 'WISH', 'Shop', 'Rewards', 'Settings', 'How to play']) assert((await p.locator(`[data-menu] >> text=${label}`).count()) > 0, `menu has ${label}`);
   await p.click('[data-menu] >> text=Closet');
   await p.waitForSelector('text=collected');
-  assert((await p.locator('[data-item]').count()) > 10, 'the closet lists the frames');
+  // the frames you own are listed; the rest are summed up, and open into small locked tiles
+  await p.click('[data-missing] button');
+  assert((await p.locator('[data-item]').count()) + (await p.locator('[data-locked]').count()) > 10, 'the closet lists the frames, owned and still to find');
   // the shop: buy one Standard Fate
   await p.goto(BASE + '#shop');
   await p.waitForSelector('[data-buy="standard-1"]');
