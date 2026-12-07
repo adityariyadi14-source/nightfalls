@@ -3672,4 +3672,8 @@ export const ID: Record<string, string> = {
   "Buy the frame first.": "Beli bingkainya dulu.",
   "All six stars are lit.": "Keenam bintang sudah menyala.",
   "Not a frame.": "Bukan bingkai.",
+  "Card pack": "Pack kartu",
+  "Tear": "Sobek",
+  "Tap or swipe to open": "Ketuk atau geser untuk membuka",
+  "Still to find": "Masih dicari",
 };

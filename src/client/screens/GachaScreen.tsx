@@ -27,6 +27,7 @@ import { claimable } from '../lib/progress';
 import { useLook } from '../lib/look';
 import { Group, IOS, IosButton, IosPage, NavBar, Row, Segmented, SPRING } from '../components/ios';
 import { Still } from '../components/Still';
+import { CardPack, MoonRise } from '../components/WishOpeners';
 
 const ORDER: Rarity[] = RARITY_ORDER;
 const KIND_COLOR: Record<FateKind, string> = { enhanced: '#d9c6ff', standard: '#a8d4ff', moon: '#c6d6ff', lup: '#ffc27a', dusk: '#c9a8ff', ink: '#7fe0cf', lamp: '#ffd27a', luna: '#cfe3ff' };
@@ -102,6 +103,27 @@ function CoinIcon({ size = 18 }: { size?: number }) {
 
 function Count({ icon, n, plus }: { icon: JSX.Element; n: number; plus?: boolean }) {
   return <span className="inline-flex h-8 items-center gap-1.5 rounded-full pl-2 pr-3 text-[15px] font-semibold tabular-nums text-white" style={{ background: 'rgba(118,118,128,0.2)', backdropFilter: 'blur(20px)' }}>{icon}{n.toLocaleString('id-ID')}{plus && <span className="ml-0.5 flex h-[18px] w-[18px] items-center justify-center rounded-full text-[13px] leading-none" style={{ background: '#ffd60a', color: '#000' }}>+</span>}</span>;
+}
+
+/** What is still to find in a slot: small locked tiles by rarity, instead of a wall of "???" cards. */
+function MissingStrip({ items, classic }: { items: FrameDef[]; classic?: boolean }) {
+  const [open, setOpen] = useState(false);
+  if (!items.length) return null;
+  const by = [...RARITY_ORDER].reverse().map((r) => [r, items.filter((f) => f.rarity === r)] as const).filter(([, l]) => l.length);
+  return (
+    <div data-missing className={`mt-5 rounded-[16px] p-3 ${classic ? 'border border-white/10 bg-black/30' : ''}`} style={classic ? undefined : { background: 'rgba(255,255,255,0.04)' }}>
+      <button type="button" onClick={() => { sfx.click(); setOpen((v) => !v); }} className="flex w-full items-center justify-between text-left">
+        <span className={classic ? "font-['Anton'] text-[14px] uppercase tracking-[0.15em] text-[#c9bfe0]" : 'text-[15px] font-semibold'}>🔒 {t('Still to find')} · {items.length}</span>
+        <span className="text-[13px] text-white/60">{open ? t('Hide') : t('Show')}</span>
+      </button>
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">{by.map(([r, l]) => <span key={r} className="text-[12px] font-semibold" style={{ color: RARITY[r].color }}>{t(RARITY[r].name)} {l.length}</span>)}</div>
+      {open && by.map(([r, l]) => (
+        <div key={r} className="mt-3 flex flex-wrap gap-1.5">
+          {l.map((f) => <span key={f.id} data-locked={f.id} className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[13px]" style={{ background: 'rgba(118,118,128,0.14)', boxShadow: `inset 0 0 0 1.5px ${RARITY[r].color}66` }}>🔒</span>)}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 /** Your face wearing a frame, at a given star level. */
@@ -381,6 +403,9 @@ function WishCinematic({ results, onClose, kind = 'enhanced' }: { results: PullR
   const steps = RARITY_ORDER.slice(1, rank(best) + 1); // tiers to climb through after white
   const order = useMemo(() => [...results].sort((a, b) => rank(a.frame.rarity) - rank(b.frame.rarity)), [results]);
   const [stage, setStage] = useState<WishStage>('summon');
+  // Mafia cards open from a pack, Luna skins rise with the moon; everything else gets the star show
+  const opener = results.every((r) => slotOf(r.frame) === 'card') ? 'pack' : results.every((r) => slotOf(r.frame) === 'moth') ? 'moon' : null;
+  const [opening, setOpening] = useState(!!opener);
   const hint = rank(best) >= 2 ? tierColor(best) : '#ffffff'; // the lead comet already glows a little in the best colour
   const [tier, setTier] = useState<Rarity>('common');
   const [hush, setHush] = useState(false);
@@ -393,6 +418,7 @@ function WishCinematic({ results, onClose, kind = 'enhanced' }: { results: PullR
   useEffect(() => {
     timers.current.forEach(clearTimeout);
     timers.current = [];
+    if (opening) return;
     if (stage === 'summon') { sfx.wishOrbit(); later(1250, () => setStage('meteor')); }
     if (stage === 'meteor') { sfx.wishMeteor(); later(1500, () => setStage(ten ? 'orbit' : 'climb')); }
     if (stage === 'orbit') { sfx.wishOrbit(); later(2100, () => sfx.wishMerge()); later(2300, () => setStage('climb')); }
@@ -415,7 +441,7 @@ function WishCinematic({ results, onClose, kind = 'enhanced' }: { results: PullR
       if (best === 'mythical') { sfx.wishStep(3); later(1700, () => sfx.wishMerge()); later(1950, () => sfx.wishFanfare(4)); later(5200, () => setStage('item')); }
       else { sfx.wishFanfare(rank(best)); later(2200, () => setStage('item')); }
     }
-  }, [stage]);
+  }, [stage, opening]);
 
   // A Mythical gets its own trailer before it is shown.
   const [teased, setTeased] = useState<number[]>([]);
@@ -439,11 +465,17 @@ function WishCinematic({ results, onClose, kind = 'enhanced' }: { results: PullR
     else if (ten) setStage('summary');
     else onClose();
   };
-  const skip = () => (ten ? setStage('summary') : onClose());
+  const skip = () => { setOpening(false); ten ? setStage('summary') : onClose(); };
   const cur = order[i];
 
   return (
     <motion.div className="fixed inset-0 z-[70] overflow-hidden bg-black text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={next}>
+      {opening && (
+        <div className="absolute inset-0 z-10">
+          {opener === 'pack' ? <CardPack count={results.length} color={tierColor(best)} rare={rank(best) >= 3} onDone={() => { setOpening(false); setStage('item'); }} />
+            : <MoonRise color={tierColor(best)} rare={rank(best) >= 3} onDone={() => { setOpening(false); setStage('item'); }} />}
+        </div>
+      )}
       {stage !== 'summary' && stage !== 'item' && <Sky stage={stage} />}
       {stage !== 'summary' && (
         <button type="button" onClick={(e) => { e.stopPropagation(); skip(); }} className="absolute right-4 top-4 z-20 rounded-full border border-white/25 bg-black/40 px-4 py-1.5 text-[12px] uppercase tracking-[0.2em] text-white/80">{t('Skip')} ▸▸</button>
@@ -685,7 +717,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
   return (
     <div className="ios relative min-h-screen overflow-hidden pb-12" style={{ fontFamily: IOS.font, color: IOS.label, background: tab === 'wish' ? 'radial-gradient(70% 45% at 50% 0%, rgba(160,110,255,0.22), transparent 70%), linear-gradient(180deg, #0d0a16, #000 70%)' : tab === 'closet' ? 'radial-gradient(70% 45% at 50% 0%, rgba(94,92,230,0.22), transparent 70%), linear-gradient(180deg, #0a0a14, #000 70%)' : 'radial-gradient(70% 45% at 50% 0%, rgba(255,159,10,0.18), transparent 70%), linear-gradient(180deg, #120d06, #000 70%)' }}>
       {Array.from({ length: 30 }, (_, k) => <span key={k} className="pointer-events-none absolute h-[2px] w-[2px] rounded-full bg-white" style={{ left: `${(k * 37) % 100}%`, top: `${(k * 53) % 50}%`, opacity: 0.1 + ((k * 7) % 10) / 40 }} />)}
-      <div className="relative mx-auto max-w-3xl px-4">
+      <div className={`relative mx-auto px-4 ${tab === 'closet' ? 'max-w-3xl lg:max-w-6xl' : 'max-w-3xl'}`}>
         <NavBar back="/" backLabel="Nightfalls" title={tab === 'wish' ? 'WISH' : tab === 'closet' ? t('Closet') : t('Shop')} tint="#c9a2ff" right={
           <div className="flex gap-1.5">
             {([['closet', '👔', t('Closet')], ['wish', '✨', 'WISH'], ['shop', '🛍️', t('Shop')]] as const).filter(([k]) => k !== tab).map(([k, icon, label]) => (
@@ -764,9 +796,12 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
           const slotIcon: Record<Slot, string> = { frame: '👤', card: '🃏', polaroid: '📸', dossier: '🗂️', sketchbook: '✏️', casefile: '📒', moth: '🦋' };
           const items = FRAMES.filter((f) => slotOf(f) === slot);
           const have = items.filter((f) => owned.has(f.id)).length;
-          const shown = [...items].filter((f) => !ownedOnly || owned.has(f.id)).sort((a, b) => rank(b.rarity) - rank(a.rarity) || Number(owned.has(b.id)) - Number(owned.has(a.id)));
+          const shown = items.filter((f) => owned.has(f.id)).sort((a, b) => rank(b.rarity) - rank(a.rarity));
+          const missing = items.filter((f) => !owned.has(f.id));
+          void ownedOnly;
           return (
-          <div className="pb-6">
+          <div className="pb-6 lg:grid lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start lg:gap-6">
+            <div className="lg:sticky lg:top-3">
             {/* what you are wearing */}
             <motion.div key={slot} initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={SPRING} className="relative mt-3 flex flex-col items-center overflow-hidden rounded-[22px] px-5 pb-5 pt-6" style={{ background: worn ? `radial-gradient(80% 70% at 50% 0%, ${RARITY[worn.rarity].color}40, transparent 70%), ${IOS.cell}` : IOS.cell, boxShadow: '0 0 0 0.5px rgba(255,255,255,0.08) inset' }}>
               <motion.div animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 3.4, ease: 'easeInOut' }}><Preview frame={worn} level={worn ? w.levels[worn.id] ?? 1 : 1} size={slot === 'frame' ? 96 : 112} /></motion.div>
@@ -775,6 +810,8 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
               <p className="mt-1 max-w-[26rem] text-center text-[13px] leading-[18px]" style={{ color: IOS.label2 }}>{slot !== 'frame' && isSilentNight(wornIn(slot)) ? t('A Christmas skin from the Silent Night banner. In its game: +10% Stardust, +50% gingerbread, and Christmas all around, more with every constellation.') : slot === 'frame' ? t('Tap a frame to wear it. Spend shards to raise it to ★{n}: each star adds more light.', { n: MAX_LEVEL }) : slot === 'polaroid' ? t('Your photo on the Undercover board. Everyone at the table sees it. From the Under the Lup banner.') : t(SLOT_HELP[slot])}</p>
               {worn && <IosButton className="mt-3" size="medium" kind="gray" tint={IOS.label} onClick={() => { equip(undefined, slot); sfx.click(); }}>{t('Take off')}</IosButton>}
             </motion.div>
+            </div>
+            <div className="min-w-0">
 
             {/* which slot */}
             <div className="scrollbar-thin -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1">
@@ -791,11 +828,10 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
                 <div className="flex justify-between text-[13px]" style={{ color: IOS.label2 }}><span>{t('{n} of {m} collected', { n: have, m: items.length })}</span><span className="tabular-nums">{items.length ? Math.round((have / items.length) * 100) : 0}%</span></div>
                 <div className="mt-1.5 h-1.5 overflow-hidden rounded-full" style={{ background: IOS.fill }}><motion.div className="h-full rounded-full" style={{ background: 'linear-gradient(90deg, #5e5ce6, #bf5af2)' }} initial={{ width: 0 }} animate={{ width: `${items.length ? (have / items.length) * 100 : 0}%` }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }} /></div>
               </div>
-              <div className="w-[150px]"><Segmented id="closet-filter" value={ownedOnly ? 'mine' : 'all'} onChange={(v) => setOwnedOnly(v === 'mine')} options={[{ value: 'all', label: t('All') }, { value: 'mine', label: t('Owned') }]} /></div>
             </div>
 
             {/* the collection */}
-            <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
+            <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-4 xl:grid-cols-5">
               {shown.map((f, k) => {
                 const mine = owned.has(f.id);
                 const on = wornIn(slot) === f.id;
@@ -803,10 +839,10 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
                 const cost = upgradeCost(f.id);
                 const col = RARITY[f.rarity].color;
                 return (
-                  <motion.div key={f.id} data-item={f.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: Math.min(k, 15) * 0.02 }} className="relative flex flex-col items-center overflow-hidden rounded-[16px] px-2 pb-2.5 pt-4" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 150px', contain: 'layout paint', background: on ? `linear-gradient(180deg, ${col}26, ${IOS.cell})` : IOS.cell, boxShadow: on ? `0 0 0 2px ${col} inset, 0 10px 24px -14px ${col}` : '0 0 0 0.5px rgba(255,255,255,0.08) inset' }}>
-                    <span className="absolute inset-x-0 top-0 h-[3px]" style={{ background: col, opacity: mine ? 1 : 0.35 }} />
+                  <motion.div key={f.id} data-item={f.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: Math.min(k, 15) * 0.02 }} className="relative flex flex-col items-center rounded-[16px] px-2 pb-2.5 pt-2" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 170px', background: on ? `linear-gradient(180deg, ${col}26, ${IOS.cell})` : IOS.cell, boxShadow: on ? `0 0 0 2px ${col} inset, 0 10px 24px -14px ${col}` : `inset 0 3px 0 ${col}, 0 0 0 0.5px rgba(255,255,255,0.08) inset` }}>
                     <button type="button" disabled={!mine} onClick={() => { equip(f.id); sfx.select(); }} className="flex w-full flex-col items-center">
-                      {mine ? <Still><Preview frame={f} level={lv} size={slot === 'frame' ? 54 : 70} /></Still> : (
+                      {/* the frame's art reaches well past the photo: give it room so the name stays clear */}
+                      {mine ? <div className="flex items-center justify-center" style={{ height: slot === 'frame' ? 96 : 84 }}><Still><Preview frame={f} level={lv} size={slot === 'frame' ? 52 : 70} /></Still></div> : (
                         // not yours yet: a still silhouette (an animated frame under a grey filter repaints every frame)
                         <div className="flex items-center justify-center" style={{ width: slot === 'frame' ? 54 : 70, height: slot === 'frame' ? 54 : 70 }}>
                           <div className={slot === 'frame' ? 'h-full w-full rounded-[10px]' : 'h-[80%] w-[64%] rounded-[6px]'} style={{ background: 'rgba(118,118,128,0.14)', boxShadow: `0 0 0 2px ${col}40 inset` }} />
@@ -828,7 +864,9 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
               })}
             </div>
             {!shown.length && <p className="mt-8 text-center text-[15px]" style={{ color: IOS.label2 }}>{t('Nothing here yet. Wish on a banner to find some.')}</p>}
+            <MissingStrip items={missing} />
             <div className="mt-6 flex justify-center"><IosButton size="medium" kind="tinted" tint="#bf5af2" onClick={() => navigate('/wish')}>✨ {t('Find more on WISH')}</IosButton></div>
+            </div>
           </div>
           );
         })()}
@@ -1027,7 +1065,8 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
           const f = itemById(b.featured[0]);
           return (
             <motion.button key={b.id} type="button" whileTap={{ scale: 0.95 }} onClick={() => { sfx.select(); setBannerId(b.id); }} className={`relative flex flex-1 items-center gap-2 overflow-hidden rounded-[14px] p-2.5 text-left transition ${on ? '' : 'opacity-55'}`} style={{ background: BANNER_LOOK[b.id].bg, boxShadow: on ? `0 0 0 2px ${BANNER_LOOK[b.id].glow} inset` : '0 0 0 0.5px rgba(255,255,255,0.1) inset' }}>
-              {f && <Still><Preview frame={f} size={30} /></Still>}
+              {/* the frame's art spills well past its size: give it a box of its own so the name stays clear */}
+              {f && <span className="flex h-12 w-12 shrink-0 items-center justify-center"><Still><Preview frame={f} size={slotOf(f) === 'frame' ? 24 : 34} /></Still></span>}
               <span className="min-w-0">
                 <span className="block truncate text-[15px] font-semibold leading-5 tracking-[-0.01em] text-white">{t(b.name)}</span>
                 <span className="block text-[10px] uppercase tracking-wider" style={{ color: BANNER_LOOK[b.id].glow }}>{b.endsAt ? t('Limited') : t('Standard')}</span>
@@ -1402,7 +1441,7 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
   return (
     <div className="relative min-h-screen overflow-hidden pb-12" style={{ background: 'radial-gradient(70% 50% at 50% 0%, rgba(160,110,255,0.18), transparent 70%), radial-gradient(120% 90% at 50% 40%, #171024, #07050b 80%)' }}>
       {Array.from({ length: 40 }, (_, k) => <span key={k} className="pointer-events-none absolute h-[2px] w-[2px] rounded-full bg-white" style={{ left: `${(k * 37) % 100}%`, top: `${(k * 53) % 70}%`, opacity: 0.15 + ((k * 7) % 10) / 25 }} />)}
-      <div className="relative mx-auto max-w-3xl px-4 pt-4">
+      <div className={`relative mx-auto px-4 pt-4 ${tab === 'closet' ? 'max-w-3xl lg:max-w-6xl' : 'max-w-3xl'}`}>
         <div className="flex items-center justify-between gap-2">
           <button type="button" onClick={() => { sfx.click(); history.length > 1 ? history.back() : navigate('/'); }} className="flex h-11 w-11 items-center justify-center rounded-full bg-[#efe9df] text-[#1c1816] shadow-[0_4px_0_rgba(0,0,0,0.5)]" aria-label={t('Back')}><Icon name="back" size={18} /></button>
           <AccountChip />
@@ -1459,7 +1498,8 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
         )}
 
         {tab === 'closet' && (
-          <div className="mt-4">
+          <div className="mt-4 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-6">
+            <div className="lg:sticky lg:top-3">
             <div className="mb-3 grid grid-cols-3 gap-1 rounded-[12px] bg-black/40 p-1">
               {SLOTS.map((k) => (
                 <button key={k} type="button" onClick={() => { sfx.click(); setSlot(k); }} className={`rounded-[9px] px-1 py-2 text-[12px] font-bold leading-tight transition-colors ${slot === k ? 'bg-white/15 text-white' : 'text-[#9d93b4]'}`}>{t(SLOT_LABEL[k])}</button>
@@ -1473,20 +1513,22 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
               </div>
               <button type="button" onClick={() => { equip(undefined, slot); sfx.click(); }} className="rounded-full border border-white/20 px-3 py-1 text-[12px] text-[#c9bfe0]">{t(NONE_LABEL[slot])}</button>
             </div>
-            <p className="mb-3 text-[12px] text-[#c9bfe0]">{slot !== 'frame' && isSilentNight(wornIn(slot)) ? t('A Christmas skin from the Silent Night banner. In its game: +10% Stardust, +50% gingerbread, and Christmas all around, more with every constellation.') : slot === 'frame' ? t('Tap a frame to wear it. Spend shards to raise it to ★{n}: each star adds more light.', { n: MAX_LEVEL }) : slot === 'polaroid' ? t('Your photo on the Undercover board. Everyone at the table sees it. From the Under the Lup banner.') : t(SLOT_HELP[slot])}</p>
-            {[...ORDER].reverse().filter((r) => FRAMES.some((f) => f.rarity === r && slotOf(f) === slot)).map((r) => (
+            <p className="mb-3 text-[12px] text-[#c9bfe0] lg:hidden">{slot !== 'frame' && isSilentNight(wornIn(slot)) ? t('A Christmas skin from the Silent Night banner. In its game: +10% Stardust, +50% gingerbread, and Christmas all around, more with every constellation.') : slot === 'frame' ? t('Tap a frame to wear it. Spend shards to raise it to ★{n}: each star adds more light.', { n: MAX_LEVEL }) : slot === 'polaroid' ? t('Your photo on the Undercover board. Everyone at the table sees it. From the Under the Lup banner.') : t(SLOT_HELP[slot])}</p>
+            </div>
+            <div className="min-w-0">
+            {[...ORDER].reverse().filter((r) => FRAMES.some((f) => f.rarity === r && slotOf(f) === slot && owned.has(f.id))).map((r) => (
               <div key={r} className="mb-4">
                 <div className="mb-2 font-['Anton'] text-[15px] uppercase tracking-[0.15em]" style={{ color: RARITY[r].color }}>{t(RARITY[r].name)}</div>
-                <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
-                  {FRAMES.filter((f) => f.rarity === r && slotOf(f) === slot).map((f) => {
+                <div className="grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-4 xl:grid-cols-5">
+                  {FRAMES.filter((f) => f.rarity === r && slotOf(f) === slot && owned.has(f.id)).map((f) => {
                     const have = owned.has(f.id);
                     const on = wornIn(slot) === f.id;
                     const lv = w.levels[f.id] ?? 1;
                     const cost = upgradeCost(f.id);
                     return (
                       <div key={f.id} data-item className="relative flex flex-col items-center rounded-[10px] border bg-black/30 p-2 pt-4" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 140px', contain: 'layout paint', borderColor: on ? RARITY[r].color : 'rgba(255,255,255,0.1)', boxShadow: on ? `0 0 18px -4px ${RARITY[r].color}` : undefined }}>
-                        <button type="button" disabled={!have} onClick={() => { equip(f.id); sfx.select(); }} className="flex flex-col items-center">
-                          {have ? <Preview frame={f} level={lv} size={slot === 'frame' ? 50 : 66} /> : (
+                        <button type="button" disabled={!have} onClick={() => { equip(f.id); sfx.select(); }} className="flex w-full min-w-0 flex-col items-center">
+                          {have ? <div className="flex items-center justify-center" style={{ height: slot === 'frame' ? 92 : 80 }}><Still><Preview frame={f} level={lv} size={slot === 'frame' ? 50 : 66} /></Still></div> : (
                             <div className="flex items-center justify-center" style={{ width: slot === 'frame' ? 50 : 66, height: slot === 'frame' ? 50 : 66 }}>
                               <div className={slot === 'frame' ? 'h-full w-full rounded-[10px]' : 'h-[80%] w-[64%] rounded-[6px]'} style={{ background: 'rgba(118,118,128,0.14)', boxShadow: `0 0 0 2px ${RARITY[r].color}40 inset` }} />
                             </div>
@@ -1509,7 +1551,10 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
                 </div>
               </div>
             ))}
-            <p className="text-center text-[12px] text-[#9d93b4]">{t('{n} of {m} collected', { n: FRAMES.filter((f) => slotOf(f) === slot && owned.has(f.id)).length, m: FRAMES.filter((f) => slotOf(f) === slot).length })}</p>
+            {!FRAMES.some((f) => slotOf(f) === slot && owned.has(f.id)) && <p className="my-6 text-center text-[13px] text-[#c9bfe0]">{t('Nothing here yet. Wish on a banner to find some.')}</p>}
+            <MissingStrip classic items={FRAMES.filter((f) => slotOf(f) === slot && !owned.has(f.id))} />
+            <p className="mt-3 text-center text-[12px] text-[#9d93b4]">{t('{n} of {m} collected', { n: FRAMES.filter((f) => slotOf(f) === slot && owned.has(f.id)).length, m: FRAMES.filter((f) => slotOf(f) === slot).length })}</p>
+            </div>
           </div>
         )}
       </div>
@@ -1584,7 +1629,8 @@ function WishTabClassic({ game, setGame, bannerId, setBannerId, pity, mpity, gua
           const f = itemById(b.featured[0]);
           return (
             <motion.button key={b.id} type="button" whileTap={{ scale: 0.95 }} onClick={() => { sfx.select(); setBannerId(b.id); }} className={`relative flex flex-1 items-center gap-2 overflow-hidden rounded-[12px] border p-2 text-left transition ${on ? 'border-white/60' : 'border-white/10 opacity-60'}`} style={{ background: BANNER_LOOK[b.id].bg }}>
-              {f && <Preview frame={f} size={30} />}
+              {/* the frame's art spills well past its size: give it a box of its own so the name stays clear */}
+              {f && <span className="flex h-12 w-12 shrink-0 items-center justify-center"><Still><Preview frame={f} size={slotOf(f) === 'frame' ? 24 : 34} /></Still></span>}
               <span className="min-w-0">
                 <span className="block truncate font-['Anton'] text-[14px] uppercase leading-tight text-white">{t(b.name)}</span>
                 <span className="block text-[10px] uppercase tracking-wider" style={{ color: BANNER_LOOK[b.id].glow }}>{b.endsAt ? t('Limited') : t('Standard')}</span>
