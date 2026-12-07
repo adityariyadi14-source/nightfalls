@@ -331,7 +331,7 @@ function ClassicGame({ v, actions, roomCode }: { v: CcView; actions: CcActions; 
     paid.current = true;
     const best = Math.max(...Object.values(v.scores));
     const n = rewardGame(`cc-${v.id}`, (v.scores[me] ?? 0) === best && best > 0, { game: 'cc', online: true });
-    if (n) setTimeout(() => toast(t('+{n} coins', { n }), 'success'), 1500);
+    if (n) setTimeout(() => toast(t('+{n} Stardust', { n }), 'success'), 1500);
   }, [v.phase]);
   // a sound when a new question arrives for the witnesses
   const qn = c?.questions.length ?? 0;
@@ -536,7 +536,7 @@ export function ColdCaseLocal() {
     paid.current = true;
     const best = Math.max(...Object.values(s.scores));
     const n = rewardGame(`ccl-${s.id}`, (s.scores.p0 ?? 0) === best && best > 0, { game: 'cc', online: false });
-    if (n) setTimeout(() => toast(t('+{n} coins', { n }), 'success'), 1500);
+    if (n) setTimeout(() => toast(t('+{n} Stardust', { n }), 'success'), 1500);
   }, [s?.phase]);
 
   const start = () => {
@@ -688,7 +688,7 @@ function TurnsGame({ v, actions, roomCode }: { v: CcView; actions: CcActions; ro
     paid.current = true;
     const best = Math.max(...Object.values(v.scores));
     const n = rewardGame(`cc-${v.id}`, (v.scores[me] ?? 0) === best && best > 0, { game: 'cc', online: true });
-    if (n) setTimeout(() => toast(t('+{n} coins', { n }), 'success'), 1500);
+    if (n) setTimeout(() => toast(t('+{n} Stardust', { n }), 'success'), 1500);
   }, [v.phase]);
   useEffect(() => { if (myTurn) sfx.notify(); }, [v.turn]);
   const qcount = turnCase?.questions.length ?? 0;

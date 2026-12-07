@@ -1,3 +1,5 @@
+import { wallet } from '../lib/cosmetics';
+import { StardustIcon } from '../components/Stardust';
 import { NY_YEAR, exchangeOn, giftReady, nyOn } from '../lib/newyear';
 import { XmasLights } from '../components/XmasFx';
 import { adventClaimable, xmasOn } from '../lib/xmas';
@@ -34,6 +36,7 @@ export function Landing() {
         <div className="flex items-center gap-2">
           <RewardsButton />
           <button type="button" onClick={() => { sfx.click(); navigate('/wish'); }} className="rounded-full border border-[#d9a21b]/60 bg-black/50 px-3 py-1.5 text-[12px] font-bold uppercase tracking-wider text-[#ffe08a]">✨ {t('WISH')}</button>
+          <button type="button" onClick={() => { sfx.click(); navigate('/shop'); }} className="flex items-center gap-1.5 rounded-full border border-white/15 bg-black/50 px-3 py-1.5 text-[12px] font-bold tabular-nums text-[#ffe08a]" aria-label={t('Shop')}><StardustIcon size={14} />{wallet().coins.toLocaleString('id-ID')}</button>
           <span className="hidden sm:block"><LangSwitch /></span>
           <MenuButton onClick={() => setMenu(true)} badge={claimable()} />
         </div>

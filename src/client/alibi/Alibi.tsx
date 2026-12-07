@@ -226,7 +226,7 @@ function AlGame({ v, me, isHost, offset, code }: { v: AlView; me: string; isHost
     const coins = 25 + (won ? 25 : 0);
     setPrefs({ coins: wallet().coins + coins, paidGames: [...(p.paidGames ?? []), key].slice(-60) });
     giveFates('standard', won ? 1 : 0);
-    setTimeout(() => toast(t('+{n} coins', { n: coins }), 'success'), 900);
+    setTimeout(() => toast(t('+{n} Stardust', { n: coins }), 'success'), 900);
   }, [v.phase]);
   const qTotal = v.phase === 'read' ? v.settings.read : v.phase === 'vote' ? 60 : 20;
   return (
@@ -391,7 +391,7 @@ export function AlibiDaily() {
       const sc = all.filter((a, i) => a === d.questions[i].correct).length;
       const p = getPrefs();
       setPrefs({ alibi: { daily: { ...(p.alibi?.daily ?? {}), [today]: { score: sc, of: all.length, ms: Date.now() - t0.current } } }, coins: wallet().coins + 20 + sc * 5 });
-      setTimeout(() => toast(t('+{n} coins', { n: 20 + sc * 5 }), 'success'), 600);
+      setTimeout(() => toast(t('+{n} Stardust', { n: 20 + sc * 5 }), 'success'), 600);
       setTimeout(() => setStage('done'), 700);
     } else setTimeout(() => setK((x) => x + 1), 450);
   };

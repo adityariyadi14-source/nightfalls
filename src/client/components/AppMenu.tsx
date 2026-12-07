@@ -1,3 +1,4 @@
+import { StardustIcon } from './Stardust';
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Avatar } from './Avatar';
@@ -23,7 +24,13 @@ import { AppGroup } from './AppInstall';
 export function MenuButton({ onClick, badge }: { onClick: () => void; badge?: number }) {
   return (
     <motion.button id="app-menu" type="button" whileTap={{ scale: 0.9 }} transition={SPRING} onClick={() => { sfx.click(); onClick(); }} aria-label={t('Menu')} className="relative flex h-9 w-9 items-center justify-center rounded-full" style={{ background: IOS.fill2 }}>
-      <svg width="18" height="14" viewBox="0 0 18 14" aria-hidden><path d="M1 1h16M1 7h16M1 13h16" stroke="#fff" strokeWidth="2" strokeLinecap="round" /></svg>
+      {/* an eclipse: the moon with a dark disc slipping over it and a thin glowing rim */}
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden>
+        <defs><radialGradient id="ecl" cx="40%" cy="38%" r="70%"><stop offset="0" stopColor="#fff8e6" /><stop offset="1" stopColor="#c9b7ff" /></radialGradient></defs>
+        <circle cx="10" cy="10" r="7.2" fill="url(#ecl)" />
+        <circle cx="12.6" cy="8.6" r="6.4" fill="#141418" />
+        <circle cx="10" cy="10" r="8.6" fill="none" stroke="#c9b7ff" strokeOpacity="0.35" strokeWidth="0.8" />
+      </svg>
       {!!badge && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full" style={{ background: '#ff453a', boxShadow: '0 0 0 2px #000' }} />}
     </motion.button>
   );
@@ -61,7 +68,7 @@ export function AppMenu({ open, onClose }: { open: boolean; onClose: () => void 
               <Group header={t('Collection')}>
                 <Row icon="👔" iconBg="#5e5ce6" title={t('Closet')} subtitle={t('{n} items · what you wear in every game', { n: owned })} onClick={() => go('/closet')} />
                 <Row icon="✨" iconBg="#bf5af2" title="WISH" subtitle={t('Banners for every game')} onClick={() => go('/wish')} />
-                <Row icon="🛍️" iconBg="#ff9f0a" title={t('Shop')} subtitle={<span className="tabular-nums">🪙 {w.coins.toLocaleString('id-ID')}</span>} onClick={() => go('/shop')} />
+                <Row icon="🛍️" iconBg="#ff9f0a" title={t('Shop')} subtitle={<span className="inline-flex items-center gap-1 tabular-nums"><StardustIcon size={13} /> {w.coins.toLocaleString('id-ID')}</span>} onClick={() => go('/shop')} />
                 <Row icon="🎁" iconBg="#ff375f" title={t('Rewards')} value={gifts > 0 ? <span className="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full px-1.5 text-[13px] font-semibold text-white" style={{ background: '#ff453a' }}>{gifts}</span> : undefined} onClick={() => go('/rewards')} />
                 <Row icon="👤" iconBg="#0a84ff" title={t('Profile')} subtitle={t('Stats, name, photo and sign-in')} onClick={() => go('/profile')} />
                 <Row icon="👥" iconBg="#30d158" title={t('Friends')} subtitle={t('Your friend code, who is online, who you played with')} onClick={() => go('/friends')} />

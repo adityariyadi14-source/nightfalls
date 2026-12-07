@@ -338,7 +338,7 @@ function DcResults({ view, me, isHost, code }: { view: DcView; me: string; isHos
     setPrefs({ coins: wallet().coins + coins, paidGames: [...(p.paidGames ?? []), key].slice(-60) });
     giveFates('luna', 1);
     sfx.wishFanfare(won ? 3 : 1);
-    setTimeout(() => toast(t('+{n} coins · +1 Shards of Luna', { n: coins }), 'success'), 900);
+    setTimeout(() => toast(t('+{n} Stardust · +1 Shards of Luna', { n: coins }), 'success'), 900);
   }, []);
   const podium = ranked.slice(0, 3);
   const order = podium.length === 3 ? [podium[1], podium[0], podium[2]] : podium;

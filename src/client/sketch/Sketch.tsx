@@ -326,7 +326,7 @@ export function SketchGame({ view: v, actions, roomCode }: { view: SkView; actio
     paid.current = true;
     const best = Math.max(...Object.values(v.scores));
     const n = rewardGame(`sk-${v.id}`, (v.scores[me] ?? 0) === best && best > 0, { game: 'sk', online: true });
-    if (n) setTimeout(() => toast(t('+{n} coins', { n }), 'success'), 1500);
+    if (n) setTimeout(() => toast(t('+{n} Stardust', { n }), 'success'), 1500);
   }, [v.phase]);
   const gotCount = Object.keys(v.guessed).length;
   useEffect(() => { if (gotCount) { sfx.success(); setTimeout(sfx.coin, 250); } }, [gotCount]);
@@ -482,7 +482,7 @@ export function SketchLocal() {
     paid.current = true;
     const best = Math.max(...Object.values(s.scores));
     const n = rewardGame(`skl-${s.id}`, (s.scores.p0 ?? 0) === best && best > 0, { game: 'sk', online: false });
-    if (n) setTimeout(() => toast(t('+{n} coins', { n }), 'success'), 1500);
+    if (n) setTimeout(() => toast(t('+{n} Stardust', { n }), 'success'), 1500);
   }, [s?.phase]);
   if (s && s.round !== lastRound.current && s.phase === 'choose') { lastRound.current = s.round; if (stage === 'play') setTimeout(() => setStage('pass'), 0); }
 

@@ -581,7 +581,7 @@ export function rewardGame(gameId: string, won: boolean, info?: Omit<GameInfo, '
   const amount = snCoins(g, PLAY_REWARD + (won ? WIN_REWARD : 0));
   setPrefs({ coins: wallet().coins + amount, paidGames: [...paid, gameId].slice(-60) });
   candyForGame(g);
-  if (snBonus(g)) setTimeout(() => toast(t('Silent Night: +10% coins, +50% candy canes'), 'success'), 1600);
+  if (snBonus(g)) setTimeout(() => toast(t('Silent Night: +10% Stardust, +50% candy canes'), 'success'), 1600);
   // every finished game also pays one shard for that game's own banner
   giveFates(info?.game === 'uc' ? 'lup' : info?.game === 'cc' ? 'dusk' : info?.game === 'sk' ? 'ink' : 'moon', GAME_SHARDS);
   recordGame({ game: 'mafia', ...info, won });

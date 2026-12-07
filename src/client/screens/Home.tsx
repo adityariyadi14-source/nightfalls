@@ -1,3 +1,4 @@
+import { StardustIcon } from '../components/Stardust';
 import { NY_YEAR, exchangeOn, nyOn, nyStruck } from '../lib/newyear';
 import { XmasLights } from '../components/XmasFx';
 import { adventClaimable, adventToday, xmasOn } from '../lib/xmas';
@@ -65,6 +66,45 @@ export function AppIcon({ g, size = 56 }: { g: GameCard; size?: number }) {
     <span className="relative flex shrink-0 items-center justify-center overflow-hidden" style={{ width: size, height: size, borderRadius: size * 0.2237, background: `linear-gradient(160deg, ${g.tint}, color-mix(in srgb, ${g.tint} 45%, #000))`, boxShadow: '0 1px 0 rgba(255,255,255,0.18) inset, 0 6px 16px -6px rgba(0,0,0,0.6)' }}>
       <span style={{ width: size * 0.56, height: size * 0.56 }}>{g.glyph}</span>
     </span>
+  );
+}
+
+/** The home moon, with a secret: tap it and (three times in four, once every five minutes) it turns red,
+ *  tap again and it splits apart with an error, tap once more and it heals. */
+const EGG_KEY = 'nightfall.moon.egg';
+function EggMoon({ size }: { size: number }) {
+  const [stage, setStage] = useState<0 | 1 | 2>(0);
+  const [nudge, setNudge] = useState(0);
+  const tap = () => {
+    if (stage === 1) { setStage(2); sfx.glitch(); sfx.glass(); return; }
+    if (stage === 2) { setStage(0); sfx.reveal(); return; }
+    let last = 0;
+    try { last = Number(localStorage.getItem(EGG_KEY)) || 0; } catch { /* private mode */ }
+    if (Date.now() - last < 5 * 60000 || Math.random() >= 0.75) { setNudge((n) => n + 1); return; }
+    try { localStorage.setItem(EGG_KEY, String(Date.now())); } catch { /* private mode */ }
+    setStage(1);
+    sfx.stab();
+  };
+  const red = '255,96,88';
+  return (
+    <motion.button type="button" data-egg-moon={stage} onClick={tap} aria-label="Moon" className="pointer-events-auto relative block cursor-pointer" style={{ width: size, height: size }} animate={nudge ? { rotate: [0, -6, 5, 0] } : undefined} key={nudge} transition={{ duration: 0.4 }}>
+      {stage < 2 ? (
+        <motion.div key={stage} initial={{ scale: stage ? 1.15 : 0.9, opacity: 0.6 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 14 }}>
+          <SoftMoon id="home" size={size} tint={stage ? red : undefined} />
+        </motion.div>
+      ) : (
+        <div className="relative" style={{ width: size, height: size }}>
+          {[-1, 1].map((d) => (
+            <motion.div key={d} className="absolute inset-0" style={{ clipPath: d < 0 ? 'polygon(0 0, 55% 0, 42% 50%, 52% 100%, 0 100%)' : 'polygon(55% 0, 100% 0, 100% 100%, 52% 100%, 42% 50%)' }} initial={{ x: 0, rotate: 0 }} animate={{ x: d * size * 0.18, y: d * size * 0.05, rotate: d * 12 }} transition={{ type: 'spring', stiffness: 180, damping: 9 }}>
+              <SoftMoon size={size} tint={red} />
+            </motion.div>
+          ))}
+          {/* the glitch: colour-split ghosts flickering, and an error tag */}
+          <motion.div className="pointer-events-none absolute inset-0 rounded-full mix-blend-screen" style={{ boxShadow: `${size * 0.06}px 0 0 rgba(0,255,255,0.55), ${-size * 0.06}px 0 0 rgba(255,0,80,0.55)` }} animate={{ opacity: [0, 1, 0, 0.7, 0], x: [0, 3, -4, 2, 0] }} transition={{ repeat: Infinity, duration: 0.9 }} />
+          <motion.span className="pointer-events-none absolute left-1/2 top-[108%] -translate-x-1/2 whitespace-nowrap font-mono text-[10px] font-bold tracking-widest text-[#ff6058]" animate={{ opacity: [1, 0.2, 1, 0.6, 1], x: [0, -2, 2, 0] }} transition={{ repeat: Infinity, duration: 0.6 }}>ERR_MOON_404</motion.span>
+        </div>
+      )}
+    </motion.button>
   );
 }
 
@@ -147,8 +187,8 @@ export function Home() {
   type TodayItem = { id: string; kicker: string; title: string; sub: string; art: string; bg: string; go: () => void };
   const today_items: TodayItem[] = [
     ...(xmasOn() ? [{ id: 'xmas', kicker: t('Christmas event'), title: adventClaimable() ? t('Door {n} is waiting', { n: adventToday() }) : t('Christmas in Nightfalls'), sub: adventToday() ? t('Advent calendar · {n} days to Christmas', { n: 25 - adventToday() }) : t('Present hunt and the Christmas shop'), art: '🎄', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(255,217,138,0.45), transparent 60%), linear-gradient(150deg, #8a1020, #0f3d1d)', go: () => navigate('/christmas') }] : []),
-    ...(nyOn() || exchangeOn() ? [{ id: 'ny', kicker: t('New Year'), title: nyStruck() ? t('Happy New Year {y}!', { y: NY_YEAR }) : nyOn() ? t('Countdown to {y}', { y: NY_YEAR }) : t('Year-end exchange'), sub: nyStruck() ? t('Your gift and your year in Nightfalls') : t('Candy canes into coins and Fates · Your year in Nightfalls'), art: '🎆', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(255,210,74,0.4), transparent 60%), linear-gradient(150deg, #3a2a7a, #0a0820)', go: () => navigate('/newyear') }] : []),
-    ...(waiting ? [{ id: 'bonus', kicker: t('Daily bonus'), title: t('Catch the fireflies'), sub: t('Day {n} of 7 · extra coins', { n: streakState().next }), art: '✨', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(255,214,10,0.45), transparent 60%), linear-gradient(150deg, #3a2a06, #120c02)', go: () => setCatching(true) }] : []),
+    ...(nyOn() || exchangeOn() ? [{ id: 'ny', kicker: t('New Year'), title: nyStruck() ? t('Happy New Year {y}!', { y: NY_YEAR }) : nyOn() ? t('Countdown to {y}', { y: NY_YEAR }) : t('Year-end exchange'), sub: nyStruck() ? t('Your gift and your year in Nightfalls') : t('Candy canes into Stardust and Fates · Your year in Nightfalls'), art: '🎆', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(255,210,74,0.4), transparent 60%), linear-gradient(150deg, #3a2a7a, #0a0820)', go: () => navigate('/newyear') }] : []),
+    ...(waiting ? [{ id: 'bonus', kicker: t('Daily bonus'), title: t('Catch the fireflies'), sub: t('Day {n} of 7 · extra Stardust', { n: streakState().next }), art: '✨', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(255,214,10,0.45), transparent 60%), linear-gradient(150deg, #3a2a06, #120c02)', go: () => setCatching(true) }] : []),
     { id: 'dc', kicker: 'Deep Cover · ' + t('Daily'), title: dcDay ? `${dcDay.depth.toLocaleString('id-ID')} m` : t('Seven new cases'), sub: dcDay ? (dcDay.placed?.rank ? t('#{rank} of {total} today', { rank: dcDay.placed.rank, total: dcDay.placed.total }) : t('See today’s board')) : t('Fly Luna to the red moon'), art: '🌙', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(143,184,255,0.45), transparent 60%), linear-gradient(150deg, #1b2a55, #070a1a)', go: () => navigate(dcDay ? '/deepcover-board' : '/deepcover-daily') },
     { id: 'al', kicker: 'Alibi · ' + t('Daily Witness'), title: alDay ? `${alDay.score}/${alDay.of}` : t('A new night to remember'), sub: alDay ? t('A new night at midnight.') : t('Read it once, answer from memory'), art: '🕯️', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(245,194,107,0.42), transparent 60%), linear-gradient(150deg, #3a2a10, #120c05)', go: () => navigate(alDay ? '/alibi' : '/alibi-daily') },
     { id: 'cases', kicker: 'Case of the Day', title: t('Today’s case'), sub: t('Read the clues, name the culprit'), art: '🗂️', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(48,209,88,0.38), transparent 60%), linear-gradient(150deg, #173a26, #07120b)', go: () => navigate('/cases') },
@@ -164,9 +204,9 @@ export function Home() {
         <span className="home-shoot absolute h-px w-36" style={{ right: '18%', top: '9%', background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.9))' }} />
       </div>
       {/* the moon: floats, breathes, slides away slower than the page (parallax), clouds drift across it */}
-      <motion.div className="pointer-events-none absolute" style={{ right: wide ? 'max(28px, calc(50% - 500px))' : 20, top: wide ? 88 : 104, y: moonY, visibility: revealed ? 'visible' : 'hidden' }}>
+      <motion.div className="pointer-events-none absolute z-20" style={{ right: wide ? 'max(28px, calc(50% - 500px))' : 20, top: wide ? 88 : 104, y: moonY, visibility: revealed ? 'visible' : 'hidden' }}>
         <div className="home-float">
-          <SoftMoon id="home" size={wide ? 88 : 52} />
+          <EggMoon size={wide ? 88 : 52} />
         </div>
         <div className="absolute -inset-x-[180%] top-[30%] h-[60%] overflow-hidden" aria-hidden style={{ WebkitMaskImage: 'linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent)', maskImage: 'linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent)' }}>
           <div className="home-cloud absolute h-full w-[70%] rounded-full" style={{ background: 'radial-gradient(ellipse at 50% 55%, rgba(170,180,215,0.22), rgba(170,180,215,0.08) 50%, transparent 72%)', animationDuration: '46s' }} />
@@ -192,7 +232,9 @@ export function Home() {
             <span className="max-w-[8rem] truncate text-[15px] font-medium">{prefs.name}</span>
           </button>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => { sfx.click(); navigate('/shop'); }} className="flex h-9 items-center gap-1.5 rounded-full px-3 text-[15px] font-semibold tabular-nums active:opacity-60" style={{ background: IOS.fill2 }} aria-label={t('Shop')}><span className="text-[13px]">🪙</span>{coins.toLocaleString('id-ID')}</button>
+            <button type="button" data-home-wish onClick={() => { sfx.click(); navigate('/gacha'); }} className="flex h-9 w-9 items-center justify-center rounded-full text-[16px] active:opacity-60" style={{ background: IOS.fill2 }} aria-label="WISH" title="WISH">✨</button>
+            <button type="button" data-home-rewards onClick={() => { sfx.click(); navigate('/rewards'); }} className="relative flex h-9 w-9 items-center justify-center rounded-full text-[16px] active:opacity-60" style={{ background: IOS.fill2 }} aria-label={t('Rewards')} title={t('Rewards')}>🎁{!!gifts && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full" style={{ background: '#ff453a', boxShadow: '0 0 0 2px #000' }} />}</button>
+            <button type="button" onClick={() => { sfx.click(); navigate('/shop'); }} className="flex h-9 items-center gap-1.5 rounded-full px-3 text-[15px] font-semibold tabular-nums active:opacity-60" style={{ background: IOS.fill2 }} aria-label={t('Shop')}><StardustIcon size={15} />{coins.toLocaleString('id-ID')}</button>
             <MenuButton badge={gifts} onClick={() => setMenu(true)} />
           </div>
         </motion.div>

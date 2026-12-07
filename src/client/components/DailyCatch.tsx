@@ -66,12 +66,12 @@ export function DailyCatch({ onClose }: { onClose: () => void }) {
               <>
                 <div className="text-[56px]">✨</div>
                 <h2 className="mt-2 text-[28px] font-bold tracking-[-0.02em]" style={{ fontFamily: IOS.display }}>{t('Catch the fireflies')}</h2>
-                <p className="mx-auto mt-2 max-w-[22rem] text-[17px] leading-[22px]" style={{ color: IOS.label2 }}>{t('Today’s bonus is {n} coins. Every firefly you tap in {s} seconds adds {e} more.', { n: base.coins ?? 0, s: SECONDS, e: EACH })}</p>
+                <p className="mx-auto mt-2 max-w-[22rem] text-[17px] leading-[22px]" style={{ color: IOS.label2 }}>{t('Today’s bonus is {n} Stardust. Every firefly you tap in {s} seconds adds {e} more.', { n: base.coins ?? 0, s: SECONDS, e: EACH })}</p>
                 <IosButton id="catch-start" className="mt-6 w-full max-w-[18rem]" tint="#ffd60a" ink="#1a1400" onClick={() => setStage('play')}>{t('Start')}</IosButton>
               </>
             ) : (
               <>
-                <div className="text-[56px]">🪙</div>
+                <div className="text-[56px]">🌟</div>
                 <h2 className="mt-2 text-[34px] font-bold tabular-nums tracking-[-0.02em]" style={{ fontFamily: IOS.display }}>+{(base.coins ?? 0) + extra}</h2>
                 <p className="mt-1 text-[17px]" style={{ color: IOS.label2 }}>{t('{n} fireflies caught', { n: caught.length })}{base.std ? ` · +1 ${t('Fate')}` : ''}</p>
                 <p className="mt-1 text-[13px]" style={{ color: IOS.label3 }}>{t('Come back tomorrow to keep your streak.')}</p>

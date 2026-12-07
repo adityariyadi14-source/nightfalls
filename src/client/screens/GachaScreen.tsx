@@ -1,3 +1,4 @@
+import { StardustIcon } from '../components/Stardust';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Target, TargetAndTransition, Transition } from 'framer-motion';
@@ -96,7 +97,7 @@ function ShardIcon({ size = 18 }: { size?: number }) {
 }
 
 function CoinIcon({ size = 18 }: { size?: number }) {
-  return <span className="inline-flex shrink-0 items-center justify-center rounded-full border-2 border-[#8a5a10] bg-gradient-to-b from-[#ffe08a] to-[#d9a21b] font-['Anton'] text-[#6b4208]" style={{ width: size, height: size, fontSize: size * 0.55 }}>N</span>;
+  return <StardustIcon size={size} />;
 }
 
 function Count({ icon, n, plus }: { icon: JSX.Element; n: number; plus?: boolean }) {
@@ -425,7 +426,8 @@ function WishCinematic({ results, onClose, kind = 'enhanced' }: { results: PullR
     if (stage !== 'item' || !order[i] || teaser) return;
     const r = order[i];
     sfx.wishItem(rank(r.frame.rarity));
-    if (r.frame.rarity === 'mythical') { sfx.wishMerge(); setTimeout(() => sfx.wishFanfare(4), 200); }
+    // the fanfare already played when the star turned mythical: only a soft swell here
+    if (r.frame.rarity === 'mythical') sfx.wishMerge();
     if (r.stella) setTimeout(() => sfx.wishStep(3), 800);
   }, [stage, i, teaser]);
 
@@ -660,7 +662,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
   useEffect(() => {
     if (prefs.coins === undefined) {
       setPrefs({ coins: w.coins });
-      setTimeout(() => toast(t('Welcome! Here are {n} coins to start.', { n: w.coins }), 'success'), 300);
+      setTimeout(() => toast(t('Welcome! Here are {n} Stardust to start.', { n: w.coins }), 'success'), 300);
     }
   }, []);
 
@@ -708,15 +710,15 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
               <div className="text-[13px] font-semibold uppercase tracking-[0.06em] text-white/70">{t('Your balance')}</div>
               <div className="mt-1 flex items-center gap-2 text-[40px] font-bold leading-[48px] tracking-[-0.03em] tabular-nums" style={{ fontFamily: IOS.display }}><CoinIcon size={30} />{w.coins.toLocaleString('id-ID')}</div>
               <div className="mt-1 flex items-center gap-1.5 text-[15px] text-white/75"><ShardIcon size={15} /> {w.shards.toLocaleString('id-ID')} {t('shards')}</div>
-              <div className="absolute -right-6 -top-6 text-[120px] opacity-10">🪙</div>
+              <div className="absolute -right-6 -top-6 opacity-10"><StardustIcon size={120} /></div>
             </motion.div>
-            <Group footer={t('Earn coins: +20 for every game you finish, +40 more when you win, and a daily bonus.')}>
+            <Group footer={t('Earn Stardust: +20 for every game you finish, +40 more when you win, and a daily bonus.')}>
               <Row icon="🎁" iconBg="#ff375f" title={t('Rewards')} subtitle={t('Login streak, daily missions and achievements.')} value={claimable() > 0 ? <span className="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full px-1.5 text-[13px] font-semibold text-white" style={{ background: '#ff453a' }}>{claimable()}</span> : undefined} onClick={() => navigate('/rewards')} />
             </Group>
 
             {/* the one-time deal */}
             {!w.firstTenUsed && (
-              <motion.button type="button" whileTap={{ scale: 0.98 }} onClick={() => { if (buyFates(10, 'standard')) { sfx.coin(); toast(t('+{n} {item}', { n: 10, item: t(fateName('standard')) }), 'success'); } else { sfx.error(); toast(t('Not enough coins. Play a game or claim the daily bonus.'), 'warn'); } }} className="relative mt-[35px] flex w-full items-center gap-4 overflow-hidden rounded-[22px] p-5 text-left" style={{ background: 'linear-gradient(135deg, #1d4a8a, #0b1630)', boxShadow: '0 0 0 0.5px rgba(255,255,255,0.12) inset' }}>
+              <motion.button type="button" whileTap={{ scale: 0.98 }} onClick={() => { if (buyFates(10, 'standard')) { sfx.coin(); toast(t('+{n} {item}', { n: 10, item: t(fateName('standard')) }), 'success'); } else { sfx.error(); toast(t('Not enough Stardust. Play a game or claim the daily bonus.'), 'warn'); } }} className="relative mt-[35px] flex w-full items-center gap-4 overflow-hidden rounded-[22px] p-5 text-left" style={{ background: 'linear-gradient(135deg, #1d4a8a, #0b1630)', boxShadow: '0 0 0 0.5px rgba(255,255,255,0.12) inset' }}>
                 <span className="absolute right-4 top-4 rounded-full px-2 py-[2px] text-[11px] font-bold uppercase" style={{ background: '#ff453a' }}>−50% · {t('Once only')}</span>
                 <FateIcon size={56} kind="standard" />
                 <span>
@@ -728,7 +730,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
             )}
 
             {/* Fates, one row each: what it is for, how many you hold, and two price tags */}
-            <Group header={t('Fates')} footer={t('Game shards also come from playing: +1 for every game you finish. They never turn back into coins.')}>
+            <Group header={t('Fates')} footer={t('Game shards also come from playing: +1 for every game you finish. They never turn back into Stardust.')}>
               {(['enhanced', 'standard', 'moon', 'lup', 'dusk', 'ink', 'lamp', 'luna'] as const).map((kind) => (
                 <div key={kind} className="ios-row flex items-center gap-3 px-4 py-3" style={{ boxShadow: kind === 'enhanced' ? undefined : `inset 0 0.5px 0 ${IOS.sep}` }}>
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px]" style={{ background: `${KIND_COLOR[kind]}1f` }}><FateIcon size={30} kind={kind} /></span>
@@ -738,7 +740,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
                   </span>
                   <span className="flex shrink-0 flex-col gap-1.5 sm:flex-row">
                     {([[1, FATE_PRICE], [10, TEN_FATE_PRICE]] as const).map(([n, price]) => (
-                      <motion.button key={n} data-buy={`${kind}-${n}`} type="button" whileTap={{ scale: 0.94 }} onClick={() => { if (buyFates(n, kind)) { sfx.coin(); toast(t('+{n} {item}', { n, item: t(fateName(kind)) }), 'success'); } else { sfx.error(); toast(t('Not enough coins. Play a game or claim the daily bonus.'), 'warn'); } }} className="flex h-[30px] min-w-[88px] items-center justify-center gap-1 rounded-full px-2.5 text-[13px] font-bold tabular-nums" style={{ background: IOS.fill, color: '#ffd60a' }}>
+                      <motion.button key={n} data-buy={`${kind}-${n}`} type="button" whileTap={{ scale: 0.94 }} onClick={() => { if (buyFates(n, kind)) { sfx.coin(); toast(t('+{n} {item}', { n, item: t(fateName(kind)) }), 'success'); } else { sfx.error(); toast(t('Not enough Stardust. Play a game or claim the daily bonus.'), 'warn'); } }} className="flex h-[30px] min-w-[88px] items-center justify-center gap-1 rounded-full px-2.5 text-[13px] font-bold tabular-nums" style={{ background: IOS.fill, color: '#ffd60a' }}>
                         <span style={{ color: IOS.label }}>{n}×</span> <CoinIcon size={13} />{price.toLocaleString('id-ID')}
                       </motion.button>
                     ))}
@@ -770,7 +772,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
               <motion.div animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 3.4, ease: 'easeInOut' }}><Preview frame={worn} level={worn ? w.levels[worn.id] ?? 1 : 1} size={slot === 'frame' ? 96 : 112} /></motion.div>
               <div className="mt-4 text-[13px] font-semibold uppercase tracking-[0.06em]" style={{ color: worn ? RARITY[worn.rarity].color : IOS.label2 }}>{worn ? t(RARITY[worn.rarity].name) : t('Wearing')}</div>
               <div className="text-[22px] font-bold tracking-[-0.02em]" style={{ fontFamily: IOS.display }}>{worn ? t(worn.name) : t(NONE_LABEL[slot])}{worn && slot === 'frame' ? ` ${'★'.repeat(w.levels[worn.id] ?? 1)}` : ''}</div>
-              <p className="mt-1 max-w-[26rem] text-center text-[13px] leading-[18px]" style={{ color: IOS.label2 }}>{slot !== 'frame' && isSilentNight(wornIn(slot)) ? t('A Christmas skin from the Silent Night banner. In its game: +10% coins, +50% candy canes, and Christmas all around, more with every constellation.') : slot === 'frame' ? t('Tap a frame to wear it. Spend shards to raise it to ★{n}: each star adds more light.', { n: MAX_LEVEL }) : slot === 'polaroid' ? t('Your photo on the Undercover board. Everyone at the table sees it. From the Under the Lup banner.') : t(SLOT_HELP[slot])}</p>
+              <p className="mt-1 max-w-[26rem] text-center text-[13px] leading-[18px]" style={{ color: IOS.label2 }}>{slot !== 'frame' && isSilentNight(wornIn(slot)) ? t('A Christmas skin from the Silent Night banner. In its game: +10% Stardust, +50% candy canes, and Christmas all around, more with every constellation.') : slot === 'frame' ? t('Tap a frame to wear it. Spend shards to raise it to ★{n}: each star adds more light.', { n: MAX_LEVEL }) : slot === 'polaroid' ? t('Your photo on the Undercover board. Everyone at the table sees it. From the Under the Lup banner.') : t(SLOT_HELP[slot])}</p>
               {worn && <IosButton className="mt-3" size="medium" kind="gray" tint={IOS.label} onClick={() => { equip(undefined, slot); sfx.click(); }}>{t('Take off')}</IosButton>}
             </motion.div>
 
@@ -852,7 +854,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
                     const ok = n === 10 ? buyFates(10, kind) : Array.from({ length: amount }).every(() => buyFates(1, kind));
                     const want = buying;
                     setBuying(null);
-                    if (!ok) { sfx.error(); toast(t('Not enough coins. Play a game or claim the daily bonus.'), 'warn'); return; }
+                    if (!ok) { sfx.error(); toast(t('Not enough Stardust. Play a game or claim the daily bonus.'), 'warn'); return; }
                     const res = pull(want, bannerId);
                     if (res) setResults(res);
                   }} className="rounded-[10px] bg-gradient-to-b from-[#a45cff] to-[#5a22b8] py-2.5 font-['Anton'] text-[16px] uppercase">{t('Buy & wish')}</button>
@@ -1377,7 +1379,7 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
   useEffect(() => {
     if (prefs.coins === undefined) {
       setPrefs({ coins: w.coins });
-      setTimeout(() => toast(t('Welcome! Here are {n} coins to start.', { n: w.coins }), 'success'), 300);
+      setTimeout(() => toast(t('Welcome! Here are {n} Stardust to start.', { n: w.coins }), 'success'), 300);
     }
   }, []);
 
@@ -1432,7 +1434,7 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
                 {([[1, FATE_PRICE], [10, kind === 'standard' ? tenPrice : TEN_FATE_PRICE]] as const).map(([n, price]) => {
                   const deal = kind === 'standard' && n === 10 && !w.firstTenUsed;
                   return (
-                    <button key={n} type="button" onClick={() => { if (buyFates(n, kind)) { sfx.coin(); toast(t('+{n} {item}', { n, item: t(fateName(kind)) }), 'success'); } else { sfx.error(); toast(t('Not enough coins. Play a game or claim the daily bonus.'), 'warn'); } }} className="relative flex w-full items-center gap-4 rounded-[12px] border p-3.5 text-left" style={{ borderColor: `${KIND_COLOR[kind]}66`, background: `${KIND_COLOR[kind]}1a` }}>
+                    <button key={n} type="button" onClick={() => { if (buyFates(n, kind)) { sfx.coin(); toast(t('+{n} {item}', { n, item: t(fateName(kind)) }), 'success'); } else { sfx.error(); toast(t('Not enough Stardust. Play a game or claim the daily bonus.'), 'warn'); } }} className="relative flex w-full items-center gap-4 rounded-[12px] border p-3.5 text-left" style={{ borderColor: `${KIND_COLOR[kind]}66`, background: `${KIND_COLOR[kind]}1a` }}>
                       {deal && <span className="absolute right-3 top-3 rounded-full bg-[#d01f1f] px-2 py-0.5 text-[10px] font-bold uppercase text-white">{t('Once only')}</span>}
                       <FateIcon size={38} kind={kind} />
                       <span className="min-w-0 flex-1">
@@ -1452,7 +1454,7 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
                 ))}
               </div>
             </div>
-            <p className="text-center text-[12px] text-[#9d93b4]">{t('Earn coins: +20 for every game you finish, +40 more when you win, and a daily bonus.')}</p>
+            <p className="text-center text-[12px] text-[#9d93b4]">{t('Earn Stardust: +20 for every game you finish, +40 more when you win, and a daily bonus.')}</p>
           </div>
         )}
 
@@ -1471,7 +1473,7 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
               </div>
               <button type="button" onClick={() => { equip(undefined, slot); sfx.click(); }} className="rounded-full border border-white/20 px-3 py-1 text-[12px] text-[#c9bfe0]">{t(NONE_LABEL[slot])}</button>
             </div>
-            <p className="mb-3 text-[12px] text-[#c9bfe0]">{slot !== 'frame' && isSilentNight(wornIn(slot)) ? t('A Christmas skin from the Silent Night banner. In its game: +10% coins, +50% candy canes, and Christmas all around, more with every constellation.') : slot === 'frame' ? t('Tap a frame to wear it. Spend shards to raise it to ★{n}: each star adds more light.', { n: MAX_LEVEL }) : slot === 'polaroid' ? t('Your photo on the Undercover board. Everyone at the table sees it. From the Under the Lup banner.') : t(SLOT_HELP[slot])}</p>
+            <p className="mb-3 text-[12px] text-[#c9bfe0]">{slot !== 'frame' && isSilentNight(wornIn(slot)) ? t('A Christmas skin from the Silent Night banner. In its game: +10% Stardust, +50% candy canes, and Christmas all around, more with every constellation.') : slot === 'frame' ? t('Tap a frame to wear it. Spend shards to raise it to ★{n}: each star adds more light.', { n: MAX_LEVEL }) : slot === 'polaroid' ? t('Your photo on the Undercover board. Everyone at the table sees it. From the Under the Lup banner.') : t(SLOT_HELP[slot])}</p>
             {[...ORDER].reverse().filter((r) => FRAMES.some((f) => f.rarity === r && slotOf(f) === slot)).map((r) => (
               <div key={r} className="mb-4">
                 <div className="mb-2 font-['Anton'] text-[15px] uppercase tracking-[0.15em]" style={{ color: RARITY[r].color }}>{t(RARITY[r].name)}</div>
@@ -1532,7 +1534,7 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
                     const ok = n === 10 ? buyFates(10, kind) : Array.from({ length: amount }).every(() => buyFates(1, kind));
                     const want = buying;
                     setBuying(null);
-                    if (!ok) { sfx.error(); toast(t('Not enough coins. Play a game or claim the daily bonus.'), 'warn'); return; }
+                    if (!ok) { sfx.error(); toast(t('Not enough Stardust. Play a game or claim the daily bonus.'), 'warn'); return; }
                     const res = pull(want, bannerId);
                     if (res) setResults(res);
                   }} className="rounded-[10px] bg-gradient-to-b from-[#a45cff] to-[#5a22b8] py-2.5 font-['Anton'] text-[16px] uppercase">{t('Buy & wish')}</button>

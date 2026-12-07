@@ -165,10 +165,20 @@ function slim(p: Prefs): Prefs {
 function write(p: Prefs) {
   try { localStorage.setItem(KEY, JSON.stringify(p)); return true; } catch { return false; }
 }
+/** Make room in the browser's storage: drop caches that refill themselves, then shorten the match history. */
+function freeSpace() {
+  try {
+    localStorage.removeItem('nightfall.dc.verdicts.v1'); // answer checks, asked again when needed
+    localStorage.removeItem('nightfall.p2p.last.v1');
+    const h = localStorage.getItem('nightfall.history.v1');
+    if (h && h.length > 200000) { const list = JSON.parse(h); if (Array.isArray(list)) localStorage.setItem('nightfall.history.v1', JSON.stringify(list.slice(-20))); }
+  } catch { /* nothing more to do */ }
+}
 export function setPrefs(patch: Partial<Prefs>) {
   prefs = { ...prefs, ...patch };
   // the browser's storage can fill up: then keep the progress and drop the photos, rather than silently keep an old save
   if (write(prefs)) stored = true;
+  else if ((freeSpace(), write(prefs))) stored = true;
   else if (write(slim(prefs))) { prefs = slim(prefs); stored = true; }
   else stored = false;
   listeners.forEach((l) => l());

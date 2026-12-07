@@ -25,7 +25,7 @@ export function ResultsScreen({ view, actions }: { view: ClientView; actions: Ga
   useEffect(() => {
     if (!me) return;
     const n = rewardGame(view.id, !!iWon, { game: 'mafia', role: me.role, team: me.team ?? null, online: actions.mode === 'online' });
-    if (n) setTimeout(() => toast(`${t('+{n} coins', { n })} · ${t('+1 {item}', { item: t('Shards of Moon') })}`, 'success'), 2500);
+    if (n) setTimeout(() => toast(`${t('+{n} Stardust', { n })} · ${t('+1 {item}', { item: t('Shards of Moon') })}`, 'success'), 2500);
   }, [view.id]);
   const color = win.team === 'mafia' ? 'rgb(var(--c-danger))' : win.team === 'town' ? 'rgb(var(--c-fg))' : '#c49cff';
   const title = win.team === 'draw' ? t('Draw') : win.team === 'town' ? t('The Town Wins') : win.team === 'mafia' ? t('The Mafia Wins') : t('{team} Wins', { team: TEAM_LABEL[win.team] });

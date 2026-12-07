@@ -344,7 +344,8 @@ export const sfx = {
     const chord = [523.3, 659.3, 783.99, 1046.5, 1318.5];
     choir(chord.slice(0, 3 + Math.min(2, tier)), 0, 2.2 + tier * 0.5, 0.03 + tier * 0.008);
     if (tier >= 3) brass([261.6, 329.6, 392, 523.3], 0.05, 1.6, 0.06);
-    if (tier >= 4) [1568, 2093, 2637, 3136, 4186].forEach((f, i) => bell(f, 0.3 + i * 0.12, 0.035, 3));
+    // mythical: one deep, warm bell under the choir (no high chimes: they were piercing)
+    if (tier >= 4) { bell(196, 0.25, 0.05, 4); bell(392, 0.3, 0.025, 3.2); }
   },
   /** An item lands. */
   wishItem: (tier: number) => {

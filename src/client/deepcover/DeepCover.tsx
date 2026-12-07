@@ -690,7 +690,7 @@ export function DeepCoverRun({ run }: { run: Run }) {
         if (r) { const s2 = saveOf(); const d = s2.daily[today]; if (d) setPrefs({ deepcover: { ...s2, daily: { ...s2.daily, [today]: { ...d, placed: { rank: r.rank, total: r.total } } } } }); }
       });
       giveFates('luna', 1);
-      setTimeout(() => toast(t('+{n} coins · +1 Shards of Luna', { n: coins }), 'success'), 900);
+      setTimeout(() => toast(t('+{n} Stardust · +1 Shards of Luna', { n: coins }), 'success'), 900);
     } else {
       const key = String(run.n);
       setPrefs({ deepcover: { ...s, ascent: { ...s.ascent, [key]: Math.max(s.ascent[key] ?? 0, tot) } } });

@@ -49,7 +49,8 @@ export function recordRoom(code: string, players: LobbyPlayerInfo[]) {
       changed = true;
     }
   }
-  if (changed) setPrefs({ recent: recent.slice(0, RECENT_MAX), friends });
+  // photos only for the latest few players met: the list stays small in the browser's storage
+  if (changed) setPrefs({ recent: recent.slice(0, RECENT_MAX).map((r, i) => (i < 8 ? r : { ...r, photo: undefined })), friends });
 }
 
 export const isFriend = (fid?: string) => !!fid && (getPrefs().friends ?? []).some((f) => f.fid === fid);

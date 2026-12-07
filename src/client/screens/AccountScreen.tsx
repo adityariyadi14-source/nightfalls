@@ -103,7 +103,7 @@ export function AccountGroup() {
   useEffect(() => { preloadCloud(); if (!getPrefs().issuedAt) setPrefs({ issuedAt: Date.now() }); }, []);
   const signedIn = !!cloud.user || !!prefs.cloudUid;
   return (
-    <Group header={t('Account')} footer={signedIn ? t('Coins, frames, missions and your name follow you to any device you sign in on.') : t('Coins and frames you already have on this device are added to your account when you sign in.')}>
+    <Group header={t('Account')} footer={signedIn ? t('Stardust, frames, missions and your name follow you to any device you sign in on.') : t('Stardust and frames you already have on this device are added to your account when you sign in.')}>
       <div className="px-4 py-4" data-account><LoginBox /></div>
     </Group>
   );
@@ -134,7 +134,7 @@ export function LoginBox({ classic }: { classic?: boolean } = {}) {
   const input = 'w-full rounded-[10px] border border-white/15 bg-black/40 px-4 py-3 text-[15px] text-[#f3ece0] outline-none placeholder:text-[#8c8173] focus:border-[#0a84ff]';
   const accent = classic ? 'text-[#ffe08a] underline underline-offset-4' : 'text-[#0a84ff]';
   if (!cloudEnabled) {
-    return <p className="text-[13px] leading-relaxed text-[#c9bfae]">{t('The game owner still has to connect a Firebase project. Until then your coins and frames are saved on this device only.')}</p>;
+    return <p className="text-[13px] leading-relaxed text-[#c9bfae]">{t('The game owner still has to connect a Firebase project. Until then your Stardust and frames are saved on this device only.')}</p>;
   }
   if (signedIn) {
     return (
@@ -149,7 +149,7 @@ export function LoginBox({ classic }: { classic?: boolean } = {}) {
   }
   return (
     <div className="space-y-4">
-      <p className="text-[13px] text-[#c9bfae]">{t('Sign in to keep your coins, frames and name on every device.')}</p>
+      <p className="text-[13px] text-[#c9bfae]">{t('Sign in to keep your Stardust, frames and name on every device.')}</p>
       <button type="button" disabled={busy} onClick={() => run(signInGoogle)} className="flex w-full items-center justify-center gap-3 rounded-[10px] bg-white py-3 text-[15px] font-bold text-[#1f1f1f] active:opacity-80 disabled:opacity-60">
         <GoogleG /> {t('Continue with Google')}
       </button>

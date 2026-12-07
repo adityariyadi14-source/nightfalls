@@ -108,7 +108,7 @@ export function CasesHub() {
                   <span className="font-['Anton'] text-[26px] leading-none opacity-70">{String(ch.n).padStart(2, '0')}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-['Anton'] text-[17px] uppercase tracking-wide">{ch.title[L]}</span>
-                    <span className="block text-[11px] opacity-75">{ch.suspects.length}×{ch.suspects.length} · {t(DIFF_LABEL[ch.style])}{stars ? '' : ` · +${ch.reward.coins} ${t('coins')}`}</span>
+                    <span className="block text-[11px] opacity-75">{ch.suspects.length}×{ch.suspects.length} · {t(DIFF_LABEL[ch.style])}{stars ? '' : ` · +${ch.reward.coins} ${t('Stardust')}`}</span>
                   </span>
                   {open ? (stars ? <Stars n={stars} size={16} on="#7a3e08" off="rgba(42,29,12,0.22)" /> : next ? <span className="rounded-[4px] bg-[#2a1d0c] px-2 py-0.5 text-[11px] uppercase text-[#e8c66a]">{t('Next')}</span> : null) : <Icon name="lock" size={16} />}
                 </motion.button>
@@ -141,7 +141,7 @@ export function CasesHub() {
                     {d === 'nightmare' && <span className="pointer-events-none absolute inset-0 animate-pulse" style={{ background: 'radial-gradient(60% 50% at 80% 0%, rgba(255,60,60,0.25), transparent 70%)' }} />}
                     <div className="relative font-['Anton'] text-[22px] uppercase tracking-wide" style={{ color: DIFF_COLOR[d] }}>{t(DIFF_LABEL[d])}</div>
                     <div className="relative text-[12px]" style={{ color: DIM }}>{SIZE[d]} {t('suspects')}{MAX_MISTAKES[d] < 99 ? ` · ${t('{n} mistakes allowed', { n: MAX_MISTAKES[d] - 1 })}` : ''}</div>
-                    <div className="relative mt-2 text-[13px]">{rec ? <span className="text-[#7fd39b]">✓ {t('Solved')} <Stars n={rec.stars} size={12} /></span> : <span style={{ color: GOLD }}>+{r.coins} {t('coins')}{r.std ? ` · +${r.std} Fate` : ''}</span>}</div>
+                    <div className="relative mt-2 text-[13px]">{rec ? <span className="text-[#7fd39b]">✓ {t('Solved')} <Stars n={rec.stars} size={12} /></span> : <span style={{ color: GOLD }}>+{r.coins} {t('Stardust')}{r.std ? ` · +${r.std} Fate` : ''}</span>}</div>
                   </motion.button>
                 );
               })}
@@ -258,12 +258,12 @@ export function CaseRun({ id }: { id: string }) {
       if (spec.kind === 'story') {
         const first = !(pr.story[spec.ch.id] > 0);
         setPrefs({ cases: { ...pr, story: { ...pr.story, [spec.ch.id]: Math.max(st, pr.story[spec.ch.id] ?? 0) } } });
-        if (first) { const rw = { ...spec.ch.reward, coins: snCoins('cases', spec.ch.reward.coins ?? 0) }; grant(rw); giveFates('lamp', 2); candyForGame('cases'); setTimeout(() => toast(`+${rw.coins} ${t('coins')}${spec.ch.reward.std ? ` · +${spec.ch.reward.std} Standard Fate` : ''}`, 'success'), 800); }
+        if (first) { const rw = { ...spec.ch.reward, coins: snCoins('cases', spec.ch.reward.coins ?? 0) }; grant(rw); giveFates('lamp', 2); candyForGame('cases'); setTimeout(() => toast(`+${rw.coins} ${t('Stardust')}${spec.ch.reward.std ? ` · +${spec.ch.reward.std} Standard Fate` : ''}`, 'success'), 800); }
       } else {
         const day = pr.daily[spec.date] ?? {};
         const first = !day[spec.d];
         setPrefs({ cases: { ...pr, daily: { ...pr.daily, [spec.date]: { ...day, [spec.d]: { stars: Math.max(st, day[spec.d]?.stars ?? 0), ms: now - started } } } } });
-        if (first) { const r = { ...DAILY_REWARD[spec.d], coins: snCoins('cases', DAILY_REWARD[spec.d].coins ?? 0) }; grant(r); giveFates('lamp', 1); candyForGame('cases'); setTimeout(() => toast(`+${r.coins} ${t('coins')}${r.std ? ` · +${r.std} Standard Fate` : ''}`, 'success'), 800); }
+        if (first) { const r = { ...DAILY_REWARD[spec.d], coins: snCoins('cases', DAILY_REWARD[spec.d].coins ?? 0) }; grant(r); giveFates('lamp', 1); candyForGame('cases'); setTimeout(() => toast(`+${r.coins} ${t('Stardust')}${r.std ? ` · +${r.std} Standard Fate` : ''}`, 'success'), 800); }
       }
       setStage('solved');
     } else {

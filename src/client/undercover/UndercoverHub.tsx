@@ -219,7 +219,7 @@ export function UndercoverLocal() {
   };
   const finish = (g: UcState) => {
     const coins = rewardGame(`ucl-${g.id}`, !!g.winner?.winners.includes('u0'), { game: 'uc', role: g.players[0]?.role, team: g.winner?.team ?? null, online: false });
-    if (coins) setTimeout(() => toast(`${t('+{n} coins', { n: coins })} · ${t('+1 {item}', { item: t('Shards of Lup') })}`, 'success'), 2000);
+    if (coins) setTimeout(() => toast(`${t('+{n} Stardust', { n: coins })} · ${t('+1 {item}', { item: t('Shards of Lup') })}`, 'success'), 2000);
     const pts = ucPoints(g);
     setGained(pts);
     setScores((s) => {

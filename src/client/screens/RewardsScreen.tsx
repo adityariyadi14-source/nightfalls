@@ -1,3 +1,4 @@
+import { StardustIcon } from '../components/Stardust';
 import { useState } from 'react';
 import { LayoutGroup } from 'framer-motion';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -14,7 +15,7 @@ import type { Reward } from '../lib/progress';
 import { FateIcon } from './GachaScreen';
 
 function Coin({ size = 16 }: { size?: number }) {
-  return <span className="inline-flex shrink-0 items-center justify-center rounded-full border-2 border-[#8a5a10] bg-gradient-to-b from-[#ffe08a] to-[#d9a21b] font-['Anton'] text-[#6b4208]" style={{ width: size, height: size, fontSize: size * 0.55 }}>N</span>;
+  return <StardustIcon size={size} />;
 }
 
 /** What a reward is worth, as little icons. */

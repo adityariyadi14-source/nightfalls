@@ -303,7 +303,7 @@ function GameOverStage({ view, actions, scores }: { view: UcView; actions: UcAct
   useEffect(() => {
     if (!view.me) return;
     const n = rewardGame(`uc-${view.id}`, won, { game: 'uc', role: view.me.role, team: w?.team ?? null, online: true });
-    if (n) setTimeout(() => toast(`${t('+{n} coins', { n })} · ${t('+1 {item}', { item: t('Shards of Lup') })}`, 'success'), 2000);
+    if (n) setTimeout(() => toast(`${t('+{n} Stardust', { n })} · ${t('+1 {item}', { item: t('Shards of Lup') })}`, 'success'), 2000);
   }, [view.id]);
   const total = (id: string) => scores?.[id] ?? view.points[id] ?? 0;
   const rows = [...view.players].sort((a, b) => total(b.id) - total(a.id) || (view.points[b.id] ?? 0) - (view.points[a.id] ?? 0));

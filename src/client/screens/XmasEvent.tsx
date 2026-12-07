@@ -26,7 +26,7 @@ const RARITY_COL: Record<string, string> = { epic: '#c77dff', legendary: '#ffc94
 
 function rewardBits(r: XmasReward) {
   const bits: string[] = [];
-  if (r.coins) bits.push(`🪙 ${r.coins.toLocaleString('id-ID')}`);
+  if (r.coins) bits.push(`🌟 ${r.coins.toLocaleString('id-ID')}`);
   if (r.candy) bits.push(`🍬 ${r.candy}`);
   if (r.enh) bits.push(`✦ ${r.enh}`);
   if (r.item) bits.push(`🖼️ ${t(itemById(r.item)?.name ?? r.item)}`);
@@ -66,7 +66,7 @@ export function XmasEvent() {
         {exchangeOn() && (
           <button type="button" data-ny-link onClick={() => { sfx.click(); navigate('/newyear'); }} className="mt-5 flex w-full items-center gap-3 rounded-[14px] border border-[#b48cff]/50 p-3 text-left" style={{ background: 'linear-gradient(90deg, rgba(58,42,122,0.6), rgba(255,138,58,0.25))' }}>
             <span className="text-[28px]">🎆</span>
-            <span className="min-w-0 flex-1"><span className="block text-[14px] font-bold">{t('Year-end exchange')}</span><span className="block text-[12px] text-white/70">{t('Leftover candy canes turn into coins and Fates until 7 January.')}</span></span>
+            <span className="min-w-0 flex-1"><span className="block text-[14px] font-bold">{t('Year-end exchange')}</span><span className="block text-[12px] text-white/70">{t('Leftover candy canes turn into Stardust and Fates until 7 January.')}</span></span>
             <span className="text-[18px]">›</span>
           </button>
         )}
@@ -96,7 +96,7 @@ export function XmasEvent() {
                   className={`relative flex aspect-square flex-col items-center justify-center overflow-hidden rounded-[10px] border-2 text-center ${now ? '' : 'cursor-default'}`}
                   style={{ borderColor: now ? GOLD : done ? `${GOLD}66` : 'rgba(255,255,255,0.12)', background: done ? 'rgba(0,0,0,0.45)' : day === 25 ? `linear-gradient(160deg, ${RED}, #7a0a18)` : i % 2 ? `linear-gradient(160deg, ${GREEN}, #0f3d1d)` : `linear-gradient(160deg, #a8122a, #5a0812)`, opacity: missed ? 0.4 : 1, boxShadow: now ? `0 0 20px ${GOLD}` : undefined }}
                   animate={now ? { scale: [1, 1.06, 1] } : {}} transition={{ duration: 1.4, repeat: Infinity }}>
-                  {done ? <span className="text-[20px]">{r.item ? '🖼️' : r.enh ? '✦' : '🪙'}</span> : <span className="title text-[clamp(1.1rem,5vw,1.7rem)] leading-none" style={{ color: GOLD }}>{day}</span>}
+                  {done ? <span className="text-[20px]">{r.item ? '🖼️' : r.enh ? '✦' : '🌟'}</span> : <span className="title text-[clamp(1.1rem,5vw,1.7rem)] leading-none" style={{ color: GOLD }}>{day}</span>}
                   {!done && big && <span className="absolute right-1 top-0.5 text-[11px]">{day === 25 ? '⭐' : '🎁'}</span>}
                   {now && <span className="mt-0.5 text-[9px] font-bold uppercase tracking-wider text-white">{t('Open!')}</span>}
                   {done && <span className="text-[9px] text-white/60">{day}</span>}
@@ -163,7 +163,7 @@ export function XmasEvent() {
               const left = it.limit ? it.limit - boughtCount(it.id) : null;
               return (
                 <div key={it.id} data-shop={it.id} className="flex items-center gap-3 rounded-[12px] border border-white/10 bg-black/40 p-2.5">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center text-[24px]">{it.reward?.enh ? '✦' : '🪙'}</span>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center text-[24px]">{it.reward?.enh ? '✦' : '🌟'}</span>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[14px] font-bold">{t(it.name)}</div>
                     <div className="text-[11px] text-white/60">{left !== null ? t('{n} left', { n: left }) : ''}</div>

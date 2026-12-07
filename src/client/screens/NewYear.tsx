@@ -69,7 +69,7 @@ export function NewYear() {
             <motion.span className="text-[44px]" animate={{ rotate: [-6, 6, -6] }} transition={{ duration: 2.4, repeat: Infinity }}>🎁</motion.span>
             <div className="min-w-0 flex-1">
               <div className="title text-[1.4rem]" style={{ color: GOLD }}>{t('New Year gift')}</div>
-              <div className="text-[13px] text-white/75">🪙 {NY_GIFT.coins?.toLocaleString('id-ID')} · ✦ {NY_GIFT.enh} {t('Enhanced Night’s Fate')}</div>
+              <div className="text-[13px] text-white/75">🌟 {NY_GIFT.coins?.toLocaleString('id-ID')} · ✦ {NY_GIFT.enh} {t('Enhanced Night’s Fate')}</div>
             </div>
             <button type="button" data-ny-gift disabled={!giftReady()} onClick={() => { if (claimGift()) { sfx.success(); setBurst((b) => b + 1); toast(t('Happy New Year! Gift received.'), 'success'); } }} className="shrink-0 rounded-full px-4 py-2 text-[14px] font-bold text-[#2a1a04] disabled:opacity-45" style={{ background: GOLD }}>{giftReady() ? t('Open') : t('Opened')}</button>
           </section>
@@ -90,13 +90,13 @@ export function NewYear() {
               <h2 className="title text-[1.4rem]" style={{ color: GOLD }}>🍬 {t('Year-end exchange')}</h2>
               <span className="rounded-full border border-[#ffd98a]/50 bg-black/40 px-3 py-1 text-[14px] font-bold tabular-nums" data-candy>🍬 {x.candy}</span>
             </div>
-            <p className="mt-1 text-[12px] text-white/65">{t('Leftover candy canes turn into coins and Fates until 7 January.')}</p>
+            <p className="mt-1 text-[12px] text-white/65">{t('Leftover candy canes turn into Stardust and Fates until 7 January.')}</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-3">
               {EXCHANGE.map((it) => {
                 const left2 = it.limit ? it.limit - exBought(it.id) : null;
                 return (
                   <div key={it.id} data-ex={it.id} className="flex items-center gap-3 rounded-[12px] border border-white/10 bg-black/40 p-2.5 sm:flex-col sm:text-center">
-                    <span className="text-[26px]">{it.reward.enh ? '✦' : it.reward.std ? '✧' : '🪙'}</span>
+                    <span className="text-[26px]">{it.reward.enh ? '✦' : it.reward.std ? '✧' : '🌟'}</span>
                     <div className="min-w-0 flex-1">
                       <div className="text-[14px] font-bold">{t(it.name)}</div>
                       <div className="text-[11px] text-white/55">{left2 !== null ? t('{n} left', { n: left2 }) : t('No limit')}</div>

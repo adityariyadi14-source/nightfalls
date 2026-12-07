@@ -143,6 +143,15 @@ export async function resetPassword(email: string) {
 export async function signOutCloud() {
   const { auth, A } = await load();
   await A.signOut(auth);
+  // the sign-in listener normally does this; make sure this device is a guest again even if it did not run
+  if (getPrefs().cloudUid) {
+    stopListening();
+    user = null;
+    clearBase();
+    applySave(blankSave(guestSave()));
+    setPrefs({ cloudUid: undefined, cloudEmail: undefined });
+    emit();
+  }
 }
 
 // ------------------------------------------------------------- cloud save

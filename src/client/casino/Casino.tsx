@@ -183,7 +183,7 @@ export function CasinoHub() {
           <div className="rounded-[10px] bg-black/35 p-2"><div className="font-['Anton'] text-[18px]" style={{ color: '#7fd39b' }}>{s.heists}</div>{t('Vaults cracked')}</div>
           <div className="rounded-[10px] bg-black/35 p-2"><div className="font-['Anton'] text-[18px]" style={{ color: '#ff7a6a' }}>{s.caught}</div>{t('Times caught')}</div>
         </div>
-        <p className="mt-4 text-center text-[11px] leading-relaxed" style={{ color: '#8f8574' }}>{t('Chips are only for this casino: they cannot be bought, and never turn into coins. Every day your purse is topped back up to {n}.', { n: 1000 })}</p>
+        <p className="mt-4 text-center text-[11px] leading-relaxed" style={{ color: '#8f8574' }}>{t('Chips are only for this casino: they cannot be bought, and never turn into Stardust. Every day your purse is topped back up to {n}.', { n: 1000 })}</p>
       </div>
     </CasinoScene>
   );
@@ -615,7 +615,7 @@ export function VaultHeist() {
             {phase === 'won' && loot && (
               <div className="mt-4 space-y-1 text-[16px]">
                 <div className="flex items-center justify-center gap-2"><ChipIcon size={20} /> +{loot.chips.toLocaleString('id-ID')} {t('chips')}</div>
-                <div style={{ color: BRASS }}>+{loot.coins} {t('coins')}</div>
+                <div style={{ color: BRASS }}>+{loot.coins} {t('Stardust')}</div>
               </div>
             )}
             {phase === 'caught' && <p className="mt-4 text-[14px]" style={{ color: DIM }}>{t('The guard drags you out. The house keeps a third of your chips.')}</p>}
