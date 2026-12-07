@@ -105,7 +105,7 @@ function PlayerPass({ onPhoto }: { onPhoto: () => void }) {
 
 const linkBtn = 'flex w-full items-center justify-between rounded-[10px] bg-white/5 px-4 py-3 text-left text-[14px] text-[#f3ece0]';
 
-export function ProfileClassic() {
+export function ProfileClassic({ wide }: { wide?: boolean } = {}) {
   const prefs = usePrefs();
   const cloud = useCloud();
   const look = useLook();
@@ -139,7 +139,7 @@ export function ProfileClassic() {
 
   return (
     <div data-profile="classic" className="relative min-h-screen overflow-hidden pb-16" style={{ background: 'radial-gradient(70% 50% at 50% 0%, rgba(255,190,90,0.14), transparent 70%), radial-gradient(120% 90% at 50% 40%, #1d1512, #0a0706 80%)' }}>
-      <div className="mx-auto max-w-xl px-4 pt-4">
+      <div className={`mx-auto px-4 pt-4 ${wide ? 'max-w-xl lg:max-w-5xl' : 'max-w-xl'}`}>
         <div className="flex items-center justify-between">
           <button type="button" onClick={() => { sfx.click(); history.length > 1 ? history.back() : navigate('/'); }} className="flex h-11 w-11 items-center justify-center rounded-full bg-[#efe9df] text-[#1c1816] shadow-[0_4px_0_rgba(0,0,0,0.5)]" aria-label={t('Back')}><Icon name="back" size={18} /></button>
           <h1 className="font-['Anton'] text-[26px] uppercase tracking-wide text-[#f3ece0]">{t('Profile')}</h1>
@@ -152,7 +152,7 @@ export function ProfileClassic() {
           <button id="share-card" type="button" onClick={() => { sfx.click(); shareCard(); }} className="rounded-full border border-[#d9a21b]/50 bg-[#d9a21b]/10 px-4 py-2 text-[12px] font-bold uppercase tracking-[0.15em] text-[#ffe08a]">↗ {t('Share profile card')}</button>
         </div>
 
-        <div className="mt-5 space-y-4">
+        <div className={wide ? 'mt-5 space-y-4 lg:block lg:columns-2 lg:gap-4 lg:space-y-0 [&>*]:lg:mb-4 [&>*]:lg:break-inside-avoid' : 'mt-5 space-y-4'}>
           <Section title="Edit profile">
             <label className="text-[11px] uppercase tracking-[0.2em] text-[#8c8173]">{t('Display name')}</label>
             <div className="mt-1 flex gap-2">

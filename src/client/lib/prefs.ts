@@ -107,6 +107,8 @@ export interface Prefs {
   friendId?: string;
   /** proves the friend code is mine to the friends server (kept with the account, never shown) */
   friendSecret?: string;
+  /** redeem codes already used on this account */
+  redeemed?: string[];
   /** people you added as friends, and people you played with recently */
   friends?: Friend[];
   recent?: Friend[];

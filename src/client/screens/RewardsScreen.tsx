@@ -1,3 +1,4 @@
+import { RedeemBox } from '../components/RedeemBox';
 import { StardustIcon } from '../components/Stardust';
 import { useState } from 'react';
 import { LayoutGroup } from 'framer-motion';
@@ -117,6 +118,7 @@ export function RewardsScreen() {
         <AnimatePresence mode="wait" initial={false}>
         {tab === 'daily' ? (
           <motion.div key="daily" initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }} className="mt-5 space-y-5">
+            <RedeemBox />
             {/* login streak */}
             <section className="rounded-[16px] border border-[#f2b134]/30 bg-[#f2b134]/[0.06] p-4">
               <div className="flex items-end justify-between gap-2">

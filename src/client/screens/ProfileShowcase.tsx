@@ -199,69 +199,75 @@ function ProfileTab({ accent, display, onPick, onEdit }: { accent: string; displ
     { icon: 'witness', tier: tierOf(st.ucGames, [10, 50, 150, 400]), value: fmt(st.ucGames), label: t('Undercover games') },
     { icon: 'detective', tier: tierOf(n.caseStars, [5, 20, 50, 100]), value: `${n.caseStars} ★`, label: t('Case stars') }
   ];
-  const recent = (prefs.recent ?? []).slice(0, 5);
+  const recent = (prefs.recent ?? []).slice(0, 6);
   const big = typeof window !== 'undefined' && window.innerWidth >= 1100 && window.innerHeight >= 760;
+  const av = big ? 80 : 64;
   return (
-    <div className="space-y-3">
-      {/* the pass */}
-      <div data-showcase-pass className="relative overflow-hidden rounded-[18px] border p-3 sm:p-4" style={{ borderColor: `${tint}66`, background: `radial-gradient(80% 120% at 0% 0%, ${tint}40, transparent 60%), radial-gradient(60% 90% at 100% 100%, ${accent}30, transparent 70%), linear-gradient(135deg, rgba(30,24,48,0.92), rgba(10,8,18,0.92))` }}>
-        <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ background: 'repeating-linear-gradient(135deg, #fff 0 1px, transparent 1px 9px)' }} />
-        <div className="relative flex items-center gap-3">
-          <button type="button" onClick={() => { sfx.click(); onEdit(); }} className="relative m-6 shrink-0" aria-label={t('Change photo')}>
-            <Avatar index={prefs.avatar} photo={prefs.photo} frame={worn} size={big ? 84 : 68} />
-            <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full px-2 text-[10px] font-bold" style={{ background: accent, color: '#120d1c', whiteSpace: 'nowrap' }}>Lv {playerLevel(prefs)}</span>
+    <div className="flex flex-1 flex-col gap-3">
+      {/* the pass: the frame gets its own room, the name sits clear of it */}
+      <div data-showcase-pass className="relative overflow-hidden rounded-[20px] border" style={{ borderColor: `${tint}55`, background: `radial-gradient(70% 140% at 0% 50%, ${tint}38, transparent 60%), radial-gradient(60% 90% at 100% 100%, ${accent}26, transparent 70%), linear-gradient(135deg, rgba(30,24,48,0.94), rgba(10,8,18,0.94))` }}>
+        <div className="pointer-events-none absolute inset-0 opacity-[0.06]" style={{ background: 'repeating-linear-gradient(135deg, #fff 0 1px, transparent 1px 9px)' }} />
+        <div className="relative flex items-center gap-4 pr-4">
+          <button type="button" onClick={() => { sfx.click(); onEdit(); }} className="flex shrink-0 items-center justify-center" style={{ width: av * 1.9, height: av * 1.9 }} aria-label={t('Change photo')}>
+            <Avatar index={prefs.avatar} photo={prefs.photo} frame={worn} size={av} />
           </button>
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[clamp(20px,2.4vw,30px)] font-bold leading-tight text-white" style={{ fontFamily: display }}>{prefs.name}</div>
-            <button type="button" onClick={copy} className="mt-0.5 font-mono text-[11px] tracking-wider text-white/60">{t('Friend code')}: {id || '—'} ⧉</button>
-            <div className="mt-1.5 flex flex-wrap gap-1.5 text-[10px] font-bold uppercase tracking-wider">
+          <div className="min-w-0 flex-1 py-3">
+            <div className="flex items-center gap-2">
+              <span className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-black tabular-nums" style={{ background: accent, color: '#120d1c' }}>Lv {playerLevel(prefs)}</span>
+              <span className="truncate text-[clamp(20px,2.4vw,30px)] font-bold leading-tight text-white" style={{ fontFamily: display }}>{prefs.name}</span>
+            </div>
+            <button type="button" onClick={copy} className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-1 text-[11px] text-white/75" title={t('Copied')}>
+              <span className="text-white/50">{t('Friend code')}</span><span className="font-mono font-semibold tracking-wider text-white">{id || '—'}</span><span aria-hidden>⧉</span>
+            </button>
+            <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] font-bold uppercase tracking-wider">
               <span className="rounded-full px-2 py-0.5" style={{ background: `${accent}26`, color: accent }}>✦ {collectorTitle()}</span>
               {wornDef && <span className="rounded-full px-2 py-0.5" style={{ background: `${tint}26`, color: tint }}>{t(wornDef.name)}</span>}
             </div>
           </div>
-          <div className="hidden shrink-0 grid-cols-3 gap-3 text-center xl:grid">
-            {[[so.likers.length, '♥', t('Likes')], [so.followers.length, '👥', t('Followers')], [n.games, '🎲', t('Games')]].map(([v, ic, l]) => (
-              <div key={String(l)}><div className="text-[12px]">{ic}</div><div className="text-[18px] font-bold tabular-nums text-white">{fmt(Number(v))}</div><div className="text-[10px] text-white/55">{l}</div></div>
-            ))}
-          </div>
+        </div>
+        {/* likes, followers and games along the bottom */}
+        <div className="relative grid grid-cols-3 border-t border-white/10 text-center">
+          {[[so.likers.length, t('Likes')], [so.followers.length, t('Followers')], [n.games, t('Games')]].map(([v, l], k) => (
+            <div key={String(l)} className={`py-2 ${k ? 'border-l border-white/10' : ''}`}><div className="text-[17px] font-bold tabular-nums text-white">{fmt(Number(v))}</div><div className="text-[10px] uppercase tracking-wider text-white/50">{l}</div></div>
+          ))}
         </div>
       </div>
       {/* the medals */}
-      <div className={`grid grid-cols-3 gap-x-2 rounded-[18px] border border-white/10 bg-black/30 p-3 ${big ? 'gap-y-6 py-6' : 'gap-y-3'}`}>
+      <div className={`grid grid-cols-3 gap-x-2 rounded-[20px] border border-white/10 bg-black/30 p-3 ${big ? 'gap-y-5 py-5' : 'gap-y-3'}`}>
         {medals.map((m, k) => (
           <motion.div key={m.label} data-medal className="flex flex-col items-center text-center" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.04 * k }}>
-            <Medal icon={m.icon} tier={m.tier} glow={m.tier >= 3} size={big ? 64 : 50} />
-            <div className="mt-1 text-[14px] font-bold tabular-nums text-white">{m.value}</div>
+            <Medal icon={m.icon} tier={m.tier} glow={m.tier >= 3} size={big ? 60 : 48} />
+            <div className="mt-1 text-[15px] font-bold tabular-nums text-white">{m.value}</div>
             <div className="line-clamp-1 text-[11px] text-white/60">{m.label}</div>
-            {m.tier > 0 && <div className="text-[9px] font-bold uppercase tracking-wider" style={{ color: TIERS[Math.min(4, m.tier)].a }}>{t(TIER_NAME[m.tier])}</div>}
+            <div className="mt-0.5 rounded-full px-1.5 text-[9px] font-bold uppercase tracking-wider" style={{ color: m.tier ? TIERS[Math.min(4, m.tier)].a : 'rgba(255,255,255,0.3)', background: m.tier ? `${TIERS[Math.min(4, m.tier)].a}1f` : 'transparent' }}>{m.tier ? t(TIER_NAME[Math.min(4, m.tier)]) : t('Locked')}</div>
           </motion.div>
         ))}
       </div>
-      {/* flex, recent players and the numbers */}
-      <div className="rounded-[18px] border border-white/10 bg-black/30 p-3">
-        <div className="flex items-center gap-2">
-          <div className="text-[11px] font-bold uppercase tracking-[0.15em] text-white/55">✨ {t('Flex')}</div>
-          <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
-            {flex.length === 0 ? <span className="text-[12px] text-white/45">{t('Pick the skins you want to show off on your profile.')}</span> : flex.map((f) => (
-              <button key={f.id} type="button" data-flex-chip={f.id} onClick={() => { sfx.select(); onPick(f.id); }} className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-white/5" style={{ boxShadow: `inset 0 0 0 1px ${RCOL[itemById(f.id)?.rarity ?? 'common']}66` }}>
-                <SkinView item={f} avatar={prefs.avatar} photo={prefs.photo} size={24} still />
-              </button>
-            ))}
+      {/* the flex, big enough to see, and the people met lately; this card takes the rest of the height */}
+      <div className="flex flex-1 flex-col rounded-[20px] border border-white/10 bg-black/30 p-3">
+        <div className="text-[11px] font-bold uppercase tracking-[0.15em] text-white/55">✨ {t('Flex')}</div>
+        {flex.length === 0 ? <p className="mt-2 text-[12px] text-white/45">{t('Pick the skins you want to show off on your profile.')}</p> : (
+          <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
+            {flex.map((f) => {
+              const d = itemById(f.id);
+              return (
+                <button key={f.id} type="button" data-flex-chip={f.id} onClick={() => { sfx.select(); onPick(f.id); }} className="flex flex-col items-center gap-1 rounded-[12px] bg-white/[0.04] p-1.5" style={{ boxShadow: `inset 0 0 0 1px ${RCOL[d?.rarity ?? 'common']}55` }}>
+                  <span className="flex h-14 w-full items-center justify-center"><SkinView item={f} avatar={prefs.avatar} photo={prefs.photo} size={30} still /></span>
+                  {f.cons > 0 && <span className="rounded-full px-1 text-[9px] font-bold" style={{ background: `${RCOL[d?.rarity ?? 'common']}33`, color: RCOL[d?.rarity ?? 'common'] }}>C{f.cons}</span>}
+                </button>
+              );
+            })}
           </div>
-        </div>
-        <div className="mt-3 flex items-end justify-between gap-3 border-t border-white/10 pt-3">
-          <div className="min-w-0">
-            <div className="text-[11px] text-white/55">{t('Played with')}</div>
-            <div className="mt-1 flex gap-1.5">
-              {recent.length === 0 ? <span className="text-[12px] text-white/40">—</span> : recent.map((r) => (
-                <button key={r.fid} type="button" title={r.name} onClick={() => { sfx.click(); openProfile({ fid: r.fid, name: r.name, avatar: r.avatar, photo: r.photo, frame: r.frame }); }}><Avatar index={r.avatar} photo={r.photo} size={30} /></button>
+        )}
+        <div className="mt-auto pt-3">
+          <div className="border-t border-white/10 pt-3 text-[11px] font-bold uppercase tracking-[0.15em] text-white/55">{t('Played with')}</div>
+          {recent.length === 0 ? <p className="mt-1.5 text-[12px] text-white/45">{t('Play a game in a room: the people you meet show up here.')}</p> : (
+            <div className="mt-2 flex gap-2">
+              {recent.map((r) => (
+                <button key={r.fid} type="button" title={r.name} onClick={() => { sfx.click(); openProfile({ fid: r.fid, name: r.name, avatar: r.avatar, photo: r.photo, frame: r.frame }); }} className="flex w-12 flex-col items-center gap-1"><Avatar index={r.avatar} photo={r.photo} size={34} /><span className="w-full truncate text-center text-[10px] text-white/65">{r.name}</span></button>
               ))}
             </div>
-          </div>
-          <div className="shrink-0 text-right text-[12px] text-white/70">
-            <div>{t('Games played')}: <b className="tabular-nums text-white">{fmt(n.games)}</b></div>
-            <div>{t('Likes')}: <b className="tabular-nums text-white">{fmt(so.likers.length)}</b> · {t('Followers')}: <b className="tabular-nums text-white">{fmt(so.followers.length)}</b></div>
-          </div>
+          )}
         </div>
       </div>
     </div>
@@ -375,7 +381,7 @@ export function ProfileShowcase({ onEdit }: { onEdit: () => void }) {
   const tabBtn = (on: boolean) => `relative flex items-center gap-2 rounded-[12px] px-3 py-2.5 text-left text-[14px] font-semibold transition ${on ? 'text-white' : 'text-white/55 hover:text-white/80'}`;
   const panel = (
     <AnimatePresence mode="wait">
-      <motion.div key={tab} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.2 }}>
+      <motion.div key={tab} className="flex flex-1 flex-col" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.2 }}>
         {tab === 'profile' && <ProfileTab accent={accent} display={display} onPick={pick} onEdit={onEdit} />}
         {tab === 'collection' && <CollectionTab accent={accent} onFlex={() => setPicking(true)} onPick={pick} />}
         {tab === 'record' && <RecordTab />}
@@ -401,7 +407,7 @@ export function ProfileShowcase({ onEdit }: { onEdit: () => void }) {
       </nav>
       {/* the pass and the stage */}
       <div className={`relative z-10 flex min-h-0 min-w-0 flex-1 ${land ? 'flex-row' : 'flex-col-reverse'}`}>
-        <div className={`min-h-0 overflow-y-auto p-3 lg:p-5 ${land ? 'w-[52%] max-w-[560px] shrink-0' : 'flex-1'}`} style={{ paddingTop: land ? 'max(12px, env(safe-area-inset-top))' : undefined, paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
+        <div className={`flex min-h-0 flex-col overflow-y-auto p-3 lg:p-5 ${land ? 'w-[52%] max-w-[560px] shrink-0' : 'flex-1'}`} style={{ paddingTop: land ? 'max(12px, env(safe-area-inset-top))' : undefined, paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
           <div className={`mb-2 text-[11px] font-bold uppercase tracking-[0.3em] text-white/45 ${land ? '' : 'hidden'}`}>Nightfalls · {t('Profile')}</div>
           {panel}
         </div>

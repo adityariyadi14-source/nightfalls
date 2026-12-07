@@ -51,6 +51,11 @@ service cloud.firestore {
       allow create, update: if owns(fid) && request.resource.data.fid == fid;
     }
 
+    // redeem codes: made by hand in the console; a code can be read only by typing it exactly (no listing)
+    match /codes/{code} {
+      allow get: if request.auth != null;
+    }
+
     // inboxes: anyone can leave a request, like, follow or invite (as themselves); only the owner reads them
     match /inbox/{fid}/items/{item} {
       allow read, delete: if owns(fid);
@@ -67,3 +72,11 @@ If your current rules have more than the `users` block (anything you added yours
 ## Cost
 Free (Spark) plan limits per day: 50,000 reads, 20,000 writes, 20,000 deletes. Each open game writes its
 profile about every 2 minutes and when it changes; opening the Friends screen reads one profile per friend.
+
+## Redeem codes
+Firestore → Data → **Start collection** `codes` (first time only) → **Add document**:
+- Document ID: the code in CAPITALS, e.g. `NATAL2026`
+- Fields (all optional): `stardust` (number), `enh` (number, Enhanced Fates), `std` (number, Standard Fates),
+  `gingerbread` (number), `item` (string, a skin id), `expires` (string `2026-12-31`, last day it works),
+  `label` (string, a note shown to the player).
+Each account can use a code once.

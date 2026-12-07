@@ -1,3 +1,4 @@
+import { useRoute } from '../lib/router';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Avatar } from './Avatar';
@@ -62,6 +63,9 @@ export function FlexThumb({ item, avatar, photo, size = 64 }: { item: FlexItem; 
 
 export function ProfileHost() {
   const o = useOpen();
+  // leaving the page closes the profile
+  const route = useRoute();
+  useEffect(() => { set(null); }, [route.name]);
   return (
     <AnimatePresence>
       {o && !o.full && <MiniProfile key="mini" look={o.look} />}

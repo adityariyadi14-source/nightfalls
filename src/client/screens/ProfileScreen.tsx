@@ -115,7 +115,7 @@ export function ProfileScreen() {
   const wide = useWide();
   const [list, setList] = useState(false);
   if (wide && !list) return <ProfileShowcase onEdit={() => setList(true)} />;
-  const page = look === 'classic' ? <ProfileClassic /> : <ProfileModern />;
+  const page = look === 'classic' ? <ProfileClassic wide={wide} /> : <ProfileModern wide={wide} />;
   if (!wide) return page;
   return (
     <>
@@ -125,7 +125,7 @@ export function ProfileScreen() {
   );
 }
 
-function ProfileModern() {
+function ProfileModern({ wide }: { wide?: boolean }) {
   const prefs = usePrefs();
   const n = numbers();
   const tiles: [string, string, string][] = [
@@ -138,7 +138,7 @@ function ProfileModern() {
   ];
   return (
     <div className="relative min-h-full" style={{ background: 'radial-gradient(80% 45% at 50% 0%, rgba(94,92,230,0.22), transparent 70%), linear-gradient(180deg, #07070f, #000 70%)' }}>
-      <IosPage>
+      <IosPage wide={wide}>
         <NavBar back="/" backLabel="Nightfalls" title={t('Profile')} right={<button type="button" onClick={() => { sfx.click(); document.getElementById('edit-profile')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className="h-11 px-1 text-[17px]" style={{ color: IOS.blue }}>{t('Edit')}</button>} />
         <motion.div className="mt-12 flex flex-col items-center text-center" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={SPRING}>
           <button type="button" aria-label={t('Change photo')} onClick={() => window.dispatchEvent(new Event('nf-pick-photo'))} className="relative rounded-full active:opacity-70">
@@ -149,6 +149,8 @@ function ProfileModern() {
           <p className="text-[15px]" style={{ color: IOS.label2 }}>{prefs.cloudUid ? t('Signed in · progress is saved') : t('Guest · sign in to keep your progress')}</p>
           <IosButton id="share-card" className="mt-4" size="medium" kind="tinted" onClick={shareCard}>↗ {t('Share profile card')}</IosButton>
         </motion.div>
+        <div className={wide ? 'mt-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6' : ''}>
+        <div>
         <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {tiles.map(([label, value, tint], k) => <Tile key={label} label={label} value={value} tint={tint} k={k} />)}
         </div>
@@ -159,8 +161,12 @@ function ProfileModern() {
           <Row icon="👔" iconBg="#5e5ce6" title={t('Closet')} value={`${n.owned}/${n.of}`} onClick={() => navigate('/closet')} />
           <Row icon="🎖️" iconBg="#ff9f0a" title={t('Achievements')} value={`${ACHIEVEMENTS.filter((a) => achState(a).claimed).length}/${ACHIEVEMENTS.length}`} onClick={() => navigate('/rewards')} />
         </Group>
+        </div>
+        <div className={wide ? 'lg:sticky lg:top-2' : ''}>
         <div id="edit-profile" style={{ scrollMarginTop: 60 }}><EditProfile /></div>
         <AccountGroup />
+        </div>
+        </div>
       </IosPage>
     </div>
   );

@@ -108,3 +108,11 @@ export async function listenInbox(fid: string, secret: string, onItem: (i: Inbox
   return true;
 }
 export function stopInbox() { if (unlisten) { unlisten(); unlisten = null; } claimed = null; }
+
+/** A redeem code the owner made in the console (codes/{CODE}), or null when there is no such code; undefined: could not ask. */
+export async function getCode(code: string): Promise<Record<string, unknown> | null | undefined> {
+  const c = await connect();
+  if (!c) return undefined;
+  const { db, F } = c;
+  try { const s = await F.getDoc(F.doc(db, 'codes', code)); return s.exists() ? s.data() : null; } catch { return undefined; }
+}

@@ -18,6 +18,7 @@ const claimOf = (fid, uid) => store.has(`fclaims/${fid}_${uid}`);
 function rule(op, path, data, uid) {
   const p = path.split('/');
   if (!uid) return false;
+  if (p[0] === 'codes') return op === 'read';
   if (p[0] === 'fkeys') return op === 'create' && typeof data?.secret === 'string' && data.secret.length >= 16;
   if (p[0] === 'fclaims') return op === 'create' && p[1] === `${data.fid}_${uid}` && store.get(`fkeys/${data.fid}`)?.secret === data.secret;
   if (p[0] === 'profiles') return op === 'read' || ((op === 'create' || op === 'update') && claimOf(p[1], uid) && data.fid === p[1]);
@@ -133,6 +134,16 @@ try {
   await Bp.goto(B + '/#friends'); await sleep(5000);
   const row = await Bp.locator('[data-friend="social0abc"]').textContent();
   assert(/online|In a|room/i.test(row ?? '') && !/offline/i.test(row ?? ''), 'Ben sees Ava online: ' + row);
+  // a redeem code made in the console
+  store.set('codes/NATAL2026', { stardust: 500, enh: 2, label: 'Merry Christmas' });
+  const before = (await prefs(Bp)).coins ?? 1000;
+  await Bp.goto(B + '/#rewards'); await sleep(1500);
+  await Bp.fill('[data-redeem-input]', 'natal2026'); await Bp.click('[data-redeem] button[type=submit]'); await sleep(2500);
+  const after = await prefs(Bp);
+  assert((after.coins ?? 0) === before + 500 && after.redeemed?.includes('NATAL2026'), 'a redeem code pays once: ' + before + ' -> ' + after.coins);
+  await Bp.keyboard.press('Escape'); await Bp.mouse.click(5, 5); await sleep(400);
+  await Bp.fill('[data-redeem-input]', 'NATAL2026'); await Bp.click('[data-redeem] button[type=submit]'); await sleep(2000);
+  assert(((await prefs(Bp)).coins ?? 0) === before + 500, 'and not twice');
   assert(errs.length === 0, 'no page errors ' + JSON.stringify(errs));
 } catch (e) { failed = true; console.error(e); }
 await b.close(); srv.close();
