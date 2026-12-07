@@ -330,7 +330,7 @@ function DeepCoverHubClassic() {
     <div className="relative min-h-full overflow-hidden pb-10" style={{ color: MOONLIGHT, background: skyFor(0, 0) }}>
       <Stars n={36} />
       <XmasGameFx game="dc" z={5} />
-      <div className="relative mx-auto max-w-md px-6 pt-4">
+      <div className="hub-scale relative mx-auto max-w-md px-6 pt-4">
         <BackBtn to="/" />
         <div className="mt-2 flex justify-center"><Moon done={0} size={110} flash={0} /></div>
         <div className="mt-6 text-center">

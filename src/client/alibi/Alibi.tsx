@@ -87,7 +87,7 @@ export function AlibiHub() {
   return (
     <div className="relative min-h-full overflow-hidden" style={{ background: SKY, color: IOS.label }}>
       <Lamp />
-      <IosPage>
+      <IosPage className="hub-scale">
         <NavBar back="/" backLabel="Nightfalls" tint={AL_TINT} right={<CircleButton label={t('How to play')} onClick={() => setHow(true)} tint={AL_TINT}>?</CircleButton>} />
         <div className="relative mt-24 text-center">
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={SPRING}>

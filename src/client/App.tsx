@@ -1,3 +1,4 @@
+import { GameIntro } from './components/GameIntro';
 import { XmasEvent } from './screens/XmasEvent';
 import { NewYear, NewYearLayer } from './screens/NewYear';
 import { FriendRequestPopup, Friends, InvitePopup } from './screens/Friends';
@@ -78,7 +79,7 @@ export default function App() {
   const routes = () => (
     <>
           {route.name === 'landing' && (look === 'classic' ? <Landing /> : <Home />)}
-          {route.name === 'menu' && <><MainMenu /><TutorialGate game="mafia" /></>}
+          {route.name === 'menu' && <><MainMenu /><TutorialGate game="mafia" /><GameIntro game="mafia" /></>}
           {(route.name === 'create' || route.name === 'join') && !prefs.onboarded && <ProfileGate joining={route.name === 'join' ? route.code : undefined} />}
           {route.name === 'create' && prefs.onboarded && <CreateRoom />}
           {route.name === 'join' && prefs.onboarded && <JoinRoom initialCode={route.code} />}
@@ -90,14 +91,14 @@ export default function App() {
           {route.name === 'rules' && <RulesScreen />}
           {route.name === 'intro' && <IntroScreen />}
           {route.name === 'practice' && <PracticeSetup />}
-          {route.name === 'undercover' && <UndercoverHub />}
-          {route.name === 'coldcase' && <><ColdCaseHub /><TutorialGate game="coldcase" /></>}
-          {route.name === 'sketch' && <><SketchHub /><TutorialGate game="sketch" /></>}
-          {route.name === 'cases' && <><CasesHub /><TutorialGate game="cases" /></>}
-          {route.name === 'deepcover' && !route.mode && <><DeepCoverHub /><TutorialGate game="deepcover" /></>}
+          {route.name === 'undercover' && <><UndercoverHub /><GameIntro game="undercover" /></>}
+          {route.name === 'coldcase' && <><ColdCaseHub /><TutorialGate game="coldcase" /><GameIntro game="coldcase" /></>}
+          {route.name === 'sketch' && <><SketchHub /><TutorialGate game="sketch" /><GameIntro game="sketch" /></>}
+          {route.name === 'cases' && <><CasesHub /><TutorialGate game="cases" /><GameIntro game="cases" /></>}
+          {route.name === 'deepcover' && !route.mode && <><DeepCoverHub /><TutorialGate game="deepcover" /><GameIntro game="deepcover" /></>}
           {route.name === 'deepcover' && route.mode === 'board' && <DeepCoverBoard />}
           {route.name === 'deepcover' && route.mode && route.mode !== 'board' && <DeepCoverRun key={`${route.mode}-${route.n ?? ''}`} run={route.mode === 'daily' ? { mode: 'daily' } : { mode: 'ascent', n: (route.n ?? 0) as 7 } } />}
-          {route.name === 'casino' && !route.table && <><CasinoHub /><TutorialGate game="casino" /></>}
+          {route.name === 'casino' && !route.table && <><CasinoHub /><TutorialGate game="casino" /><GameIntro game="casino" /></>}
           {route.name === 'casino' && route.table === 'blackjack' && <BlackjackTable />}
           {route.name === 'casino' && route.table === 'roulette' && <RouletteTable />}
           {route.name === 'casino' && route.table === 'slots' && <SlotsTable />}
@@ -112,7 +113,7 @@ export default function App() {
           {route.name === 'closet' && <GachaScreen tab="closet" />}
           {route.name === 'profile' && <ProfileScreen />}
           {route.name === 'admin' && <AdminScreen />}
-          {route.name === 'alibi' && <><AlibiHub /><TutorialGate game="alibi" /></>}
+          {route.name === 'alibi' && <><AlibiHub /><TutorialGate game="alibi" /><GameIntro game="alibi" /></>}
           {route.name === 'alibi-daily' && <AlibiDaily />}
           {route.name === 'shop' && <GachaScreen tab="shop" />}
           {route.name === 'account' && <ProfileScreen />}

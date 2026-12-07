@@ -148,7 +148,7 @@ export function CasinoHub() {
   const full = s.heat >= HEAT_MAX;
   return (
     <CasinoScene>
-      <div className="mx-auto max-w-xl px-4 pt-4">
+      <div className="hub-scale mx-auto max-w-xl px-4 pt-4">
         <div className="flex items-center justify-between">
           <button type="button" onClick={() => { sfx.click(); navigate('/'); }} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/45" aria-label={t('Back')}><Icon name="back" size={18} /></button>
           <LangSwitch />

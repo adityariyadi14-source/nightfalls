@@ -3688,4 +3688,12 @@ export const ID: Record<string, string> = {
   "This code has expired.": "Kode ini sudah kedaluwarsa.",
   "Play a game in a room: the people you meet show up here.": "Main di room: orang yang kamu temui muncul di sini.",
   "{n} new": "{n} baru",
+  "Trust no one after dark.": "Jangan percaya siapa pun setelah gelap.",
+  "One of you has a different word.": "Salah satu dari kalian punya kata yang berbeda.",
+  "Old files. New eyes.": "Berkas lama. Mata baru.",
+  "Draw what the witness saw.": "Gambar apa yang dilihat saksi.",
+  "One case. Every day.": "Satu kasus. Setiap hari.",
+  "Fly Luna to the red moon.": "Terbangkan Luna ke bulan merah.",
+  "The house is always watching.": "Bandar selalu mengawasi.",
+  "Everyone remembers. One of you lies.": "Semua ingat. Satu di antara kalian berbohong.",
 };

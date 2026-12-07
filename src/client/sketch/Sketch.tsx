@@ -427,7 +427,7 @@ export function SketchHub() {
   const canCreate = ready && !creating && (P2P_MODE ? online.status !== 'connecting' : online.status === 'online');
   return (
     <SkScene>
-      <div className="mx-auto max-w-md px-4 pt-4">
+      <div className="hub-scale mx-auto max-w-md px-4 pt-4">
         <div className="flex items-center justify-between">
           <button type="button" onClick={() => navigate('/')} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40" aria-label={t('Home')}><Icon name="back" size={18} /></button>
           <span className="rounded-full bg-black/40 p-1"><LangSwitch /></span>

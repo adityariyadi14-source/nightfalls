@@ -78,7 +78,7 @@ export function CasesHub() {
   const nextCh = CHAPTERS.findIndex((ch) => !(pr.story[ch.id] > 0));
   return (
     <DeskScene>
-      <div className="mx-auto max-w-xl px-4 pt-4">
+      <div className="hub-scale mx-auto max-w-xl px-4 pt-4">
         <div className="flex items-center justify-between">
           <button type="button" onClick={() => navigate('/')} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40" aria-label={t('Home')}><Icon name="back" size={18} /></button>
           <span className="rounded-full bg-black/40 p-1"><LangSwitch /></span>
