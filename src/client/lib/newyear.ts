@@ -37,7 +37,7 @@ export function claimGift(): boolean {
 /** Leftover candy canes buy coins and Fates. */
 export interface ExItem { id: string; name: string; price: number; reward: Reward; limit?: number }
 export const EXCHANGE: ExItem[] = [
-  { id: 'ex-coins', name: '150 coins', price: 10, reward: { coins: 150 } },
+  { id: 'ex-coins', name: '150 Stardust', price: 10, reward: { coins: 150 } },
   { id: 'ex-std', name: 'Night’s Fate', price: 20, reward: { std: 1 }, limit: 10 },
   { id: 'ex-enh', name: 'Enhanced Night’s Fate', price: 40, reward: { enh: 1 }, limit: 5 }
 ];
@@ -45,7 +45,7 @@ export const exBought = (id: string) => (nyState().bought ?? []).filter((b) => b
 export function exchange(it: ExItem): string | null {
   if (!exchangeOn()) return 'The exchange is closed.';
   const x = xmasState();
-  if (x.candy < it.price) return 'Not enough candy canes.';
+  if (x.candy < it.price) return 'Not enough gingerbread.';
   if (it.limit && exBought(it.id) >= it.limit) return 'Sold out for you.';
   setPrefs({ xmas: { ...x, candy: x.candy - it.price }, ny: { ...nyState(), bought: [...(nyState().bought ?? []), it.id] } });
   grant(it.reward);

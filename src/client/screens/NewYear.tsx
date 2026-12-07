@@ -87,10 +87,10 @@ export function NewYear() {
         {exchangeOn(now) && (
           <section className="mt-5 rounded-[18px] border border-white/15 bg-black/35 p-4">
             <div className="flex items-center justify-between">
-              <h2 className="title text-[1.4rem]" style={{ color: GOLD }}>🍬 {t('Year-end exchange')}</h2>
-              <span className="rounded-full border border-[#ffd98a]/50 bg-black/40 px-3 py-1 text-[14px] font-bold tabular-nums" data-candy>🍬 {x.candy}</span>
+              <h2 className="title text-[1.4rem]" style={{ color: GOLD }}>{t('Year-end exchange')}</h2>
+              <span className="rounded-full border border-[#ffd98a]/50 bg-black/40 px-3 py-1 text-[14px] font-bold tabular-nums" data-candy>🍪 {x.candy}</span>
             </div>
-            <p className="mt-1 text-[12px] text-white/65">{t('Leftover candy canes turn into Stardust and Fates until 7 January.')}</p>
+            <p className="mt-1 text-[12px] text-white/65">{t('Leftover gingerbread turn into Stardust and Fates until 7 January.')}</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-3">
               {EXCHANGE.map((it) => {
                 const left2 = it.limit ? it.limit - exBought(it.id) : null;
@@ -101,7 +101,7 @@ export function NewYear() {
                       <div className="text-[14px] font-bold">{t(it.name)}</div>
                       <div className="text-[11px] text-white/55">{left2 !== null ? t('{n} left', { n: left2 }) : t('No limit')}</div>
                     </div>
-                    <button type="button" disabled={left2 === 0} onClick={() => { const e = exchange(it); if (e) { sfx.error(); toast(t(e), 'warn'); } else { sfx.coin(); toast(t('Bought: {item}', { item: t(it.name) }), 'success'); } }} className="shrink-0 rounded-full bg-[#d0142c] px-3 py-1.5 text-[13px] font-bold disabled:opacity-40 sm:w-full">🍬 {it.price}</button>
+                    <button type="button" disabled={left2 === 0} onClick={() => { const e = exchange(it); if (e) { sfx.error(); toast(t(e), 'warn'); } else { sfx.coin(); toast(t('Bought: {item}', { item: t(it.name) }), 'success'); } }} className="shrink-0 rounded-full bg-[#d0142c] px-3 py-1.5 text-[13px] font-bold disabled:opacity-40 sm:w-full">🍪 {it.price}</button>
                   </div>
                 );
               })}
@@ -165,7 +165,7 @@ function YearStory({ onClose, name, avatar, photo, frame }: { onClose: () => voi
     { bg: 'radial-gradient(80% 60% at 50% 30%, #1f7a3a, #06140c)', render: (y) => (
       <div>
         <Big n={`${y.advent}/25`} label={t('advent doors opened')} c="#ffd98a" />
-        <Line>🍬 {t('{n} candy canes left', { n: y.candy })}</Line>
+        <Line>🍪 {t('{n} gingerbread left', { n: y.candy })}</Line>
       </div>) },
     { bg: 'radial-gradient(80% 60% at 50% 30%, #7a4a0a, #140a02)', render: (y) => (
       <div className="text-center">

@@ -65,7 +65,7 @@ export function XmasLayer({ route, inGame }: { route: string; inGame: boolean })
     setPresent(null);
     if (!n) return;
     sfx.success();
-    toast(t('You found a present! +{n} candy canes', { n }), 'success');
+    toast(t('You found a present! +{n} gingerbread', { n }), 'success');
   };
   if (!xmasOn()) return null;
   return (

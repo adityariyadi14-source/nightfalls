@@ -58,6 +58,9 @@ export function claimAdvent(): XmasReward | null {
   return ADVENT[d - 1];
 }
 
+/** Gingerbread from elsewhere (the Christmas daily bonus). */
+export function addGingerbread(n: number) { if (n > 0) { const x = xmasState(); saveXmas({ ...x, candy: x.candy + n }); } }
+
 /** Presents hidden around the app: up to this many a day. */
 export const PRESENTS_PER_DAY = 5;
 export function presentsLeft() { return xmasOn() ? Math.max(0, PRESENTS_PER_DAY - (xmasState().found[todayKey()] ?? 0)) : 0; }
@@ -103,17 +106,36 @@ export const XMAS_SHOP: ShopItem[] = [
   { id: 'evt-snowglobe', name: 'Snow globe', price: 200, item: 'evt-snowglobe' },
   { id: 'evt-gingerbread', name: 'Gingerbread house', price: 260, item: 'evt-gingerbread' },
   { id: 'fate', name: 'Enhanced Night’s Fate', price: 45, reward: { enh: 1 }, limit: 10 },
-  { id: 'coins', name: '500 coins', price: 30, reward: { coins: 500 }, limit: 10 }
+  { id: 'coins', name: '500 Stardust', price: 30, reward: { coins: 500 }, limit: 10 }
 ];
 export function boughtCount(id: string) { return xmasState().bought.filter((b) => b === id).length; }
 export function buyXmas(it: ShopItem): string | null {
   const x = xmasState();
   if (!xmasOn()) return 'The Christmas shop is closed.';
-  if (x.candy < it.price) return 'Not enough candy canes.';
+  if (x.candy < it.price) return 'Not enough gingerbread.';
   if (it.item && wallet().owned.includes(it.item)) return 'You already have it.';
   if (it.limit && boughtCount(it.id) >= it.limit) return 'Sold out for you.';
   saveXmas({ ...x, candy: x.candy - it.price, bought: [...x.bought, it.id] });
   if (it.item) give(it.item);
   if (it.reward) grant(it.reward);
+  return null;
+}
+
+/* ------------------------------------------------------------ constellations for the shop's frames
+ * Once a Christmas shop frame is yours, gingerbread lights its constellations one by one (C1..C6),
+ * each step dearer than the last. */
+export const XMAS_CONS_MAX = 6;
+export function xmasConsPrice(it: ShopItem, next: number) { return Math.round(it.price * 0.25 + next * 25); }
+export function buyXmasCons(it: ShopItem): string | null {
+  if (!it.item) return 'Not a frame.';
+  if (!xmasOn()) return 'The Christmas shop is closed.';
+  if (!wallet().owned.includes(it.item)) return 'Buy the frame first.';
+  const lit = consOf(it.item);
+  if (lit >= XMAS_CONS_MAX) return 'All six stars are lit.';
+  const price = xmasConsPrice(it, lit + 1);
+  const x = xmasState();
+  if (x.candy < price) return 'Not enough gingerbread.';
+  saveXmas({ ...x, candy: x.candy - price, bought: [...x.bought, `${it.id}#c${lit + 1}`] });
+  setPrefs({ cons: { ...(getPrefs().cons ?? {}), [it.item]: lit + 1 } });
   return null;
 }
