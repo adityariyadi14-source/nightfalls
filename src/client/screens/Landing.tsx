@@ -1,3 +1,4 @@
+import { CityScape } from '../components/CityScape';
 import { wallet } from '../lib/cosmetics';
 import { StardustIcon } from '../components/Stardust';
 import { NY_YEAR, exchangeOn, giftReady, nyOn } from '../lib/newyear';
@@ -266,6 +267,7 @@ export function Landing() {
         </div>
         <p className="mt-6 text-center text-[11px] uppercase tracking-[0.25em] text-muted">v{VERSION_LABEL} · {t('online or one phone')}</p>
       </div>
+      <CityScape tint="#ff7a5a" />
     </div>
   );
 }

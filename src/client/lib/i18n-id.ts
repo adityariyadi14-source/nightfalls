@@ -3687,4 +3687,5 @@ export const ID: Record<string, string> = {
   "There is no such code.": "Kode itu tidak ada.",
   "This code has expired.": "Kode ini sudah kedaluwarsa.",
   "Play a game in a room: the people you meet show up here.": "Main di room: orang yang kamu temui muncul di sini.",
+  "{n} new": "{n} baru",
 };

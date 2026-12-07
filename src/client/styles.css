@@ -405,6 +405,26 @@ body.uc-has-hanging .uc-toplamp { opacity: 0; }
 .uc { color: #eadfca; }
 .uc .on-felt { color: #eadfca !important; text-shadow: 0 2px 3px rgb(0 0 0 / 0.7); }
 .uc .on-felt-muted { color: rgb(234 223 202 / 0.82) !important; text-shadow: 0 2px 3px rgb(0 0 0 / 0.8) !important; font-weight: 600; }
+/* ---- bright board (players found the dark one hard to read): a warm, well-lit cork board; the mood stays
+   in the room around it and a soft vignette at the very edges ---- */
+.scene.uc::before { background: rgb(0 0 0 / 0.25) !important; }
+.uc-board {
+  background-color: #c39a63 !important;
+  background-image:
+    radial-gradient(80% 60% at 50% 0%, rgb(255 244 214 / 0.45), transparent 75%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='c'><feTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.42  0 0 0 0 0.27  0 0 0 0 0.12  0 0 0 0.45 0'/></filter><rect width='100%' height='100%' filter='url(%23c)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='d'><feTurbulence type='fractalNoise' baseFrequency='0.5' numOctaves='3' seed='9'/><feColorMatrix values='0 0 0 0 0.95  0 0 0 0 0.82  0 0 0 0 0.6  0 0 0 1.4 -0.8'/></filter><rect width='100%' height='100%' filter='url(%23d)'/></svg>") !important;
+  border-image: linear-gradient(135deg, #8a5a30, #5c3a1c 40%, #7a4f2a 60%, #4e3018) 1 !important;
+}
+.uc-board::after {
+  background: radial-gradient(ellipse 100% 90% at 50% 40%, transparent 62%, rgb(40 20 6 / 0.28) 88%, rgb(20 10 3 / 0.5) 100%) !important;
+  animation: none !important;
+}
+.uc { color: #2a1a0e; }
+.uc .on-felt { color: #2a1a0e !important; text-shadow: 0 1px 0 rgb(255 240 210 / 0.55) !important; }
+.uc .on-felt-muted { color: rgb(42 26 14 / 0.85) !important; text-shadow: 0 1px 0 rgb(255 240 210 / 0.5) !important; font-weight: 600; }
+.uc .glass, .uc .paper { background-image: var(--grain), linear-gradient(180deg, #f3ecdd, #e6dcc6) !important; }
+.uc .polaroid { background-image: var(--grain), var(--pol-paper, linear-gradient(180deg, #f6f1e6, #e9e1d0)) !important; }
 
 /* ---- cosmetic frames ---- */
 .fx-pulse { animation: fx-pulse 1.8s ease-in-out infinite; }
@@ -644,3 +664,10 @@ html.calm .home-cloud, html.calm .home-shoot, html.calm .home-float { animation:
 .xmas-bulb { animation: xmas-blink 2s ease-in-out infinite; }
 @keyframes xmas-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.32; } }
 @media (prefers-reduced-motion: reduce) { .xmas-flake, .xmas-bulb { animation: none; } }
+
+/* the town at the bottom of the home page */
+.city-win { animation: city-win 9s steps(1) infinite; }
+@keyframes city-win { 0%, 40% { opacity: 0.85; } 41%, 70% { opacity: 0.08; } 71%, 100% { opacity: 0.85; } }
+.city-beacon { animation: city-beacon 1.6s ease-in-out infinite; }
+@keyframes city-beacon { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
+@media (prefers-reduced-motion: reduce) { .city-win, .city-beacon { animation: none; } }

@@ -1,3 +1,4 @@
+import { CityScape } from '../components/CityScape';
 import { StardustIcon } from '../components/Stardust';
 import { NY_YEAR, exchangeOn, nyOn, nyStruck } from '../lib/newyear';
 import { XmasLights } from '../components/XmasFx';
@@ -278,6 +279,8 @@ export function Home() {
           <p className="mt-10 text-center text-[12px] leading-4" style={{ color: IOS.label3, visibility: revealed ? 'visible' : 'hidden' }}>Nightfalls · v{VERSION_LABEL} · {t('online or one phone')}</p>
         </div>
       </IosPage>
+      {/* the town, waiting at the bottom of the page */}
+      <div className="-mt-4" style={{ visibility: revealed ? 'visible' : 'hidden' }}><CityScape /></div>
       <AppMenu open={menu} onClose={() => setMenu(false)} />
       <AnimatePresence>{catching && <DailyCatch onClose={() => setCatching(false)} />}</AnimatePresence>
     </div>

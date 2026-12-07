@@ -62,7 +62,7 @@ export function VotingScreen({ view, actions, voterId }: { view: ClientView; act
         </div>
       )}
 
-      <div className={`grid gap-4 ${actions.mode === 'online' ? 'lg:grid-cols-[1fr_20rem]' : ''}`}>
+      <div className={`grid gap-4 ${actions.mode === 'online' ? 'md:grid-cols-[minmax(0,1fr)_20rem] lg:grid-cols-[minmax(0,1fr)_22rem]' : ''}`}>
         <div className="space-y-4">
           <Panel title={t(`Ballot · ${votedCount}/${total} voted`)} right={anonymous && <span className="chip"><Icon name="anonymous_vote" size={11} /> {t(view.settings.secretVotes ? 'secret ballot' : 'anonymous')}</span>}>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -131,7 +131,7 @@ export function VotingScreen({ view, actions, voterId }: { view: ClientView; act
           )}
         </div>
         {actions.mode === 'online' && me && (
-          <Panel title={me.alive || me.risen ? t('Town square') : t('Graveyard chat')} className="flex h-[24rem] flex-col lg:h-auto">
+          <Panel title={me.alive || me.risen ? t('Town square') : t('Graveyard chat')} className="flex h-[min(26rem,65dvh)] flex-col md:sticky md:top-3 md:h-[calc(100dvh-7rem)] md:max-h-[44rem]">
             {me.alive || me.risen ? (
               <Chat messages={view.chat} channel="public" meId={me.id} onSend={(t) => actions.chat(t, 'public')} disabled={me.silenced ? t('You have been silenced today') : false} />
             ) : (

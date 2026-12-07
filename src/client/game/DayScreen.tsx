@@ -192,7 +192,7 @@ export function DayScreen({ view, actions }: { view: ClientView; actions: GameAc
         </motion.div>
       )}
 
-      <div className={`grid gap-4 ${actions.mode === 'online' || actions.practice ? 'lg:grid-cols-[1fr_22rem]' : ''}`}>
+      <div className={`grid gap-4 ${actions.mode === 'online' || actions.practice ? 'md:grid-cols-[minmax(0,1fr)_20rem] lg:grid-cols-[minmax(0,1fr)_23rem]' : ''}`}>
         <div className="space-y-4">
           <Panel title={t(`Town · ${alive.length} alive`)}>
             <PlayerGrid>{view.players.map((p) => <PlayerCard key={p.id} p={p} meId={me?.id} small />)}</PlayerGrid>
@@ -217,7 +217,7 @@ export function DayScreen({ view, actions }: { view: ClientView; actions: GameAc
           )}
         </div>
         {(actions.mode === 'online' || actions.practice) && (
-          <Panel title={me && !me.alive && !me.risen ? t('Graveyard chat') : t('Town square')} className="flex h-[28rem] flex-col lg:h-auto lg:min-h-[28rem]">
+          <Panel title={me && !me.alive && !me.risen ? t('Graveyard chat') : t('Town square')} className="flex h-[min(26rem,65dvh)] flex-col md:sticky md:top-3 md:h-[calc(100dvh-7rem)] md:max-h-[44rem]">
             {me && !me.alive && !me.risen ? (
               <Chat messages={view.chat} channel="dead" meId={me.id} onSend={(t) => actions.chat(t, 'dead')} />
             ) : (

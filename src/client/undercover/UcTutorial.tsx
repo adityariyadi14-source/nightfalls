@@ -118,7 +118,7 @@ export function UcTutorial() {
     <Page>
       <div className="mb-4 flex items-center justify-between">
         <span className="title on-felt text-[30px]">{t('How to play')}</span>
-        <button type="button" onClick={done} className="on-felt-muted text-[13px] font-bold underline-offset-4 hover:underline">{t('Skip')}</button>
+        <button type="button" onClick={done} className="relative z-30 rounded-full bg-[#1c1816] px-3 py-1 text-[13px] font-bold text-[#f4efe6] shadow-[0_4px_8px_rgba(0,0,0,0.35)]">{t('Skip')}</button>
       </div>
       <div className="mx-auto max-w-lg">
         <AnimatePresence mode="wait">

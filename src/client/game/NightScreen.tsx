@@ -174,7 +174,7 @@ export function NightScreen({ view, actions }: { view: ClientView; actions: Game
         </motion.div>
       )}
 
-      <div className={`grid gap-4 ${(role.team === 'mafia' || lover || me.role === 'medium' || me.role === 'spy') && !spectating ? 'lg:grid-cols-[1fr_20rem]' : ''}`}>
+      <div className={`grid gap-4 ${(role.team === 'mafia' || lover || me.role === 'medium' || me.role === 'spy') && !spectating ? 'md:grid-cols-[minmax(0,1fr)_20rem] lg:grid-cols-[minmax(0,1fr)_22rem]' : ''}`}>
         <div className="space-y-4">
           {spectating ? (
             <Panel title={t('Spectating')}>
@@ -220,7 +220,7 @@ export function NightScreen({ view, actions }: { view: ClientView; actions: Game
         </div>
 
         {role.team === 'mafia' && !spectating && (
-          <Panel title={t('Mafia den')} className="flex h-[26rem] flex-col">
+          <Panel title={t('Mafia den')} className="flex h-[min(26rem,65dvh)] flex-col md:sticky md:top-3 md:h-[calc(100dvh-7rem)] md:max-h-[44rem]">
             <div className="mb-2 flex flex-wrap gap-2">
               {view.players.filter((p) => p.id === me.id || me.allies.includes(p.id)).map((a) => {
                 const tg = view.mafiaTargetVotes?.[a.id];
@@ -243,17 +243,17 @@ export function NightScreen({ view, actions }: { view: ClientView; actions: Game
           </Panel>
         )}
         {me.role === 'spy' && !spectating && (
-          <Panel title="Bugged line: Mafia chat" className="flex h-80 flex-col">
+          <Panel title="Bugged line: Mafia chat" className="flex h-[min(26rem,65dvh)] flex-col md:sticky md:top-3 md:h-[calc(100dvh-7rem)] md:max-h-[44rem]">
             <Chat messages={view.chat} channel="mafia" meId={me.id} onSend={() => undefined} disabled={t('You can only listen')} />
           </Panel>
         )}
         {me.role === 'medium' && !spectating && (
-          <Panel title="Séance: the dead are listening" className="flex h-80 flex-col">
+          <Panel title="Séance: the dead are listening" className="flex h-[min(26rem,65dvh)] flex-col md:sticky md:top-3 md:h-[calc(100dvh-7rem)] md:max-h-[44rem]">
             <Chat messages={view.chat} channel="dead" meId={me.id} onSend={(x) => actions.chat(x, 'dead')} />
           </Panel>
         )}
         {spectating && actions.mode === 'online' && (
-          <Panel title={t('Graveyard chat')} className="flex h-80 flex-col"><Chat messages={view.chat} channel="dead" meId={me.id} onSend={(x) => actions.chat(x, 'dead')} /></Panel>
+          <Panel title={t('Graveyard chat')} className="flex h-[min(26rem,65dvh)] flex-col md:sticky md:top-3 md:h-[calc(100dvh-7rem)] md:max-h-[44rem]"><Chat messages={view.chat} channel="dead" meId={me.id} onSend={(x) => actions.chat(x, 'dead')} /></Panel>
         )}
       </div>
     </div>

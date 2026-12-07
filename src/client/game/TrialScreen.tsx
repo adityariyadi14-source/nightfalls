@@ -50,7 +50,7 @@ export function TrialScreen({ view, actions, voterId }: { view: ClientView; acti
         )}
       </div>
 
-      <div className={`grid gap-4 ${actions.mode === 'online' ? 'lg:grid-cols-[1fr_20rem]' : ''}`}>
+      <div className={`grid gap-4 ${actions.mode === 'online' ? 'md:grid-cols-[minmax(0,1fr)_20rem] lg:grid-cols-[minmax(0,1fr)_22rem]' : ''}`}>
         <div className="space-y-4">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass flex flex-col items-center p-6 text-center">
             <div className="label">{t('On trial')}</div>
@@ -104,7 +104,7 @@ export function TrialScreen({ view, actions, voterId }: { view: ClientView; acti
         </div>
 
         {actions.mode === 'online' && me && (
-          <Panel title={me.alive || me.risen ? 'Town square' : 'Graveyard chat'} className="flex h-[24rem] flex-col lg:h-auto">
+          <Panel title={me.alive || me.risen ? 'Town square' : 'Graveyard chat'} className="flex h-[min(26rem,65dvh)] flex-col md:sticky md:top-3 md:h-[calc(100dvh-7rem)] md:max-h-[44rem]">
             {me.alive || me.risen ? (
               <Chat
                 messages={view.chat}
