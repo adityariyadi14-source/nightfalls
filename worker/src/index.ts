@@ -38,6 +38,9 @@ interface Env {
   /** optional English voices; when empty, English uses the same voice as Indonesian */
   NARRATOR_VOICE_EN?: string;
   LUNA_VOICE_EN?: string;
+  /** Cloudflare Realtime TURN key (dashboard: Realtime → TURN Server): its id (a plain var) and API token (a secret) */
+  TURN_KEY_ID?: string;
+  TURN_KEY_API_TOKEN?: string;
   /** most new voice clips made per day (each line is made once, then cached) */
   TTS_DAILY_LIMIT?: string;
 }
@@ -135,6 +138,9 @@ async function dayRows(env: Env, date: string, fresh = false): Promise<(Entry & 
   return rows;
 }
 
+import { cleanIce } from './logic';
+const TURN_TTL = 6 * 3600;
+let turnCache: { servers: ReturnType<typeof cleanIce>; until: number; expires: number } | null = null;
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const headers = cors(req, env);
@@ -144,6 +150,22 @@ export default {
     const minute = Math.floor(Date.now() / 60000);
 
     if (req.method === 'GET' && url.pathname === '/tts') return tts(req, env, url, headers);
+
+    // GET /turn → {iceServers, ttl}: short-lived logins for our own relay, so players on different networks can connect
+    if (req.method === 'GET' && url.pathname === '/turn') {
+      if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) return json({ error: 'relay not set up' }, 404, headers);
+      // one login is shared for an hour (kept in memory, no KV writes), so a busy night costs a single call
+      if (turnCache && turnCache.until > Date.now()) return json({ iceServers: turnCache.servers, ttl: Math.floor((turnCache.expires - Date.now()) / 1000) }, 200, headers);
+      const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/generate-ice-servers`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${env.TURN_KEY_API_TOKEN}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ ttl: TURN_TTL })
+      });
+      if (!r.ok) return json({ error: 'relay error', status: r.status }, 502, headers);
+      const servers = cleanIce(await r.json());
+      turnCache = { servers, until: Date.now() + 3600_000, expires: Date.now() + TURN_TTL * 1000 };
+      return json({ iceServers: servers, ttl: TURN_TTL }, 200, headers);
+    }
 
     // POST /unlock {code} → {ok}: is this an access code for Ascent? At most 5 tries a minute per address.
     if (req.method === 'POST' && url.pathname === '/unlock') {

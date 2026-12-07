@@ -44,3 +44,14 @@ describe('Deep Cover answer checker', () => {
     expect(verdictTtl({ valid: false, name: 'x', tier: 3 })).toBe(259200);
   });
 });
+
+import { cleanIce } from './logic';
+describe('cleanIce', () => {
+  it('drops port 53 and keeps the login', () => {
+    const out = cleanIce({ iceServers: [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.cloudflare.com:53'] }, { urls: ['turn:turn.cloudflare.com:3478?transport=udp', 'turn:turn.cloudflare.com:53?transport=udp', 'turns:turn.cloudflare.com:443?transport=tcp'], username: 'u', credential: 'c' }] });
+    expect(out).toEqual([{ urls: ['stun:stun.cloudflare.com:3478'] }, { urls: ['turn:turn.cloudflare.com:3478?transport=udp', 'turns:turn.cloudflare.com:443?transport=tcp'], username: 'u', credential: 'c' }]);
+  });
+  it('accepts the older single-object shape', () => {
+    expect(cleanIce({ iceServers: { urls: 'turn:a:3478', username: 'x', credential: 'y' } })).toEqual([{ urls: ['turn:a:3478'], username: 'x', credential: 'y' }]);
+  });
+});

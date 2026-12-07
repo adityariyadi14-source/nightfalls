@@ -80,3 +80,13 @@ export function parseVerdict(text: string, answer: string): Verdict {
 
 /** Today's key for the daily spending cap. */
 export const dayKey = (now = new Date()) => `count:${now.toISOString().slice(0, 10)}`;
+
+/** Cloudflare's answer, minus the port-53 addresses browsers refuse (they only slow the connection down). */
+export function cleanIce(body: unknown): { urls: string[]; username?: string; credential?: string }[] {
+  const raw = (body as { iceServers?: unknown })?.iceServers;
+  const list = (Array.isArray(raw) ? raw : raw ? [raw] : []) as { urls?: string | string[]; username?: string; credential?: string }[];
+  return list
+    .map((s) => ({ ...s, urls: (Array.isArray(s.urls) ? s.urls : s.urls ? [s.urls] : []).filter((u) => typeof u === 'string' && !/:53(\?|$)/.test(u)) }))
+    .filter((s) => s.urls.length > 0)
+    .map((s) => (s.username ? { urls: s.urls, username: s.username, credential: s.credential } : { urls: s.urls }));
+}

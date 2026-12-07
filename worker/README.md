@@ -61,3 +61,13 @@ tidak perlu dicek AI lagi (lebih hemat).
 - Pasang juga batas pengeluaran bulanan di console.anthropic.com (Settings → Limits).
 
 Model: `claude-opus-5-5` dengan effort `low`. Kalau mau lebih murah, model bisa diganti di `src/index.ts`.
+
+## Own relay for rooms (Cloudflare TURN)
+
+Phones on different networks (mobile data, strict routers) often cannot reach each other directly; a TURN relay
+passes the traffic along. `GET /turn` hands out short-lived logins for a Cloudflare Realtime TURN key
+(1,000 GB a month free). Without it, rooms fall back to the free public relays.
+
+1. Cloudflare dashboard → **Realtime** → **TURN Server** → **Create** (any name). Copy the **Turn Token ID** and the **API Token**.
+2. Worker → Settings → Variables and Secrets: add `TURN_KEY_ID` (the Turn Token ID) and the secret `TURN_KEY_API_TOKEN` (the API token).
+3. Open `<worker>/turn`: it should show `iceServers`.

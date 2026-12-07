@@ -14,6 +14,7 @@ import type { GameSettings } from '../../engine';
 import type { C2S, S2C } from '../../shared/protocol';
 import { GAME_VERSION, cleanFid } from '../../shared/protocol';
 import { safeStorage } from '../lib/env';
+import { DEEPCOVER_API } from '../../shared/config';
 
 export const PEER_PREFIX = 'nightfall-v1-';
 const CONNECT_HELP = 'Could not reach the connection service. Open the game from its website link in Safari or Chrome (not a file preview), check your internet, and try again.';
@@ -33,12 +34,40 @@ export const ICE_SERVERS: RTCIceServer[] = [
   }
 ];
 
+/* Our own relay (Cloudflare TURN, handed out by the Worker as short-lived logins). The free public relays
+ * above are often full or down, and then two phones on different networks (mobile data, a strict router)
+ * cannot reach each other at all: only players on the same Wi-Fi could. With our relay every pair can.
+ * Fetched once and kept until shortly before the login expires; if the Worker cannot be reached, the
+ * public list is used as before. */
+let ownIce: { servers: RTCIceServer[]; until: number } | null = null;
+let iceLoading: Promise<void> | null = null;
+const customServer = () => { try { return !!safeStorage.get('nightfall.peerServer'); } catch { return false; } };
+export function primeIce(waitMs = 2500): Promise<void> {
+  if (!DEEPCOVER_API || customServer() || typeof fetch === 'undefined') return Promise.resolve();
+  if (ownIce && ownIce.until > Date.now()) return Promise.resolve();
+  if (!iceLoading) {
+    iceLoading = (async () => {
+      try {
+        const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const kill = setTimeout(() => ctl?.abort(), 6000);
+        const r = await fetch(`${DEEPCOVER_API}/turn`, { signal: ctl?.signal });
+        clearTimeout(kill);
+        if (!r.ok) return;
+        const j = (await r.json()) as { iceServers?: RTCIceServer[]; ttl?: number };
+        if (Array.isArray(j.iceServers) && j.iceServers.length) ownIce = { servers: j.iceServers, until: Date.now() + Math.max(60, (j.ttl ?? 3600) - 600) * 1000 };
+      } catch { /* offline or blocked: the public relays still work */ } finally { iceLoading = null; }
+    })();
+  }
+  return Promise.race([iceLoading, new Promise<void>((r) => setTimeout(r, waitMs))]);
+}
+
 /** Optional custom signalling server (used by tests; power users can point at their own). */
 export function peerOptions(): PeerOptions {
+  const own = ownIce && ownIce.until > Date.now() ? ownIce.servers : [];
   const base: PeerOptions = {
     // STUN finds a direct path; TURN relays traffic when phones are on different networks
     // (mobile data, strict routers), which is what makes far-apart players able to connect.
-    config: { iceServers: ICE_SERVERS },
+    config: { iceServers: [...own, ...ICE_SERVERS] },
     debug: 0
   };
   try {
@@ -467,7 +496,7 @@ export function startHost(hostId: string, settings: Partial<GameSettings> | unde
         }
       });
     };
-    tryCode(restore?.code ?? roomCode());
+    void primeIce().then(() => tryCode(restore?.code ?? roomCode()));
   });
 }
 
@@ -567,7 +596,7 @@ export function joinHost(code: string, hello: () => C2S, h: LinkHandlers): Link 
     }
     setTimeout(open, Math.min(4000, 800 + retries * 400));
   };
-  open();
+  void primeIce().then(() => { if (!closed) open(); });
   // phones pause background tabs: when the page comes back, reconnect right away
   const stopWake = onWake(() => {
     if (!closed && !(conn && conn.open)) { retries = Math.max(0, retries - 1); open(); }
