@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { sfx } from '../lib/audio';
 import { t } from '../lib/i18n';
@@ -451,21 +451,6 @@ export function CardPack({ cards, color, rare, onDone, mythicFx }: { cards: Pack
   );
 }
 
-/* ============================================================ Luna: the moon and the moth */
-
-function Moth({ className = '', color = '#05060d' }: { className?: string; color?: string }) {
-  return (
-    <svg viewBox="0 0 120 80" className={className} aria-hidden>
-      <g fill={color}>
-        <path d="M60 40C48 18 22 6 8 14c-8 6 2 24 18 28C12 48 10 66 22 70c12 4 28-10 38-26z" />
-        <path d="M60 40c12-22 38-34 52-26 8 6-2 24-18 28 14 6 16 24 4 28-12 4-28-10-38-26z" />
-        <ellipse cx="60" cy="42" rx="4" ry="16" />
-        <path d="M58 26c-4-10-10-16-16-18M62 26c4-10 10-16 16-18" stroke={color} strokeWidth="2" fill="none" strokeLinecap="round" />
-      </g>
-    </svg>
-  );
-}
-
 /* ============================================================ Luna: pick a cocoon, crack it, a moth comes out
  * Cocoons hang from a branch under a small moon, swaying in the wind. Pick one: it comes down to the middle.
  * Tap it (or rub it) three times; each tap cracks it a little more. The third splits it open, the moth climbs
@@ -514,64 +499,113 @@ function CocoonHalf({ side, mythic }: { side: 'l' | 'r'; mythic: boolean }) {
   return <svg viewBox="0 0 50 110" className="block h-full w-full overflow-visible" aria-hidden><path d={d} fill={mythic ? '#3a0f14' : '#c9bf9f'} stroke={mythic ? '#ff2a44' : '#fff'} strokeOpacity="0.4" strokeWidth="0.8" /></svg>;
 }
 
+/** A luna moth: pale green wings with long tails and eye spots, drawn as two halves so each wing can fold
+ * and open in 3D from the body. */
+function LunaWing({ side, tint, dark }: { side: 'l' | 'r'; tint: string; dark: boolean }) {
+  const flip = side === 'l' ? 'scale(-1,1) translate(-60,0)' : undefined;
+  const edge = dark ? '#ff2a44' : '#9a6f8e';
+  const fill = dark ? '#2a0610' : tint;
+  return (
+    <svg viewBox="0 0 60 100" className="block h-full w-full overflow-visible" aria-hidden>
+      <g transform={flip}>
+        {/* forewing */}
+        <path d="M2 34 C 14 10, 40 2, 56 6 C 54 18, 44 34, 28 42 C 18 46, 8 44, 2 40 Z" fill={fill} stroke={edge} strokeWidth="1.6" />
+        {/* hindwing and its long tail */}
+        <path d="M2 44 C 16 44, 34 50, 38 64 C 40 76, 34 84, 30 98 C 26 86, 22 76, 14 70 C 8 64, 3 56, 2 48 Z" fill={fill} stroke={edge} strokeWidth="1.3" />
+        {/* eye spots and veins */}
+        <circle cx="30" cy="24" r="4" fill={dark ? '#ff2a44' : '#f3e6b8'} stroke={dark ? '#ffd0d8' : '#7a5a74'} strokeWidth="0.8" />
+        <circle cx="22" cy="56" r="3.2" fill={dark ? '#ff2a44' : '#f3e6b8'} stroke={dark ? '#ffd0d8' : '#7a5a74'} strokeWidth="0.7" />
+        <path d="M4 36 C 20 26, 36 16, 52 8 M4 40 C 18 38, 30 34, 40 28 M4 46 C 16 52, 26 62, 32 90" stroke={dark ? '#ff2a44' : '#ffffff'} strokeOpacity="0.35" strokeWidth="0.6" fill="none" />
+      </g>
+    </svg>
+  );
+}
+
+function LunaMoth({ size, open, flap, tint = '#cfeedd', dark = false }: { size: number; open: number; flap: boolean; tint?: string; dark?: boolean }) {
+  // open: 0 = folded flat against the body, 1 = wide open
+  const fold = 82 * (1 - open);
+  const wing = (side: 'l' | 'r') => (
+    <motion.div className="absolute top-0 h-full" style={{ width: '50%', [side === 'l' ? 'right' : 'left']: '50%', transformOrigin: side === 'l' ? 'right center' : 'left center' } as CSSProperties}
+      initial={{ rotateY: side === 'l' ? 84 : -84 }}
+      animate={flap ? { rotateY: side === 'l' ? [fold, 55, fold] : [-fold, -55, -fold] } : { rotateY: side === 'l' ? fold : -fold }}
+      transition={flap ? { repeat: Infinity, duration: 0.42, ease: 'easeInOut' } : { duration: 1.2, ease: [0.2, 0.8, 0.2, 1] }}>
+      <LunaWing side={side} tint={tint} dark={dark} />
+    </motion.div>
+  );
+  return (
+    <div className="relative" style={{ width: size, height: size * 0.85, perspective: size * 3 }}>
+      {wing('l')}
+      {wing('r')}
+      {/* body and feathery antennae */}
+      <div className="absolute left-1/2 top-[30%] h-[34%] w-[7%] -translate-x-1/2 rounded-full" style={{ background: dark ? 'linear-gradient(180deg, #4a0a14, #1a0206)' : 'linear-gradient(180deg, #fbf7ea, #d9d1b6)' }} />
+      <svg viewBox="0 0 20 20" className="absolute left-1/2 top-[18%] w-[16%] -translate-x-1/2" aria-hidden><path d="M9 18 C 7 10, 4 6, 2 2 M11 18 C 13 10, 16 6, 18 2" stroke={dark ? '#ff8a9a' : '#e8dcc0'} strokeWidth="1.2" fill="none" strokeLinecap="round" /></svg>
+    </div>
+  );
+}
+
 type HatchPhase = 'choose' | 'crack' | 'hatch' | 'fly';
 
 export function CocoonHatch({ color, mythic, hero, onDone }: { color: string; mythic: boolean; hero?: ReactNode; onDone: () => void }) {
   const [phase, setPhase] = useState<HatchPhase>('choose');
   const [picked, setPicked] = useState<number | null>(null);
   const [cracks, setCracks] = useState(0);
+  const [hit, setHit] = useState(0); // bumps on every crack, for a little squash
   const rub = useRef<{ x: number; y: number; d: number } | null>(null);
   const done = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const later = (ms: number, f: () => void) => timers.current.push(setTimeout(f, ms));
   useEffect(() => { sfx.wishOrbit(); return () => timers.current.forEach(clearTimeout); }, []);
   const finish = () => { if (!done.current) { done.current = true; onDone(); } };
-  const stars = useMemo(() => Array.from({ length: 60 }, (_, k) => ({ x: (k * 37.7) % 100, y: (k * 23.3) % 70, s: k % 7 ? 1.5 : 2.5, o: 0.25 + (k % 4) * 0.17, tw: k % 5 === 0 })), []);
-  const hang = useMemo(() => Array.from({ length: COCOONS }, (_, k) => ({ x: 12 + k * (76 / (COCOONS - 1)), len: 4 + ((k * 5) % 9), delay: -(k * 0.7), dur: 3.2 + (k % 3) * 0.6 })), []);
+  const stars = useMemo(() => Array.from({ length: 60 }, (_, k) => ({ x: (k * 37.7) % 100, y: (k * 23.3) % 70, s: k % 7 ? 1.4 : 2.2, o: 0.2 + (k %4) * 0.14, tw: k % 5 === 0 })), []);
+  const flies = useMemo(() => Array.from({ length: 14 }, (_, k) => ({ x: 6 + ((k * 41) % 88), y: 40 + ((k * 29) % 45), dx: ((k * 13) % 9) - 4, dy: ((k * 7) % 7) - 3, d: 5 + (k % 4) * 1.5, delay: -(k * 0.9) })), []);
+  const hang = useMemo(() => Array.from({ length: COCOONS }, (_, k) => ({ x: 12 + k * (76 / (COCOONS - 1)), len: 4 + ((k * 5) % 9), delay: -(k * 0.7), dur: 3.4 + (k % 3) * 0.7 })), []);
   // where the branch is at x (both in % of the screen), read off its curve
   const BR = [[0, 17.4], [10, 19.6], [20, 21.6], [30, 23.3], [40, 24.5], [50, 25.1], [60, 25], [70, 23.4], [80, 21], [90, 18], [100, 15]];
-  const branchY = (x: number) => { const i = Math.min(BR.length - 2, Math.floor(x / 10)); const [x0, y0] = BR[i]; const [, y1] = BR[i + 1]; return 9 + y0 + ((y1 - y0) * (x - x0)) / 10 - 0.4; }; // % from the top, the branch dips in the middle
+  const branchY = (x: number) => { const i = Math.min(BR.length - 2, Math.floor(x / 10)); const [x0, y0] = BR[i]; const [, y1] = BR[i + 1]; return 9 + y0 + ((y1 - y0) * (x - x0)) / 10 - 0.4; };
+  const glow = mythic ? '#ff2a44' : color;
 
   const pick = (k: number) => {
     if (picked !== null) return;
     setPicked(k);
     sfx.select(); later(150, () => sfx.whoosh());
-    if (mythic) later(500, () => sfx.wishStep(0));
-    later(1100, () => setPhase('crack'));
+    if (mythic) later(600, () => sfx.wishStep(0));
+    later(1300, () => setPhase('crack'));
   };
   const crack = () => {
-    if (phase !== 'crack') return;
+    if (phase !== 'crack' || cracks >= 3) return;
     const next = cracks + 1;
     setCracks(next);
+    setHit((h) => h + 1);
     sfx.paper();
     if (mythic) sfx.wishStep(Math.min(next, 2));
     if (next >= 3) {
-      later(250, () => { setPhase('hatch'); sfx.whoosh(); if (mythic) sfx.wishMerge(); });
-      later(1700, () => { setPhase('fly'); sfx.wishStep(2); });
-      later(3300, finish);
+      later(350, () => { setPhase('hatch'); sfx.whoosh(); if (mythic) sfx.wishMerge(); });
+      later(2300, () => { setPhase('fly'); sfx.wishStep(2); });
+      later(4400, finish);
     }
   };
 
-  const W = 'min(12vw, 64px)';
+  const CW = 'min(11vw, 58px)';
+  const moonGlow = phase === 'fly' ? glow : mythic && picked !== null ? '#ff2a44' : '#c9d4ff';
   return (
-    <motion.div data-moon-rise data-cocoon className="absolute inset-0 select-none overflow-hidden" style={{ background: 'linear-gradient(180deg, #02030a 0%, #070b24 55%, #141838 85%, #1c1a36 100%)', touchAction: 'none' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-      onClick={(e) => { e.stopPropagation(); if (phase === 'crack') crack(); }}
+    <motion.div data-moon-rise data-cocoon className="absolute inset-0 select-none overflow-hidden" style={{ background: 'linear-gradient(180deg, #02030a 0%, #070b24 55%, #141838 85%, #1c1a36 100%)', touchAction: 'none' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}
+      onClick={(e) => { e.stopPropagation(); if (phase === 'crack') crack(); else if (phase === 'fly') finish(); }}
       onPointerDown={(e) => { rub.current = { x: e.clientX, y: e.clientY, d: 0 }; }}
       onPointerMove={(e) => {
         // rubbing the cocoon cracks it too
         if (!rub.current || phase !== 'crack') return;
         rub.current.d += Math.hypot(e.clientX - rub.current.x, e.clientY - rub.current.y);
         rub.current.x = e.clientX; rub.current.y = e.clientY;
-        if (rub.current.d > 140) { rub.current.d = 0; crack(); }
+        if (rub.current.d > 160) { rub.current.d = 0; crack(); }
       }}
       onPointerUp={() => { rub.current = null; }}>
-      {stars.map((s, k) => <motion.span key={k} className="absolute rounded-full bg-white" style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.s, height: s.s, opacity: s.o }} animate={s.tw ? { opacity: [s.o, 1, s.o] } : undefined} transition={s.tw ? { repeat: Infinity, duration: 1.6 + (k % 3) * 0.5 } : undefined} />)}
+      {stars.map((s, k) => <motion.span key={k} className="absolute rounded-full bg-white" style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.s, height: s.s, opacity: s.o }} animate={s.tw ? { opacity: [s.o, 0.9, s.o] } : undefined} transition={s.tw ? { repeat: Infinity, duration: 2.2 + (k % 3) * 0.6 } : undefined} />)}
 
-      {/* a small moon, which goes into a red eclipse when a Mythical is inside */}
+      {/* the moon: small; a red eclipse slides over it when a Mythical is inside */}
       <div className="absolute right-[12%] top-[3%] rounded-full" style={{ width: 'min(12vmin, 84px)', height: 'min(12vmin, 84px)' }}>
-        <motion.div className="absolute -inset-[90%] rounded-full" style={{ background: `radial-gradient(circle, ${phase === 'fly' ? color : mythic && picked !== null ? '#ff2a44' : '#c9d4ff'}55, transparent 60%)` }} animate={{ scale: phase === 'fly' ? 1.4 : 1 }} transition={{ duration: 0.8 }} />
-        <motion.div className="absolute inset-0 rounded-full" animate={{ background: phase === 'fly' ? `radial-gradient(circle at 36% 32%, #fff, ${color} 65%)` : mythic && picked !== null ? 'radial-gradient(circle at 40% 38%, #ff8a7a, #b0101c 60%, #4a0008)' : 'radial-gradient(circle at 36% 32%, #ffffff, #e6ebf7 45%, #aeb8cf)' }} transition={{ duration: 1.2 }} />
-        {mythic && picked !== null && phase !== 'fly' && <motion.div className="absolute inset-0 rounded-full bg-[#05000a]" initial={{ x: '-110%' }} animate={{ x: '-18%' }} transition={{ duration: 2, ease: 'easeInOut' }} />}
+        <motion.div className="absolute -inset-[70%] rounded-full" style={{ background: `radial-gradient(circle, ${moonGlow}40, transparent 62%)` }} animate={{ opacity: phase === 'fly' ? 1 : 0.7 }} transition={{ duration: 1.6 }} />
+        <motion.div className="absolute inset-0 rounded-full" animate={{ background: mythic && picked !== null ? 'radial-gradient(circle at 40% 38%, #ff8a7a, #b0101c 60%, #4a0008)' : 'radial-gradient(circle at 36% 32%, #ffffff, #e6ebf7 45%, #aeb8cf)' }} transition={{ duration: 1.6 }} />
+        {mythic && picked !== null && <motion.div className="absolute inset-0 rounded-full bg-[#05000a]" initial={{ x: '-110%' }} animate={{ x: phase === 'fly' ? '-110%' : '-16%' }} transition={{ duration: 2.4, ease: 'easeInOut' }} />}
       </div>
 
       {/* the branch */}
@@ -581,61 +615,74 @@ export function CocoonHatch({ color, mythic, hero, onDone }: { color: string; my
         {[[18, 21], [40, 25.5], [76, 17], [88, 16.5]].map(([x, y], k) => <path key={k} d={`M${x} ${y} q3 -4 7 -3 q-3 3 -7 3z`} fill="#0f1a12" />)}
       </svg>
 
-      {/* the cocoons */}
+      {/* fireflies drifting in the dark */}
+      {flies.map((f, k) => (
+        <motion.span key={k} className="pointer-events-none absolute h-[3px] w-[3px] rounded-full" style={{ left: `${f.x}%`, top: `${f.y}%`, background: '#e9ff9a', boxShadow: '0 0 8px 2px rgba(220,255,140,0.55)' }}
+          animate={{ x: [0, f.dx * 6, f.dx * -4, 0], y: [0, f.dy * 6, f.dy * -5, 0], opacity: [0, 0.9, 0.4, 0] }} transition={{ repeat: Infinity, duration: f.d, delay: f.delay, ease: 'easeInOut' }} />
+      ))}
+
+      {/* the cocoons: everything here moves by transform only, so it stays smooth */}
       {hang.map((h, k) => {
         const chosen = picked === k;
         const other = picked !== null && !chosen;
         const top = branchY(h.x);
         return (
-          <motion.div key={k} data-cocoon-choice={k} className="absolute" style={{ width: W, x: '-50%', zIndex: chosen ? 5 : 2 }}
-            initial={{ left: `${h.x}%`, top: `${top}%`, opacity: 0 }}
-            animate={chosen ? { left: '50%', top: '30%', opacity: phase === 'hatch' || phase === 'fly' ? 1 : 1 } : other ? { left: `${h.x}%`, top: `${top}%`, opacity: 0.15 } : { left: `${h.x}%`, top: `${top}%`, opacity: 1 }}
-            transition={chosen ? { duration: 1, ease: [0.3, 0, 0.2, 1] } : { duration: 0.6, delay: picked === null ? 0.2 + k * 0.08 : 0 }}
-            onClick={(e) => { if (picked === null) { e.stopPropagation(); pick(k); } }}>
-            {/* sway from the thread, stopping once picked */}
-            <div className="origin-top" style={picked === null ? { animation: `cocoon-sway ${h.dur}s ease-in-out ${h.delay}s infinite` } : undefined}>
-              <motion.div className="mx-auto w-px" style={{ background: 'linear-gradient(180deg, rgba(255,255,255,0.15), rgba(255,255,255,0.5))' }} animate={{ height: chosen ? 0 : `${h.len}vh`, opacity: chosen ? 0 : 1 }} transition={{ duration: 0.6 }} />
-              <motion.div className="relative mx-auto" style={{ width: W, aspectRatio: '50 / 110' }} animate={{ scale: chosen ? 3.2 : 1 }} transition={{ duration: 1, ease: [0.3, 0, 0.2, 1] }}>
-                {/* the beat of a Mythical, the wobble of each crack */}
-                <motion.div key={`w${cracks}`} className="absolute inset-0" style={{ transformOrigin: '50% 10%' }}
-                  animate={chosen && phase === 'crack' ? (cracks ? { rotate: [0, -7, 6, -4, 2, 0] } : mythic ? { scale: [1, 1.05, 1, 1.07, 1] } : { rotate: [0, 1.5, -1.5, 0] }) : {}}
-                  transition={chosen && phase === 'crack' && !cracks ? { repeat: Infinity, duration: mythic ? 1 : 2.4 } : { duration: 0.45 }}>
-                  {!(chosen && (phase === 'hatch' || phase === 'fly')) && <CocoonArt mythic={mythic && chosen} cracks={chosen ? cracks : 0} />}
+          <div key={k} className="absolute" style={{ left: `${h.x}%`, top: `${top}%`, width: CW, marginLeft: `calc(${CW} / -2)`, zIndex: chosen ? 5 : 2 }}>
+            <motion.div data-cocoon-choice={k} className="origin-top"
+              initial={{ opacity: 0, y: -12 }}
+              animate={chosen ? { x: `${50 - h.x}vw`, y: `${34 - top}vh`, opacity: 1 } : other ? { opacity: 0.12, y: 0 } : { opacity: 1, y: 0 }}
+              transition={chosen ? { type: 'spring', stiffness: 38, damping: 13, mass: 1 } : { duration: 0.8, delay: picked === null ? 0.15 + k * 0.08 : 0, ease: 'easeOut' }}
+              onClick={(e) => { if (picked === null) { e.stopPropagation(); pick(k); } }}>
+              <div className="origin-top" style={picked === null ? { animation: `cocoon-sway ${h.dur}s ease-in-out ${h.delay}s infinite` } : { transition: 'transform 0.8s ease-out', transform: 'rotate(0deg)' }}>
+                <motion.div className="mx-auto w-px" style={{ background: 'linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.45))', height: `${h.len}vh` }} animate={{ opacity: chosen ? 0 : 1 }} transition={{ duration: 0.5 }} />
+                <motion.div className="relative mx-auto" style={{ width: CW, aspectRatio: '50 / 110', transformOrigin: '50% 30%' }} animate={{ scale: chosen ? 3 : 1, y: chosen ? `-${h.len}vh` : 0 }} transition={{ type: 'spring', stiffness: 40, damping: 14 }}>
+                  {/* something alive inside: it breathes, and squashes when you tap */}
+                  <motion.div key={`w${hit}`} className="absolute inset-0" style={{ transformOrigin: '50% 8%' }}
+                    animate={chosen && phase === 'crack' ? (hit ? { rotate: [0, -5, 4, -2, 0], scaleY: [1, 0.94, 1.03, 1] } : { scaleY: mythic ? [1, 1.04, 1, 1.05, 1] : [1, 1.02, 1], rotate: [0, 1.2, -1.2, 0] }) : {}}
+                    transition={chosen && phase === 'crack' && !hit ? { repeat: Infinity, duration: mythic ? 1.1 : 2.8, ease: 'easeInOut' } : { duration: 0.5, ease: 'easeOut' }}>
+                    {!(chosen && (phase === 'hatch' || phase === 'fly')) && <CocoonArt mythic={mythic && chosen} cracks={chosen ? cracks : 0} />}
+                  </motion.div>
+                  {chosen && (phase === 'hatch' || phase === 'fly') && (
+                    <>
+                      <motion.div className="absolute inset-0" style={{ transformOrigin: '50% 10%' }} initial={{ rotate: 0, x: 0, y: 0, opacity: 1 }} animate={{ rotate: -28, x: '-40%', y: '70%', opacity: 0 }} transition={{ duration: 1.6, ease: [0.4, 0, 0.6, 1] }}><CocoonHalf side="l" mythic={mythic} /></motion.div>
+                      <motion.div className="absolute inset-0" style={{ transformOrigin: '50% 10%' }} initial={{ rotate: 0, x: 0, y: 0, opacity: 1 }} animate={{ rotate: 28, x: '40%', y: '70%', opacity: 0 }} transition={{ duration: 1.6, ease: [0.4, 0, 0.6, 1] }}><CocoonHalf side="r" mythic={mythic} /></motion.div>
+                    </>
+                  )}
                 </motion.div>
-                {/* split open */}
-                {chosen && (phase === 'hatch' || phase === 'fly') && (
-                  <>
-                    <motion.div className="absolute inset-0" initial={{ rotate: 0, x: 0, y: 0, opacity: 1 }} animate={{ rotate: -40, x: '-60%', y: '120%', opacity: 0 }} transition={{ duration: 1.1, ease: [0.5, 0, 0.75, 0] }}><CocoonHalf side="l" mythic={mythic} /></motion.div>
-                    <motion.div className="absolute inset-0" initial={{ rotate: 0, x: 0, y: 0, opacity: 1 }} animate={{ rotate: 40, x: '60%', y: '120%', opacity: 0 }} transition={{ duration: 1.1, ease: [0.5, 0, 0.75, 0] }}><CocoonHalf side="r" mythic={mythic} /></motion.div>
-                  </>
-                )}
-              </motion.div>
-            </div>
-          </motion.div>
+              </div>
+            </motion.div>
+          </div>
         );
       })}
 
-      {/* the moth: folded, then unfolding, then flying up to the moon and lighting up */}
+      {/* the moth climbs out, opens its wings slowly, then flutters up towards the moon */}
       {(phase === 'hatch' || phase === 'fly') && (
-        <motion.div className="absolute left-1/2 top-[44%]" style={{ x: '-50%', y: '-50%', zIndex: 6 }}
-          initial={{ scale: 0.5 }} animate={phase === 'fly' ? { left: ['50%', '62%', '50%'], top: ['44%', '26%', '34%'], scale: [1, 1.1, 1.25] } : { scale: [0.5, 1] }} transition={phase === 'fly' ? { duration: 1.4, ease: 'easeInOut' } : { duration: 0.6 }}>
-          {phase === 'fly' && <motion.div className="absolute -inset-[90%] rounded-full" style={{ background: `radial-gradient(circle, ${color}aa, transparent 65%)` }} initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1.2 }} transition={{ duration: 0.8 }} />}
-          <motion.div initial={{ scaleX: 0.15 }} animate={{ scaleX: phase === 'hatch' ? [0.15, 0.15, 1, 0.6, 1] : [1, 0.55, 1] }} transition={phase === 'hatch' ? { duration: 1.3, times: [0, 0.3, 0.6, 0.8, 1] } : { repeat: Infinity, duration: 0.35 }}>
-            {phase === 'fly' && hero ? <div className="relative">{hero}</div> : <Moth className="w-[min(30vmin,170px)]" color={mythic ? '#3a0008' : '#cfd6ea'} />}
+        <motion.div className="pointer-events-none absolute left-1/2 top-[40%]" style={{ zIndex: 6, x: '-50%', y: '-50%' }}
+          initial={{ opacity: 0, y: '-30%', scale: 0.7 }}
+          animate={phase === 'fly' ? { opacity: 1, x: ['-50%', '-20%', '10%', '-10%'], y: ['-50%', '-110%', '-170%', '-150%'], scale: [1, 0.95, 0.9, 1] } : { opacity: 1, y: '-50%', scale: 1 }}
+          transition={phase === 'fly' ? { duration: 2.1, ease: 'easeInOut', times: [0, 0.35, 0.75, 1] } : { duration: 0.9, ease: 'easeOut' }}>
+          {/* a soft glow, never a flash */}
+          <motion.div className="absolute -inset-[35%] rounded-full" style={{ background: `radial-gradient(circle, ${glow}33, transparent 65%)` }} initial={{ opacity: 0 }} animate={{ opacity: phase === 'fly' ? 1 : 0.4 }} transition={{ duration: 1.2 }} />
+          <AnimatePresence mode="wait">
+            {phase === 'fly' && hero ? (
+              <motion.div key="hero" className="relative" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1, y: [0, -6, 0] }} transition={{ opacity: { duration: 0.6, delay: 1.2 }, scale: { duration: 0.6, delay: 1.2 }, y: { repeat: Infinity, duration: 1.4, ease: 'easeInOut' } }}>{hero}</motion.div>
+            ) : null}
+          </AnimatePresence>
+          <motion.div className="relative" animate={{ opacity: phase === 'fly' && hero ? 0 : 1 }} transition={{ duration: 0.6, delay: phase === 'fly' ? 1.2 : 0 }} style={phase === 'fly' && hero ? { position: 'absolute', inset: 0 } : undefined}>
+            <LunaMoth size={Math.min(200, Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.36))} open={1} flap={phase === 'fly'} dark={mythic} />
           </motion.div>
         </motion.div>
       )}
-      {/* scales of light shaken off the wings */}
-      {phase === 'fly' && Array.from({ length: 26 }, (_, k) => {
-        const a = (k / 26) * Math.PI * 2;
-        return <motion.span key={k} className="absolute left-1/2 top-[34%] h-1.5 w-1.5 rounded-full" style={{ background: color, boxShadow: `0 0 8px ${color}`, zIndex: 6 }} initial={{ x: 0, y: 0, opacity: 1 }} animate={{ x: Math.cos(a) * 180, y: Math.sin(a) * 130 + 60, opacity: 0 }} transition={{ duration: 1.6, ease: 'easeOut' }} />;
-      })}
-      {/* a Mythical splits the night */}
-      {mythic && (phase === 'hatch' || phase === 'fly') && (
+      {/* a few scales of light drift down from the wings */}
+      {phase === 'fly' && Array.from({ length: 16 }, (_, k) => (
+        <motion.span key={k} className="pointer-events-none absolute h-1 w-1 rounded-full" style={{ left: `${46 + (k % 8)}%`, top: '30%', background: glow, boxShadow: `0 0 6px ${glow}`, zIndex: 6 }} initial={{ y: 0, opacity: 0 }} animate={{ y: [0, 90 + (k % 5) * 20], x: [0, ((k % 7) - 3) * 10], opacity: [0, 0.8, 0] }} transition={{ duration: 2.4, delay: 0.3 + k * 0.08, ease: 'easeOut' }} />
+      ))}
+      {/* a Mythical: a red pulse and thin lightning, kept in check */}
+      {mythic && phase === 'hatch' && (
         <>
-          <motion.div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(circle at 50% 40%, #fff, #ff2a44 30%, transparent 70%)', zIndex: 7 }} initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 1 }} />
-          <svg className="pointer-events-none absolute inset-0 h-full w-full" style={{ zIndex: 7 }} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-            {['M48 0 L44 14 L50 22 L42 38', 'M70 0 L66 10 L74 20 L68 34', 'M20 0 L26 12 L18 24 L24 36'].map((d, k) => <motion.path key={k} d={d} stroke="#ff3a52" strokeWidth="0.6" fill="none" vectorEffect="non-scaling-stroke" initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0.3, 1, 0] }} transition={{ duration: 0.7, delay: k * 0.25, repeat: 2, repeatDelay: 0.4 }} />)}
+          <motion.div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(40% 35% at 50% 40%, rgba(255,42,68,0.45), transparent 70%)', zIndex: 4 }} initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0.5] }} transition={{ duration: 1.2 }} />
+          <svg className="pointer-events-none absolute inset-0 h-full w-full" style={{ zIndex: 4 }} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+            {['M48 0 L44 14 L50 22 L42 38', 'M72 0 L68 10 L75 20 L69 32'].map((d, k) => <motion.path key={k} d={d} stroke="#ff3a52" strokeWidth="0.5" fill="none" vectorEffect="non-scaling-stroke" initial={{ opacity: 0 }} animate={{ opacity: [0, 0.9, 0.2, 0.7, 0] }} transition={{ duration: 0.8, delay: 0.1 + k * 0.35 }} />)}
           </svg>
         </>
       )}
@@ -646,8 +693,8 @@ export function CocoonHatch({ color, mythic, hero, onDone }: { color: string; my
         <path d="M0 75 Q80 55 160 70 T320 62 T400 70 V100 H0z" fill="#05060f" />
       </svg>
 
-      {/* the burst into the reveal */}
-      {phase === 'fly' && <motion.div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(circle at 50% 34%, #fff, ${color} 30%, transparent 70%)`, zIndex: 8 }} initial={{ opacity: 0 }} animate={{ opacity: [0, 0, 1] }} transition={{ duration: 1.6, times: [0, 0.6, 1] }} />}
+      {/* the night fades into the reveal */}
+      {phase === 'fly' && <motion.div className="pointer-events-none absolute inset-0 bg-black" style={{ zIndex: 8 }} initial={{ opacity: 0 }} animate={{ opacity: [0, 0, 0.85] }} transition={{ duration: 2.1, times: [0, 0.75, 1] }} />}
 
       <div className="pointer-events-none absolute inset-x-0 bottom-6 text-center text-[12px] uppercase tracking-[0.3em] text-white/60" style={{ zIndex: 9 }}>
         {phase === 'choose' && picked === null && <motion.span animate={{ opacity: [0.4, 1, 0.4] }} transition={{ repeat: Infinity, duration: 1.8 }}>{t('Pick a cocoon')}</motion.span>}
