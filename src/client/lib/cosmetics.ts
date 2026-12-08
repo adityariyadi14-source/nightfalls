@@ -113,18 +113,20 @@ export interface Banner {
   endsAt?: number;
   featured: string[];
 }
-/** The limited banner runs for 24 days: 27 Nov to 21 Dec 2026 (ends at midnight, Jakarta time). */
+/** Galaxy Rift runs for 24 days: 27 Nov to 21 Dec 2026 (ends at midnight, Jakarta time). */
 export const LIMITED_ENDS = Date.UTC(2026, 11, 20, 17, 0, 0);
 export const MYTHIC_PITY = 90;
-/** Theme banners: Silent Night until New Year's Eve, Ribbon & Lace until 24 Dec (midnight, Jakarta time). */
-/** Blood Oath, the limited Mafia card banner: until 11 January 2027, 00:00 in Jakarta */
-export const OATH_ENDS = Date.UTC(2027, 0, 10, 17, 0, 0);
-/** Sweet Dreams, the cute limited Luna banner: until 11 January 2027, 00:00 in Jakarta */
-export const DREAM_ENDS = Date.UTC(2027, 0, 10, 17, 0, 0);
-/** Sweet Heist (cute Mafia cards) and Sticker Party (cute Undercover photos): until 11 January 2027, 00:00 in Jakarta */
-export const SWEET_ENDS = Date.UTC(2027, 0, 10, 17, 0, 0);
+/** Every other limited banner runs to the end of December (midnight on New Year's Eve, Jakarta time). */
+/** Blood Oath, the limited Mafia card banner: until 1 January 2027, 00:00 in Jakarta (the end of December) */
+export const OATH_ENDS = Date.UTC(2026, 11, 31, 17, 0, 0);
+/** Sweet Dreams, the cute limited Luna banner: until 1 January 2027, 00:00 in Jakarta (the end of December) */
+export const DREAM_ENDS = Date.UTC(2026, 11, 31, 17, 0, 0);
+/** Sweet Heist (cute Mafia cards) and Sticker Party (cute Undercover photos): until 1 January 2027, 00:00 in Jakarta (the end of December) */
+export const SWEET_ENDS = Date.UTC(2026, 11, 31, 17, 0, 0);
 export const XMAS_ENDS = Date.UTC(2026, 11, 31, 17, 0, 0);
-export const CHARM_ENDS = Date.UTC(2026, 11, 23, 17, 0, 0);
+export const CHARM_ENDS = Date.UTC(2026, 11, 31, 17, 0, 0);
+/** Owl's Vigil runs to the end of December too (Galaxy Rift keeps LIMITED_ENDS) */
+export const VIGIL_ENDS = Date.UTC(2026, 11, 31, 17, 0, 0);
 export const BANNERS: Banner[] = [
   { id: 'xmas', slot: 'frame', name: 'Silent Night', mythical: 0.2, endsAt: XMAS_ENDS, slots: ['frame', 'card', 'polaroid', 'dossier', 'sketchbook', 'casefile', 'moth'], featured: ['xmas-wreath', 'card-xmas', 'pol-xmas', 'cc-xmas', 'sk-xmas', 'cf-xmas', 'moth-xmas'], blurb: 'The Christmas set: a Mythical wreath frame and a Legendary skin for every game, from the Mafia card to Luna. Every Mythical is a 50/50.' },
   { id: 'charm', slot: 'frame', name: 'Ribbon & Lace', mythical: 0.2, endsAt: CHARM_ENDS, featured: ['charm-kitten', 'charm-lace', 'charm-bunny', 'charm-gingham', 'charm-clover', 'charm-berry', 'charm-bakery', 'charm-citrus'], blurb: 'Cute frames with a round photo: two Mythicals (Sunny kitten, Black lace) and six Legendaries. Every Mythical is a 50/50.' },
@@ -140,7 +142,7 @@ export const BANNERS: Banner[] = [
   { id: 'sweet', slot: 'card', name: 'Sweet Heist', mythical: 0.2, endsAt: SWEET_ENDS, featured: ['card-catburglar', 'card-donut', 'card-bunnyboss', 'card-duckie', 'card-hamster', 'card-paws', 'card-berry', 'card-heartlock', 'card-cloud', 'card-candy'], blurb: 'Cute limited Mafia cards: the Mythical Cat Burglar and Donut Detective, three Legendary crooks and five Epic sweet backs. Paid with Shards of Moon. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
   { id: 'sticker', slot: 'polaroid', name: 'Sticker Party', mythical: 0.2, endsAt: SWEET_ENDS, featured: ['pol-kitty', 'pol-bakery', 'pol-stickers', 'pol-rainbow', 'pol-bubbles', 'pol-bubblegum', 'pol-lemonade', 'pol-matcha', 'pol-lavmilk', 'pol-peachsoda'], blurb: 'Cute limited Undercover photos: the Mythical Kitty Cam and Sweet Bakery, three Legendary sticker frames and five Epic pastel papers with washi tape. Paid with Shards of Lup. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
   { id: 'dream', slot: 'moth', name: 'Sweet Dreams', mythical: 0.2, endsAt: DREAM_ENDS, featured: ['moth-bunny', 'moth-kitty', 'moth-strawberry', 'moth-cottoncandy', 'moth-honeybee', 'moth-peach', 'moth-lavender', 'moth-mintchoco', 'moth-lemon', 'moth-blueberry'], blurb: 'Cute limited Luna skins: two Mythicals with a shape of their own (Moon Bunny and Cloud Kitten), three Legendaries and five Epics in pastel. Paid with Shards of Luna. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
-  { id: 'vigil', slot: 'moth', name: 'Owl’s Vigil', mythical: 0.2, endsAt: LIMITED_ENDS, featured: ['moth-owl', 'moth-bat', 'moth-firefly', 'moth-wisp', 'moth-glowcap', 'moth-pine', 'moth-dewdrop', 'moth-mossy', 'moth-bark2'], blurb: 'Limited Luna skins of the night woods: the Mythical Night owl and Moonlit Bat, the Legendary Lantern firefly, Will-o’-wisp and Glowcap, and four Epics. Paid with Shards of Luna. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' }
+  { id: 'vigil', slot: 'moth', name: 'Owl’s Vigil', mythical: 0.2, endsAt: VIGIL_ENDS, featured: ['moth-owl', 'moth-bat', 'moth-firefly', 'moth-wisp', 'moth-glowcap', 'moth-pine', 'moth-dewdrop', 'moth-mossy', 'moth-bark2'], blurb: 'Limited Luna skins of the night woods: the Mythical Night owl and Moonlit Bat, the Legendary Lantern firefly, Will-o’-wisp and Glowcap, and four Epics. Paid with Shards of Luna. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' }
 ];
 
 /** The WISH screen groups banners by game: pick a game, then its Standard or Limited banner. */
