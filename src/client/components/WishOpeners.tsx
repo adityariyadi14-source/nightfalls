@@ -69,11 +69,96 @@ function fanRows(n: number) {
   return rows;
 }
 
-type Phase = 'sealed' | 'slash' | 'rise' | 'deck' | 'fan';
+/** One pack in the carousel: the same foil for all ten, so the choice gives nothing away. */
+function MiniPack({ w, h }: { w: number; h: number }) {
+  return (
+    <div className="relative overflow-hidden" style={{ width: w, height: h, borderRadius: w * 0.04, background: 'linear-gradient(160deg, #4a1020, #1a0508 60%, #0c0204)', boxShadow: `0 ${h * 0.08}px ${h * 0.14}px -${h * 0.05}px #000, inset 0 0 0 2px rgba(255,255,255,0.08)` }}>
+      <div className="absolute -inset-[45%] pack-foil" style={{ background: 'conic-gradient(from 0deg, transparent, rgba(243,216,160,0.35), transparent 30%, rgba(120,220,255,0.28), transparent 55%, rgba(255,120,220,0.28), transparent 80%)', mixBlendMode: 'screen' }} />
+      <div className="absolute inset-x-0 top-0" style={{ height: '12%', background: 'linear-gradient(180deg, #7a1628, #3a0d16)', borderBottom: '1.5px dashed rgba(255,255,255,0.45)' }} />
+      <div className="absolute inset-[7%] top-[16%] rounded-[4px] border" style={{ borderColor: `${GOLD}40` }} />
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+        <Emblem className="w-[46%]" />
+        <div className="title mt-1 leading-none tracking-[0.12em]" style={{ color: GOLD, fontSize: Math.max(11, w * 0.15) }}>MAFIA</div>
+      </div>
+    </div>
+  );
+}
+
+/** Ten packs rise from below and spin on a ring; drag to turn it, tap one to take it. */
+function PackCarousel({ w, h, picked, onPick }: { w: number; h: number; picked: number | null; onPick: (k: number) => void }) {
+  const N = 10;
+  const R = Math.min(window.innerWidth * 0.5, w * 2.8);
+  const [rot, setRot] = useState(0);
+  const vel = useRef(-520); // degrees a second: a fast spin that settles into a slow turn
+  const drag = useRef<{ x: number; t: number } | null>(null);
+  const rotRef = useRef(0);
+  const moved = useRef(0);
+  useEffect(() => {
+    sfx.cardSpin();
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (!drag.current) {
+        const target = pickedRef.current === null ? -24 : 0;
+        vel.current += (target - vel.current) * Math.min(1, dt * 1.6);
+        if (pickedRef.current !== null) {
+          // bring the chosen pack round to the front
+          const want = -pickedRef.current * (360 / N);
+          let d = ((want - rotRef.current) % 360 + 540) % 360 - 180;
+          rotRef.current += d * Math.min(1, dt * 9);
+        } else rotRef.current += vel.current * dt;
+      }
+      setRot(rotRef.current);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  const pickedRef = useRef<number | null>(picked);
+  pickedRef.current = picked;
+  return (
+    <div className="absolute inset-0" style={{ perspective: 900 }}
+      onPointerDown={(e) => { moved.current = 0; if (picked === null) drag.current = { x: e.clientX, t: performance.now() }; }}
+      onPointerMove={(e) => {
+        if (!drag.current) return;
+        const dx = e.clientX - drag.current.x;
+        moved.current += Math.abs(dx);
+        const now = performance.now();
+        rotRef.current += dx * 0.35;
+        vel.current = (dx * 0.35) / Math.max(0.016, (now - drag.current.t) / 1000);
+        drag.current = { x: e.clientX, t: now };
+      }}
+      onPointerUp={() => { drag.current = null; }} onPointerLeave={() => { drag.current = null; }}>
+      {Array.from({ length: N }, (_, k) => {
+        const th = ((rot + k * (360 / N)) * Math.PI) / 180;
+        const depth = Math.cos(th); // 1 = front, -1 = back
+        const chosen = picked === k;
+        const other = picked !== null && !chosen;
+        const sc = 0.5 + 0.5 * ((depth + 1) / 2);
+        return (
+          <div key={k} className="absolute left-1/2 top-1/2" style={{ zIndex: chosen ? 300 : Math.round(depth * 100) + 100, transform: `translate(-50%, -50%) translateX(${Math.sin(th) * R}px) translateY(${depth * h * 0.22}px) scale(${sc}) rotateY(${-Math.sin(th) * 38}deg)`, filter: `brightness(${0.45 + 0.55 * ((depth + 1) / 2)})` }}>
+            <motion.button type="button" data-pack-choice={k} aria-label={t('Pick a pack')} className="block"
+              initial={{ y: '75vh', opacity: 0 }}
+              animate={other ? { y: '80vh', opacity: 0, rotate: (k % 2 ? 12 : -12) } : chosen ? { y: 0, scale: 1 / 0.5 / sc, opacity: 1 } : { y: [0, -6, 0], opacity: 1 }}
+              transition={other ? { duration: 0.6, ease: [0.5, 0, 0.75, 0], delay: (k % 5) * 0.03 } : chosen ? { duration: 0.6, ease: [0.2, 0.9, 0.3, 1] } : { y: { duration: 1.1, delay: 0.15 + k * 0.08, ease: [0.2, 0.9, 0.3, 1] }, opacity: { duration: 0.4, delay: 0.15 + k * 0.08 } }}
+              onClick={(e) => { e.stopPropagation(); if (moved.current < 12) onPick(k); }}>
+              <MiniPack w={w} h={h} />
+            </motion.button>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+type Phase = 'choose' | 'sealed' | 'slash' | 'rise' | 'deck' | 'fan';
 
 export function CardPack({ cards, color, rare, onDone }: { cards: PackCard[]; color: string; rare: boolean; onDone: () => void }) {
   const n = cards.length;
-  const [phase, setPhase] = useState<Phase>('sealed');
+  const [phase, setPhase] = useState<Phase>('choose');
+  const [picked, setPicked] = useState<number | null>(null);
   const [top, setTop] = useState(0); // cards already tossed aside
   const [flipped, setFlipped] = useState(false);
   const [shake, setShake] = useState(0);
@@ -84,7 +169,13 @@ export function CardPack({ cards, color, rare, onDone }: { cards: PackCard[]; co
   const jitter = useMemo(() => cards.map((_, k) => ((k * 37) % 7) - 3), [n]);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const later = (ms: number, f: () => void) => timers.current.push(setTimeout(f, ms));
-  useEffect(() => { sfx.cardSpin(); return () => timers.current.forEach(clearTimeout); }, []);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const pick = (k: number) => {
+    if (picked !== null) return;
+    setPicked(k);
+    sfx.select(); later(150, () => sfx.cardSpin());
+    later(900, () => setPhase('sealed'));
+  };
 
   const slash = (at = 0.5) => {
     if (phase !== 'sealed') return;
@@ -135,16 +226,19 @@ export function CardPack({ cards, color, rare, onDone }: { cards: PackCard[]; co
       {/* light from inside, brighter once it is open, in the best card's colour */}
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
         <motion.div className="h-[95vmin] w-[95vmin] rounded-full" style={{ background: `radial-gradient(circle, ${color}aa, ${color}33 35%, transparent 65%)` }} initial={{ opacity: 0, scale: 0.4 }}
-          animate={phase === 'sealed' ? { opacity: [0.1, 0.2, 0.1], scale: 0.6 } : phase === 'fan' ? { opacity: 0.45, scale: 1.3 } : { opacity: rare ? 0.9 : 0.6, scale: 1.1 }}
+          animate={phase === 'choose' ? { opacity: 0.08, scale: 0.8 } : phase === 'sealed' ? { opacity: [0.1, 0.2, 0.1], scale: 0.6 } : phase === 'fan' ? { opacity: 0.45, scale: 1.3 } : { opacity: rare ? 0.9 : 0.6, scale: 1.1 }}
           transition={phase === 'sealed' ? { repeat: Infinity, duration: 2.4 } : { duration: 0.8 }} />
       </div>
 
       <motion.div key={shake} className="absolute inset-0 flex items-center justify-center" animate={shake ? { x: [0, -10, 8, -5, 3, 0], y: [0, 5, -4, 2, -1, 0] } : {}} transition={{ duration: 0.45 }}>
+        {/* ---------------- choose one of ten ---------------- */}
+        {phase === 'choose' && <PackCarousel w={Math.round(packW * 0.5)} h={Math.round(packH * 0.5)} picked={picked} onPick={pick} />}
+
         {/* ---------------- the pack ---------------- */}
         <AnimatePresence>
           {(phase === 'sealed' || phase === 'slash' || phase === 'rise') && (
             <motion.div key="pack" className="absolute" style={{ width: packW, height: packH, zIndex: 3 }}
-              initial={{ y: 60, opacity: 0, rotate: -4 }}
+              initial={{ y: 0, opacity: 1, rotate: 0 }}
               animate={phase === 'rise' ? { y: '85vh', rotate: 4, opacity: 1 } : { y: [0, -8, 0], opacity: 1, rotate: 0 }}
               exit={{ opacity: 0 }}
               transition={phase === 'rise' ? { duration: 0.8, ease: [0.5, 0, 0.75, 0] } : { y: { repeat: Infinity, duration: 2.4, ease: 'easeInOut' }, opacity: { duration: 0.4 }, rotate: { duration: 0.5 } }}>
@@ -245,6 +339,7 @@ export function CardPack({ cards, color, rare, onDone }: { cards: PackCard[]; co
 
       {/* hints */}
       <div className="pointer-events-none absolute inset-x-0 bottom-6 text-center text-[12px] uppercase tracking-[0.3em] text-white/60" style={{ zIndex: 90 }}>
+        {phase === 'choose' && picked === null && <motion.span animate={{ opacity: [0.4, 1, 0.4] }} transition={{ repeat: Infinity, duration: 1.8 }}>{t('Pick a pack')}</motion.span>}
         {phase === 'sealed' && <motion.span animate={{ opacity: [0.4, 1, 0.4] }} transition={{ repeat: Infinity, duration: 1.8 }}>{t('Swipe across to slash it open')}</motion.span>}
         {phase === 'deck' && <span>{n > 1 ? `${top + 1} / ${n} · ` : ''}{t(flipped ? 'Tap for the next card' : 'Tap to flip')}</span>}
         {phase === 'fan' && <span>{t('Tap to finish')}</span>}

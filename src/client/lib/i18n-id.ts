@@ -3701,4 +3701,5 @@ export const ID: Record<string, string> = {
   "Tap to flip": "Ketuk untuk membalik",
   "Tap for the next card": "Ketuk untuk kartu berikutnya",
   "Tap to finish": "Ketuk untuk selesai",
+  "Pick a pack": "Pilih satu pack",
 };
