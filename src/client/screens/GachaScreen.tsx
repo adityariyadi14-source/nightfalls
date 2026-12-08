@@ -474,10 +474,9 @@ function WishCinematic({ results, onClose, kind = 'enhanced' }: { results: PullR
         <div className="absolute inset-0 z-10">
           {opener === 'pack' ? <CardPack color={tierColor(best)} rare={rank(best) >= 3} onDone={onClose}
             mythicFx={<>
-              <MythicBurst limited={results.some((r) => r.frame.rarity === 'mythical' && r.frame.pool === 'limited')} />
+              <MythicBurst quiet limited={results.some((r) => r.frame.rarity === 'mythical' && r.frame.pool === 'limited')} />
               <Embers />
               <div className="absolute left-1/2 top-1/2" style={{ transform: 'translate(-50%, -50%)' }}><RuneRing size={Math.min(520, Math.round(window.innerHeight * 0.75))} /></div>
-              <Lightning count={7} />
               <motion.div className="absolute inset-x-0 top-[8%] text-center font-serif text-[clamp(1rem,4.5vw,1.6rem)] italic tracking-[0.08em] text-[#ffd0d8]" initial={{ opacity: 0, scaleX: 1.3 }} animate={{ opacity: 1, scaleX: 1 }} transition={{ delay: 0.4, duration: 0.8 }}>{t('The Absolute Mythical.')}</motion.div>
             </>}
             cards={order.map((r, k) => ({
@@ -593,17 +592,16 @@ function WishCinematic({ results, onClose, kind = 'enhanced' }: { results: PullR
       {stage === 'item' && cur && !teaser && (
         <AnimatePresence mode="wait">
           <motion.div key={i} className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
-            <div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(55% 45% at 50% 42%, ${tierColor(cur.frame.rarity)}55, transparent 70%), radial-gradient(120% 90% at 50% 50%, #120d1c, #000 80%)` }} />
-            <div className="wish-rays pointer-events-none absolute left-1/2 top-[42%] h-[120vmax] w-[120vmax]" style={{ background: `repeating-conic-gradient(from 0deg, ${tierColor(cur.frame.rarity)}1c 0 6deg, transparent 6deg 18deg)`, WebkitMaskImage: 'radial-gradient(circle, #000 15%, transparent 60%)', maskImage: 'radial-gradient(circle, #000 15%, transparent 60%)' }} />
-            <motion.div className="pointer-events-none absolute -inset-[35%]" style={{ background: `radial-gradient(circle at 50% 42%, ${tierColor(cur.frame.rarity)}cc 0%, transparent 55%)` }} initial={{ opacity: 0.9, scale: 0.5 }} animate={{ opacity: 0, scale: 1.4 }} transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }} />
-            {rank(cur.frame.rarity) >= 3 && <Pillar color={tierColor(cur.frame.rarity)} />}
-            {rank(cur.frame.rarity) >= 2 && <Sparkburst color={tierColor(cur.frame.rarity)} n={rank(cur.frame.rarity) >= 3 ? 40 : 22} />}
-            {cur.frame.rarity === 'mythical' && <MythicBurst limited={cur.frame.pool === 'limited'} />}
+            <div className="pointer-events-none absolute inset-0" style={{ background: cur.frame.rarity === 'mythical' ? 'radial-gradient(50% 42% at 50% 42%, rgba(255,42,68,0.32), transparent 70%), radial-gradient(120% 90% at 50% 50%, #140810, #000 80%)' : `radial-gradient(55% 45% at 50% 42%, ${tierColor(cur.frame.rarity)}55, transparent 70%), radial-gradient(120% 90% at 50% 50%, #120d1c, #000 80%)` }} />
+            {cur.frame.rarity !== 'mythical' && <div className="wish-rays pointer-events-none absolute left-1/2 top-[42%] h-[120vmax] w-[120vmax]" style={{ background: `repeating-conic-gradient(from 0deg, ${tierColor(cur.frame.rarity)}1c 0 6deg, transparent 6deg 18deg)`, WebkitMaskImage: 'radial-gradient(circle, #000 15%, transparent 60%)', maskImage: 'radial-gradient(circle, #000 15%, transparent 60%)' }} />}
+            <motion.div className="pointer-events-none absolute -inset-[35%]" style={{ background: `radial-gradient(circle at 50% 42%, ${cur.frame.rarity === 'mythical' ? '#ff2a44aa' : `${tierColor(cur.frame.rarity)}cc`} 0%, transparent 55%)` }} initial={{ opacity: 0.9, scale: 0.5 }} animate={{ opacity: 0, scale: 1.4 }} transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }} />
+            {rank(cur.frame.rarity) >= 3 && cur.frame.rarity !== 'mythical' && <Pillar color={tierColor(cur.frame.rarity)} />}
+            {rank(cur.frame.rarity) >= 2 && cur.frame.rarity !== 'mythical' && <Sparkburst color={tierColor(cur.frame.rarity)} n={rank(cur.frame.rarity) >= 3 ? 40 : 22} />}
+            {cur.frame.rarity === 'mythical' && <MythicBurst quiet limited={cur.frame.pool === 'limited'} />}
             {cur.frame.rarity === 'mythical' && (
               <>
                 <Embers />
-                <div className="pointer-events-none absolute left-1/2 top-[42%]" style={{ transform: 'translate(-50%, -50%)' }}><RuneRing size={300} /></div>
-                <Lightning count={5} />
+                <div className="pointer-events-none absolute left-1/2 top-[42%] opacity-70" style={{ transform: 'translate(-50%, -50%)' }}><RuneRing size={300} /></div>
               </>
             )}
             <motion.div className="relative" style={{ transformStyle: 'preserve-3d' }} {...(cur.frame.rarity === 'mythical'
@@ -1390,7 +1388,9 @@ function MythicTeaser({ f, onDone }: { f: FrameDef; onDone: () => void }) {
 
 // ----------------------------------------------------------- mythical burst
 /** The big moment: the screen shakes, shockwaves roll out, god rays turn and stardust explodes. */
-function MythicBurst({ limited }: { limited?: boolean }) {
+/** quiet: only the one-off burst (rings, sparks, a soft flash), with no rays left turning behind the item, so a
+ *  Mythical reveal has one calm background instead of several patterns spinning against each other. */
+function MythicBurst({ limited, quiet }: { limited?: boolean; quiet?: boolean }) {
   const parts = useMemo(() => Array.from({ length: 56 }, (_, i) => {
     const a = (i / 56) * Math.PI * 2 + Math.random() * 0.2;
     const d = 160 + Math.random() * 320;
@@ -1398,8 +1398,8 @@ function MythicBurst({ limited }: { limited?: boolean }) {
   }), []);
   return (
     <div className="pointer-events-none absolute -inset-[35%] overflow-hidden">
-      <motion.div className="absolute left-1/2 top-1/2 h-[150vmax] w-[150vmax]" style={{ x: '-50%', y: '-50%', willChange: 'transform', background: 'repeating-conic-gradient(from 0deg, rgba(255,120,140,0.2) 0 4deg, transparent 4deg 12deg, rgba(255,42,68,0.16) 12deg 16deg, transparent 16deg 24deg)' }} initial={{ opacity: 0, rotate: 0 }} animate={{ opacity: 1, rotate: 120 }} transition={{ opacity: { duration: 0.4 }, rotate: { duration: 8, ease: 'linear' } }} />
-      {limited && <div className="wish-rays absolute left-1/2 top-1/2 h-[120vmax] w-[120vmax]" style={{ background: 'radial-gradient(circle, rgba(255,42,68,0.35), transparent 60%), conic-gradient(from 0deg, rgba(255,42,68,0.25), rgba(120,0,20,0.2), rgba(255,160,180,0.2), rgba(255,42,68,0.25))', WebkitMaskImage: 'radial-gradient(circle, #000 20%, transparent 62%)', maskImage: 'radial-gradient(circle, #000 20%, transparent 62%)', animationDuration: '24s' }} />}
+      {!quiet && <motion.div className="absolute left-1/2 top-1/2 h-[150vmax] w-[150vmax]" style={{ x: '-50%', y: '-50%', willChange: 'transform', background: 'repeating-conic-gradient(from 0deg, rgba(255,120,140,0.2) 0 4deg, transparent 4deg 12deg, rgba(255,42,68,0.16) 12deg 16deg, transparent 16deg 24deg)' }} initial={{ opacity: 0, rotate: 0 }} animate={{ opacity: 1, rotate: 120 }} transition={{ opacity: { duration: 0.4 }, rotate: { duration: 8, ease: 'linear' } }} />}
+      {limited && !quiet && <div className="wish-rays absolute left-1/2 top-1/2 h-[120vmax] w-[120vmax]" style={{ background: 'radial-gradient(circle, rgba(255,42,68,0.35), transparent 60%), conic-gradient(from 0deg, rgba(255,42,68,0.25), rgba(120,0,20,0.2), rgba(255,160,180,0.2), rgba(255,42,68,0.25))', WebkitMaskImage: 'radial-gradient(circle, #000 20%, transparent 62%)', maskImage: 'radial-gradient(circle, #000 20%, transparent 62%)', animationDuration: '24s' }} />}
       {[0, 1, 2].map((k) => (
         <motion.div key={k} className="absolute left-1/2 top-1/2 h-24 w-24 rounded-full" style={{ x: '-50%', y: '-50%', border: `${4 - k}px solid ${k === 1 ? '#ff2a44' : '#ffb3c0'}`, boxShadow: '0 0 30px #f05a6e' }} initial={{ scale: 0.2, opacity: 1 }} animate={{ scale: 14, opacity: 0 }} transition={{ duration: 1.3, delay: k * 0.22, ease: [0.2, 0.7, 0.3, 1] }} />
       ))}
@@ -1408,7 +1408,7 @@ function MythicBurst({ limited }: { limited?: boolean }) {
       ))}
       {/* lens flare across */}
       <motion.div className="absolute left-0 top-1/2 h-[3px] w-full" style={{ y: '-50%', background: 'linear-gradient(90deg, transparent, #ffc2cc 40%, #fff 50%, #ff8a9a 60%, transparent)', boxShadow: '0 0 24px 6px rgba(255,90,110,0.7)' }} initial={{ scaleX: 0, opacity: 0 }} animate={{ scaleX: [0, 1.2, 1], opacity: [0, 1, 0] }} transition={{ duration: 1.4, delay: 0.15 }} />
-      <motion.div className="absolute inset-0" style={{ background: "#ff3a52" }} initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 0.9 }} />
+      <motion.div className="absolute inset-0" style={{ background: "#ff3a52" }} initial={{ opacity: quiet ? 0.45 : 1 }} animate={{ opacity: 0 }} transition={{ duration: quiet ? 0.7 : 0.9 }} />
     </div>
   );
 }
