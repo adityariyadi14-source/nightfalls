@@ -37,9 +37,9 @@ export interface FrameDef {
 /** Luna's colours: fore and hind wing gradient, wing edge, eye spots, body, eyes, the glow round her. */
 export interface MothSkin {
   w1: string; w2: string; edge: string; spot: string; body: string; eye: string; glow: string;
-  fx?: 'dust' | 'fire' | 'skull' | 'frost' | 'atlas' | 'owl' | 'firefly' | 'xmas' | 'bunny' | 'kitty' | 'berry' | 'candy' | 'bee';
+  fx?: 'dust' | 'fire' | 'skull' | 'frost' | 'atlas' | 'owl' | 'firefly' | 'xmas' | 'bunny' | 'kitty' | 'berry' | 'candy' | 'bee' | 'bat' | 'wisp' | 'shroom';
   /** a different creature drawn in Luna's place */
-  shape?: 'owl' | 'firefly' | 'bunny' | 'kitty';
+  shape?: 'owl' | 'firefly' | 'bunny' | 'kitty' | 'bat';
   /** the colour the moon starts from (it still turns red case by case), for the Mythicals */
   moon?: [number, number, number];
 }
@@ -140,7 +140,7 @@ export const BANNERS: Banner[] = [
   { id: 'sweet', slot: 'card', name: 'Sweet Heist', mythical: 0.2, endsAt: SWEET_ENDS, featured: ['card-catburglar', 'card-donut', 'card-bunnyboss', 'card-duckie', 'card-hamster', 'card-paws', 'card-berry', 'card-heartlock', 'card-cloud', 'card-candy'], blurb: 'Cute limited Mafia cards: the Mythical Cat Burglar and Donut Detective, three Legendary crooks and five Epic sweet backs. Paid with Shards of Moon. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
   { id: 'sticker', slot: 'polaroid', name: 'Sticker Party', mythical: 0.2, endsAt: SWEET_ENDS, featured: ['pol-kitty', 'pol-bakery', 'pol-stickers', 'pol-rainbow', 'pol-bubbles', 'pol-bubblegum', 'pol-lemonade', 'pol-matcha', 'pol-lavmilk', 'pol-peachsoda'], blurb: 'Cute limited Undercover photos: the Mythical Kitty Cam and Sweet Bakery, three Legendary sticker frames and five Epic pastel papers with washi tape. Paid with Shards of Lup. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
   { id: 'dream', slot: 'moth', name: 'Sweet Dreams', mythical: 0.2, endsAt: DREAM_ENDS, featured: ['moth-bunny', 'moth-kitty', 'moth-strawberry', 'moth-cottoncandy', 'moth-honeybee', 'moth-peach', 'moth-lavender', 'moth-mintchoco', 'moth-lemon', 'moth-blueberry'], blurb: 'Cute limited Luna skins: two Mythicals with a shape of their own (Moon Bunny and Cloud Kitten), three Legendaries and five Epics in pastel. Paid with Shards of Luna. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
-  { id: 'vigil', slot: 'moth', name: 'Owl’s Vigil', mythical: 0.2, endsAt: LIMITED_ENDS, featured: ['moth-owl', 'moth-firefly'], blurb: 'Limited Luna skins: the Mythical Night owl and the Legendary Lantern firefly. Paid with Shards of Luna. Every Mythical is a 50/50.' }
+  { id: 'vigil', slot: 'moth', name: 'Owl’s Vigil', mythical: 0.2, endsAt: LIMITED_ENDS, featured: ['moth-owl', 'moth-bat', 'moth-firefly', 'moth-wisp', 'moth-glowcap', 'moth-pine', 'moth-dewdrop', 'moth-mossy', 'moth-bark2'], blurb: 'Limited Luna skins of the night woods: the Mythical Night owl and Moonlit Bat, the Legendary Lantern firefly, Will-o’-wisp and Glowcap, and four Epics. Paid with Shards of Luna. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' }
 ];
 
 /** The WISH screen groups banners by game: pick a game, then its Standard or Limited banner. */
@@ -394,6 +394,13 @@ export const FRAMES: FrameDef[] = [
   { id: 'moth-lemon', slot: 'moth', name: 'Lemon drop', rarity: 'epic', pool: 'limited', ring: {}, moth: { w1: '#fffbe0', w2: '#ffe45a', edge: '#b89a20', spot: '#ffb03a', body: '#fffdf0', eye: '#2a2208', glow: '#fff0a0', fx: 'dust' } },
   { id: 'moth-blueberry', slot: 'moth', name: 'Blueberry', rarity: 'epic', pool: 'limited', ring: {}, moth: { w1: '#e6eeff', w2: '#6a8ae8', edge: '#3a4a9a', spot: '#a8b8ff', body: '#f2f6ff', eye: '#141a3a', glow: '#b8c8ff', fx: 'dust' } },
   { id: 'moth-owl', slot: 'moth', name: 'Night owl', rarity: 'mythical', pool: 'limited', ring: {}, moth: { w1: '#e9eef9', w2: '#262d4a', edge: '#aebcdc', spot: '#ffb23a', body: '#48537a', eye: '#07070d', glow: '#9fc2ff', fx: 'owl', shape: 'owl', moon: [176, 206, 255] } },
+  { id: 'moth-bat', slot: 'moth', name: 'Moonlit Bat', rarity: 'mythical', pool: 'limited', ring: {}, moth: { w1: '#6a5a9a', w2: '#2a2244', edge: '#1a1430', spot: '#ffd98a', body: '#4a3f6e', eye: '#0a0812', glow: '#c8b8ff', fx: 'bat', shape: 'bat', moon: [214, 200, 255] } },
+  { id: 'moth-wisp', slot: 'moth', name: 'Will-o’-wisp', rarity: 'legendary', pool: 'limited', ring: {}, moth: { w1: '#d8fbff', w2: '#2a6a8a', edge: '#1a3a52', spot: '#8af0ff', body: '#e8fcff', eye: '#0a1a24', glow: '#8af0ff', fx: 'wisp' } },
+  { id: 'moth-glowcap', slot: 'moth', name: 'Glowcap', rarity: 'legendary', pool: 'limited', ring: {}, moth: { w1: '#e8ffd0', w2: '#3a6a3a', edge: '#1a3a1a', spot: '#b8ff7a', body: '#f4ffe8', eye: '#0a1a0a', glow: '#b8ff7a', fx: 'shroom' } },
+  { id: 'moth-pine', slot: 'moth', name: 'Pine shadow', rarity: 'epic', pool: 'limited', ring: {}, moth: { w1: '#cfe6d4', w2: '#2a4a3a', edge: '#14261c', spot: '#6a9a7a', body: '#dcefe0', eye: '#0a140e', glow: '#a8d8b8', fx: 'dust' } },
+  { id: 'moth-dewdrop', slot: 'moth', name: 'Dewdrop', rarity: 'epic', pool: 'limited', ring: {}, moth: { w1: '#f0fbff', w2: '#8ab8d8', edge: '#3a5a7a', spot: '#d8f4ff', body: '#f6fdff', eye: '#0e1a26', glow: '#c8ecff', fx: 'frost' } },
+  { id: 'moth-mossy', slot: 'moth', name: 'Mossy', rarity: 'epic', pool: 'limited', ring: {}, moth: { w1: '#e4f0c8', w2: '#6a8a3a', edge: '#3a4a1a', spot: '#a8c84a', body: '#eef4dc', eye: '#141a08', glow: '#c8e08a', fx: 'dust' } },
+  { id: 'moth-bark2', slot: 'moth', name: 'Midnight bark', rarity: 'epic', pool: 'limited', ring: {}, moth: { w1: '#b8a8c8', w2: '#3a2a4a', edge: '#1a1222', spot: '#8a6aa8', body: '#c8bcd8', eye: '#0a0612', glow: '#b8a0d8', fx: 'dust' } },
   { id: 'moth-firefly', slot: 'moth', name: 'Lantern firefly', rarity: 'legendary', pool: 'limited', ring: {}, moth: { w1: '#e8f4ff', w2: '#2a1d12', edge: '#120b05', spot: '#d8ff5a', body: '#1a120a', eye: '#000000', glow: '#e6ff7a', fx: 'firefly', shape: 'firefly' } },
   { id: 'cf-rain', slot: 'casefile', name: 'Lamplight Noir', rarity: 'mythical', ring: {}, doc: { bg: 'radial-gradient(60% 50% at 80% 0%, rgba(255,214,120,0.35), transparent 70%), linear-gradient(180deg, #16202c, #0a0f16)', ink: '#ffe9b0', accent: '#ffd27a', line: 'rgba(255,233,176,0.14)', fx: 'rain' } },
   // ---- the December drop: more skins for every game
@@ -479,7 +486,7 @@ const CONS_BY_ART: Record<string, [string, ConsCharm]> = {
 const CONS_BY_ID: Record<string, [string, ConsCharm]> = {
   gold: ['#f2c94a', 'star'], 'blood-moon': ['#ff3b4e', 'moon'], ghost: ['#e8f4ff', 'star'], spy: ['#f2c94a', 'star'], fire: ['#ff7a1a', 'flame'], ice: ['#bfeaff', 'snow'], rose: ['#e86a92', 'flower'],
   'card-contract': ['#ff3045', 'skull'], 'card-revolver': ['#e9c46a', 'star'], 'card-cigar': ['#ffb86a', 'flame'], 'card-catburglar': ['#ffb3d6', 'paw'], 'card-donut': ['#ff8ab8', 'heart'], 'card-bunnyboss': ['#ffb3cf', 'bow'], 'card-duckie': ['#ffd84a', 'star'], 'card-hamster': ['#ffd24a', 'sun'], 'pol-kitty': ['#ff8ab8', 'paw'], 'pol-bakery': ['#ff5a7a', 'berry'], 'pol-stickers': ['#ffd24a', 'star'], 'pol-rainbow': ['#8ab8ff', 'heart'], 'pol-bubbles': ['#8ad8ff', 'pearl'], 'card-xmas': ['#ffd24a', 'tree'], 'pol-xmas': ['#ff6a78', 'cane'], 'cc-xmas': ['#ffd27a', 'gift'], 'sk-xmas': ['#ff5a6a', 'bell'], 'cf-xmas': ['#7fe0a0', 'stocking'], 'moth-xmas': ['#ffe9a8', 'bauble'],
-  'moth-gold': ['#ffd96a', 'star'], 'moth-shadow': ['#ff2b3d', 'moon'], 'moth-deathshead': ['#ff4a5a', 'skull'], 'moth-phoenix': ['#ff8a3a', 'flame'], 'moth-aurora': ['#7affd4', 'snow'], 'moth-owl': ['#9fc2ff', 'feather'], 'moth-bunny': ['#ff9ec7', 'heart'], 'moth-kitty': ['#b8c8ff', 'paw'], 'moth-strawberry': ['#ff6f98', 'berry'], 'moth-cottoncandy': ['#e0b8ff', 'star'], 'moth-honeybee': ['#ffc93a', 'flower'], 'moth-firefly': ['#e6ff7a', 'star']
+  'moth-gold': ['#ffd96a', 'star'], 'moth-shadow': ['#ff2b3d', 'moon'], 'moth-deathshead': ['#ff4a5a', 'skull'], 'moth-phoenix': ['#ff8a3a', 'flame'], 'moth-aurora': ['#7affd4', 'snow'], 'moth-owl': ['#9fc2ff', 'feather'], 'moth-bat': ['#c8b8ff', 'moon'], 'moth-wisp': ['#8af0ff', 'flame'], 'moth-glowcap': ['#b8ff7a', 'clover'], 'moth-bunny': ['#ff9ec7', 'heart'], 'moth-kitty': ['#b8c8ff', 'paw'], 'moth-strawberry': ['#ff6f98', 'berry'], 'moth-cottoncandy': ['#e0b8ff', 'star'], 'moth-honeybee': ['#ffc93a', 'flower'], 'moth-firefly': ['#e6ff7a', 'star']
 };
 export function consTheme(f: FrameDef): { color: string; charm: ConsCharm } {
   const t = (f.art && CONS_BY_ART[f.art]) || CONS_BY_ID[f.id];

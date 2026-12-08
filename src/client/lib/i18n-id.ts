@@ -3760,4 +3760,12 @@ export const ID: Record<string, string> = {
   "Limited Mafia cards: the Mythical Bloody Contract, signed in blood under a beating wax seal; the Legendary Velvet Revolver and Cigar Lounge; the Epic Bullet holes and Fedora shadow. Paid with Shards of Moon. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.": "Kartu Mafia limited: Mythical Kontrak Darah, ditandatangani dengan darah di bawah segel lilin yang berdenyut; Legendary Revolver Beludru dan Ruang Cerutu; Epic Lubang peluru dan Bayangan fedora. Dibayar dengan Shards of Moon. Setiap Mythical 50/50; Legendary dan Epic unggulan punya rate-up 50%.",
   "Cute limited Mafia cards: the Mythical Cat Burglar and Donut Detective, three Legendary crooks and five Epic sweet backs. Paid with Shards of Moon. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.": "Kartu Mafia limited yang lucu: Mythical Kucing Pencuri dan Detektif Donat, tiga Legendary penjahat imut, dan lima Epic bermotif manis. Dibayar dengan Shards of Moon. Setiap Mythical 50/50; Legendary dan Epic unggulan punya rate-up 50%.",
   "Cute limited Undercover photos: the Mythical Kitty Cam and Sweet Bakery, three Legendary sticker frames and five Epic pastel papers with washi tape. Paid with Shards of Lup. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.": "Foto Undercover limited yang lucu: Mythical Kamera Kucing dan Toko Kue, tiga Legendary berhias stiker, dan lima Epic kertas pastel dengan selotip washi. Dibayar dengan Shards of the Lup. Setiap Mythical 50/50; Legendary dan Epic unggulan punya rate-up 50%.",
+  "Moonlit Bat": "Kelelawar Bulan",
+  "Will-o’-wisp": "Api roh",
+  "Glowcap": "Jamur cahaya",
+  "Pine shadow": "Bayang pinus",
+  "Dewdrop": "Tetes embun",
+  "Mossy": "Berlumut",
+  "Midnight bark": "Kulit kayu malam",
+  "Limited Luna skins of the night woods: the Mythical Night owl and Moonlit Bat, the Legendary Lantern firefly, Will-o’-wisp and Glowcap, and four Epics. Paid with Shards of Luna. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.": "Skin Luna limited dari hutan malam: Mythical Burung hantu dan Kelelawar Bulan, Legendary Kunang-kunang Lentera, Api roh, dan Jamur cahaya, serta empat Epic. Dibayar dengan Shards of Luna. Setiap Mythical 50/50; Legendary dan Epic unggulan punya rate-up 50%.",
 };

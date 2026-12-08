@@ -159,3 +159,18 @@ describe('Sweet Heist, Sticker Party and the bigger Blood Oath', () => {
     expect(lup.some((r) => STICK.includes(r.frame.id))).toBe(false);
   });
 });
+
+describe('Owl’s Vigil, grown', () => {
+  beforeEach(() => setPrefs({ lunaShards: 100000, owned: [], pity: 0, mythicPity: 0, mythicGuaranteed: false, bannerPity: {}, cloudUid: undefined, luckyAt: undefined, luckyDone: undefined } as any));
+  const NEW = ['moth-bat', 'moth-wisp', 'moth-glowcap', 'moth-pine', 'moth-dewdrop', 'moth-mossy', 'moth-bark2'];
+  it('can give the Moonlit Bat, the two new Legendaries and the four Epics, and they stay on this banner', () => {
+    let seed = 41;
+    const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const got = Array.from({ length: 600 }, () => pull(10, 'vigil', rng)!).flat();
+    for (const id of NEW) expect(got.some((r) => r.frame.id === id)).toBe(true);
+    let s2 = 43;
+    const rng2 = () => ((s2 = (s2 * 16807) % 2147483647) / 2147483647);
+    const other = [...Array.from({ length: 300 }, () => pull(10, 'luna', rng2)!).flat(), ...Array.from({ length: 300 }, () => pull(10, 'dream', rng2)!).flat()];
+    expect(other.some((r) => NEW.includes(r.frame.id))).toBe(false);
+  });
+});
