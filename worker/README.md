@@ -68,6 +68,7 @@ Phones on different networks (mobile data, strict routers) often cannot reach ea
 passes the traffic along. `GET /turn` hands out short-lived logins for a Cloudflare Realtime TURN key
 (1,000 GB a month free). Without it, rooms fall back to the free public relays.
 
+0. The relay has its own tiny Worker, `worker/turn/index.js` (34 lines, easy to paste): Workers & Pages → Create → Hello World, name it `nightfalls-turn`, paste it, Deploy. The keys below go on that Worker.
 1. Cloudflare dashboard → **Realtime** → **TURN Server** → **Create** (any name). Copy the **Turn Token ID** and the **API Token**.
 2. Worker → Settings → Variables and Secrets: add `TURN_KEY_ID` (the Turn Token ID) and the secret `TURN_KEY_API_TOKEN` (the API token).
 3. Open `<worker>/turn`: it should show `iceServers`.

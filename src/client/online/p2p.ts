@@ -14,7 +14,7 @@ import type { GameSettings } from '../../engine';
 import type { C2S, S2C } from '../../shared/protocol';
 import { GAME_VERSION, cleanFid } from '../../shared/protocol';
 import { safeStorage } from '../lib/env';
-import { DEEPCOVER_API } from '../../shared/config';
+import { TURN_API } from '../../shared/config';
 
 export const PEER_PREFIX = 'nightfall-v1-';
 const CONNECT_HELP = 'Could not reach the connection service. Open the game from its website link in Safari or Chrome (not a file preview), check your internet, and try again.';
@@ -43,14 +43,14 @@ let ownIce: { servers: RTCIceServer[]; until: number } | null = null;
 let iceLoading: Promise<void> | null = null;
 const customServer = () => { try { return !!safeStorage.get('nightfall.peerServer'); } catch { return false; } };
 export function primeIce(waitMs = 2500): Promise<void> {
-  if (!DEEPCOVER_API || customServer() || typeof fetch === 'undefined') return Promise.resolve();
+  if (!TURN_API || customServer() || typeof fetch === 'undefined') return Promise.resolve();
   if (ownIce && ownIce.until > Date.now()) return Promise.resolve();
   if (!iceLoading) {
     iceLoading = (async () => {
       try {
         const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
         const kill = setTimeout(() => ctl?.abort(), 6000);
-        const r = await fetch(`${DEEPCOVER_API}/turn`, { signal: ctl?.signal });
+        const r = await fetch(TURN_API, { signal: ctl?.signal });
         clearTimeout(kill);
         if (!r.ok) return;
         const j = (await r.json()) as { iceServers?: RTCIceServer[]; ttl?: number };
