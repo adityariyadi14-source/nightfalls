@@ -130,6 +130,8 @@ function CardFace({ skin, footer, pulse, compact }: { skin: CardSkin; footer?: R
   const box = compact ? 26 : 96;
   if (skin.fx === 'absolute') return <AbsoluteBack skin={skin} footer={footer} compact={compact} />;
   if (skin.fx === 'xmas') return <SceneBack skin={skin} footer={footer} compact={compact} title="Silent Night" tag="Legendary" font="Georgia, 'Times New Roman', serif"><SilentNightScene /></SceneBack>;
+  if (skin.fx === 'contract') return <SceneBack skin={skin} footer={footer} compact={compact} title="Bloody Contract" font="Georgia, 'Times New Roman', serif"><ContractScene /></SceneBack>;
+  if (skin.fx === 'revolver') return <SceneBack skin={skin} footer={footer} compact={compact} title="Velvet Revolver" tag="Legendary" font="Georgia, 'Times New Roman', serif"><RevolverScene /></SceneBack>;
   if (skin.fx === 'math' || skin.fx === 'time') return (
     <SceneBack skin={skin} footer={footer} compact={compact} title={skin.fx === 'math' ? 'Math Professor' : 'Sign of Time'} font={skin.fx === 'math' ? "'Permanent Marker', cursive" : "Georgia, 'Times New Roman', serif"}>
       {skin.fx === 'math' ? <ChalkScene /> : <ClockScene />}
@@ -355,6 +357,95 @@ function gearPath(teeth: number, r: number, depth: number) {
 }
 
 /** An astronomical clock: gears turning behind, Roman numerals, a ticking second hand, planets on an outer ring. */
+/** Bloody Contract (Mythical, limited): an old contract on yellowed paper. A signature writes itself in blood,
+ *  a drop runs off its last stroke, and the red wax seal beats like a heart, cracking now and then. */
+function ContractScene() {
+  const ink = '#2a1408';
+  const blood = '#b3001b';
+  return (
+    <g>
+      {/* paper grain and a burnt corner */}
+      <rect x="6" y="6" width="128" height="158" fill="none" stroke="#7a4a1a" strokeWidth="0.6" strokeDasharray="2 2" opacity="0.5" />
+      <path d="M134 6 L134 30 Q120 22 110 6 Z" fill="#3a1a08" opacity="0.55" />
+      <text x="70" y="24" textAnchor="middle" fontFamily="Georgia, serif" fontSize="11" fontStyle="italic" fill={ink} letterSpacing="1.5">Omertà</text>
+      <line x1="40" y1="29" x2="100" y2="29" stroke={ink} strokeWidth="0.5" />
+      <text x="70" y="38" textAnchor="middle" fontFamily="Georgia, serif" fontSize="4.6" fill={ink} letterSpacing="1.2" opacity="0.8">CONTRACT OF SILENCE</text>
+      {/* the clauses: lines of faded handwriting */}
+      {Array.from({ length: 8 }, (_, i) => <line key={i} x1="18" y1={50 + i * 8} x2={i % 3 === 2 ? 92 : 122} y2={50 + i * 8} stroke={ink} strokeWidth="1.1" strokeDasharray={`${3 + (i % 3)} 1.6 ${6 - (i % 2)} 1.4`} opacity="0.35" />)}
+      <text x="18" y="124" fontFamily="Georgia, serif" fontSize="4.4" fill={ink} opacity="0.75">Signed, sealed and sworn:</text>
+      <line x1="18" y1="142" x2="92" y2="142" stroke={ink} strokeWidth="0.5" />
+      {/* the signature, written in blood again and again */}
+      <path d="M20 139 C 26 126, 30 146, 36 134 S 44 128, 46 138 C 48 144, 54 128, 60 136 S 70 142, 74 132 C 78 126, 82 140, 88 134" fill="none" stroke={blood} strokeWidth="1.6" strokeLinecap="round" strokeDasharray="160" strokeDashoffset="160">
+        <animate attributeName="stroke-dashoffset" values="160;0;0;160" keyTimes="0;0.35;0.85;1" dur="7s" repeatCount="indefinite" />
+      </path>
+      {/* a drop runs off the last stroke */}
+      <circle cx="88" cy="136" r="1.3" fill={blood} opacity="0">
+        <animate attributeName="cy" values="136;136;152" keyTimes="0;0.4;0.75" dur="7s" repeatCount="indefinite" />
+        <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.38;0.42;0.75;0.8" dur="7s" repeatCount="indefinite" />
+      </circle>
+      {/* the wax seal: it beats, and a crack opens across it */}
+      <g transform="translate(112 136)">
+        <circle r="15" fill={blood} opacity="0.25">
+          <animate attributeName="r" values="15;19;15" dur="1.6s" repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0.3;0;0.3" dur="1.6s" repeatCount="indefinite" />
+        </circle>
+        <path d="M0 -14 C 6 -15, 12 -10, 13 -4 C 16 2, 12 10, 6 13 C 0 16, -8 14, -12 8 C -16 2, -13 -8, -7 -12 C -5 -14, -2 -14, 0 -14 Z" fill="#9a0016" stroke="#5a000c" strokeWidth="0.8">
+          <animateTransform attributeName="transform" type="scale" values="1;1.06;1;1.04;1" dur="1.6s" repeatCount="indefinite" />
+        </path>
+        <circle r="9" fill="none" stroke="#ff6a7a" strokeWidth="0.6" opacity="0.6" />
+        <path d="M-6 4 h12 M-5 4 l2 -8 q1 -2 3 -1 l1 1 1 -1 q2 -1 3 1 l2 8" fill="none" stroke="#ffb3bd" strokeWidth="0.9" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M-3 -13 L-1 -6 L-4 0 L1 6 L-1 13" fill="none" stroke="#ffd0d8" strokeWidth="0.6" opacity="0">
+          <animate attributeName="opacity" values="0;0;1;0" keyTimes="0;0.7;0.75;1" dur="5s" repeatCount="indefinite" />
+        </path>
+      </g>
+    </g>
+  );
+}
+
+/** Velvet Revolver (Legendary, limited): black tufted velvet, an engraved gold revolver whose cylinder turns,
+ *  and a gleam that runs along the barrel. */
+function RevolverScene() {
+  const gold = '#e9c46a';
+  return (
+    <g>
+      <defs>
+        <pattern id="velvet-tuft" width="20" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(45 70 85)">
+          <rect width="20" height="20" fill="none" />
+          <path d="M0 0 L20 0 M0 0 L0 20" stroke="#000" strokeWidth="1.2" opacity="0.55" />
+          <circle cx="0" cy="0" r="1.4" fill={gold} opacity="0.55" />
+        </pattern>
+        <linearGradient id="rv-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff1c4" /><stop offset="0.45" stopColor={gold} /><stop offset="1" stopColor="#8a6220" /></linearGradient>
+        <linearGradient id="rv-gleam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset="0.5" stopColor="#fff" stopOpacity="0.9" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
+        <clipPath id="rv-clip"><path d="M22 72 H118 V84 H74 L70 90 H52 L48 112 Q47 120 38 120 H30 Q24 120 26 112 L32 88 Q26 86 22 80 Z" /></clipPath>
+      </defs>
+      <rect width="140" height="170" fill="url(#velvet-tuft)" />
+      <g transform="translate(0 -6)">
+        {/* barrel, frame and grip */}
+        <path d="M22 72 H118 V84 H74 L70 90 H52 L48 112 Q47 120 38 120 H30 Q24 120 26 112 L32 88 Q26 86 22 80 Z" fill="url(#rv-gold)" stroke="#5a3c10" strokeWidth="0.8" />
+        <path d="M60 90 Q62 100 56 102" fill="none" stroke="#5a3c10" strokeWidth="1.2" />
+        {/* engraving */}
+        <path d="M80 76 q4 -3 8 0 t8 0 t8 0 t8 0" fill="none" stroke="#7a5418" strokeWidth="0.6" />
+        <path d="M33 100 q3 4 0 8 M37 98 q3 5 0 10" fill="none" stroke="#7a5418" strokeWidth="0.6" />
+        {/* the cylinder turns */}
+        <g transform="translate(60 80)">
+          <circle r="10" fill="#c99a3e" stroke="#5a3c10" strokeWidth="0.8" />
+          <g><animateTransform attributeName="transform" type="rotate" values="0;0;60;60" keyTimes="0;0.7;0.8;1" dur="2.4s" repeatCount="indefinite" />
+            {Array.from({ length: 6 }, (_, i) => { const a = (i / 6) * Math.PI * 2; return <circle key={i} cx={Math.cos(a) * 5.6} cy={Math.sin(a) * 5.6} r="1.9" fill="#3a2508" />; })}
+          </g>
+        </g>
+        {/* a gleam runs along the gun */}
+        <g clipPath="url(#rv-clip)">
+          <rect x="-40" y="60" width="30" height="70" fill="url(#rv-gleam)" transform="skewX(-20)">
+            <animate attributeName="x" values="-40;-40;150" keyTimes="0;0.6;1" dur="3.6s" repeatCount="indefinite" />
+          </rect>
+        </g>
+      </g>
+      {/* a single rose petal on the velvet */}
+      <path d="M100 128 q8 -6 12 2 q-4 8 -12 -2z" fill="#a0001a" opacity="0.85" />
+    </g>
+  );
+}
+
 function ClockScene() {
   const gold = '#f2d58a';
   const numerals = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];

@@ -3716,4 +3716,8 @@ export const ID: Record<string, string> = {
   "Request sent": "Permintaan terkirim",
   "{name} accepted your friend request": "{name} menerima permintaan pertemananmu",
   "{name} wants to be your friend": "{name} ingin berteman denganmu",
+  "Bloody Contract": "Kontrak Darah",
+  "Velvet Revolver": "Revolver Beludru",
+  "Blood Oath": "Sumpah Darah",
+  "Limited Mafia cards: the Mythical Bloody Contract, signed in blood under a beating wax seal, and the Legendary Velvet Revolver. Paid with Shards of Moon. Every Mythical is a 50/50.": "Kartu Mafia limited: Mythical Kontrak Darah, ditandatangani dengan darah di bawah segel lilin yang berdenyut, dan Legendary Revolver Beludru. Dibayar dengan Shards of Moon. Setiap Mythical 50/50.",
 };

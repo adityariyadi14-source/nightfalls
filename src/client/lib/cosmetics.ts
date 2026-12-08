@@ -73,7 +73,7 @@ export interface CardSkin {
   ink: string;
   stamp: string;
   emblem: 'eye' | 'moon' | 'skull' | 'crown' | 'key' | 'star4' | 'sun';
-  fx?: 'sheen' | 'stars' | 'embers' | 'absolute' | 'snow' | 'waves' | 'math' | 'time' | 'xmas';
+  fx?: 'sheen' | 'stars' | 'embers' | 'absolute' | 'snow' | 'waves' | 'math' | 'time' | 'xmas' | 'contract' | 'revolver';
 }
 /** An Undercover polaroid on the board. */
 export interface PolSkin {
@@ -97,7 +97,7 @@ export const MYTHIC_GRADIENT = 'linear-gradient(135deg, #3fe6d0 0%, #4aa3f0 45%,
 export const RARITY_ORDER: Rarity[] = ['common', 'rare', 'epic', 'legendary', 'mythical'];
 
 // ------------------------------------------------------------------ banners
-export type BannerId = 'standard' | 'limited' | 'moon' | 'lup' | 'xmas' | 'charm' | 'dusk' | 'ink' | 'lamp' | 'luna' | 'vigil';
+export type BannerId = 'standard' | 'limited' | 'moon' | 'lup' | 'xmas' | 'charm' | 'dusk' | 'ink' | 'lamp' | 'luna' | 'vigil' | 'oath';
 export interface Banner {
   id: BannerId;
   /** what it drops: avatar frames, Mafia role cards, or Undercover polaroids */
@@ -117,6 +117,8 @@ export interface Banner {
 export const LIMITED_ENDS = Date.UTC(2026, 11, 20, 17, 0, 0);
 export const MYTHIC_PITY = 90;
 /** Theme banners: Silent Night until New Year's Eve, Ribbon & Lace until 24 Dec (midnight, Jakarta time). */
+/** Blood Oath, the limited Mafia card banner: until 11 January 2027, 00:00 in Jakarta */
+export const OATH_ENDS = Date.UTC(2027, 0, 10, 17, 0, 0);
 export const XMAS_ENDS = Date.UTC(2026, 11, 31, 17, 0, 0);
 export const CHARM_ENDS = Date.UTC(2026, 11, 23, 17, 0, 0);
 export const BANNERS: Banner[] = [
@@ -130,6 +132,7 @@ export const BANNERS: Banner[] = [
   { id: 'ink', slot: 'sketchbook', name: 'Ink & Paper', mythical: 0.2, featured: ['sk-starry', 'sk-atelier', 'sk-parchment'] },
   { id: 'lamp', slot: 'casefile', name: 'Lamplight Archive', mythical: 0.2, featured: ['cf-web', 'cf-rain', 'cf-yard'] },
   { id: 'luna', slot: 'moth', name: 'Moonward Wings', mythical: 0.2, featured: ['moth-deathshead', 'moth-phoenix', 'moth-gold'] },
+  { id: 'oath', slot: 'card', name: 'Blood Oath', mythical: 0.2, endsAt: OATH_ENDS, featured: ['card-contract', 'card-revolver'], blurb: 'Limited Mafia cards: the Mythical Bloody Contract, signed in blood under a beating wax seal, and the Legendary Velvet Revolver. Paid with Shards of Moon. Every Mythical is a 50/50.' },
   { id: 'vigil', slot: 'moth', name: 'Owl’s Vigil', mythical: 0.2, endsAt: LIMITED_ENDS, featured: ['moth-owl', 'moth-firefly'], blurb: 'Limited Luna skins: the Mythical Night owl and the Legendary Lantern firefly. Paid with Shards of Luna. Every Mythical is a 50/50.' }
 ];
 
@@ -137,7 +140,7 @@ export const BANNERS: Banner[] = [
 export type WishGame = 'profile' | 'mafia' | 'uc' | 'cc' | 'sk' | 'cases' | 'dc';
 export const WISH_GAMES: { id: WishGame; name: string; icon: string; banners: BannerId[] }[] = [
   { id: 'profile', name: 'Profile frames', icon: '🪞', banners: ['standard', 'charm', 'limited', 'xmas'] },
-  { id: 'mafia', name: 'Mafia', icon: '🔪', banners: ['moon', 'xmas'] },
+  { id: 'mafia', name: 'Mafia', icon: '🔪', banners: ['moon', 'oath', 'xmas'] },
   { id: 'uc', name: 'Undercover', icon: '🕵️', banners: ['lup', 'xmas'] },
   { id: 'cc', name: 'Cold Case', icon: '🗂️', banners: ['dusk', 'xmas'] },
   { id: 'sk', name: 'Sketch Artist', icon: '✏️', banners: ['ink', 'xmas'] },
@@ -167,7 +170,7 @@ export const MOON_NAME = 'Shards of Moon';
 export const LUP_NAME = 'Shards of Lup';
 /** Shards of Dusk (Cold Case), Ink (Sketch Artist) and Lamp (Case of the Day) work the same way for their games. */
 export const fateName = (k: FateKind) => (k === 'enhanced' ? FATE_NAME : k === 'moon' ? MOON_NAME : k === 'lup' ? LUP_NAME : k === 'dusk' ? 'Shards of Dusk' : k === 'ink' ? 'Shards of Ink' : k === 'lamp' ? 'Shards of Lamp' : k === 'luna' ? 'Shards of Luna' : STD_FATE_NAME);
-export const fateFor = (bannerId: BannerId): FateKind => (bannerId === 'limited' || bannerId === 'xmas' || bannerId === 'charm' ? 'enhanced' : bannerId === 'moon' || bannerId === 'lup' || bannerId === 'dusk' || bannerId === 'ink' || bannerId === 'lamp' || bannerId === 'luna' ? bannerId : bannerId === 'vigil' ? 'luna' : 'standard');
+export const fateFor = (bannerId: BannerId): FateKind => (bannerId === 'limited' || bannerId === 'xmas' || bannerId === 'charm' ? 'enhanced' : bannerId === 'moon' || bannerId === 'lup' || bannerId === 'dusk' || bannerId === 'ink' || bannerId === 'lamp' || bannerId === 'luna' ? bannerId : bannerId === 'vigil' ? 'luna' : bannerId === 'oath' ? 'moon' : 'standard');
 /** the shard kinds that come from playing one game */
 export const GAME_KINDS: FateKind[] = ['moon', 'lup', 'dusk', 'ink', 'lamp', 'luna'];
 const FATE_FIELD: Record<FateKind, 'fates' | 'stdFates' | 'moonShards' | 'lupShards' | 'duskShards' | 'inkShards' | 'lampShards' | 'lunaShards'> = { enhanced: 'fates', standard: 'stdFates', moon: 'moonShards', lup: 'lupShards', dusk: 'duskShards', ink: 'inkShards', lamp: 'lampShards', luna: 'lunaShards' };
@@ -291,6 +294,8 @@ export const FRAMES: FrameDef[] = [
   { id: 'card-absolute', slot: 'card', name: 'The Absolute', rarity: 'mythical', pool: 'standard', ring: {}, card: { back: 'radial-gradient(circle at 50% 44%, rgba(240,90,110,0.45), transparent 38%), radial-gradient(1.5px 1.5px at 18% 22%, #fff 99%, transparent), radial-gradient(1px 1px at 72% 14%, #fff 99%, transparent), radial-gradient(1.5px 1.5px at 84% 70%, #ffd0d8 99%, transparent), radial-gradient(1px 1px at 30% 82%, #fff 99%, transparent), radial-gradient(1px 1px at 60% 90%, #fff 99%, transparent), radial-gradient(1px 1px at 10% 60%, #ffd0d8 99%, transparent), linear-gradient(180deg, #0a0204, #000 60%, #1a0307)', edge: '#f05a6e', ink: '#ff8a9a', stamp: '#f05a6e', emblem: 'star4', fx: 'absolute' } },
   { id: 'card-math', slot: 'card', name: 'Math Professor', rarity: 'mythical', pool: 'standard', ring: {}, card: { back: 'radial-gradient(60% 40% at 30% 25%, rgba(255,255,255,0.06), transparent 70%), radial-gradient(50% 35% at 75% 80%, rgba(255,255,255,0.05), transparent 70%), linear-gradient(160deg, #24453a, #16302a 60%, #0f221d)', edge: '#c9a46a', ink: '#f1efe4', stamp: '#f1efe4', emblem: 'key', fx: 'math' } },
   { id: 'card-time', slot: 'card', name: 'Sign of Time', rarity: 'mythical', pool: 'standard', ring: {}, card: { back: 'radial-gradient(circle at 50% 45%, rgba(242,201,107,0.22), transparent 55%), linear-gradient(170deg, #121a33, #0a0d1c 55%, #24160a)', edge: '#d9a94a', ink: '#f2d58a', stamp: '#f2d58a', emblem: 'key', fx: 'time' } },
+  { id: 'card-contract', slot: 'card', name: 'Bloody Contract', rarity: 'mythical', pool: 'limited', ring: {}, card: { back: 'radial-gradient(90% 70% at 50% 40%, #f1dfb4, #d9bc84 60%, #a8834a)', edge: '#8a0a1a', ink: '#2a1408', stamp: '#b3001b', emblem: 'skull', fx: 'contract' } },
+  { id: 'card-revolver', slot: 'card', name: 'Velvet Revolver', rarity: 'legendary', pool: 'limited', ring: {}, card: { back: 'radial-gradient(80% 60% at 50% 40%, #2a0a12, #0e0306 70%)', edge: '#e9c46a', ink: '#e9c46a', stamp: '#e9c46a', emblem: 'crown', fx: 'revolver' } },
   { id: 'card-midnight', slot: 'card', name: 'Midnight velvet', rarity: 'legendary', ring: {}, card: { back: 'radial-gradient(80% 60% at 50% 30%, #2a3a7a, #0b1030 60%, #05061a)', edge: '#ffe08a', ink: '#ffe08a', stamp: '#ffe08a', emblem: 'crown', fx: 'stars' } },
 
   // ---- Undercover polaroids (standard banner only)
@@ -433,7 +438,7 @@ const CONS_BY_ART: Record<string, [string, ConsCharm]> = {
 };
 const CONS_BY_ID: Record<string, [string, ConsCharm]> = {
   gold: ['#f2c94a', 'star'], 'blood-moon': ['#ff3b4e', 'moon'], ghost: ['#e8f4ff', 'star'], spy: ['#f2c94a', 'star'], fire: ['#ff7a1a', 'flame'], ice: ['#bfeaff', 'snow'], rose: ['#e86a92', 'flower'],
-  'card-xmas': ['#ffd24a', 'tree'], 'pol-xmas': ['#ff6a78', 'cane'], 'cc-xmas': ['#ffd27a', 'gift'], 'sk-xmas': ['#ff5a6a', 'bell'], 'cf-xmas': ['#7fe0a0', 'stocking'], 'moth-xmas': ['#ffe9a8', 'bauble'],
+  'card-contract': ['#ff3045', 'skull'], 'card-revolver': ['#e9c46a', 'star'], 'card-xmas': ['#ffd24a', 'tree'], 'pol-xmas': ['#ff6a78', 'cane'], 'cc-xmas': ['#ffd27a', 'gift'], 'sk-xmas': ['#ff5a6a', 'bell'], 'cf-xmas': ['#7fe0a0', 'stocking'], 'moth-xmas': ['#ffe9a8', 'bauble'],
   'moth-gold': ['#ffd96a', 'star'], 'moth-shadow': ['#ff2b3d', 'moon'], 'moth-deathshead': ['#ff4a5a', 'skull'], 'moth-phoenix': ['#ff8a3a', 'flame'], 'moth-aurora': ['#7affd4', 'snow'], 'moth-owl': ['#9fc2ff', 'feather'], 'moth-firefly': ['#e6ff7a', 'star']
 };
 export function consTheme(f: FrameDef): { color: string; charm: ConsCharm } {

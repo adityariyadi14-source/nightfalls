@@ -93,3 +93,23 @@ describe('the quiet welcome Mythical for signed-in accounts', () => {
     expect((globalThis as any).localStorage.getItem('nightfall.prefs.v1')).toContain('"luckyDone":true');
   });
 });
+
+describe('Blood Oath, the limited Mafia card banner', () => {
+  beforeEach(() => setPrefs({ moonShards: 100000, owned: [], pity: 0, mythicPity: 0, mythicGuaranteed: false, bannerPity: {}, cloudUid: undefined, luckyAt: undefined, luckyDone: undefined } as any));
+  it('only drops Mafia cards; its Mythicals are the contract or a standard card one', () => {
+    let seed = 3;
+    const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const got = Array.from({ length: 300 }, () => pull(10, 'oath', rng)!).flat();
+    expect(got.every((r) => slotOf(r.frame) === 'card')).toBe(true);
+    const myth = got.filter((r) => r.frame.rarity === 'mythical');
+    expect(myth.some((r) => r.frame.id === 'card-contract')).toBe(true);
+    expect(myth.every((r) => r.frame.id === 'card-contract' || r.lost)).toBe(true);
+    expect(got.some((r) => r.frame.id === 'card-revolver')).toBe(true);
+  });
+  it('the standard Moonlit Deck never gives the limited cards', () => {
+    let seed = 9;
+    const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const got = Array.from({ length: 300 }, () => pull(10, 'moon', rng)!).flat();
+    expect(got.some((r) => r.frame.id === 'card-contract' || r.frame.id === 'card-revolver')).toBe(false);
+  });
+});
