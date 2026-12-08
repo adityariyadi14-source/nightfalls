@@ -313,8 +313,8 @@ export function CardPack({ cards, color, rare, onDone, mythicFx }: { cards: Pack
     } else setTop(top + 1);
   };
 
-  const packW = Math.round(W * 1.12);
-  const packH = Math.round(H * 1.12);
+  const packW = Math.round(W * 1.04); // a real foil pack: a little wider than a card, much taller (about 0.56)
+  const packH = Math.round(packW / 0.56);
   const rows = fanRows(n);
   const small = Math.round(Math.min(H * 0.48, (window.innerWidth * 0.86) / 5 / 0.7 / 1.05));
 
