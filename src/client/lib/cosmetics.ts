@@ -636,13 +636,24 @@ export function pull(count: 1 | 10, bannerId: Banner['id'] = 'standard', rng: ()
   const stellas = { ...w.stellas };
   let mpity = own ? w.bpity[banner.id]?.myth ?? 0 : limited ? w.mythicPity : w.mythicPityStd;
   let guaranteed = w.guaranteed;
+  // A quiet welcome for signed-in accounts (Google or email), never shown in the game: one Mythical is certain
+  // somewhere in their first 10 to 20 pulls. On a limited banner it is a 25% win / 75% loss instead of 50/50.
+  const p = getPrefs();
+  let luckyAt = p.luckyAt;
+  let luckyDone = !!p.luckyDone;
+  if (p.cloudUid && !luckyDone) {
+    if (w.pulls >= 20) luckyDone = true; // signed in too late: the window has passed
+    else if (!luckyAt) luckyAt = Math.max(w.pulls + 1, 10 + Math.floor(rng() * 11));
+  }
   const owned = new Set(w.owned);
   let shardTotal = 0;
   const out: PullResult[] = [];
   for (let i = 0; i < count; i++) {
     // a ten-pull always holds at least one Rare or better: the last card is upgraded if needed
     const needRare = count === 10 && i === 9 && out.every((r) => r.frame.rarity === 'common');
-    const rarity = rollRarity(rng, pity, needRare, banner, mpity);
+    const lucky = !!p.cloudUid && !luckyDone && !!luckyAt && w.pulls + i + 1 >= luckyAt && banner.mythical > 0;
+    const rarity = lucky ? 'mythical' : rollRarity(rng, pity, needRare, banner, mpity);
+    if (rarity === 'mythical') luckyDone = true; // a Mythical that came by itself counts as the welcome one too
     pity = rarity === 'legendary' || rarity === 'mythical' ? 0 : pity + 1;
     mpity = rarity === 'mythical' ? 0 : mpity + 1;
     // role cards and polaroids live on the standard banner only
@@ -657,7 +668,7 @@ export function pull(count: 1 | 10, bannerId: Banner['id'] = 'standard', rng: ()
     if (rarity === 'mythical') {
       if (own) pool = pool.filter((f) => f.pool !== 'limited'); // one Mythical per skin banner, no 50/50; limited ones stay on their own banner
       else if (!limited) pool = pool.filter((f) => f.pool === 'standard');
-      else if (guaranteed || rng() < 0.5) {
+      else if (guaranteed || rng() < (lucky ? 0.25 : 0.5)) {
         // won the 50/50 (or it was guaranteed): one of this banner's own
         pool = pool.filter((f) => f.pool === 'limited' && banner.featured.includes(f.id));
         // the player's chosen Mythical, if they picked one on this banner
@@ -688,7 +699,7 @@ export function pull(count: 1 | 10, bannerId: Banner['id'] = 'standard', rng: ()
   }
   recordWishes(count);
   setPrefs({
-    [FATE_FIELD[kind]]: have - count, cons, stellas, shards: w.shards + shardTotal, owned: [...owned], pulls: w.pulls + count,
+    [FATE_FIELD[kind]]: have - count, cons, stellas, shards: w.shards + shardTotal, owned: [...owned], pulls: w.pulls + count, luckyAt, luckyDone,
     ...(own ? { bannerPity: { ...w.bpity, [banner.id]: { leg: pity, myth: mpity } } } : { pity, ...(limited ? { mythicPity: mpity } : { mythicPityStd: mpity }), mythicGuaranteed: guaranteed })
   });
   return out;

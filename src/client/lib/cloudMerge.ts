@@ -6,7 +6,7 @@
  * else from whichever side changed it. So a second phone with an old balance can never put spent
  * coins back, and signing in on a new phone can never copy one account's coins into another. */
 
-export const SAVED = ['name', 'avatar', 'photo', 'photoPixel', 'coins', 'owned', 'frame', 'cases', 'stellas', 'cardSkin', 'polaroid', 'moonShards', 'lupShards', 'duskShards', 'inkShards', 'lampShards', 'ccSkin', 'skSkin', 'caseSkin', 'casino', 'deepcover', 'lunaSkin', 'lunaShards', 'bannerPity', 'pity', 'pulls', 'lastDaily', 'paidGames', 'fates', 'shards', 'levels', 'firstTenUsed', 'mythicPity', 'mythicPityStd', 'mythicGuaranteed', 'stdFates', 'cons', 'stats', 'daily', 'streak', 'achClaimed', 'mythicTargets', 'xmas', 'ny', 'friendId', 'friendSecret', 'friends', 'social', 'redeemed'] as const;
+export const SAVED = ['name', 'avatar', 'photo', 'photoPixel', 'coins', 'owned', 'frame', 'cases', 'stellas', 'cardSkin', 'polaroid', 'moonShards', 'lupShards', 'duskShards', 'inkShards', 'lampShards', 'ccSkin', 'skSkin', 'caseSkin', 'casino', 'deepcover', 'lunaSkin', 'lunaShards', 'bannerPity', 'pity', 'pulls', 'lastDaily', 'paidGames', 'fates', 'shards', 'levels', 'firstTenUsed', 'mythicPity', 'mythicPityStd', 'mythicGuaranteed', 'stdFates', 'cons', 'stats', 'daily', 'streak', 'achClaimed', 'mythicTargets', 'xmas', 'ny', 'friendId', 'friendSecret', 'friends', 'social', 'redeemed', 'luckyAt', 'luckyDone'] as const;
 export type Save = Record<string, unknown>;
 
 /** Counters: the device's change is added to the cloud's value. */
@@ -53,6 +53,9 @@ export function mergeSave(base: Save, local: Save, cloud: Save): Save {
       if (l === undefined && c === undefined) continue;
       const list = Array.from(new Set([...((c as unknown[]) ?? []), ...((l as unknown[]) ?? [])]));
       out[k] = k === 'paidGames' ? list.slice(-60) : list;
+    } else if (k === 'luckyDone') {
+      // once the welcome Mythical has come on any device, it never comes again
+      if (c || l) out[k] = true;
     } else if (k === 'lastDaily') {
       const v = [c, l].filter((x): x is string => typeof x === 'string').sort().pop();
       if (v !== undefined) out[k] = v;

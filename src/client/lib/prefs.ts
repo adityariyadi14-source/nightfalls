@@ -76,6 +76,10 @@ export interface Prefs {
   shards?: number;
   levels?: Record<string, number>;
   firstTenUsed?: boolean;
+  /** (not shown to players) the pull, between 10 and 20, on which a new signed-in account gets its first Mythical */
+  luckyAt?: number;
+  /** that first Mythical has come (or the window has passed) */
+  luckyDone?: boolean;
   mythicPity?: number;
   mythicPityStd?: number;
   mythicGuaranteed?: boolean;

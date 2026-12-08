@@ -45,3 +45,51 @@ describe('Ribbon & Lace: choosing which Mythical to get', () => {
     expect(won.has('charm-lace') && won.has('charm-kitten')).toBe(true);
   });
 });
+
+describe('the quiet welcome Mythical for signed-in accounts', () => {
+  const fresh = (extra: Record<string, unknown> = {}) => setPrefs({ fates: 100000, moonShards: 100000, owned: [], pulls: 0, pity: 0, mythicPity: 0, mythicPityStd: 0, mythicGuaranteed: false, bannerPity: {}, mythicTargets: {}, luckyAt: undefined, luckyDone: undefined, cloudUid: 'u1', ...extra } as any);
+  const firstMythic = (banner: string, seed0: number) => {
+    let seed = seed0;
+    const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const got = [...pull(10, banner as any, rng)!, ...pull(10, banner as any, rng)!];
+    return got.findIndex((r) => r.frame.rarity === 'mythical');
+  };
+  it('always brings a Mythical within the first 20 pulls, never before the 10th unless luck does', () => {
+    for (let s = 1; s <= 60; s++) {
+      fresh();
+      const at = firstMythic('moon', s * 977);
+      expect(at).toBeGreaterThanOrEqual(0);
+      expect(at).toBeLessThan(20);
+    }
+  });
+  it('on a limited banner the welcome Mythical is won about a quarter of the time', () => {
+    let won = 0, n = 0;
+    for (let s = 1; s <= 400; s++) {
+      fresh();
+      let seed = s * 7919;
+      const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const got = [...pull(10, 'charm', rng)!, ...pull(10, 'charm', rng)!].filter((r) => r.frame.rarity === 'mythical');
+      if (!got.length) continue;
+      n++;
+      if (!got[0].lost) won++;
+    }
+    expect(n).toBe(400);
+    expect(won / n).toBeGreaterThan(0.17);
+    expect(won / n).toBeLessThan(0.33);
+  });
+  it('happens once: after it, pulls are back to the normal odds', () => {
+    fresh();
+    firstMythic('moon', 31);
+    expect((globalThis as any).localStorage.getItem('nightfall.prefs.v1')).toContain('"luckyDone":true');
+  });
+  it('guests and accounts past their 20th pull get nothing extra', () => {
+    fresh({ cloudUid: undefined });
+    let seed = 5;
+    const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    pull(10, 'moon', rng);
+    expect((globalThis as any).localStorage.getItem('nightfall.prefs.v1')).not.toContain('"luckyAt"');
+    fresh({ pulls: 40 });
+    pull(10, 'moon', rng);
+    expect((globalThis as any).localStorage.getItem('nightfall.prefs.v1')).toContain('"luckyDone":true');
+  });
+});
