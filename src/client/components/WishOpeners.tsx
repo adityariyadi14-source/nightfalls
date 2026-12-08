@@ -330,7 +330,7 @@ export function CardPack({ cards, color, rare, onDone, mythicFx }: { cards: Pack
       {/* light from inside, brighter once it is open, in the best card's colour */}
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
         <motion.div className="h-[95vmin] w-[95vmin] rounded-full" style={{ background: `radial-gradient(circle, ${color}aa, ${color}33 35%, transparent 65%)` }} initial={{ opacity: 0, scale: 0.4 }}
-          animate={phase === 'choose' ? { opacity: 0.08, scale: 0.8 } : phase === 'sealed' ? { opacity: [0.1, 0.2, 0.1], scale: 0.6 } : phase === 'fan' ? { opacity: 0.45, scale: 1.3 } : { opacity: rare ? 0.9 : 0.6, scale: 1.1 }}
+          animate={!anyMythic && (phase === 'choose' || phase === 'sealed' || phase === 'slash' || phase === 'rise') ? { opacity: 0, scale: 0.6 } : phase === 'choose' ? { opacity: 0.08, scale: 0.8 } : phase === 'sealed' ? { opacity: [0.1, 0.2, 0.1], scale: 0.6 } : phase === 'fan' ? { opacity: 0.45, scale: 1.3 } : { opacity: rare ? 0.9 : 0.6, scale: 1.1 }}
           transition={phase === 'sealed' ? { repeat: Infinity, duration: 2.4 } : { duration: 0.8 }} />
       </div>
 
@@ -354,7 +354,7 @@ export function CardPack({ cards, color, rare, onDone, mythicFx }: { cards: Pack
                 <PackBody n={n} w={packW} />
               </motion.div>
               {/* light leaking out of the cut */}
-              {phase !== 'sealed' && <motion.div className="pointer-events-none absolute inset-x-0 top-[7%] h-1/4" style={{ background: `linear-gradient(180deg, ${color}, transparent)` }} initial={{ opacity: 0 }} animate={{ opacity: 0.9 }} transition={{ duration: 0.3 }} />}
+              {anyMythic && phase !== 'sealed' && <motion.div className="pointer-events-none absolute inset-x-0 top-[7%] h-1/4" style={{ background: `linear-gradient(180deg, ${color}, transparent)` }} initial={{ opacity: 0 }} animate={{ opacity: 0.9 }} transition={{ duration: 0.3 }} />}
               {/* the strip: it flies off when slashed (swoosh!) */}
               <motion.div className="absolute inset-x-0 top-0 h-[7.5%]" style={{ ...STRIP_STYLE, transformOrigin: '0% 100%' }}
                 animate={phase === 'sealed' ? { rotate: 0, x: 0, y: 0, opacity: 1 } : { rotate: [0, -6, 24], x: ['0%', '8%', '140%'], y: ['0%', '-60%', '-420%'], opacity: [1, 1, 0] }}
@@ -363,7 +363,7 @@ export function CardPack({ cards, color, rare, onDone, mythicFx }: { cards: Pack
               </motion.div>
               {/* the blade's streak */}
               {phase === 'slash' && (
-                <motion.div className="pointer-events-none absolute top-[7%] h-[6px] -translate-y-1/2 rounded-full" style={{ left: '-30%', right: '-30%', background: `linear-gradient(90deg, transparent, #fff ${Math.round(cut * 60 + 20)}%, transparent)`, boxShadow: `0 0 24px #fff, 0 0 50px ${color}` }}
+                <motion.div className="pointer-events-none absolute top-[7%] h-[6px] -translate-y-1/2 rounded-full" style={{ left: '-30%', right: '-30%', background: `linear-gradient(90deg, transparent, #fff ${Math.round(cut * 60 + 20)}%, transparent)`, boxShadow: `0 0 24px #fff, 0 0 50px ${anyMythic ? color : 'rgba(255,255,255,0.6)'}` }}
                   initial={{ scaleX: 0, opacity: 1, originX: 0 }} animate={{ scaleX: [0, 1, 1], opacity: [1, 1, 0] }} transition={{ duration: 0.45, times: [0, 0.4, 1] }} />
               )}
             </motion.div>
