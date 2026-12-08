@@ -72,3 +72,9 @@ passes the traffic along. `GET /turn` hands out short-lived logins for a Cloudfl
 1. Cloudflare dashboard → **Realtime** → **TURN Server** → **Create** (any name). Copy the **Turn Token ID** and the **API Token**.
 2. Worker → Settings → Variables and Secrets: add `TURN_KEY_ID` (the Turn Token ID) and the secret `TURN_KEY_API_TOKEN` (the API token).
 3. Open `<worker>/turn`: it should show `iceServers`.
+
+## Deploys
+
+The Worker deploys itself: Cloudflare Workers Builds watches this repository (branch `main`, root directory
+`worker`, deploy command `npx wrangler deploy`). Variables and secrets stay in the Cloudflare dashboard
+(`keep_vars = true` in `wrangler.toml`), so a deploy never overwrites them.
