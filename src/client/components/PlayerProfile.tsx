@@ -8,7 +8,7 @@ import { MiniMoth } from './Luna';
 import { Still } from './Still';
 import { IOS } from './ios';
 import { FRAMES, itemById, RARITY, RARITY_ORDER, slotOf, myFrame, wallet } from '../lib/cosmetics';
-import { addFriend, cachedCard, fetchCard, isFriend, myFid, sendSocial, startFriendNet, useFriendNet, useFriends } from '../lib/friends';
+import { addFriend, cachedCard, fetchCard, isFriend, myFid, sendSocial, startFriendNet, useFriendNet, useFriends, hasSent, friendToast } from '../lib/friends';
 import { FLEX_MAX, myCard, myFlex, setFlex, useSocial, type FlexItem, type PublicCard } from '../lib/social';
 import { getPrefs, usePrefs } from '../lib/prefs';
 import { sfx } from '../lib/audio';
@@ -78,10 +78,11 @@ function FriendBtn({ look, compact }: { look: Look; compact?: boolean }) {
   useFriends();
   if (!look.fid || look.fid === myFid()) return null;
   const friend = isFriend(look.fid);
+  const sent = hasSent(look.fid);
   return (
-    <button type="button" data-profile-add disabled={friend} onClick={() => { const r = addFriend(look.fid!, { name: look.name, avatar: look.avatar, photo: look.photo, frame: look.frame }); if (r === 'added') { sfx.success(); toast(t('Friend added'), 'success'); } }}
+    <button type="button" data-profile-add disabled={friend || sent} onClick={() => friendToast(addFriend(look.fid!, { name: look.name, avatar: look.avatar, photo: look.photo, frame: look.frame }))}
       className={`flex items-center justify-center gap-1.5 rounded-[12px] font-semibold disabled:opacity-60 ${compact ? 'h-10 px-3 text-[14px]' : 'h-11 flex-1 text-[15px]'}`} style={{ background: friend ? IOS.fill2 : '#30d158', color: friend ? IOS.label2 : '#000' }}>
-      {friend ? `★ ${t('Friend')}` : `＋ ${t('Add friend')}`}
+      {friend ? `★ ${t('Friend')}` : sent ? t('Requested') : `＋ ${t('Add friend')}`}
     </button>
   );
 }

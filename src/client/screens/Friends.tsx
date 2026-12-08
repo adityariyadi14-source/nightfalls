@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { openProfile } from '../components/PlayerProfile';
 import { AnimatePresence, motion } from 'framer-motion';
 import { IosPage, NavBar, IOS } from '../components/ios';
 import { Avatar } from '../components/Avatar';
-import { addFriend, addFriendByCode, dismissInvite, dismissRequest, isFriend, myFid, pingAll, removeFriend, sendInvite, useFriendNet, useFriends, ping } from '../lib/friends';
+import { acceptRequest, addFriend, addFriendByCode, cancelRequest, declineRequest, dismissAccepted, dismissInvite, dismissRequest, hasSent, isFriend, myFid, pingAll, removeFriend, sendInvite, useFriendNet, useFriends, ping, friendToast } from '../lib/friends';
+import { usePrefs } from '../lib/prefs';
 import type { Friend } from '../lib/prefs';
 import { navigate } from '../lib/router';
 import { sfx } from '../lib/audio';
@@ -25,6 +26,46 @@ function ago(ms: number) {
   return t('{n} days ago', { n: Math.floor(h / 24) });
 }
 
+/** Requests waiting for my answer, and the ones I sent that are not answered yet. */
+function Requests() {
+  const p = usePrefs();
+  const incoming = p.friendRequests ?? [];
+  const sent = p.sentRequests ?? [];
+  if (!incoming.length && !sent.length) return null;
+  const row = (f: Friend, i: number, right: ReactNode, sub: string) => (
+    <div key={f.fid} className="flex items-center gap-3 px-4 py-2.5" style={{ borderTop: i ? `0.5px solid ${IOS.sep}` : undefined }}>
+      <Avatar index={f.avatar} photo={f.photo} frame={f.frame} size={40} ring={false} />
+      <div className="min-w-0 flex-1"><div className="truncate text-[16px]">{f.name}</div><div className="truncate text-[12px]" style={{ color: IOS.label2 }}>{sub}</div></div>
+      {right}
+    </div>
+  );
+  return (
+    <>
+      {incoming.length > 0 && (
+        <>
+          <div className="mt-5 px-1 text-[13px] uppercase tracking-[0.04em]" style={{ color: IOS.label2 }}>{t('Friend requests')} · {incoming.length}</div>
+          <div data-requests className="mt-1.5 overflow-hidden rounded-[12px]" style={{ background: IOS.cell }}>
+            {incoming.map((f, i) => row(f, i, (
+              <div className="flex shrink-0 gap-1.5">
+                <button type="button" data-decline={f.fid} onClick={() => { sfx.click(); declineRequest(f.fid); }} className="rounded-full px-3 py-1.5 text-[14px] font-semibold" style={{ background: IOS.fill2, color: IOS.label2 }}>{t('Decline')}</button>
+                <button type="button" data-accept={f.fid} onClick={() => { acceptRequest(f.fid); sfx.success(); toast(t('Friend added'), 'success'); }} className="rounded-full px-3 py-1.5 text-[14px] font-semibold text-black" style={{ background: '#30d158' }}>{t('Accept')}</button>
+              </div>
+            ), t('wants to be your friend')))}
+          </div>
+        </>
+      )}
+      {sent.length > 0 && (
+        <>
+          <div className="mt-5 px-1 text-[13px] uppercase tracking-[0.04em]" style={{ color: IOS.label2 }}>{t('Waiting for an answer')} · {sent.length}</div>
+          <div data-sent className="mt-1.5 overflow-hidden rounded-[12px]" style={{ background: IOS.cell }}>
+            {sent.map((f, i) => row(f, i, <button type="button" data-cancel={f.fid} onClick={() => { sfx.click(); cancelRequest(f.fid); }} className="shrink-0 rounded-full px-3 py-1.5 text-[14px]" style={{ background: IOS.fill2, color: IOS.label2 }}>{t('Cancel')}</button>, t('request sent · {when}', { when: ago(f.seen) })))}
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
 export function Friends({ roomCode }: { roomCode?: string | null }) {
   const { friends, recent } = useFriends();
   const net = useFriendNet();
@@ -39,8 +80,8 @@ export function Friends({ roomCode }: { roomCode?: string | null }) {
     setAdding(true);
     const r = await addFriendByCode(code);
     setAdding(false);
-    if (r === 'added') { sfx.success(); toast(t('Friend added'), 'success'); setCode(''); setTab('friends'); }
-    else toast(t(r === 'self' ? 'That is your own code.' : r === 'already' ? 'Already your friend.' : r === 'full' ? 'Your friend list is full.' : r === 'offline' ? 'Nobody with that code is online. Check the code, and ask your friend to open Nightfalls, then try again.' : 'That code does not look right.'), 'warn', 6000);
+    friendToast(r);
+    if (r === 'sent' || r === 'added' || r === 'pending') { setCode(''); setTab('friends'); }
   };
   const copyCode = async () => { try { await navigator.clipboard.writeText(myFid()); toast(t('Friend code copied'), 'success'); } catch { toast(myFid(), 'info', 6000); } };
   return (
@@ -55,6 +96,8 @@ export function Friends({ roomCode }: { roomCode?: string | null }) {
             <button type="button" data-add-code onClick={() => void add()} disabled={!code.trim() || adding} className="h-10 rounded-[10px] px-4 text-[15px] font-semibold disabled:opacity-40" style={{ background: IOS.blue }}>{adding ? t('Looking…') : t('Add')}</button>
           </div>
         </div>
+
+        <Requests />
 
         <div className="mt-5 grid grid-cols-2 rounded-[9px] p-0.5" style={{ background: IOS.fill2 }}>
           {(['friends', 'recent'] as const).map((k) => (
@@ -81,7 +124,9 @@ export function Friends({ roomCode }: { roomCode?: string | null }) {
                 </button>
                 {friend && pr?.room && !roomCode && <button type="button" onClick={() => { sfx.click(); navigate(`/join-${pr.room}`); }} className="rounded-full px-3 py-1.5 text-[14px] font-semibold" style={{ background: '#30d158', color: '#000' }}>{t('Join')}</button>}
                 {friend && roomCode && pr?.online && <InviteBtn fid={f.fid} />}
-                {!friend && <button type="button" data-add={f.fid} onClick={() => { addFriend(f.fid, f); sfx.success(); toast(t('Friend added'), 'success'); }} className="rounded-full px-3 py-1.5 text-[14px] font-semibold" style={{ background: IOS.fill2, color: IOS.blue }}>＋ {t('Friend')}</button>}
+                {!friend && (hasSent(f.fid)
+                  ? <span className="rounded-full px-3 py-1.5 text-[13px]" style={{ background: IOS.fill2, color: IOS.label2 }}>{t('Requested')}</span>
+                  : <button type="button" data-add={f.fid} onClick={() => friendToast(addFriend(f.fid, f))} className="rounded-full px-3 py-1.5 text-[14px] font-semibold" style={{ background: IOS.fill2, color: IOS.blue }}>＋ {t('Friend')}</button>)}
               </div>
             );
           })}
@@ -125,7 +170,7 @@ export function FriendCard({ f, onClose, roomCode }: { f: Friend | null; onClose
               <button type="button" data-friend-view onClick={() => { onClose(); openProfile({ fid: f.fid, name: f.name, avatar: f.avatar, photo: f.photo, frame: f.frame }, true); }} className="h-11 rounded-[12px] text-[16px] font-semibold" style={{ background: IOS.fill2, color: IOS.blue }}>{t('View profile')}</button>
               {isFriend(f.fid) && pr?.room && !roomCode && <button type="button" onClick={() => { onClose(); navigate(`/join-${pr.room}`); }} className="h-12 rounded-[12px] text-[17px] font-semibold text-black" style={{ background: '#30d158' }}>{t('Join their room')}</button>}
               {isFriend(f.fid) && roomCode && <InviteBtn fid={f.fid} />}
-              {!isFriend(f.fid) && <button type="button" onClick={() => { addFriend(f.fid, f); sfx.success(); toast(t('Friend added'), 'success'); }} className="h-12 rounded-[12px] text-[17px] font-semibold" style={{ background: IOS.blue }}>＋ {t('Add as friend')}</button>}
+              {!isFriend(f.fid) && <button type="button" disabled={hasSent(f.fid)} onClick={() => friendToast(addFriend(f.fid, f))} className="h-12 rounded-[12px] text-[17px] font-semibold disabled:opacity-50" style={{ background: IOS.blue }}>{hasSent(f.fid) ? t('Request sent') : `＋ ${t('Add as friend')}`}</button>}
               {isFriend(f.fid) && <button type="button" onClick={() => { removeFriend(f.fid); onClose(); }} className="h-11 rounded-[12px] text-[15px]" style={{ color: '#ff453a', background: IOS.fill2 }}>{t('Remove friend')}</button>}
             </div>
           </motion.div>
@@ -158,10 +203,12 @@ export function InvitePopup() {
   );
 }
 
-/** Someone added me as a friend: add them back with one tap. */
+/** Someone wants to be friends: accept or decline right there (it also waits in Friends). */
 export function FriendRequestPopup() {
-  const { request } = useFriendNet();
+  const { request, accepted } = useFriendNet();
   useEffect(() => { if (request) sfx.notify(); }, [request?.at]);
+  // my request was accepted
+  useEffect(() => { if (accepted) { sfx.success(); toast(t('{name} accepted your friend request', { name: accepted.from.name }), 'success', 5000); dismissAccepted(); } }, [accepted?.at]);
   return (
     <AnimatePresence>
       {request && (
@@ -169,11 +216,11 @@ export function FriendRequestPopup() {
           <div className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[18px] p-3" style={{ background: 'rgba(28,28,30,0.96)', boxShadow: '0 10px 40px rgba(0,0,0,0.6)', backdropFilter: 'blur(20px)' }}>
             <Avatar index={request.from.avatar} photo={request.from.photo} frame={request.from.frame} size={44} ring={false} />
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[15px] font-semibold">{t('{name} added you as a friend', { name: request.from.name })}</div>
+              <div className="truncate text-[15px] font-semibold">{t('{name} wants to be your friend', { name: request.from.name })}</div>
               <div className="truncate font-mono text-[12px]" style={{ color: IOS.label2 }}>{request.from.fid}</div>
             </div>
-            <button type="button" onClick={dismissRequest} className="px-2 text-[15px]" style={{ color: IOS.label2 }}>{t('Later')}</button>
-            <button type="button" data-accept-request onClick={() => { const f = request.from; dismissRequest(); addFriend(f.fid, f); sfx.success(); toast(t('Friend added'), 'success'); }} className="rounded-full px-4 py-2 text-[15px] font-semibold text-black" style={{ background: '#30d158' }}>{t('Add back')}</button>
+            <button type="button" data-decline-request onClick={() => { const f = request.from; declineRequest(f.fid); dismissRequest(); }} className="rounded-full px-3 py-2 text-[15px]" style={{ background: IOS.fill2, color: IOS.label2 }}>{t('Decline')}</button>
+            <button type="button" data-accept-request onClick={() => { const f = request.from; acceptRequest(f.fid); dismissRequest(); sfx.success(); toast(t('Friend added'), 'success'); }} className="rounded-full px-4 py-2 text-[15px] font-semibold text-black" style={{ background: '#30d158' }}>{t('Accept')}</button>
           </div>
         </motion.div>
       )}

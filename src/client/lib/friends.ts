@@ -1,3 +1,6 @@
+import { t } from './i18n';
+import { sfx } from './audio';
+import { toast } from './toast';
 import { useSyncExternalStore } from 'react';
 import Peer, { type DataConnection } from 'peerjs';
 import { getPrefs, onPrefs, setPrefs, usePrefs, type Friend } from './prefs';
@@ -54,24 +57,84 @@ export function recordRoom(code: string, players: LobbyPlayerInfo[]) {
 }
 
 export const isFriend = (fid?: string) => !!fid && (getPrefs().friends ?? []).some((f) => f.fid === fid);
-export function addFriend(fid: string, look?: Partial<Friend>): 'added' | 'already' | 'bad' | 'self' | 'full' {
+/* Friendship is mutual and goes through a request: I send one, it waits on their side (Friends, and a popup)
+ * until they accept or decline. Accepting sends a request back the other way, and a request that arrives from
+ * someone I already asked is taken as their yes: both lists then hold each other. No new server messages
+ * were needed for this, so the Firebase rules stay as they are. */
+const REQ_MAX = 40;
+export type FriendResult = 'sent' | 'added' | 'pending' | 'already' | 'bad' | 'self' | 'full';
+const sameFid = (fid: string) => (f: Friend) => f.fid === fid;
+export const hasSent = (fid?: string) => !!fid && (getPrefs().sentRequests ?? []).some(sameFid(fid));
+export const hasRequested = (fid?: string) => !!fid && (getPrefs().friendRequests ?? []).some(sameFid(fid));
+function shout(id: string) {
+  void sendInbox(myFid(), secret(), id, { kind: 'request', look: { ...me() } });
+  void talk(id, { t: 'request', from: me() }, false);
+}
+/** Both sides agreed: put them in my list and clear any request between us. */
+function makeFriends(look: Friend) {
+  const p = getPrefs();
+  const friends = p.friends ?? [];
+  const known = (p.recent ?? []).find(sameFid(look.fid));
+  setPrefs({
+    friends: friends.some(sameFid(look.fid)) ? friends : [...friends, { ...known, ...look }],
+    friendRequests: (p.friendRequests ?? []).filter((f) => f.fid !== look.fid),
+    sentRequests: (p.sentRequests ?? []).filter((f) => f.fid !== look.fid)
+  });
+  void ping(look.fid);
+}
+/** Ask someone to be friends (or say yes, if they already asked me). */
+export function addFriend(fid: string, look?: Partial<Friend>): FriendResult {
   const id = cleanFid(fid?.trim().toLowerCase());
   if (!id) return 'bad';
   if (id === myFid()) return 'self';
-  const friends = getPrefs().friends ?? [];
-  if (friends.some((f) => f.fid === id)) return 'already';
-  if (friends.length >= FRIENDS_MAX) return 'full';
-  const known = (getPrefs().recent ?? []).find((r) => r.fid === id);
-  setPrefs({ friends: [...friends, { fid: id, name: '?', avatar: 0, seen: 0, ...known, ...look }] });
-  void ping(id);
-  // let them know, so they can add me back with one tap (through the server, or phone to phone)
-  void sendInbox(myFid(), secret(), id, { kind: 'request', look: { ...me() } });
-  void talk(id, { t: 'request', from: me() }, false);
-  return 'added';
+  const p = getPrefs();
+  if ((p.friends ?? []).some(sameFid(id))) return 'already';
+  if ((p.friends ?? []).length >= FRIENDS_MAX) return 'full';
+  if (hasRequested(id)) { acceptRequest(id); return 'added'; }
+  const known = (p.recent ?? []).find(sameFid(id));
+  const entry: Friend = { name: '?', avatar: 0, ...known, ...look, fid: id, seen: Date.now() };
+  const pending = hasSent(id);
+  setPrefs({ sentRequests: [entry, ...(p.sentRequests ?? []).filter((f) => f.fid !== id)].slice(0, REQ_MAX) });
+  shout(id);
+  return pending ? 'pending' : 'sent';
 }
-/** Add a friend by their code, but only once their phone has answered: no made-up codes, and their name and
- *  look come with them. 'offline' when nobody with that code has Nightfalls open right now. */
-export async function addFriendByCode(code: string): Promise<'added' | 'already' | 'bad' | 'self' | 'full' | 'offline'> {
+export function acceptRequest(fid: string) {
+  const req = (getPrefs().friendRequests ?? []).find(sameFid(fid));
+  if (!req) return;
+  if ((getPrefs().friends ?? []).length >= FRIENDS_MAX) return;
+  makeFriends(req);
+  shout(fid); // tells them yes
+  if (request?.from.fid === fid) { request = null; emit(); }
+}
+export function declineRequest(fid: string) {
+  setPrefs({ friendRequests: (getPrefs().friendRequests ?? []).filter((f) => f.fid !== fid) });
+  if (request?.from.fid === fid) { request = null; emit(); }
+}
+export function cancelRequest(fid: string) { setPrefs({ sentRequests: (getPrefs().sentRequests ?? []).filter((f) => f.fid !== fid) }); }
+/** A request arrived: it is their yes if I asked first; otherwise it waits for my answer. */
+function receiveRequest(from: Friend) {
+  if (isFriend(from.fid)) { refreshLook(from); return; }
+  if (hasSent(from.fid)) {
+    makeFriends(from);
+    accepted = { from, at: Date.now() };
+    emit();
+    return;
+  }
+  const list = getPrefs().friendRequests ?? [];
+  setPrefs({ friendRequests: [{ ...from, seen: Date.now() }, ...list.filter((f) => f.fid !== from.fid)].slice(0, REQ_MAX) });
+  request = { from, at: Date.now() };
+  emit();
+}
+/** What to tell the player after asking someone to be friends. */
+export function friendToast(r: FriendResult | 'offline') {
+  if (r === 'sent') { sfx.success(); toast(t('Friend request sent. You become friends once they accept.'), 'success', 5000); return; }
+  if (r === 'added') { sfx.success(); toast(t('Friend added'), 'success'); return; }
+  toast(t(r === 'pending' ? 'Request already sent. Waiting for them to accept.' : r === 'self' ? 'That is your own code.' : r === 'already' ? 'Already your friend.' : r === 'full' ? 'Your friend list is full.' : r === 'offline' ? 'Nobody with that code is online. Check the code, and ask your friend to open Nightfalls, then try again.' : 'That code does not look right.'), 'warn', 6000);
+}
+
+/** Add a friend by their code, but only once their phone (or the server) has answered: no made-up codes,
+ *  and their name and look come with them. 'offline' when nobody with that code can be found. */
+export async function addFriendByCode(code: string): Promise<FriendResult | 'offline'> {
   const id = cleanFid(code?.trim().toLowerCase());
   if (!id) return 'bad';
   if (id === myFid()) return 'self';
@@ -99,6 +162,9 @@ const presence = new Map<string, Presence>();
 let invite: Invite | null = null;
 /** someone added me as a friend: offer to add them back */
 let request: { from: Friend; at: number } | null = null;
+/** someone said yes to my request */
+let accepted: { from: Friend; at: number } | null = null;
+export const dismissAccepted = () => { accepted = null; emit(); };
 let peer: Peer | null = null;
 let myRoom: { code: string | null; game: string | null; inGame: boolean } = { code: null, game: null, inGame: false };
 const subs = new Set<() => void>();
@@ -106,7 +172,7 @@ let ver = 0;
 const emit = () => { ver++; subs.forEach((f) => f()); };
 export function useFriendNet() {
   useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => ver);
-  return { presence, invite, request, listening: !!peer && !peer.disconnected };
+  return { presence, invite, request, accepted, listening: !!peer && !peer.disconnected };
 }
 export const dismissInvite = () => { invite = null; emit(); };
 export const dismissRequest = () => { request = null; emit(); };
@@ -155,8 +221,7 @@ function onData(conn: DataConnection, raw: unknown) {
     conn.send({ t: 'cardOk', from: me(), card: myCard(wornTag() ?? undefined) } satisfies Msg);
     setTimeout(() => conn.close(), 1500);
   } else if (m.t === 'request') {
-    if (isFriend(from.fid)) refreshLook(from);
-    else { request = { from, at: Date.now() }; emit(); }
+    receiveRequest(from);
     setTimeout(() => conn.close(), 500);
   } else if (m.t === 'invite') {
     // invites only from friends or people played with: no spam from strangers
@@ -302,7 +367,7 @@ async function publish(force = false) {
 function onInbox(i: InboxItem) {
   const from = cleanLook({ ...(i.look ?? {}), fid: i.from } as Partial<Friend>);
   if (!from) return;
-  if (i.kind === 'request') { if (isFriend(from.fid)) refreshLook(from); else { request = { from, at: Date.now() }; emit(); } }
+  if (i.kind === 'request') receiveRequest(from);
   else if (i.kind === 'invite') {
     const known = isFriend(from.fid) || (getPrefs().recent ?? []).some((r) => r.fid === from.fid);
     const code = typeof i.code === 'string' && /^[A-Z0-9]{4,8}$/.test(i.code) ? i.code : null;
@@ -321,6 +386,12 @@ async function startCloud(fid: string) {
     cloudFid = '';
     setTimeout(() => { if (!cloudFid) void startCloud(myFid()); }, 60000);
     return;
+  }
+  // friends added back when adding was one-sided: ask each of them once, so they can accept and it becomes mutual
+  // (anyone who already has me as a friend takes this quietly)
+  if (!getPrefs().friendsMutual) {
+    for (const f of getPrefs().friends ?? []) shout(f.fid);
+    setPrefs({ friendsMutual: true });
   }
   if (!beat) {
     beat = setInterval(() => { if (document.visibilityState === 'visible') void publish(true); }, 120000);

@@ -43,10 +43,14 @@ try {
   await B.waitForSelector('text=Lobby', { timeout: 20000 }); await sleep(1500);
   assert((await prefs(A)).recent?.some((r) => r.fid === 'friend1abcd' && r.name === 'Ben'), 'Ava remembers playing with Ben');
   // 2. add each other from the lobby
+  // 2. Ava asks Ben to be friends; Ben sees the request and accepts it: both lists hold each other
   await A.locator('[data-add-friend="friend1abcd"]').click({ force: true }); await sleep(300);
-  await B.locator('[data-add-friend="friend0abcd"]').click({ force: true }); await sleep(300);
-  assert((await prefs(A)).friends?.[0]?.name === 'Ben', 'Ava added Ben as a friend');
-  assert((await prefs(B)).friends?.[0]?.name === 'Ava', 'Ben added Ava as a friend');
+  assert(!((await prefs(A)).friends ?? []).length && (await prefs(A)).sentRequests?.[0]?.fid === 'friend1abcd', 'Ava’s request is pending, not a friendship yet');
+  await B.waitForSelector('[data-friend-request]', { timeout: 10000 });
+  await B.click('[data-accept-request]'); await sleep(2500);
+  assert((await prefs(B)).friends?.[0]?.name === 'Ava', 'Ben accepted: Ava is his friend');
+  assert((await prefs(A)).friends?.[0]?.name === 'Ben', 'and Ben is Ava’s friend too, without her doing anything');
+  assert(!((await prefs(A)).sentRequests ?? []).length, 'Ava’s pending request is cleared');
   // 3. Ben leaves the room and goes home; Ava sees him online and invites him
   await B.goto(BASE + '#friends'); await sleep(2500);
   await A.click('[data-invite-friends]'); await sleep(4000);
@@ -77,12 +81,21 @@ try {
   assert(!((await prefs(C)).friends ?? []).length, 'a code nobody has is not added');
   await A.goto(BASE + '#friends'); await sleep(3500);
   await C.fill('input[placeholder]', 'friend0abcd'); await C.click('[data-add-code]'); await sleep(4000);
-  const cf = (await prefs(C)).friends ?? [];
-  assert(cf.length === 1 && cf[0].name === 'Ava', 'Cy added Ava by her code, with her name: ' + JSON.stringify(cf.map((f) => f.name)));
+  const cs = (await prefs(C)).sentRequests ?? [];
+  assert(cs.length === 1 && cs[0].name === 'Ava', 'Cy sent Ava a request by her code, with her name: ' + JSON.stringify(cs.map((f) => f.name)));
   await A.waitForSelector('[data-friend-request]', { timeout: 8000 });
   await A.screenshot({ path: '/tmp/nf-shots/friends-request.png' }).catch(() => {});
-  await A.click('[data-accept-request]'); await sleep(800);
-  assert(((await prefs(A)).friends ?? []).some((f) => f.fid === 'friend2abcd' && f.name === 'Cy'), 'Ava added Cy back from the request');
+  assert((await A.locator('[data-requests] [data-accept="friend2abcd"]').count()) === 1, 'the request also waits in Ava’s Friends page');
+  // Ava declines from the list: nothing changes, the request is gone
+  await A.click('[data-decline-request]'); await sleep(500);
+  assert(!((await prefs(A)).friendRequests ?? []).length && !((await prefs(A)).friends ?? []).some((f) => f.fid === 'friend2abcd'), 'declined: no friendship, no request left');
+  // Cy asks again; this time Ava accepts and both become friends
+  await C.click('[data-cancel="friend0abcd"]'); await sleep(300);
+  await C.fill('input[placeholder]', 'friend0abcd'); await C.click('[data-add-code]'); await sleep(4000);
+  await A.waitForSelector('[data-friend-request]', { timeout: 8000 });
+  await A.click('[data-accept-request]'); await sleep(2500);
+  assert(((await prefs(A)).friends ?? []).some((f) => f.fid === 'friend2abcd' && f.name === 'Cy'), 'Ava accepted Cy');
+  assert(((await prefs(C)).friends ?? []).some((f) => f.fid === 'friend0abcd' && f.name === 'Ava'), 'and Cy has Ava back, on his side too');
   assert(errs.length === 0, 'no page errors ' + JSON.stringify(errs));
 } catch (e) { failed = true; console.error(e); }
 await b.close(); web.close(); peerSrv.kill();

@@ -12,7 +12,7 @@ import { GameShell } from '../game/GameShell';
 import type { GameActions } from '../game/types';
 import { navigate } from '../lib/router';
 import { toast } from '../lib/toast';
-import { isFriend, addFriend, recordRoom, setMyRoom, startFriendNet, useFriends } from '../lib/friends';
+import { isFriend, addFriend, recordRoom, setMyRoom, startFriendNet, useFriends, hasSent, friendToast } from '../lib/friends';
 import { InviteSheet } from './Friends';
 import { openProfile } from '../components/PlayerProfile';
 import { SpectatorScreen } from '../game/SpectatorScreen';
@@ -219,8 +219,8 @@ function Lobby() {
                   badge={!p.connected ? <span className="chip !text-[10px]">{t("reconnecting\u2026")}</span> : undefined}
                 />
                 {/* add as a friend, right from the corner of their card */}
-                {p.id !== me && p.fid && !isFriend(p.fid) && (
-                  <motion.button type="button" data-add-friend={p.fid} aria-label={t('Add friend')} whileTap={{ scale: 0.85 }} onClick={(e) => { e.stopPropagation(); addFriend(p.fid!, { name: p.name, avatar: p.avatar, photo: p.photo, frame: p.frame }); sfx.success(); toast(t('Friend added'), 'success'); }}
+                {p.id !== me && p.fid && !isFriend(p.fid) && !hasSent(p.fid) && (
+                  <motion.button type="button" data-add-friend={p.fid} aria-label={t('Add friend')} whileTap={{ scale: 0.85 }} onClick={(e) => { e.stopPropagation(); friendToast(addFriend(p.fid!, { name: p.name, avatar: p.avatar, photo: p.photo, frame: p.frame })); }}
                     className="absolute -right-1.5 -top-1.5 z-10 flex h-7 w-7 items-center justify-center rounded-full text-[18px] font-bold leading-none text-black" style={{ background: '#30d158', boxShadow: '0 0 0 2px rgba(0,0,0,0.7), 0 2px 6px rgba(0,0,0,0.5)' }}>+</motion.button>
                 )}
                 </motion.div>

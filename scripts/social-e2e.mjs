@@ -103,14 +103,9 @@ try {
   await Bp.fill('input[placeholder]', 'nosuch12345'); await Bp.click('[data-add-code]'); await sleep(3000);
   assert(!((await prefs(Bp)).friends ?? []).length, 'a code nobody owns is refused');
   await Bp.fill('input[placeholder]', 'social0abc'); await Bp.click('[data-add-code]'); await sleep(3000);
-  const bf = (await prefs(Bp)).friends ?? [];
-  assert(bf.length === 1 && bf[0].name === 'Ava', 'Ben added Ava by code while she was offline: ' + JSON.stringify(bf.map((f) => f.name)));
-  // and likes her profile
-  await Bp.evaluate(() => {}); // (likes go through the profile sheet)
-  await Bp.locator('[data-friend="social0abc"] button').first().click(); await sleep(800);
-  await Bp.click('[data-friend-view]'); await sleep(2500);
-  await Bp.click('[data-like]'); await sleep(2500);
-  assert([...store.keys()].some((k) => k.startsWith('inbox/social0abc/items/')), 'the request and the like wait in Ava’s inbox');
+  const bs = (await prefs(Bp)).sentRequests ?? [];
+  assert(bs.length === 1 && bs[0].name === 'Ava' && !((await prefs(Bp)).friends ?? []).length, 'Ben sent Ava a request by code while she was offline: ' + JSON.stringify(bs.map((f) => f.name)));
+  assert([...store.keys()].some((k) => k.startsWith('inbox/social0abc/items/')), 'the request waits in Ava’s inbox');
 
   // nobody can write Ava's profile: Ben tries
   const denied = await Bp.evaluate(async () => (await fetch('/op', { method: 'POST', body: JSON.stringify({ op: 'set', path: 'profiles/social0abc', data: { fid: 'social0abc', name: 'hacked' }, uid: window.__uid }) })).status);
@@ -126,8 +121,15 @@ try {
   await A.screenshot({ path: '/tmp/nf-shots/social-request.png' }).catch(() => {});
   await A.click('[data-accept-request]'); await sleep(1500);
   const ap = await prefs(A);
-  assert((ap.friends ?? []).some((f) => f.fid === 'social1abc' && f.name === 'Ben'), 'Ava added Ben back');
-  assert((ap.social?.likers ?? []).includes('social1abc'), 'Ben’s like reached Ava');
+  assert((ap.friends ?? []).some((f) => f.fid === 'social1abc' && f.name === 'Ben'), 'Ava accepted Ben');
+  await sleep(3000);
+  assert(((await prefs(Bp)).friends ?? []).some((f) => f.fid === 'social0abc' && f.name === 'Ava'), 'Ben has Ava as a friend too, through the server');
+  // and Ben likes her profile
+  await Bp.goto(B + '/#friends'); await sleep(2500);
+  await Bp.locator('[data-friend="social0abc"] button').first().click(); await sleep(800);
+  await Bp.click('[data-friend-view]'); await sleep(2500);
+  await Bp.click('[data-like]'); await sleep(4000);
+  assert(((await prefs(A)).social?.likers ?? []).includes('social1abc'), 'Ben’s like reached Ava');
   await sleep(2000);
   assert(![...store.keys()].some((k) => k.startsWith('inbox/social0abc/items/')), 'Ava’s inbox is emptied once read');
   // Ben sees Ava online now

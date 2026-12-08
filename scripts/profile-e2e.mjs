@@ -60,7 +60,7 @@ try {
   const likes = await B.locator('[data-full-profile] [data-count]').first().textContent();
   assert(likes === '1', 'Ben sees 1 like on her profile: ' + likes);
   await B.click('[data-full-profile] [data-profile-add]'); await sleep(400);
-  assert((await prefs(B)).friends?.some((f) => f.fid === 'friend0abcd'), 'added as a friend from her profile');
+  assert((await prefs(B)).sentRequests?.some((f) => f.fid === 'friend0abcd') || (await prefs(B)).friends?.some((f) => f.fid === 'friend0abcd'), 'a friend request sent from her profile');
   await B.screenshot({ path: '/tmp/nf-shots/profile-full.png' });
   // unlike takes it back
   await B.click('[data-like]'); await sleep(2500);

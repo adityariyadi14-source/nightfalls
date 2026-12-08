@@ -115,6 +115,11 @@ export interface Prefs {
   redeemed?: string[];
   /** people you added as friends, and people you played with recently */
   friends?: Friend[];
+  /** friend requests waiting for my answer, and the ones I sent that are not answered yet */
+  friendRequests?: Friend[];
+  sentRequests?: Friend[];
+  /** friends added before requests existed have been asked once, so one-sided friendships can become mutual */
+  friendsMutual?: boolean;
   recent?: Friend[];
   /** who liked and follows me, who I like and follow, and the skins I show off */
   social?: { likers: string[]; followers: string[]; following: string[]; liked: string[]; flex?: string[] };
