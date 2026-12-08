@@ -136,7 +136,7 @@ function PackScene() {
 function PackBody({ n, w }: { n: number; w: number }) {
   const fs = (k: number) => Math.max(7, Math.round(w * k));
   return (
-    <div className="absolute inset-x-0 bottom-0 top-[12%] overflow-hidden" style={{ background: '#0b0305', boxShadow: '0 40px 70px -24px #000', clipPath: BODY_CLIP }}>
+    <div className="absolute inset-x-0 bottom-0 top-[7%] overflow-hidden" style={{ background: '#0b0305', boxShadow: '0 40px 70px -24px #000', clipPath: BODY_CLIP }}>
       <PackScene />
       {/* the holographic film over the whole pack, faint, and a gloss that sweeps across */}
       <div className="pack-foil absolute -inset-[45%] opacity-40" style={{ background: 'conic-gradient(from 0deg, transparent, rgba(243,216,160,0.4), transparent 30%, rgba(120,220,255,0.35), transparent 55%, rgba(255,120,220,0.35), transparent 80%)', mixBlendMode: 'overlay' }} />
@@ -165,7 +165,7 @@ function PackBody({ n, w }: { n: number; w: number }) {
 }
 
 function StripLabel() {
-  return <div className="flex h-full items-end justify-center pb-[2%] text-[10px] font-bold uppercase tracking-[0.3em] text-white/70">{'⟵ ' + t('Slash') + ' ⟶'}</div>;
+  return <div className="flex h-full items-end justify-center pb-[3%] text-[9px] font-bold uppercase tracking-[0.3em] text-white/70">{'⟵ ' + t('Slash') + ' ⟶'}</div>;
 }
 
 const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
@@ -239,7 +239,7 @@ function PackCarousel({ w, h, n, picked, onPick, onPlaced }: { w: number; h: num
               transition={other ? { duration: 0.6, ease: [0.5, 0, 0.75, 0], delay: (k % 5) * 0.03 } : { y: { duration: 1.1, delay: 0.15 + k * 0.08, ease: [0.2, 0.9, 0.3, 1] }, opacity: { duration: 0.4, delay: 0.15 + k * 0.08 } }}
               onClick={(e) => { e.stopPropagation(); if (moved.current < 12) onPick(k); }}>
               <PackBody n={n} w={w} />
-              <div className="absolute inset-x-0 top-0 h-[13%]" style={STRIP_STYLE}><StripLabel /></div>
+              <div className="absolute inset-x-0 top-0 h-[7.5%]" style={STRIP_STYLE}><StripLabel /></div>
             </motion.button>
           </div>
         );
@@ -281,7 +281,7 @@ export function CardPack({ cards, color, rare, onDone, mythicFx }: { cards: Pack
     setShake((s) => s + 1);
     if (anyMythic) { later(200, () => sfx.wishMerge()); later(380, () => setShake((s) => s + 1)); }
     later(700, () => { setPhase('rise'); sfx.cardSpin(); });
-    later(1500, () => setPhase('deck'));
+    later(2000, () => setPhase('deck'));
   };
 
   const cur = cards[top];
@@ -313,7 +313,7 @@ export function CardPack({ cards, color, rare, onDone, mythicFx }: { cards: Pack
     } else setTop(top + 1);
   };
 
-  const packW = Math.round(W * 1.04); // a real foil pack: a little wider than a card, much taller (about 0.56)
+  const packW = Math.round(W * 1.08); // a real foil pack: a little wider than a card, much taller (about 0.56)
   const packH = Math.round(packW / 0.56);
   const rows = fanRows(n);
   const small = Math.round(Math.min(H * 0.48, (window.innerWidth * 0.86) / 5 / 0.7 / 1.05));
@@ -347,23 +347,23 @@ export function CardPack({ cards, color, rare, onDone, mythicFx }: { cards: Pack
               initial={{ y: 0, opacity: 1, rotate: 0 }}
               animate={phase === 'rise' ? { y: '85vh', rotate: 4, opacity: 1 } : { y: [0, -8, 0], opacity: 1, rotate: 0 }}
               exit={{ opacity: 0 }}
-              transition={phase === 'rise' ? { duration: 0.8, ease: [0.5, 0, 0.75, 0] } : { y: { repeat: Infinity, duration: 2.4, ease: 'easeInOut' }, opacity: { duration: 0.4 }, rotate: { duration: 0.5 } }}>
+              transition={phase === 'rise' ? { duration: 0.75, delay: 0.55, ease: [0.5, 0, 0.75, 0] } : { y: { repeat: Infinity, duration: 2.4, ease: 'easeInOut' }, opacity: { duration: 0.4 }, rotate: { duration: 0.5 } }}>
               {/* body */}
               <motion.div className="absolute inset-0" animate={anyMythic && phase === 'sealed' ? { rotate: [0, 0, -1.6, 1.6, -1.2, 1, 0], x: [0, 0, -3, 3, -2, 1, 0] } : { rotate: 0, x: 0 }} transition={anyMythic && phase === 'sealed' ? { repeat: Infinity, duration: 2.2, times: [0, 0.55, 0.62, 0.7, 0.78, 0.86, 1] } : { duration: 0.2 }}>
-                {anyMythic && <motion.div className="pointer-events-none absolute inset-x-[2%] bottom-0 top-[12%]" style={{ boxShadow: '0 0 40px 6px #ff2a44' }} animate={{ opacity: phase === 'sealed' ? [0.15, 0.7, 0.15] : 1 }} transition={{ repeat: Infinity, duration: 2.2 }} />}
+                {anyMythic && <motion.div className="pointer-events-none absolute inset-x-[2%] bottom-0 top-[7%]" style={{ boxShadow: '0 0 40px 6px #ff2a44' }} animate={{ opacity: phase === 'sealed' ? [0.15, 0.7, 0.15] : 1 }} transition={{ repeat: Infinity, duration: 2.2 }} />}
                 <PackBody n={n} w={packW} />
               </motion.div>
               {/* light leaking out of the cut */}
-              {phase !== 'sealed' && <motion.div className="pointer-events-none absolute inset-x-0 top-[12%] h-1/3" style={{ background: `linear-gradient(180deg, ${color}, transparent)` }} initial={{ opacity: 0 }} animate={{ opacity: 0.9 }} transition={{ duration: 0.3 }} />}
+              {phase !== 'sealed' && <motion.div className="pointer-events-none absolute inset-x-0 top-[7%] h-1/4" style={{ background: `linear-gradient(180deg, ${color}, transparent)` }} initial={{ opacity: 0 }} animate={{ opacity: 0.9 }} transition={{ duration: 0.3 }} />}
               {/* the strip: it flies off when slashed (swoosh!) */}
-              <motion.div className="absolute inset-x-0 top-0 h-[13%]" style={{ ...STRIP_STYLE, transformOrigin: '0% 100%' }}
+              <motion.div className="absolute inset-x-0 top-0 h-[7.5%]" style={{ ...STRIP_STYLE, transformOrigin: '0% 100%' }}
                 animate={phase === 'sealed' ? { rotate: 0, x: 0, y: 0, opacity: 1 } : { rotate: [0, -6, 24], x: ['0%', '8%', '140%'], y: ['0%', '-60%', '-420%'], opacity: [1, 1, 0] }}
                 transition={{ duration: 0.75, times: [0, 0.25, 1], ease: [0.3, 0, 0.2, 1] }}>
                 <StripLabel />
               </motion.div>
               {/* the blade's streak */}
               {phase === 'slash' && (
-                <motion.div className="pointer-events-none absolute top-[12%] h-[6px] -translate-y-1/2 rounded-full" style={{ left: '-30%', right: '-30%', background: `linear-gradient(90deg, transparent, #fff ${Math.round(cut * 60 + 20)}%, transparent)`, boxShadow: `0 0 24px #fff, 0 0 50px ${color}` }}
+                <motion.div className="pointer-events-none absolute top-[7%] h-[6px] -translate-y-1/2 rounded-full" style={{ left: '-30%', right: '-30%', background: `linear-gradient(90deg, transparent, #fff ${Math.round(cut * 60 + 20)}%, transparent)`, boxShadow: `0 0 24px #fff, 0 0 50px ${color}` }}
                   initial={{ scaleX: 0, opacity: 1, originX: 0 }} animate={{ scaleX: [0, 1, 1], opacity: [1, 1, 0] }} transition={{ duration: 0.45, times: [0, 0.4, 1] }} />
               )}
             </motion.div>
@@ -372,18 +372,18 @@ export function CardPack({ cards, color, rare, onDone, mythicFx }: { cards: Pack
 
         {/* ---------------- the stack ---------------- */}
         {(phase === 'rise' || phase === 'deck') && (
-          <div className="absolute" style={{ width: W, height: H, perspective: 1200 }}>
+          <motion.div className="absolute" style={{ width: W, height: H, perspective: 1200, zIndex: 2 }} initial={{ y: packH * 0.05 }} animate={phase === 'rise' ? { y: [packH * 0.05, -H * 0.5, 0] } : { y: 0 }} transition={phase === 'rise' ? { duration: 1.3, times: [0, 0.42, 1], ease: [0.3, 0, 0.2, 1] } : { duration: 0.2 }}>
             {cards.map((c, k) => {
               const d = k - top;
               const gone = d < 0;
               const isTop = d === 0;
               return (
                 <motion.div key={c.key} data-pack-card={k} className="absolute inset-0" style={{ zIndex: gone ? 50 + k : n - d, transformStyle: 'preserve-3d' }}
-                  initial={{ y: H * 0.12, opacity: 1, scale: 0.92 }}
+                  initial={false}
                   animate={gone
                     ? { x: '-130vw', y: 40, rotate: -28, opacity: 1, scale: 0.95 }
-                    : { x: Math.min(d, 4) * 4, y: Math.min(d, 4) * 5, rotate: isTop ? 0 : jitter[k], opacity: d > 5 ? 0 : 1, scale: 1 - Math.min(d, 4) * 0.012 }}
-                  transition={gone ? { duration: 0.5, ease: [0.5, 0, 0.75, 0] } : phase === 'rise' ? { type: 'spring', stiffness: 120, damping: 15, delay: (n - k) * 0.02 } : { type: 'spring', stiffness: 260, damping: 24 }}>
+                    : phase === 'deck' ? { x: Math.min(d, 4) * 4, y: Math.min(d, 4) * 5, rotate: isTop ? 0 : jitter[k], opacity: d > 5 ? 0 : 1, scale: 1 - Math.min(d, 4) * 0.012 } : { x: 0, y: 0, rotate: 0, opacity: 1, scale: 1 }}
+                  transition={gone ? { duration: 0.5, ease: [0.5, 0, 0.75, 0] } : { type: 'spring', stiffness: 260, damping: 24 }}>
                   {isTop && !flipped && phase === 'deck' && <Sparks color={c.color} n={10 + c.rank * 3} />}
                   <motion.div className="absolute inset-0" style={{ transformStyle: 'preserve-3d' }} animate={isTop && charging ? { x: [0, -5, 5, -4, 4, -6, 6, 0], scale: [1, 0.97, 1.02, 0.96, 1.03, 0.95, 1.04, 0.98] } : { x: 0, scale: 1 }} transition={isTop && charging ? { duration: 1.5 } : { duration: 0.2 }}>
                   <motion.div className="absolute inset-0" style={{ transformStyle: 'preserve-3d' }} animate={{ rotateY: (isTop && flipped) || gone ? 180 : 0, scale: isTop && flipped ? [1, 1.06, 1] : 1 }} transition={{ duration: 0.55, ease: [0.3, 0, 0.2, 1] }}>
@@ -398,11 +398,8 @@ export function CardPack({ cards, color, rare, onDone, mythicFx }: { cards: Pack
                 </motion.div>
               );
             })}
-            {/* the flash when a big one turns over */}
-            <AnimatePresence>
-              {flipped && cur && cur.rank >= 3 && <motion.div key={`flash-${top}`} className="pointer-events-none fixed inset-0" style={{ background: `radial-gradient(circle at 50% 45%, #fff, ${cur.color} 30%, transparent 70%)`, zIndex: 80 }} initial={{ opacity: 0.95 }} animate={{ opacity: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.9 }} />}
-            </AnimatePresence>
-          </div>
+
+          </motion.div>
         )}
 
         {/* ---------------- the spread ---------------- */}
@@ -433,6 +430,10 @@ export function CardPack({ cards, color, rare, onDone, mythicFx }: { cards: Pack
         )}
       </motion.div>
 
+      {/* the flash when a big one turns over */}
+      <AnimatePresence>
+        {flipped && cur && cur.rank >= 3 && <motion.div key={`flash-${top}`} className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(circle at 50% 45%, #fff, ${cur.color} 30%, transparent 70%)`, zIndex: 80 }} initial={{ opacity: 0.95 }} animate={{ opacity: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.9 }} />}
+      </AnimatePresence>
       {/* caption under the turned card */}
       <AnimatePresence>
         {phase === 'deck' && flipped && cur && (
