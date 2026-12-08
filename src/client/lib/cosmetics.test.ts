@@ -136,3 +136,26 @@ describe('Sweet Dreams, the cute limited Luna banner', () => {
     expect(got.some((r) => CUTE.includes(r.frame.id))).toBe(false);
   });
 });
+
+describe('Sweet Heist, Sticker Party and the bigger Blood Oath', () => {
+  beforeEach(() => setPrefs({ moonShards: 100000, lupShards: 100000, owned: [], pity: 0, mythicPity: 0, mythicGuaranteed: false, bannerPity: {}, cloudUid: undefined, luckyAt: undefined, luckyDone: undefined } as any));
+  const roll = (banner: string, seed0: number, n = 600) => { let seed = seed0; const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647); return Array.from({ length: n }, () => pull(10, banner as any, rng)!).flat(); };
+  const SWEET = ['card-catburglar', 'card-donut', 'card-bunnyboss', 'card-duckie', 'card-hamster', 'card-paws', 'card-berry', 'card-heartlock', 'card-cloud', 'card-candy'];
+  const STICK = ['pol-kitty', 'pol-bakery', 'pol-stickers', 'pol-rainbow', 'pol-bubbles', 'pol-bubblegum', 'pol-lemonade', 'pol-matcha', 'pol-lavmilk', 'pol-peachsoda'];
+  const OATH = ['card-contract', 'card-revolver', 'card-cigar', 'card-bullets', 'card-fedora'];
+  it('each banner can give all of its own, and only its slot', () => {
+    const sweet = roll('sweet', 21); const stick = roll('sticker', 23); const oath = roll('oath', 25);
+    for (const id of SWEET) expect(sweet.some((r) => r.frame.id === id)).toBe(true);
+    for (const id of STICK) expect(stick.some((r) => r.frame.id === id)).toBe(true);
+    for (const id of OATH) expect(oath.some((r) => r.frame.id === id)).toBe(true);
+    expect(sweet.every((r) => slotOf(r.frame) === 'card') && oath.every((r) => slotOf(r.frame) === 'card')).toBe(true);
+    expect(stick.every((r) => slotOf(r.frame) === 'polaroid')).toBe(true);
+  });
+  it('limited skins never leak into another banner', () => {
+    const sweet = roll('sweet', 31, 300), oath = roll('oath', 33, 300), moon = roll('moon', 35, 300), lup = roll('lup', 37, 300);
+    expect(sweet.some((r) => OATH.includes(r.frame.id))).toBe(false);
+    expect(oath.some((r) => SWEET.includes(r.frame.id))).toBe(false);
+    expect(moon.some((r) => SWEET.includes(r.frame.id) || OATH.includes(r.frame.id))).toBe(false);
+    expect(lup.some((r) => STICK.includes(r.frame.id))).toBe(false);
+  });
+});

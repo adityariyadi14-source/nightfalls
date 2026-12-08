@@ -11,7 +11,7 @@ import { t } from '../lib/i18n';
 /* Skins for the two games: the sealed back of the Mafia role card, and the Undercover polaroid. */
 
 /** Moving light / stars / embers drawn over a skin. */
-export function SkinFx({ fx, color = '#fff' }: { fx?: 'sheen' | 'stars' | 'embers' | 'pulse' | 'snow' | 'waves' | 'absolute'; color?: string }) {
+export function SkinFx({ fx, color = '#fff' }: { fx?: string; color?: string }) {
   if (!fx || fx === 'absolute') return null;
   if (fx === 'snow') return (
     <span className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -132,6 +132,8 @@ function CardFace({ skin, footer, pulse, compact }: { skin: CardSkin; footer?: R
   if (skin.fx === 'xmas') return <SceneBack skin={skin} footer={footer} compact={compact} title="Silent Night" tag="Legendary" font="Georgia, 'Times New Roman', serif"><SilentNightScene /></SceneBack>;
   if (skin.fx === 'contract') return <SceneBack skin={skin} footer={footer} compact={compact} title="Bloody Contract" font="Georgia, 'Times New Roman', serif"><ContractScene /></SceneBack>;
   if (skin.fx === 'revolver') return <SceneBack skin={skin} footer={footer} compact={compact} title="Velvet Revolver" tag="Legendary" font="Georgia, 'Times New Roman', serif"><RevolverScene /></SceneBack>;
+  const scene = SCENES[skin.fx ?? ''];
+  if (scene) return <SceneBack skin={skin} footer={footer} compact={compact} title={scene.title} tag={scene.tag} font={scene.cute ? "'Fredoka', 'Nunito', ui-rounded, system-ui, sans-serif" : "Georgia, 'Times New Roman', serif"}>{scene.el}</SceneBack>;
   if (skin.fx === 'math' || skin.fx === 'time') return (
     <SceneBack skin={skin} footer={footer} compact={compact} title={skin.fx === 'math' ? 'Math Professor' : 'Sign of Time'} font={skin.fx === 'math' ? "'Permanent Marker', cursive" : "Georgia, 'Times New Roman', serif"}>
       {skin.fx === 'math' ? <ChalkScene /> : <ClockScene />}
@@ -446,6 +448,237 @@ function RevolverScene() {
   );
 }
 
+/* ---------------------------------------------------------------- Blood Oath, more */
+
+/** Cigar Lounge (Legendary): a leather armchair glow, a cigar whose ember breathes, smoke curling up, a whiskey glass. */
+function CigarScene() {
+  return (
+    <g>
+      <rect width="140" height="170" fill="url(#cg-wood)" opacity="0.0" />
+      <defs><radialGradient id="cg-lamp" cx="0.5" cy="0.3" r="0.7"><stop offset="0" stopColor="#ffb86a" stopOpacity="0.35" /><stop offset="1" stopColor="#ffb86a" stopOpacity="0" /></radialGradient></defs>
+      <rect width="140" height="170" fill="url(#cg-lamp)" />
+      {/* smoke */}
+      {[0, 1, 2].map((k) => (
+        <path key={k} d="M74 92 C 66 80, 82 70, 74 58 C 68 48, 80 38, 72 26" fill="none" stroke="#e8ddd0" strokeWidth="2.2" strokeLinecap="round" opacity="0">
+          <animate attributeName="opacity" values="0;0.45;0" dur="4s" begin={`${k * 1.3}s`} repeatCount="indefinite" />
+          <animateTransform attributeName="transform" type="translate" values="0 6;0 -10" dur="4s" begin={`${k * 1.3}s`} repeatCount="indefinite" />
+        </path>
+      ))}
+      {/* cigar on an ashtray */}
+      <ellipse cx="62" cy="112" rx="30" ry="7" fill="#2a1a12" stroke="#c9a36a" strokeWidth="0.8" />
+      <rect x="36" y="98" width="40" height="7" rx="3.5" fill="#6a3a1a" transform="rotate(-12 56 101)" />
+      <rect x="62" y="94" width="5" height="7" fill="#c9a36a" transform="rotate(-12 56 101)" />
+      <circle cx="76" cy="93" r="3.4" fill="#ff5a1a"><animate attributeName="fill" values="#ff5a1a;#ffd27a;#ff5a1a" dur="2.4s" repeatCount="indefinite" /><animate attributeName="r" values="3;3.8;3" dur="2.4s" repeatCount="indefinite" /></circle>
+      {/* whiskey glass */}
+      <path d="M96 90 h22 l-3 30 h-16 z" fill="rgba(255,255,255,0.08)" stroke="#e9c46a" strokeWidth="0.8" />
+      <path d="M97.6 104 h18.8 l-1.6 15 h-15.6 z" fill="#c8761a" opacity="0.8" />
+      <rect x="101" y="99" width="7" height="7" fill="#dff4ff" opacity="0.5" transform="rotate(12 104 102)" />
+    </g>
+  );
+}
+
+/** Bullet holes (Epic): cream paper shot through three times, the cracks still spreading. */
+function BulletScene() {
+  const holes = [[46, 50], [92, 78], [60, 112]];
+  return (
+    <g>
+      {holes.map(([x, y], k) => (
+        <g key={k} transform={`translate(${x} ${y})`}>
+          {[0, 1, 2, 3, 4, 5].map((i) => { const a = (i / 6) * Math.PI * 2 + k; return <path key={i} d={`M0 0 L${Math.cos(a) * 10} ${Math.sin(a) * 10} L${Math.cos(a + 0.2) * 16} ${Math.sin(a + 0.2) * 16}`} stroke="#3a2a1a" strokeWidth="0.6" fill="none" opacity="0.7" />; })}
+          <circle r="4.2" fill="#1a1008" /><circle r="5.4" fill="none" stroke="#5a3a1a" strokeWidth="1" opacity="0.6" />
+        </g>
+      ))}
+      <text x="70" y="146" textAnchor="middle" fontFamily="Georgia, serif" fontSize="6" fill="#3a2a1a" letterSpacing="2" opacity="0.7">NO WITNESSES</text>
+    </g>
+  );
+}
+
+/** Fedora shadow (Epic): a man in a hat, a long shadow under the only streetlight. */
+function FedoraScene() {
+  return (
+    <g>
+      <polygon points="70,26 40,140 100,140" fill="#ffe4a8" opacity="0.18" />
+      <circle cx="70" cy="26" r="4" fill="#ffe4a8"><animate attributeName="opacity" values="1;1;0.3;1;1" keyTimes="0;0.8;0.83;0.86;1" dur="5s" repeatCount="indefinite" /></circle>
+      <path d="M70 26 V20 M62 20 H78" stroke="#1a1214" strokeWidth="2" />
+      <path d="M62 140 l1.6 -22 l-3 -1 l2 -18 q1 -4 5 -5 v-3 q-3 -1 -2.6 -4.5 h-3 q0 -2 3.4 -2.6 q0.8 -4 5 -4 q4.4 0 5 4 q3.4 0.6 3.4 2.6 h-3 q0.4 3.5 -2.6 4.5 v3 q4 1 5 5 l2 18 l-3 1 l1.6 22 h-3.6 l-2 -16 h-2 l-2 16 z" fill="#0a0608" />
+      <ellipse cx="70" cy="141" rx="30" ry="3" fill="#000" opacity="0.5" />
+    </g>
+  );
+}
+
+/* ---------------------------------------------------------------- Sweet Heist (cute) */
+
+const CUTE_INK = '#4a2a3a';
+
+/** Cat Burglar (Mythical): a kitten in a robber's mask on a rooftop under the moon, a loot sack of stars;
+ *  the tail swishes, it blinks, and a star pops out of the sack now and then. */
+function CatBurglarScene() {
+  return (
+    <g>
+      <circle cx="104" cy="34" r="16" fill="#fff4d6" /><circle cx="110" cy="30" r="16" fill="#3a3a6a" opacity="0.0" />
+      {[[20, 20], [40, 40], [118, 70], [26, 70]].map(([x, y], k) => <circle key={k} cx={x} cy={y} r="1.2" fill="#fff"><animate attributeName="opacity" values="0.3;1;0.3" dur={`${1.6 + k * 0.4}s`} repeatCount="indefinite" /></circle>)}
+      {/* rooftop */}
+      <path d="M0 132 L70 112 L140 132 V170 H0 Z" fill="#5a4a7a" /><path d="M0 132 L70 112 L140 132" stroke="#3a2a5a" strokeWidth="2" fill="none" />
+      {/* the sack */}
+      <path d="M86 116 q-8 -22 10 -24 q18 2 10 24 z" fill="#c9a36a" stroke="#7a5a2a" strokeWidth="1" />
+      <path d="M90 94 q6 -4 12 0" stroke="#7a5a2a" strokeWidth="1.6" fill="none" />
+      <text x="96" y="110" textAnchor="middle" fontSize="9" fill="#7a5a2a" fontWeight="bold">★</text>
+      <path d="M96 90 l1.4 3 3.2 0.4 -2.4 2.2 0.6 3.2 -2.8 -1.6 -2.8 1.6 0.6 -3.2 -2.4 -2.2 3.2 -0.4 z" fill="#ffd24a" opacity="0">
+        <animate attributeName="opacity" values="0;1;0" dur="3s" repeatCount="indefinite" />
+        <animateTransform attributeName="transform" type="translate" values="0 6;0 -16" dur="3s" repeatCount="indefinite" />
+      </path>
+      {/* the tail */}
+      <path d="M44 120 C 26 120, 22 100, 32 94" fill="none" stroke="#2a2430" strokeWidth="5" strokeLinecap="round">
+        <animateTransform attributeName="transform" type="rotate" values="0 44 120;12 44 120;0 44 120" dur="1.8s" repeatCount="indefinite" />
+      </path>
+      {/* body in a striped shirt */}
+      <ellipse cx="56" cy="110" rx="17" ry="15" fill="#f4f0ff" />
+      {[102, 108, 114, 120].map((y) => <path key={y} d={`M40 ${y} H72`} stroke="#2a2430" strokeWidth="2.4" opacity="0.85" />)}
+      {/* head */}
+      <path d="M40 76 L44 62 L52 72 Z M72 76 L68 62 L60 72 Z" fill="#2a2430" />
+      <circle cx="56" cy="82" r="16" fill="#2a2430" />
+      <rect x="40" y="76" width="32" height="8" rx="4" fill="#111" />
+      {[49, 63].map((x) => (
+        <g key={x}><ellipse cx={x} cy="80" rx="3.4" ry="3" fill="#fffbe0" /><circle cx={x + 0.6} cy="80" r="1.6" fill="#2a2430">
+          <animate attributeName="r" values="1.6;1.6;0.2;1.6" keyTimes="0;0.9;0.95;1" dur="3.4s" repeatCount="indefinite" /></circle></g>
+      ))}
+      <path d="M54 88 l2 2 l2 -2" stroke="#ffb3c8" strokeWidth="1.2" fill="none" />
+      {[-1, 1].map((d) => <path key={d} d={`M${56 + d * 6} 88 l${d * 10} -1 M${56 + d * 6} 90 l${d * 10} 1`} stroke="#fff" strokeWidth="0.5" opacity="0.6" />)}
+    </g>
+  );
+}
+
+/** Donut Detective (Mythical): a pink donut in a deerstalker, sweeping its magnifying glass; the sprinkles twinkle. */
+function DonutScene() {
+  return (
+    <g>
+      {Array.from({ length: 16 }, (_, k) => <rect key={k} x={10 + ((k * 37) % 120)} y={10 + ((k * 53) % 140)} width="5" height="1.6" rx="0.8" fill={['#ff8ab8', '#8ad8ff', '#ffe066', '#b8ffb0'][k % 4]} transform={`rotate(${k * 41} ${12 + ((k * 37) % 120)} ${11 + ((k * 53) % 140)})`} opacity="0.6"><animate attributeName="opacity" values="0.2;0.9;0.2" dur={`${1.4 + (k % 4) * 0.4}s`} repeatCount="indefinite" /></rect>)}
+      <g transform="translate(64 86)">
+        <circle r="34" fill="#e8b878" />
+        <path d="M-32 -6 C-30 -30 30 -30 32 -6 C28 2 22 -4 16 4 C10 -4 4 6 -2 0 C-8 6 -14 -2 -20 4 C-26 -2 -30 4 -32 -6 Z" fill="#ff9ec7" />
+        <circle r="10" fill="#2a1a2a" />
+        {[[-20, -16], [-6, -24], [10, -20], [22, -12], [-14, -6]].map(([x, y], k) => <rect key={k} x={x} y={y} width="5" height="1.6" rx="0.8" fill={['#fff', '#8ad8ff', '#ffe066'][k % 3]} transform={`rotate(${k * 50} ${x} ${y})`} />)}
+        {/* deerstalker */}
+        <path d="M-18 -28 Q0 -46 18 -28 Z" fill="#a8845a" stroke="#6a4a2a" strokeWidth="1" />
+        <path d="M-18 -28 h36" stroke="#6a4a2a" strokeWidth="2" />
+        {[[-4, -40], [4, -40]].map(([x, y], k) => <path key={k} d={`M${x} ${y} l${k ? 6 : -6} -4`} stroke="#6a4a2a" strokeWidth="1.4" />)}
+        {/* face */}
+        {[-10, 10].map((x) => <circle key={x} cx={x} cy="12" r="2.6" fill="#2a1a2a" />)}
+        <path d="M-4 18 q4 4 8 0" stroke="#2a1a2a" strokeWidth="1.4" fill="none" />
+        {[-16, 16].map((x) => <ellipse key={x} cx={x} cy="18" rx="3.6" ry="2" fill="#ff8ab8" opacity="0.6" />)}
+      </g>
+      {/* magnifying glass, sweeping */}
+      <g>
+        <animateTransform attributeName="transform" type="rotate" values="-10 100 120;14 100 120;-10 100 120" dur="3s" repeatCount="indefinite" />
+        <circle cx="104" cy="104" r="12" fill="rgba(220,245,255,0.35)" stroke="#6a4a2a" strokeWidth="2.4" />
+        <path d="M112 113 L122 124" stroke="#6a4a2a" strokeWidth="4" strokeLinecap="round" />
+        <path d="M98 98 q4 -3 8 -1" stroke="#fff" strokeWidth="1.4" fill="none" opacity="0.8" />
+      </g>
+    </g>
+  );
+}
+
+/** Bunny Boss (Legendary): a bunny in a fedora, chewing a carrot like a cigar. */
+function BunnyBossScene() {
+  return (
+    <g transform="translate(70 92)">
+      {[-1, 1].map((d) => <ellipse key={d} cx={d * 9} cy="-44" rx="6" ry="18" transform={`rotate(${d * 10} ${d * 9} -44)`} fill="#fff" stroke="#e0c8d8" strokeWidth="1" />)}
+      {[-1, 1].map((d) => <ellipse key={`i${d}`} cx={d * 9} cy="-44" rx="3" ry="13" transform={`rotate(${d * 10} ${d * 9} -44)`} fill="#ffc4dc" />)}
+      <path d="M-24 -26 Q0 -36 24 -26 L20 -18 H-20 Z" fill="#3a2a3a" />
+      <path d="M-30 -18 H30" stroke="#3a2a3a" strokeWidth="5" strokeLinecap="round" />
+      <path d="M-20 -22 H20" stroke="#ff8ab8" strokeWidth="2.4" />
+      <circle r="22" fill="#fff" stroke="#e0c8d8" strokeWidth="1" />
+      {[-8, 8].map((x) => <path key={x} d={`M${x - 3} -2 h6`} stroke={CUTE_INK} strokeWidth="2" strokeLinecap="round" />)}
+      {[-13, 13].map((x) => <ellipse key={x} cx={x} cy="6" rx="4" ry="2.4" fill="#ffb3cf" opacity="0.7" />)}
+      <path d="M-2 4 l2 2 l2 -2" stroke={CUTE_INK} strokeWidth="1.2" fill="none" />
+      <g><animateTransform attributeName="transform" type="rotate" values="0 4 10;-8 4 10;0 4 10" dur="1.6s" repeatCount="indefinite" />
+        <path d="M4 10 L26 18 L24 22 L3 13 Z" fill="#ff8a2a" /><path d="M25 18 l5 -4 M26 20 l6 0" stroke="#4ab84a" strokeWidth="1.6" strokeLinecap="round" /></g>
+      <path d="M-22 22 Q0 40 22 22 V44 H-22 Z" fill="#3a2a3a" /><path d="M-4 24 L0 34 L4 24" fill="#ff8ab8" />
+    </g>
+  );
+}
+
+/** Duckie Don (Legendary): a rubber duck in a fedora, bobbing on bubbles. */
+function DuckieScene() {
+  return (
+    <g>
+      {[[30, 130, 6], [104, 124, 8], [52, 146, 5], [118, 142, 4], [80, 150, 6]].map(([x, y, r], k) => <circle key={k} cx={x} cy={y} r={r} fill="rgba(200,235,255,0.35)" stroke="#fff" strokeWidth="0.6"><animate attributeName="cy" values={`${y};${y - 30}`} dur={`${3 + k * 0.5}s`} repeatCount="indefinite" /><animate attributeName="opacity" values="1;0" dur={`${3 + k * 0.5}s`} repeatCount="indefinite" /></circle>)}
+      <g><animateTransform attributeName="transform" type="translate" values="0 0;0 -4;0 0" dur="2s" repeatCount="indefinite" />
+        <path d="M36 112 C 36 90, 70 88, 98 100 C 108 96, 112 106, 104 112 C 100 126, 44 128, 36 112 Z" fill="#ffd84a" stroke="#c9a020" strokeWidth="1" />
+        <circle cx="62" cy="80" r="18" fill="#ffd84a" stroke="#c9a020" strokeWidth="1" />
+        <path d="M78 82 q10 -2 14 2 q-4 6 -14 4 z" fill="#ff8a2a" />
+        <circle cx="68" cy="76" r="2.6" fill={CUTE_INK} /><circle cx="68.8" cy="75.2" r="0.9" fill="#fff" />
+        <ellipse cx="62" cy="86" rx="4" ry="2.2" fill="#ffb3a0" opacity="0.6" />
+        <path d="M42 66 Q62 54 82 66 L78 72 H46 Z" fill="#2a2a3a" /><path d="M38 72 H86" stroke="#2a2a3a" strokeWidth="4" strokeLinecap="round" /><path d="M46 69 H78" stroke="#ff5a5a" strokeWidth="2" />
+      </g>
+    </g>
+  );
+}
+
+/** Hamster Heist (Legendary): a round hamster in a little mask, hugging a sunflower seed; coins twinkle. */
+function HamsterScene() {
+  return (
+    <g transform="translate(70 92)">
+      {[[-40, -40], [38, -34], [-34, 30], [40, 28]].map(([x, y], k) => <g key={k} transform={`translate(${x} ${y})`}><circle r="6" fill="#ffd24a" stroke="#c99a10" strokeWidth="1" /><text y="2.6" textAnchor="middle" fontSize="7" fill="#a87a10" fontWeight="bold">$</text><animateTransform attributeName="transform" type="translate" values={`${x} ${y};${x} ${y - 4};${x} ${y}`} dur={`${1.6 + k * 0.3}s`} repeatCount="indefinite" /></g>)}
+      {[-1, 1].map((d) => <circle key={d} cx={d * 16} cy="-22" r="7" fill="#e8a868" />)}
+      {[-1, 1].map((d) => <circle key={`i${d}`} cx={d * 16} cy="-22" r="3.6" fill="#ffc4c4" />)}
+      <ellipse cx="0" cy="4" rx="28" ry="26" fill="#e8a868" />
+      <ellipse cx="0" cy="10" rx="18" ry="16" fill="#fff4e4" />
+      <rect x="-20" y="-12" width="40" height="8" rx="4" fill="#2a2430" />
+      {[-9, 9].map((x) => <circle key={x} cx={x} cy="-8" r="2.4" fill="#fff" />)}
+      {[-16, 16].map((x) => <ellipse key={x} cx={x} cy="2" rx="4" ry="2.4" fill="#ffb3b3" opacity="0.7" />)}
+      <path d="M-2 0 l2 2 l2 -2" stroke={CUTE_INK} strokeWidth="1.2" fill="none" />
+      <g><animateTransform attributeName="transform" type="rotate" values="-6 0 14;6 0 14;-6 0 14" dur="1.4s" repeatCount="indefinite" />
+        <path d="M0 4 C 10 8, 10 24, 0 28 C -10 24, -10 8, 0 4 Z" fill="#3a3a3a" /><path d="M0 8 V24" stroke="#fff" strokeWidth="1.4" opacity="0.7" /></g>
+      {[-10, 10].map((x) => <ellipse key={x} cx={x} cy="14" rx="4" ry="3" fill="#e8a868" />)}
+    </g>
+  );
+}
+
+/** The five cute Epics: patterned backs, each with a small mark in the middle. */
+function CutePattern({ kind }: { kind: 'paws' | 'berry' | 'heartlock' | 'cloud' | 'candy' }) {
+  const items = Array.from({ length: 12 }, (_, k) => ({ x: 18 + (k % 3) * 52 + (Math.floor(k / 3) % 2) * 26, y: 18 + Math.floor(k / 3) * 38 }));
+  const mark = (x: number, y: number, k: number) =>
+    kind === 'paws' ? <g key={k} transform={`translate(${x} ${y}) rotate(${(k * 23) % 40 - 20})`} fill="#ff8ab8" opacity="0.5"><ellipse cy="3" rx="5" ry="4" /><circle cx="-5" cy="-3" r="2" /><circle cx="-1.6" cy="-6" r="2" /><circle cx="2" cy="-6" r="2" /><circle cx="5.4" cy="-3" r="2" /></g>
+    : kind === 'berry' ? <g key={k} transform={`translate(${x} ${y})`} opacity="0.6"><path d="M0 -6 C 7 -6, 8 4, 0 8 C -8 4, -7 -6, 0 -6 Z" fill="#ff4a6a" /><path d="M-4 -6 l4 -3 l4 3" stroke="#4ab84a" strokeWidth="1.6" fill="none" /></g>
+    : kind === 'heartlock' ? <path key={k} d="M0 2 C -6 -4, -6 -9, 0 -6 C 6 -9, 6 -4, 0 2 Z" transform={`translate(${x} ${y}) scale(1.2)`} fill="#ff6a8a" opacity="0.45" />
+    : kind === 'cloud' ? <path key={k} d="M-8 2 a4 4 0 0 1 2 -7 a5 5 0 0 1 9 -1 a4 4 0 0 1 4 8 z" transform={`translate(${x} ${y})`} fill="#fff" opacity="0.7" />
+    : <rect key={k} x={x - 7} y={y - 3} width="14" height="6" rx="3" fill={['#ff8ab8', '#8ad8ff', '#ffe066'][k % 3]} opacity="0.7" transform={`rotate(-30 ${x} ${y})`} />;
+  return (
+    <g>
+      {items.map((p, k) => mark(p.x, p.y, k))}
+      <g transform="translate(70 76)">
+        <circle r="24" fill="rgba(255,255,255,0.7)" stroke="#ffb3cf" strokeWidth="1.4" />
+        <g>
+          <animateTransform attributeName="transform" type="scale" values="1;1.08;1" dur="1.8s" repeatCount="indefinite" />
+          {kind === 'paws' && <g fill="#ff6a9a"><ellipse cy="5" rx="9" ry="7" /><circle cx="-9" cy="-5" r="3.4" /><circle cx="-3" cy="-10" r="3.4" /><circle cx="3" cy="-10" r="3.4" /><circle cx="9" cy="-5" r="3.4" /></g>}
+          {kind === 'berry' && <g><path d="M0 -12 C 14 -12, 16 8, 0 16 C -16 8, -14 -12, 0 -12 Z" fill="#ff3a5a" />{[[-5, -4], [5, -4], [0, 4], [-6, 6], [6, 6]].map(([x, y], k) => <ellipse key={k} cx={x} cy={y} rx="1" ry="1.6" fill="#fff6c4" />)}<path d="M-8 -12 l8 -6 l8 6" stroke="#3a9a3a" strokeWidth="3" fill="none" strokeLinecap="round" /></g>}
+          {kind === 'heartlock' && <g><path d="M-7 -6 v-5 a7 7 0 0 1 14 0 v5" stroke="#c9a020" strokeWidth="3" fill="none" /><path d="M0 14 C -16 2, -16 -10, 0 -4 C 16 -10, 16 2, 0 14 Z" fill="#ff4a7a" /><circle cy="2" r="2.4" fill="#5a1a2a" /></g>}
+          {kind === 'cloud' && <g><path d="M-16 6 a7 7 0 0 1 3 -13 a10 10 0 0 1 18 -2 a8 8 0 0 1 9 15 z" fill="#fff" stroke="#b8c8ff" strokeWidth="1.4" />{[-5, 5].map((x) => <path key={x} d={`M${x - 2} 0 q2 2 4 0`} stroke={CUTE_INK} strokeWidth="1.2" fill="none" />)}</g>}
+          {kind === 'candy' && <g><circle r="11" fill="#fff" stroke="#ff6a9a" strokeWidth="1.4" /><path d="M-11 0 a11 11 0 0 1 22 0 M-6 -9 a11 11 0 0 1 12 18" stroke="#ff6a9a" strokeWidth="3" fill="none" /><path d="M-11 0 l-8 -6 v12 z M11 0 l8 -6 v12 z" fill="#ffb3cf" /></g>}
+        </g>
+      </g>
+    </g>
+  );
+}
+
+/** Card backs drawn as a scene, by their fx: the title at the bottom and the rarity in the corner. */
+const SCENES: Record<string, { title: string; tag: string; cute?: boolean; el: JSX.Element }> = {
+  cigar: { title: 'Cigar Lounge', tag: 'Legendary', el: <CigarScene /> },
+  bullets: { title: 'Bullet holes', tag: 'Epic', el: <BulletScene /> },
+  fedora: { title: 'Fedora shadow', tag: 'Epic', el: <FedoraScene /> },
+  catburglar: { title: 'Cat Burglar', tag: 'Mythical', cute: true, el: <CatBurglarScene /> },
+  donut: { title: 'Donut Detective', tag: 'Mythical', cute: true, el: <DonutScene /> },
+  bunnyboss: { title: 'Bunny Boss', tag: 'Legendary', cute: true, el: <BunnyBossScene /> },
+  duckie: { title: 'Duckie Don', tag: 'Legendary', cute: true, el: <DuckieScene /> },
+  hamster: { title: 'Hamster Heist', tag: 'Legendary', cute: true, el: <HamsterScene /> },
+  paws: { title: 'Paw prints', tag: 'Epic', cute: true, el: <CutePattern kind="paws" /> },
+  berry: { title: 'Strawberry crime', tag: 'Epic', cute: true, el: <CutePattern kind="berry" /> },
+  heartlock: { title: 'Heart lock', tag: 'Epic', cute: true, el: <CutePattern kind="heartlock" /> },
+  cloud: { title: 'Cotton cloud', tag: 'Epic', cute: true, el: <CutePattern kind="cloud" /> },
+  candy: { title: 'Candy file', tag: 'Epic', cute: true, el: <CutePattern kind="candy" /> }
+};
+
 function ClockScene() {
   const gold = '#f2d58a';
   const numerals = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
@@ -544,6 +777,54 @@ export function PolaroidExtras({ pol }: { pol?: PolSkin }) {
           <span className="skin-curve-rev pointer-events-none absolute -bottom-2 -right-2 z-[6]"><Sparkle size={15} color="#ffb3c0" ghost={false} /></span>
         </>
       )}
+      {pol.extra === 'kitty' && (
+        <>
+          {/* Kitty Cam (Mythical): cat ears that twitch on top, whiskers on the sides, a tail curling round
+              the corner, and paw-print stickers */}
+          <span className="pointer-events-none absolute -top-[13%] left-0 z-[6] block w-full"><svg viewBox="0 0 100 20" className="w-full overflow-visible" aria-hidden>
+            {[18, 82].map((x, k) => (
+              <g key={x}><path d={`M${x - 12} 20 L${x} 0 L${x + 12} 20 Z`} fill={pol.pin ?? '#ff8ab8'} /><path d={`M${x - 6} 20 L${x} 8 L${x + 6} 20 Z`} fill="#ffd0e0" />
+                <animateTransform attributeName="transform" type="rotate" values={`0 ${x} 20;${k ? 8 : -8} ${x} 20;0 ${x} 20;0 ${x} 20`} keyTimes="0;0.08;0.16;1" dur="3s" begin={`${k * 0.4}s`} repeatCount="indefinite" /></g>
+            ))}
+          </svg></span>
+          <span className="pointer-events-none absolute -bottom-[14%] -right-[18%] z-[6] block w-[42%]"><svg viewBox="0 0 40 40" className="w-full overflow-visible" aria-hidden><path d="M4 4 C 30 4, 36 20, 26 30 C 20 36, 12 32, 16 26" fill="none" stroke={pol.pin ?? '#ff8ab8'} strokeWidth="5" strokeLinecap="round"><animateTransform attributeName="transform" type="rotate" values="0 4 4;10 4 4;0 4 4" dur="2s" repeatCount="indefinite" /></path></svg></span>
+          {[[-10, 30], [104, 52], [-6, 70]].map(([l, t], k) => <span key={k} className="pointer-events-none absolute z-[6] block w-[16%]" style={{ left: `${l}%`, top: `${t}%`, transform: `rotate(${k * 25 - 20}deg)` }}><svg viewBox="-8 -8 16 16" aria-hidden><g fill="#ff8ab8"><ellipse cy="2.4" rx="4" ry="3.2" /><circle cx="-4" cy="-2.4" r="1.6" /><circle cx="-1.3" cy="-4.8" r="1.6" /><circle cx="1.6" cy="-4.8" r="1.6" /><circle cx="4.3" cy="-2.4" r="1.6" /></g></svg></span>)}
+        </>
+      )}
+      {pol.extra === 'bakery' && (
+        <>
+          {/* Sweet Bakery (Mythical): pink frosting dripping over the top edge, a strawberry shortcake sticker
+              and sprinkles drifting down */}
+          <span className="pointer-events-none absolute -top-[3%] left-0 z-[6] block w-full"><svg viewBox="0 0 100 16" className="w-full overflow-visible" aria-hidden preserveAspectRatio="none">
+            <path d="M0 0 H100 V5 C96 5 96 12 92 12 C88 12 89 6 84 6 C79 6 80 15 74 15 C68 15 70 6 64 6 C59 6 60 10 55 10 C50 10 51 5 46 5 C41 5 42 13 36 13 C30 13 32 6 26 6 C21 6 22 11 16 11 C11 11 12 5 6 5 C3 5 2 8 0 8 Z" fill="#ffb3cf" />
+            <path d="M74 15 v0" stroke="#ffb3cf" strokeWidth="3" strokeLinecap="round"><animate attributeName="d" values="M74 15 v0;M74 15 v5;M74 15 v0" dur="3s" repeatCount="indefinite" /></path>
+          </svg></span>
+          <span className="skin-breathe pointer-events-none absolute -bottom-[10%] -right-[14%] z-[6] block w-[40%]"><svg viewBox="0 0 40 36" aria-hidden><rect x="4" y="16" width="32" height="16" rx="3" fill="#fff6e6" stroke="#e8c8a8" /><rect x="4" y="20" width="32" height="4" fill="#ff8ab8" /><path d="M4 16 q16 -8 32 0 z" fill="#fff" /><path d="M20 4 C 26 4, 27 12, 20 15 C 13 12, 14 4, 20 4 Z" fill="#ff3a5a" /><path d="M16 4 l4 -3 l4 3" stroke="#3a9a3a" strokeWidth="2" fill="none" /></svg></span>
+          <span className="pointer-events-none absolute inset-0 z-[5] overflow-hidden">{Array.from({ length: 7 }, (_, k) => <span key={k} className="skin-feather" style={{ left: `${8 + k * 13}%`, background: ['#ff8ab8', '#8ad8ff', '#ffe066', '#b8ffb0'][k % 4], width: 5, height: 2, borderRadius: 2, animationDelay: `${-k * 0.9}s`, animationDuration: `${4 + (k % 3)}s` }} />)}</span>
+        </>
+      )}
+      {pol.extra === 'stickers' && (
+        <>
+          {/* Sticker bomb (Legendary): a star, a heart and a smiley stuck on at odd angles, one peeling */}
+          <span className="pointer-events-none absolute -left-[10%] -top-[8%] z-[6] block w-[30%] -rotate-12"><svg viewBox="-10 -10 20 20" aria-hidden><path d="M0 -9 l2.6 5.6 6.2 0.8 -4.6 4.2 1.2 6.2 -5.4 -3 -5.4 3 1.2 -6.2 -4.6 -4.2 6.2 -0.8 z" fill="#ffd24a" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" /></svg></span>
+          <span className="skin-breathe pointer-events-none absolute -right-[10%] top-[30%] z-[6] block w-[26%] rotate-12"><svg viewBox="-10 -10 20 20" aria-hidden><path d="M0 7 C -10 0, -8 -8, 0 -4 C 8 -8, 10 0, 0 7 Z" fill="#ff5a8a" stroke="#fff" strokeWidth="1.6" /></svg></span>
+          <span className="pointer-events-none absolute -bottom-[8%] -left-[6%] z-[6] block w-[26%] rotate-[18deg]"><svg viewBox="-10 -10 20 20" aria-hidden><circle r="8.4" fill="#8ad8ff" stroke="#fff" strokeWidth="1.6" /><circle cx="-3" cy="-2" r="1.2" fill="#2a2440" /><circle cx="3" cy="-2" r="1.2" fill="#2a2440" /><path d="M-4 2 q4 4 8 0" stroke="#2a2440" strokeWidth="1.2" fill="none" /></svg></span>
+        </>
+      )}
+      {pol.extra === 'rainbow' && (
+        <>
+          {/* Rainbow (Legendary): an arc over the photo from cloud to cloud */}
+          <span className="pointer-events-none absolute -top-[24%] left-[-10%] z-[4] block w-[120%]"><svg viewBox="0 0 120 40" className="w-full" aria-hidden>{['#ff6a7a', '#ffb04a', '#ffe066', '#7ad87a', '#6ab8ff', '#b88aff'].map((c, k) => <path key={k} d={`M${10 + k * 4} 40 A${50 - k * 4} ${34 - k * 4} 0 0 1 ${110 - k * 4} 40`} fill="none" stroke={c} strokeWidth="4" opacity="0.85" />)}</svg></span>
+          {[-12, 82].map((l, k) => <span key={k} className="skin-breathe pointer-events-none absolute top-[-6%] z-[6] block w-[30%]" style={{ left: `${l}%`, animationDelay: `${k * 0.6}s` }}><svg viewBox="0 0 30 16" aria-hidden><path d="M4 14 a5 5 0 0 1 2 -9 a7 7 0 0 1 13 -1 a6 6 0 0 1 7 10 z" fill="#fff" stroke="#dfe8ff" /></svg></span>)}
+        </>
+      )}
+      {pol.extra === 'bubbles' && (
+        <span className="pointer-events-none absolute inset-[-10%] z-[6] overflow-visible">
+          {/* Soap bubbles (Legendary): rainbow-skinned bubbles drifting up past the photo */}
+          {Array.from({ length: 6 }, (_, k) => <span key={k} className="skin-bubble absolute bottom-0 block rounded-full" style={{ left: `${(k * 19) % 100}%`, width: 10 + (k % 3) * 6, height: 10 + (k % 3) * 6, background: 'radial-gradient(circle at 30% 30%, #fff 0 15%, rgba(255,255,255,0.15) 35%, rgba(180,220,255,0.35) 60%, rgba(255,180,230,0.5) 80%, transparent 82%)', animationDelay: `${-k * 1.1}s`, animationDuration: `${5 + (k % 3)}s` }} />)}
+        </span>
+      )}
+      {pol.extra === 'washi' && <span className="pointer-events-none absolute -top-[5%] left-1/2 z-[6] block h-[9%] w-[46%] -translate-x-1/2 -rotate-3 opacity-90" style={{ background: `repeating-linear-gradient(45deg, ${pol.pin ?? '#ffb3cf'} 0 5px, rgba(255,255,255,0.65) 5px 10px)`, boxShadow: '0 1px 2px rgba(0,0,0,0.25)' }} />}
       <SkinFx fx={pol.fx} color={pol.pin ?? pol.ink} />
     </>
   );
