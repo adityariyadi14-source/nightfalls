@@ -3,6 +3,8 @@ name = "nightfalls-deepcover"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
+# keep variables set in the Cloudflare dashboard when deploying from here (secrets are always kept)
+keep_vars = true
 
 # Where verdicts are stored. Create it once with:  npx wrangler kv namespace create VERDICTS
 # then paste the id it prints below.

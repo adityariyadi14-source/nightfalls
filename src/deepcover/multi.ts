@@ -13,7 +13,7 @@ export const DC_SECONDS = [30, 45, 60] as const;
 /** how long the shared flight lasts before the next case */
 export const DC_FLY_MS = 6500;
 /** how long the clock may run over while someone's answer is still with the AI checker */
-export const DC_CHECK_GRACE_MS = 12000;
+export const DC_CHECK_GRACE_MS = 16000; // the phone gives the checker up to ~13 s, with one retry
 
 export interface DcSettings { rounds: (typeof DC_ROUNDS)[number]; seconds: (typeof DC_SECONDS)[number] }
 export const defaultDcSettings = (): DcSettings => ({ rounds: 7, seconds: 45 });

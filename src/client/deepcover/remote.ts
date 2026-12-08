@@ -47,10 +47,26 @@ export async function checkRemote(promptId: string, question: string, answer: st
   lastIssue = null;
   const hit = load()[k];
   if (hit) return toAnswer(hit);
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 15000);
+  // In a party several phones ask at the same moment: a busy or failed answer is tried once more after a short,
+  // random wait (so they do not collide again), all within ~13 s so the room is still waiting for it.
+  const started = Date.now();
+  let res: Response | null = null;
+  for (let attempt = 0; attempt < 2 && !res; attempt++) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), attempt ? Math.max(3000, 13000 - (Date.now() - started)) : 8000);
+    try {
+      const r = await doFetch(`${api.replace(/\/$/, '')}/check`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ promptId, question, answer, mode, code: mode === 'ascent' ? accessCode() : undefined }), signal: ctrl.signal });
+      if (r.ok || r.status === 403 || r.status === 400 || attempt) res = r;
+      else if (r.status === 429 && /daily/i.test(await r.clone().text().catch(() => ''))) res = r; // the day's limit: no point retrying
+    } catch {
+      if (attempt) { clearTimeout(timer); lastIssue = 'offline'; return null; } // no answer at all: no internet, blocked, or too slow
+    } finally {
+      clearTimeout(timer);
+    }
+    if (!res && !attempt) await new Promise((ok) => setTimeout(ok, 500 + Math.random() * 900));
+  }
   try {
-    const res = await doFetch(`${api.replace(/\/$/, '')}/check`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ promptId, question, answer, mode, code: mode === 'ascent' ? accessCode() : undefined }), signal: ctrl.signal });
+    if (!res) { lastIssue = 'offline'; return null; }
     // the code was taken back by the admin: forget it, Ascent locks again
     if (res.status === 403) { setAccessCode(''); lastIssue = 'locked'; return null; }
     if (!res.ok) { lastIssue = res.status === 429 || res.status === 503 ? 'busy' : 'error'; return null; }
@@ -61,10 +77,8 @@ export async function checkRemote(promptId: string, question: string, answer: st
     if (stored.valid) save(k, stored);
     return toAnswer(stored);
   } catch {
-    lastIssue = 'offline'; // no answer at all: no internet, blocked by the browser (another address), or too slow
+    lastIssue = 'error';
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 

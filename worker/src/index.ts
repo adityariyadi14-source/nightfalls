@@ -97,10 +97,29 @@ function cors(req: Request, env: Env): Record<string, string> {
 const json = (data: unknown, status: number, headers: Record<string, string>) =>
   new Response(JSON.stringify(data), { status, headers: { ...headers, 'content-type': 'application/json' } });
 
+/* Limits for the answer checker are counted in the Worker's memory, not in KV. KV allows one write a second
+ * to the same key and (on the free plan) 1,000 writes a day: in a party, several players asking at the same
+ * moment collided on the shared counters, the write threw, and every one of them got an error instead of a
+ * verdict. Memory counters are per Worker instance, so they are approximate, which is fine for a guard. */
+const mem = new Map<string, { n: number; until: number }>();
+function memBump(key: string, ttlSec: number): number {
+  const now = Date.now();
+  const cur = mem.get(key);
+  const v = cur && cur.until > now ? { n: cur.n + 1, until: cur.until } : { n: 1, until: now + ttlSec * 1000 };
+  mem.set(key, v);
+  if (mem.size > 5000) for (const [k, x] of mem) if (x.until <= now) mem.delete(k);
+  return v.n;
+}
+
 async function bump(env: Env, key: string, ttl: number): Promise<number> {
-  const n = Number((await env.VERDICTS.get(key)) ?? '0') + 1;
-  await env.VERDICTS.put(key, String(n), { expirationTtl: ttl });
-  return n;
+  // a counter that cannot be read or written never blocks the request
+  try {
+    const n = Number((await env.VERDICTS.get(key)) ?? '0') + 1;
+    await env.VERDICTS.put(key, String(n), { expirationTtl: ttl });
+    return n;
+  } catch {
+    return 0;
+  }
 }
 
 async function askClaude(env: Env, question: string, answer: string): Promise<Verdict> {
@@ -239,14 +258,16 @@ export default {
     if (cached) return json({ ...JSON.parse(cached), cached: true }, 200, headers);
 
     // limits: per address per minute, and new verdicts per day for everyone
-    if ((await bump(env, `ip:${ip}:${minute}`, 120)) > Math.max(40, Number(env.PER_MINUTE ?? '40'))) return json({ error: 'slow down' }, 429, headers);
-    if ((await bump(env, `ipd:${ip}:${dayKey()}`, 60 * 60 * 48)) > Math.max(300, Number(env.PER_DAY ?? '300'))) return json({ error: 'daily limit' }, 429, headers);
-    if ((await bump(env, dayKey(), 60 * 60 * 48)) > Number(env.DAILY_LIMIT ?? '3000')) return json({ error: 'daily limit' }, 429, headers);
+    // (a party on one Wi-Fi shares an address, so the per-address limits are generous)
+    if (memBump(`ip:${ip}:${minute}`, 120) > Math.max(60, Number(env.PER_MINUTE ?? '60'))) return json({ error: 'slow down' }, 429, headers);
+    if (memBump(`ipd:${ip}:${dayKey()}`, 60 * 60 * 48) > Math.max(400, Number(env.PER_DAY ?? '400'))) return json({ error: 'daily limit' }, 429, headers);
+    if (memBump(`day:${dayKey()}`, 60 * 60 * 48) > Number(env.DAILY_LIMIT ?? '3000')) return json({ error: 'daily limit' }, 429, headers);
 
     try {
       const verdict = await askClaude(env, body.question, body.answer);
       const ttl = verdictTtl(verdict);
-      await env.VERDICTS.put(key, JSON.stringify(verdict), { ...(ttl ? { expirationTtl: ttl } : {}), metadata: { ok: verdict.valid ? 1 : 0, t: verdict.tier, a: body.answer.slice(0, 40), q: body.promptId, at: Date.now() } });
+      // keeping the verdict is a bonus: if KV refuses the write, the player still gets the answer
+      await env.VERDICTS.put(key, JSON.stringify(verdict), { ...(ttl ? { expirationTtl: ttl } : {}), metadata: { ok: verdict.valid ? 1 : 0, t: verdict.tier, a: body.answer.slice(0, 40), q: body.promptId, at: Date.now() } }).catch(() => {});
       return json(verdict, 200, headers);
     } catch (e) {
       if (e instanceof Anthropic.RateLimitError) return json({ error: 'busy' }, 503, headers);

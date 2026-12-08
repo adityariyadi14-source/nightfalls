@@ -27,4 +27,17 @@ describe('Deep Cover remote checker (client)', () => {
     const boom = (async () => { throw new Error('offline'); }) as unknown as typeof fetch;
     expect(await checkRemote('bandindo', 'Sebutkan band', 'seen2', 'https://x.dev', boom)).toBeNull();
   });
+  it('a busy checker is asked once more (a party asking at the same moment)', async () => {
+    let calls = 0;
+    const f = (async () => { calls++; return calls === 1 ? { ok: false, status: 503, json: async () => ({ error: 'busy' }), clone: () => ({ text: async () => 'busy' }) } : { ok: true, status: 200, json: async () => ({ valid: true, name: 'dewa 19', tier: 2 }) }; }) as unknown as typeof fetch;
+    const a = await checkRemote('bandindo', 'Sebutkan band', 'Dewa', 'https://x.dev', f);
+    expect(calls).toBe(2);
+    expect(a).toMatchObject({ name: 'dewa 19', tier: 2 });
+  });
+  it('the day\'s limit is not retried', async () => {
+    let calls = 0;
+    const f = (async () => { calls++; return { ok: false, status: 429, json: async () => ({ error: 'daily limit' }), clone: () => ({ text: async () => '{"error":"daily limit"}' }) }; }) as unknown as typeof fetch;
+    expect(await checkRemote('bandindo', 'Sebutkan band', 'Padi', 'https://x.dev', f)).toBeNull();
+    expect(calls).toBe(1);
+  });
 });
