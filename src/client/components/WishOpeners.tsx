@@ -69,30 +69,45 @@ function fanRows(n: number) {
   return rows;
 }
 
-/** One pack in the carousel: the same foil for all ten, so the choice gives nothing away. */
-function MiniPack({ w, h }: { w: number; h: number }) {
+/* The pack, drawn once and used both in the carousel and when it is opened, so the chosen one simply grows
+ * into place. The foil is the same neutral shimmer on every pack: the choice gives nothing away. */
+const BODY_CLIP = 'polygon(0 2%, 4% 0, 8% 2%, 12% 0, 16% 2%, 20% 0, 24% 2%, 28% 0, 32% 2%, 36% 0, 40% 2%, 44% 0, 48% 2%, 52% 0, 56% 2%, 60% 0, 64% 2%, 68% 0, 72% 2%, 76% 0, 80% 2%, 84% 0, 88% 2%, 92% 0, 96% 2%, 100% 0, 100% 100%, 96% 98.5%, 92% 100%, 88% 98.5%, 84% 100%, 80% 98.5%, 76% 100%, 72% 98.5%, 68% 100%, 64% 98.5%, 60% 100%, 56% 98.5%, 52% 100%, 48% 98.5%, 44% 100%, 40% 98.5%, 36% 100%, 32% 98.5%, 28% 100%, 24% 98.5%, 20% 100%, 16% 98.5%, 12% 100%, 8% 98.5%, 4% 100%, 0 98.5%)';
+const STRIP_STYLE = { background: 'linear-gradient(180deg, #7a1628, #3a0d16)', borderBottom: '2px dashed rgba(255,255,255,0.5)', clipPath: 'polygon(0 18%, 4% 0, 8% 18%, 12% 0, 16% 18%, 20% 0, 24% 18%, 28% 0, 32% 18%, 36% 0, 40% 18%, 44% 0, 48% 18%, 52% 0, 56% 18%, 60% 0, 64% 18%, 68% 0, 72% 18%, 76% 0, 80% 18%, 84% 0, 88% 18%, 92% 0, 96% 18%, 100% 0, 100% 100%, 0 100%)' } as const;
+
+function PackBody({ n, w }: { n: number; w: number }) {
   return (
-    <div className="relative overflow-hidden" style={{ width: w, height: h, borderRadius: w * 0.04, background: 'linear-gradient(160deg, #4a1020, #1a0508 60%, #0c0204)', boxShadow: `0 ${h * 0.08}px ${h * 0.14}px -${h * 0.05}px #000, inset 0 0 0 2px rgba(255,255,255,0.08)` }}>
-      <div className="absolute -inset-[45%] pack-foil" style={{ background: 'conic-gradient(from 0deg, transparent, rgba(243,216,160,0.35), transparent 30%, rgba(120,220,255,0.28), transparent 55%, rgba(255,120,220,0.28), transparent 80%)', mixBlendMode: 'screen' }} />
-      <div className="absolute inset-x-0 top-0" style={{ height: '12%', background: 'linear-gradient(180deg, #7a1628, #3a0d16)', borderBottom: '1.5px dashed rgba(255,255,255,0.45)' }} />
-      <div className="absolute inset-[7%] top-[16%] rounded-[4px] border" style={{ borderColor: `${GOLD}40` }} />
+    <div className="absolute inset-x-0 bottom-0 top-[12%] overflow-hidden" style={{ background: 'linear-gradient(160deg, #4a1020, #1a0508 60%, #0c0204)', boxShadow: '0 40px 70px -24px #000, inset 0 0 0 2px rgba(255,255,255,0.07)', clipPath: BODY_CLIP }}>
+      <div className="pack-foil absolute -inset-[45%]" style={{ background: 'conic-gradient(from 0deg, transparent, rgba(243,216,160,0.35), transparent 30%, rgba(120,220,255,0.3), transparent 55%, rgba(255,120,220,0.3), transparent 80%)', mixBlendMode: 'screen' }} />
+      <div className="absolute inset-[6%] rounded-[6px] border" style={{ borderColor: `${GOLD}40` }} />
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
         <Emblem className="w-[46%]" />
-        <div className="title mt-1 leading-none tracking-[0.12em]" style={{ color: GOLD, fontSize: Math.max(11, w * 0.15) }}>MAFIA</div>
+        <div className="title mt-2 leading-none tracking-[0.12em]" style={{ color: GOLD, fontSize: Math.round(w * 0.13) }}>MAFIA</div>
+        <div className="mt-1.5 font-bold uppercase tracking-[0.3em] text-white/60" style={{ fontSize: Math.max(9, Math.round(w * 0.04)) }}>{t('Card pack')} · {n}</div>
       </div>
     </div>
   );
 }
 
-/** Ten packs rise from below and spin on a ring; drag to turn it, tap one to take it. */
-function PackCarousel({ w, h, picked, onPick }: { w: number; h: number; picked: number | null; onPick: (k: number) => void }) {
+function StripLabel() {
+  return <div className="flex h-full items-end justify-center pb-[2%] text-[10px] font-bold uppercase tracking-[0.3em] text-white/70">{'⟵ ' + t('Slash') + ' ⟶'}</div>;
+}
+
+const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+
+/** Ten packs rise from below and spin on a ring; drag to turn it, tap one and it glides to the middle. */
+function PackCarousel({ w, h, n, picked, onPick, onPlaced }: { w: number; h: number; n: number; picked: number | null; onPick: (k: number) => void; onPlaced: () => void }) {
   const N = 10;
-  const R = Math.min(window.innerWidth * 0.5, w * 2.8);
-  const [rot, setRot] = useState(0);
+  const BASE = 0.5; // packs on the ring are half the size of the opened one
+  const R = Math.min(window.innerWidth * 0.5, w * BASE * 2.8);
+  const [, setFrame] = useState(0);
   const vel = useRef(-520); // degrees a second: a fast spin that settles into a slow turn
   const drag = useRef<{ x: number; t: number } | null>(null);
   const rotRef = useRef(0);
   const moved = useRef(0);
+  const pickT = useRef(0);
+  const pickedRef = useRef<number | null>(picked);
+  pickedRef.current = picked;
+  const placed = useRef(false);
   useEffect(() => {
     sfx.cardSpin();
     let raf = 0;
@@ -100,24 +115,26 @@ function PackCarousel({ w, h, picked, onPick }: { w: number; h: number; picked: 
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (!drag.current) {
-        const target = pickedRef.current === null ? -24 : 0;
-        vel.current += (target - vel.current) * Math.min(1, dt * 1.6);
-        if (pickedRef.current !== null) {
-          // bring the chosen pack round to the front
-          const want = -pickedRef.current * (360 / N);
-          let d = ((want - rotRef.current) % 360 + 540) % 360 - 180;
-          rotRef.current += d * Math.min(1, dt * 9);
-        } else rotRef.current += vel.current * dt;
+      if (pickedRef.current !== null) {
+        // the chosen pack comes round to the front while it grows into the middle
+        pickT.current = Math.min(1, pickT.current + dt / 1.0);
+        const want = -pickedRef.current * (360 / N);
+        const d = ((((want - rotRef.current) % 360) + 540) % 360) - 180;
+        rotRef.current += d * Math.min(1, dt * 10);
+        if (pickT.current >= 1 && !placed.current) { placed.current = true; onPlaced(); }
+      } else if (!drag.current) {
+        vel.current += (-24 - vel.current) * Math.min(1, dt * 1.6);
+        rotRef.current += vel.current * dt;
       }
-      setRot(rotRef.current);
+      setFrame((f) => f + 1);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, []);
-  const pickedRef = useRef<number | null>(picked);
-  pickedRef.current = picked;
+  const rot = rotRef.current;
+  const pt = easeInOut(pickT.current);
+  const lerp = (a: number, b: number) => a + (b - a) * pt;
   return (
     <div className="absolute inset-0" style={{ perspective: 900 }}
       onPointerDown={(e) => { moved.current = 0; if (picked === null) drag.current = { x: e.clientX, t: performance.now() }; }}
@@ -136,15 +153,17 @@ function PackCarousel({ w, h, picked, onPick }: { w: number; h: number; picked: 
         const depth = Math.cos(th); // 1 = front, -1 = back
         const chosen = picked === k;
         const other = picked !== null && !chosen;
-        const sc = 0.5 + 0.5 * ((depth + 1) / 2);
+        const ring = { x: Math.sin(th) * R, y: depth * h * BASE * 0.22, s: BASE * (0.5 + 0.5 * ((depth + 1) / 2)), r: -Math.sin(th) * 38, b: 0.45 + 0.55 * ((depth + 1) / 2) };
+        const at = chosen ? { x: lerp(ring.x, 0), y: lerp(ring.y, 0), s: lerp(ring.s, 1), r: lerp(ring.r, 0), b: lerp(ring.b, 1) } : ring;
         return (
-          <div key={k} className="absolute left-1/2 top-1/2" style={{ zIndex: chosen ? 300 : Math.round(depth * 100) + 100, transform: `translate(-50%, -50%) translateX(${Math.sin(th) * R}px) translateY(${depth * h * 0.22}px) scale(${sc}) rotateY(${-Math.sin(th) * 38}deg)`, filter: `brightness(${0.45 + 0.55 * ((depth + 1) / 2)})` }}>
-            <motion.button type="button" data-pack-choice={k} aria-label={t('Pick a pack')} className="block"
-              initial={{ y: '75vh', opacity: 0 }}
-              animate={other ? { y: '80vh', opacity: 0, rotate: (k % 2 ? 12 : -12) } : chosen ? { y: 0, scale: 1 / 0.5 / sc, opacity: 1 } : { y: [0, -6, 0], opacity: 1 }}
-              transition={other ? { duration: 0.6, ease: [0.5, 0, 0.75, 0], delay: (k % 5) * 0.03 } : chosen ? { duration: 0.6, ease: [0.2, 0.9, 0.3, 1] } : { y: { duration: 1.1, delay: 0.15 + k * 0.08, ease: [0.2, 0.9, 0.3, 1] }, opacity: { duration: 0.4, delay: 0.15 + k * 0.08 } }}
+          <div key={k} className="absolute left-1/2 top-1/2" style={{ width: w, height: h, marginLeft: -w / 2, marginTop: -h / 2, zIndex: chosen ? 300 : Math.round(depth * 100) + 100, transform: `translate(${at.x}px, ${at.y}px) scale(${at.s}) rotateY(${at.r}deg)`, filter: at.b < 0.999 ? `brightness(${at.b})` : undefined }}>
+            <motion.button type="button" data-pack-choice={k} aria-label={t('Pick a pack')} className="absolute inset-0 block"
+              initial={{ y: '150vh', opacity: 0 }}
+              animate={other ? { y: '160vh', opacity: 0, rotate: k % 2 ? 12 : -12 } : { y: 0, opacity: 1 }}
+              transition={other ? { duration: 0.6, ease: [0.5, 0, 0.75, 0], delay: (k % 5) * 0.03 } : { y: { duration: 1.1, delay: 0.15 + k * 0.08, ease: [0.2, 0.9, 0.3, 1] }, opacity: { duration: 0.4, delay: 0.15 + k * 0.08 } }}
               onClick={(e) => { e.stopPropagation(); if (moved.current < 12) onPick(k); }}>
-              <MiniPack w={w} h={h} />
+              <PackBody n={n} w={w} />
+              <div className="absolute inset-x-0 top-0 h-[13%]" style={STRIP_STYLE}><StripLabel /></div>
             </motion.button>
           </div>
         );
@@ -174,7 +193,6 @@ export function CardPack({ cards, color, rare, onDone }: { cards: PackCard[]; co
     if (picked !== null) return;
     setPicked(k);
     sfx.select(); later(150, () => sfx.cardSpin());
-    later(900, () => setPhase('sealed'));
   };
 
   const slash = (at = 0.5) => {
@@ -232,7 +250,7 @@ export function CardPack({ cards, color, rare, onDone }: { cards: PackCard[]; co
 
       <motion.div key={shake} className="absolute inset-0 flex items-center justify-center" animate={shake ? { x: [0, -10, 8, -5, 3, 0], y: [0, 5, -4, 2, -1, 0] } : {}} transition={{ duration: 0.45 }}>
         {/* ---------------- choose one of ten ---------------- */}
-        {phase === 'choose' && <PackCarousel w={Math.round(packW * 0.5)} h={Math.round(packH * 0.5)} picked={picked} onPick={pick} />}
+        {phase === 'choose' && <PackCarousel w={packW} h={packH} n={n} picked={picked} onPick={pick} onPlaced={() => setPhase('sealed')} />}
 
         {/* ---------------- the pack ---------------- */}
         <AnimatePresence>
@@ -243,22 +261,14 @@ export function CardPack({ cards, color, rare, onDone }: { cards: PackCard[]; co
               exit={{ opacity: 0 }}
               transition={phase === 'rise' ? { duration: 0.8, ease: [0.5, 0, 0.75, 0] } : { y: { repeat: Infinity, duration: 2.4, ease: 'easeInOut' }, opacity: { duration: 0.4 }, rotate: { duration: 0.5 } }}>
               {/* body */}
-              <div className="absolute inset-x-0 bottom-0 top-[12%] overflow-hidden" style={{ background: 'linear-gradient(160deg, #4a1020, #1a0508 60%, #0c0204)', boxShadow: '0 40px 70px -24px #000, inset 0 0 0 2px rgba(255,255,255,0.07)', clipPath: 'polygon(0 2%, 4% 0, 8% 2%, 12% 0, 16% 2%, 20% 0, 24% 2%, 28% 0, 32% 2%, 36% 0, 40% 2%, 44% 0, 48% 2%, 52% 0, 56% 2%, 60% 0, 64% 2%, 68% 0, 72% 2%, 76% 0, 80% 2%, 84% 0, 88% 2%, 92% 0, 96% 2%, 100% 0, 100% 100%, 96% 98.5%, 92% 100%, 88% 98.5%, 84% 100%, 80% 98.5%, 76% 100%, 72% 98.5%, 68% 100%, 64% 98.5%, 60% 100%, 56% 98.5%, 52% 100%, 48% 98.5%, 44% 100%, 40% 98.5%, 36% 100%, 32% 98.5%, 28% 100%, 24% 98.5%, 20% 100%, 16% 98.5%, 12% 100%, 8% 98.5%, 4% 100%, 0 98.5%)' }}>
-                <motion.div className="absolute -inset-[45%]" style={{ background: `conic-gradient(from 0deg, transparent, ${color}55, transparent 30%, rgba(120,220,255,0.3), transparent 55%, rgba(255,120,220,0.3), transparent 80%)`, mixBlendMode: 'screen' }} animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 7, ease: 'linear' }} />
-                <div className="absolute inset-[6%] rounded-[6px] border" style={{ borderColor: `${GOLD}40` }} />
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                  <Emblem className="w-[46%]" />
-                  <div className="title mt-2 text-[clamp(20px,5.5vw,32px)] leading-none tracking-[0.12em]" style={{ color: GOLD }}>MAFIA</div>
-                  <div className="mt-1.5 text-[10px] font-bold uppercase tracking-[0.3em] text-white/60">{t('Card pack')} · {n}</div>
-                </div>
-                {/* light leaking out of the cut */}
-                {phase !== 'sealed' && <motion.div className="absolute inset-x-0 top-0 h-1/3" style={{ background: `linear-gradient(180deg, ${color}, transparent)` }} initial={{ opacity: 0 }} animate={{ opacity: 0.9 }} transition={{ duration: 0.3 }} />}
-              </div>
+              <PackBody n={n} w={packW} />
+              {/* light leaking out of the cut */}
+              {phase !== 'sealed' && <motion.div className="pointer-events-none absolute inset-x-0 top-[12%] h-1/3" style={{ background: `linear-gradient(180deg, ${color}, transparent)` }} initial={{ opacity: 0 }} animate={{ opacity: 0.9 }} transition={{ duration: 0.3 }} />}
               {/* the strip: it flies off when slashed (swoosh!) */}
-              <motion.div className="absolute inset-x-0 top-0 h-[13%]" style={{ background: 'linear-gradient(180deg, #7a1628, #3a0d16)', borderBottom: '2px dashed rgba(255,255,255,0.5)', transformOrigin: '0% 100%', clipPath: 'polygon(0 18%, 4% 0, 8% 18%, 12% 0, 16% 18%, 20% 0, 24% 18%, 28% 0, 32% 18%, 36% 0, 40% 18%, 44% 0, 48% 18%, 52% 0, 56% 18%, 60% 0, 64% 18%, 68% 0, 72% 18%, 76% 0, 80% 18%, 84% 0, 88% 18%, 92% 0, 96% 18%, 100% 0, 100% 100%, 0 100%)' }}
+              <motion.div className="absolute inset-x-0 top-0 h-[13%]" style={{ ...STRIP_STYLE, transformOrigin: '0% 100%' }}
                 animate={phase === 'sealed' ? { rotate: 0, x: 0, y: 0, opacity: 1 } : { rotate: [0, -6, 24], x: ['0%', '8%', '140%'], y: ['0%', '-60%', '-420%'], opacity: [1, 1, 0] }}
                 transition={{ duration: 0.75, times: [0, 0.25, 1], ease: [0.3, 0, 0.2, 1] }}>
-                <div className="flex h-full items-end justify-center pb-[2%] text-[10px] font-bold uppercase tracking-[0.3em] text-white/70">{'⟵ ' + t('Slash') + ' ⟶'}</div>
+                <StripLabel />
               </motion.div>
               {/* the blade's streak */}
               {phase === 'slash' && (
