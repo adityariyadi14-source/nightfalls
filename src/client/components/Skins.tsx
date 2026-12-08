@@ -513,66 +513,121 @@ const CUTE_INK = '#4a2a3a';
 /** Cat Burglar (Mythical): a kitten in a robber's mask on a rooftop under the moon, a loot sack of stars;
  *  the tail swishes, it blinks, and a star pops out of the sack now and then. */
 function CatBurglarScene() {
+  // Everything here keeps moving, like The Absolute: a searchlight sweeps the sky, the kitten tiptoes back
+  // and forth along the roof (bobbing on each step, tail swishing), the loot sack bounces and spills
+  // stars, the moon breathes and a shooting star crosses now and then.
   return (
     <g>
-      <circle cx="104" cy="34" r="16" fill="#fff4d6" /><circle cx="110" cy="30" r="16" fill="#3a3a6a" opacity="0.0" />
-      {[[20, 20], [40, 40], [118, 70], [26, 70]].map(([x, y], k) => <circle key={k} cx={x} cy={y} r="1.2" fill="#fff"><animate attributeName="opacity" values="0.3;1;0.3" dur={`${1.6 + k * 0.4}s`} repeatCount="indefinite" /></circle>)}
-      {/* rooftop */}
+      {/* the moon, breathing */}
+      <circle cx="104" cy="34" r="22" fill="#fff4d6" opacity="0.18"><animate attributeName="r" values="18;26;18" dur="3s" repeatCount="indefinite" /></circle>
+      <circle cx="104" cy="34" r="14" fill="#fff4d6" />
+      <circle cx="99" cy="30" r="2.6" fill="#e8dcb8" /><circle cx="108" cy="38" r="3.4" fill="#e8dcb8" />
+      {[[20, 22], [40, 44], [122, 74], [28, 70], [60, 18], [84, 60]].map(([x, y], k) => <circle key={k} cx={x} cy={y} r="1.3" fill="#fff"><animate attributeName="opacity" values="0.2;1;0.2" dur={`${1.2 + k * 0.3}s`} repeatCount="indefinite" /></circle>)}
+      {/* a shooting star */}
+      <path d="M10 20 l26 10" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" opacity="0">
+        <animateTransform attributeName="transform" type="translate" values="0 0;90 34" dur="4s" repeatCount="indefinite" />
+        <animate attributeName="opacity" values="0;1;0;0" keyTimes="0;0.1;0.3;1" dur="4s" repeatCount="indefinite" />
+      </path>
+      {/* the police searchlight sweeping the sky */}
+      <g opacity="0.22">
+        <animateTransform attributeName="transform" type="rotate" values="-35 20 170;35 20 170;-35 20 170" dur="5s" repeatCount="indefinite" />
+        <polygon points="20,170 4,10 40,10" fill="#fffbe0" />
+      </g>
+      {/* rooftop with a chimney */}
       <path d="M0 132 L70 112 L140 132 V170 H0 Z" fill="#5a4a7a" /><path d="M0 132 L70 112 L140 132" stroke="#3a2a5a" strokeWidth="2" fill="none" />
-      {/* the sack */}
-      <path d="M86 116 q-8 -22 10 -24 q18 2 10 24 z" fill="#c9a36a" stroke="#7a5a2a" strokeWidth="1" />
-      <path d="M90 94 q6 -4 12 0" stroke="#7a5a2a" strokeWidth="1.6" fill="none" />
-      <text x="96" y="110" textAnchor="middle" fontSize="9" fill="#7a5a2a" fontWeight="bold">★</text>
-      <path d="M96 90 l1.4 3 3.2 0.4 -2.4 2.2 0.6 3.2 -2.8 -1.6 -2.8 1.6 0.6 -3.2 -2.4 -2.2 3.2 -0.4 z" fill="#ffd24a" opacity="0">
-        <animate attributeName="opacity" values="0;1;0" dur="3s" repeatCount="indefinite" />
-        <animateTransform attributeName="transform" type="translate" values="0 6;0 -16" dur="3s" repeatCount="indefinite" />
-      </path>
-      {/* the tail */}
-      <path d="M44 120 C 26 120, 22 100, 32 94" fill="none" stroke="#2a2430" strokeWidth="5" strokeLinecap="round">
-        <animateTransform attributeName="transform" type="rotate" values="0 44 120;12 44 120;0 44 120" dur="1.8s" repeatCount="indefinite" />
-      </path>
-      {/* body in a striped shirt */}
-      <ellipse cx="56" cy="110" rx="17" ry="15" fill="#f4f0ff" />
-      {[102, 108, 114, 120].map((y) => <path key={y} d={`M40 ${y} H72`} stroke="#2a2430" strokeWidth="2.4" opacity="0.85" />)}
-      {/* head */}
-      <path d="M40 76 L44 62 L52 72 Z M72 76 L68 62 L60 72 Z" fill="#2a2430" />
-      <circle cx="56" cy="82" r="16" fill="#2a2430" />
-      <rect x="40" y="76" width="32" height="8" rx="4" fill="#111" />
-      {[49, 63].map((x) => (
-        <g key={x}><ellipse cx={x} cy="80" rx="3.4" ry="3" fill="#fffbe0" /><circle cx={x + 0.6} cy="80" r="1.6" fill="#2a2430">
-          <animate attributeName="r" values="1.6;1.6;0.2;1.6" keyTimes="0;0.9;0.95;1" dur="3.4s" repeatCount="indefinite" /></circle></g>
-      ))}
-      <path d="M54 88 l2 2 l2 -2" stroke="#ffb3c8" strokeWidth="1.2" fill="none" />
-      {[-1, 1].map((d) => <path key={d} d={`M${56 + d * 6} 88 l${d * 10} -1 M${56 + d * 6} 90 l${d * 10} 1`} stroke="#fff" strokeWidth="0.5" opacity="0.6" />)}
+      <rect x="112" y="108" width="12" height="20" fill="#4a3a6a" /><rect x="110" y="105" width="16" height="4" fill="#3a2a5a" />
+      {[0, 1].map((k) => <circle key={k} cx="118" cy="100" r="3" fill="#fff" opacity="0"><animate attributeName="cy" values="100;76" dur="2.6s" begin={`${k * 1.3}s`} repeatCount="indefinite" /><animate attributeName="opacity" values="0;0.5;0" dur="2.6s" begin={`${k * 1.3}s`} repeatCount="indefinite" /><animate attributeName="r" values="2;6" dur="2.6s" begin={`${k * 1.3}s`} repeatCount="indefinite" /></circle>)}
+      {/* the kitten and its loot, tiptoeing along the roof */}
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="-14 4;16 -4;-14 4" dur="5s" calcMode="spline" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" repeatCount="indefinite" />
+        <g>
+          <animateTransform attributeName="transform" type="translate" values="0 0;0 -3;0 0;0 -3;0 0" dur="1s" repeatCount="indefinite" />
+          {/* the sack, bouncing and spilling stars */}
+          <g>
+            <animateTransform attributeName="transform" type="rotate" values="-8 96 114;8 96 114;-8 96 114" dur="1s" repeatCount="indefinite" />
+            <path d="M84 114 q-8 -22 10 -24 q18 2 10 24 z" fill="#c9a36a" stroke="#7a5a2a" strokeWidth="1" />
+            <path d="M88 92 q6 -4 12 0" stroke="#7a5a2a" strokeWidth="1.6" fill="none" />
+            <text x="94" y="108" textAnchor="middle" fontSize="9" fill="#7a5a2a" fontWeight="bold">★</text>
+          </g>
+          {[0, 1, 2].map((k) => (
+            <path key={k} d="M94 88 l1.4 3 3.2 0.4 -2.4 2.2 0.6 3.2 -2.8 -1.6 -2.8 1.6 0.6 -3.2 -2.4 -2.2 3.2 -0.4 z" fill={['#ffd24a', '#ff9ec7', '#9fd8ff'][k]} opacity="0">
+              <animate attributeName="opacity" values="0;1;0" dur="2.4s" begin={`${k * 0.8}s`} repeatCount="indefinite" />
+              <animateTransform attributeName="transform" type="translate" values={`0 6;${(k - 1) * 14} -26`} dur="2.4s" begin={`${k * 0.8}s`} repeatCount="indefinite" />
+            </path>
+          ))}
+          {/* tail */}
+          <path d="M44 118 C 24 118, 20 96, 32 90" fill="none" stroke="#2a2430" strokeWidth="5" strokeLinecap="round">
+            <animateTransform attributeName="transform" type="rotate" values="-6 44 118;22 44 118;-6 44 118" dur="1.2s" repeatCount="indefinite" />
+          </path>
+          {/* body in a striped shirt, legs stepping */}
+          {[48, 62].map((x, k) => <rect key={x} x={x} y="118" width="5" height="10" rx="2.5" fill="#2a2430"><animateTransform attributeName="transform" type="translate" values={k ? '0 0;0 -3;0 0' : '0 -3;0 0;0 -3'} dur="1s" repeatCount="indefinite" /></rect>)}
+          <ellipse cx="56" cy="108" rx="17" ry="15" fill="#f4f0ff" />
+          {[100, 106, 112, 118].map((y) => <path key={y} d={`M40 ${y} H72`} stroke="#2a2430" strokeWidth="2.4" opacity="0.85" />)}
+          {/* head, looking round */}
+          <g>
+            <animateTransform attributeName="transform" type="rotate" values="-8 56 90;8 56 90;-8 56 90" dur="2.5s" repeatCount="indefinite" />
+            <path d="M40 74 L44 60 L52 70 Z M72 74 L68 60 L60 70 Z" fill="#2a2430" />
+            <circle cx="56" cy="80" r="16" fill="#2a2430" />
+            <rect x="40" y="74" width="32" height="8" rx="4" fill="#111" />
+            {[49, 63].map((x) => (
+              <g key={x}><ellipse cx={x} cy="78" rx="3.4" ry="3" fill="#fffbe0" /><circle cx={x + 0.6} cy="78" r="1.6" fill="#2a2430">
+                <animate attributeName="cx" values={`${x - 1};${x + 1.4};${x - 1}`} dur="2.5s" repeatCount="indefinite" />
+                <animate attributeName="r" values="1.6;1.6;0.2;1.6" keyTimes="0;0.9;0.95;1" dur="3.4s" repeatCount="indefinite" /></circle></g>
+            ))}
+            <path d="M54 86 l2 2 l2 -2" stroke="#ffb3c8" strokeWidth="1.2" fill="none" />
+            {[-1, 1].map((d) => <path key={d} d={`M${56 + d * 6} 86 l${d * 10} -1 M${56 + d * 6} 88 l${d * 10} 1`} stroke="#fff" strokeWidth="0.5" opacity="0.6" />)}
+          </g>
+        </g>
+      </g>
     </g>
   );
 }
 
-/** Donut Detective (Mythical): a pink donut in a deerstalker, sweeping its magnifying glass; the sprinkles twinkle. */
+/** Donut Detective (Mythical): a pink donut in a deerstalker that bounces and wobbles while its magnifying
+ *  glass circles round it, glinting; sprinkles rain down the card all the time. */
 function DonutScene() {
   return (
     <g>
-      {Array.from({ length: 16 }, (_, k) => <rect key={k} x={10 + ((k * 37) % 120)} y={10 + ((k * 53) % 140)} width="5" height="1.6" rx="0.8" fill={['#ff8ab8', '#8ad8ff', '#ffe066', '#b8ffb0'][k % 4]} transform={`rotate(${k * 41} ${12 + ((k * 37) % 120)} ${11 + ((k * 53) % 140)})`} opacity="0.6"><animate attributeName="opacity" values="0.2;0.9;0.2" dur={`${1.4 + (k % 4) * 0.4}s`} repeatCount="indefinite" /></rect>)}
-      <g transform="translate(64 86)">
-        <circle r="34" fill="#e8b878" />
-        <path d="M-32 -6 C-30 -30 30 -30 32 -6 C28 2 22 -4 16 4 C10 -4 4 6 -2 0 C-8 6 -14 -2 -20 4 C-26 -2 -30 4 -32 -6 Z" fill="#ff9ec7" />
-        <circle r="10" fill="#2a1a2a" />
-        {[[-20, -16], [-6, -24], [10, -20], [22, -12], [-14, -6]].map(([x, y], k) => <rect key={k} x={x} y={y} width="5" height="1.6" rx="0.8" fill={['#fff', '#8ad8ff', '#ffe066'][k % 3]} transform={`rotate(${k * 50} ${x} ${y})`} />)}
-        {/* deerstalker */}
-        <path d="M-18 -28 Q0 -46 18 -28 Z" fill="#a8845a" stroke="#6a4a2a" strokeWidth="1" />
-        <path d="M-18 -28 h36" stroke="#6a4a2a" strokeWidth="2" />
-        {[[-4, -40], [4, -40]].map(([x, y], k) => <path key={k} d={`M${x} ${y} l${k ? 6 : -6} -4`} stroke="#6a4a2a" strokeWidth="1.4" />)}
-        {/* face */}
-        {[-10, 10].map((x) => <circle key={x} cx={x} cy="12" r="2.6" fill="#2a1a2a" />)}
-        <path d="M-4 18 q4 4 8 0" stroke="#2a1a2a" strokeWidth="1.4" fill="none" />
-        {[-16, 16].map((x) => <ellipse key={x} cx={x} cy="18" rx="3.6" ry="2" fill="#ff8ab8" opacity="0.6" />)}
-      </g>
-      {/* magnifying glass, sweeping */}
+      {/* sprinkle rain */}
+      {Array.from({ length: 18 }, (_, k) => {
+        const x = 8 + ((k * 37) % 124);
+        return (
+          <rect key={k} x={x} y="-6" width="5" height="1.6" rx="0.8" fill={['#ff8ab8', '#8ad8ff', '#ffe066', '#b8ffb0'][k % 4]} transform={`rotate(${k * 41} ${x} 0)`}>
+            <animateTransform attributeName="transform" type="translate" values={`0 ${-10 - (k % 5) * 6};${(k % 3) * 4 - 4} 180`} dur={`${3 + (k % 4) * 0.6}s`} begin={`${-(k * 0.37)}s`} repeatCount="indefinite" additive="sum" />
+          </rect>
+        );
+      })}
+      {/* the donut, bouncing and wobbling */}
       <g>
-        <animateTransform attributeName="transform" type="rotate" values="-10 100 120;14 100 120;-10 100 120" dur="3s" repeatCount="indefinite" />
-        <circle cx="104" cy="104" r="12" fill="rgba(220,245,255,0.35)" stroke="#6a4a2a" strokeWidth="2.4" />
-        <path d="M112 113 L122 124" stroke="#6a4a2a" strokeWidth="4" strokeLinecap="round" />
-        <path d="M98 98 q4 -3 8 -1" stroke="#fff" strokeWidth="1.4" fill="none" opacity="0.8" />
+        <animateTransform attributeName="transform" type="translate" values="0 0;0 -10;0 0;0 -4;0 0" keyTimes="0;0.3;0.55;0.75;1" dur="1.8s" repeatCount="indefinite" />
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="-8 64 86;8 64 86;-8 64 86" dur="3.6s" repeatCount="indefinite" />
+          <g transform="translate(64 86)">
+            <ellipse cy="36" rx="26" ry="4" fill="#000" opacity="0.15" />
+            <circle r="34" fill="#e8b878" />
+            <path d="M-32 -6 C-30 -30 30 -30 32 -6 C28 2 22 -4 16 4 C10 -4 4 6 -2 0 C-8 6 -14 -2 -20 4 C-26 -2 -30 4 -32 -6 Z" fill="#ff9ec7" />
+            <circle r="10" fill="#2a1a2a" />
+            {[[-20, -16], [-6, -24], [10, -20], [22, -12], [-14, -6]].map(([x, y], k) => <rect key={k} x={x} y={y} width="5" height="1.6" rx="0.8" fill={['#fff', '#8ad8ff', '#ffe066'][k % 3]} transform={`rotate(${k * 50} ${x} ${y})`} />)}
+            <path d="M-18 -28 Q0 -46 18 -28 Z" fill="#a8845a" stroke="#6a4a2a" strokeWidth="1" />
+            <path d="M-18 -28 h36" stroke="#6a4a2a" strokeWidth="2" />
+            {[[-4, -40], [4, -40]].map(([x, y], k) => <path key={k} d={`M${x} ${y} l${k ? 6 : -6} -4`} stroke="#6a4a2a" strokeWidth="1.4" />)}
+            {[-10, 10].map((x) => <ellipse key={x} cx={x} cy="12" rx="2.6" ry="2.6" fill="#2a1a2a"><animate attributeName="ry" values="2.6;2.6;0.3;2.6" keyTimes="0;0.88;0.93;1" dur="3s" repeatCount="indefinite" /></ellipse>)}
+            <path d="M-4 18 q4 4 8 0" stroke="#2a1a2a" strokeWidth="1.4" fill="none" />
+            {[-16, 16].map((x) => <ellipse key={x} cx={x} cy="18" rx="3.6" ry="2" fill="#ff8ab8" opacity="0.6" />)}
+          </g>
+        </g>
+      </g>
+      {/* the magnifying glass circling round, with a glint */}
+      <g>
+        <animateTransform attributeName="transform" type="rotate" from="0 64 86" to="360 64 86" dur="6s" repeatCount="indefinite" />
+        <g transform="translate(64 86)">
+          <g transform="translate(40 -18)"><g>
+            <animateTransform attributeName="transform" type="rotate" from="0" to="-360" dur="6s" repeatCount="indefinite" />
+            <circle r="11" fill="rgba(220,245,255,0.35)" stroke="#6a4a2a" strokeWidth="2.4" />
+            <path d="M8 8 L16 16" stroke="#6a4a2a" strokeWidth="4" strokeLinecap="round" />
+            <path d="M-5 -5 q4 -3 8 -1" stroke="#fff" strokeWidth="1.6" fill="none"><animate attributeName="opacity" values="0.3;1;0.3" dur="1.2s" repeatCount="indefinite" /></path>
+          </g></g>
+        </g>
       </g>
     </g>
   );
@@ -860,10 +915,23 @@ export function PolaroidExtras({ pol }: { pol?: PolSkin }) {
           <span className="pointer-events-none absolute -top-[13%] left-0 z-[6] block w-full"><svg viewBox="0 0 100 20" className="w-full overflow-visible" aria-hidden>
             {[18, 82].map((x, k) => (
               <g key={x}><path d={`M${x - 12} 20 L${x} 0 L${x + 12} 20 Z`} fill={pol.pin ?? '#ff8ab8'} /><path d={`M${x - 6} 20 L${x} 8 L${x + 6} 20 Z`} fill="#ffd0e0" />
-                <animateTransform attributeName="transform" type="rotate" values={`0 ${x} 20;${k ? 8 : -8} ${x} 20;0 ${x} 20;0 ${x} 20`} keyTimes="0;0.08;0.16;1" dur="3s" begin={`${k * 0.4}s`} repeatCount="indefinite" /></g>
+                <animateTransform attributeName="transform" type="rotate" values={`0 ${x} 20;${k ? 8 : -8} ${x} 20;0 ${x} 20;0 ${x} 20`} keyTimes="0;0.15;0.3;1" dur="1.6s" begin={`${k * 0.5}s`} repeatCount="indefinite" /></g>
             ))}
           </svg></span>
-          <span className="pointer-events-none absolute -bottom-[14%] -right-[18%] z-[6] block w-[42%]"><svg viewBox="0 0 40 40" className="w-full overflow-visible" aria-hidden><path d="M4 4 C 30 4, 36 20, 26 30 C 20 36, 12 32, 16 26" fill="none" stroke={pol.pin ?? '#ff8ab8'} strokeWidth="5" strokeLinecap="round"><animateTransform attributeName="transform" type="rotate" values="0 4 4;10 4 4;0 4 4" dur="2s" repeatCount="indefinite" /></path></svg></span>
+          <span className="pointer-events-none absolute -bottom-[14%] -right-[18%] z-[6] block w-[42%]"><svg viewBox="0 0 40 40" className="w-full overflow-visible" aria-hidden><path d="M4 4 C 30 4, 36 20, 26 30 C 20 36, 12 32, 16 26" fill="none" stroke={pol.pin ?? '#ff8ab8'} strokeWidth="5" strokeLinecap="round"><animateTransform attributeName="transform" type="rotate" values="-10 4 4;24 4 4;-10 4 4" dur="1.3s" repeatCount="indefinite" /></path></svg></span>
+          {/* two paws pawing at the bottom edge, and a ball of yarn rolling to and fro */}
+          <span className="pointer-events-none absolute -bottom-[12%] left-[22%] z-[7] block w-[56%]"><svg viewBox="0 0 56 16" className="w-full overflow-visible" aria-hidden>
+            {[14, 42].map((x, k) => (
+              <g key={x}><animateTransform attributeName="transform" type="translate" values="0 6;0 -2;0 6" dur="0.9s" begin={`${k * 0.45}s`} repeatCount="indefinite" />
+                <ellipse cx={x} cy="8" rx="7" ry="6" fill="#fff" stroke={pol.pin ?? '#ff8ab8'} strokeWidth="1.2" />
+                {[-3.4, 0, 3.4].map((d) => <circle key={d} cx={x + d} cy="5" r="1.3" fill="#ffb3cf" />)}
+              </g>
+            ))}
+          </svg></span>
+          <span className="pointer-events-none absolute -bottom-[16%] left-0 z-[7] block w-[22%]"><svg viewBox="-10 -10 20 20" className="w-full overflow-visible" aria-hidden><g>
+            <animateTransform attributeName="transform" type="translate" values="0 0;30 0;0 0" dur="3s" repeatCount="indefinite" />
+            <g><animateTransform attributeName="transform" type="rotate" values="0;360;0" dur="3s" repeatCount="indefinite" /><circle r="7" fill="#b8a0ff" /><path d="M-6 -3 Q0 0 6 -3 M-6 2 Q0 5 6 2 M-3 -6 Q0 0 -3 6" stroke="#fff" strokeWidth="1" fill="none" opacity="0.8" /></g>
+          </g></svg></span>
           {[[-10, 30], [104, 52], [-6, 70]].map(([l, t], k) => <span key={k} className="pointer-events-none absolute z-[6] block w-[16%]" style={{ left: `${l}%`, top: `${t}%`, transform: `rotate(${k * 25 - 20}deg)` }}><svg viewBox="-8 -8 16 16" aria-hidden><g fill="#ff8ab8"><ellipse cy="2.4" rx="4" ry="3.2" /><circle cx="-4" cy="-2.4" r="1.6" /><circle cx="-1.3" cy="-4.8" r="1.6" /><circle cx="1.6" cy="-4.8" r="1.6" /><circle cx="4.3" cy="-2.4" r="1.6" /></g></svg></span>)}
         </>
       )}
@@ -873,9 +941,21 @@ export function PolaroidExtras({ pol }: { pol?: PolSkin }) {
               and sprinkles drifting down */}
           <span className="pointer-events-none absolute -top-[3%] left-0 z-[6] block w-full"><svg viewBox="0 0 100 16" className="w-full overflow-visible" aria-hidden preserveAspectRatio="none">
             <path d="M0 0 H100 V5 C96 5 96 12 92 12 C88 12 89 6 84 6 C79 6 80 15 74 15 C68 15 70 6 64 6 C59 6 60 10 55 10 C50 10 51 5 46 5 C41 5 42 13 36 13 C30 13 32 6 26 6 C21 6 22 11 16 11 C11 11 12 5 6 5 C3 5 2 8 0 8 Z" fill="#ffb3cf" />
-            <path d="M74 15 v0" stroke="#ffb3cf" strokeWidth="3" strokeLinecap="round"><animate attributeName="d" values="M74 15 v0;M74 15 v5;M74 15 v0" dur="3s" repeatCount="indefinite" /></path>
+            {[[74, 15, 0], [36, 13, 0.9], [16, 11, 1.7]].map(([x, y, d]) => <path key={x} d={`M${x} ${y} v0`} stroke="#ffb3cf" strokeWidth="3.4" strokeLinecap="round"><animate attributeName="d" values={`M${x} ${y} v0;M${x} ${y} v9;M${x} ${y} v0`} dur="2.4s" begin={`${d}s`} repeatCount="indefinite" /></path>)}
           </svg></span>
-          <span className="skin-breathe pointer-events-none absolute -bottom-[10%] -right-[14%] z-[6] block w-[40%]"><svg viewBox="0 0 40 36" aria-hidden><rect x="4" y="16" width="32" height="16" rx="3" fill="#fff6e6" stroke="#e8c8a8" /><rect x="4" y="20" width="32" height="4" fill="#ff8ab8" /><path d="M4 16 q16 -8 32 0 z" fill="#fff" /><path d="M20 4 C 26 4, 27 12, 20 15 C 13 12, 14 4, 20 4 Z" fill="#ff3a5a" /><path d="M16 4 l4 -3 l4 3" stroke="#3a9a3a" strokeWidth="2" fill="none" /></svg></span>
+          <span className="pointer-events-none absolute -bottom-[12%] -right-[16%] z-[7] block w-[44%]"><svg viewBox="0 -8 40 44" className="overflow-visible" aria-hidden><g>
+            <animateTransform attributeName="transform" type="translate" values="0 0;0 -5;0 0;0 -2;0 0" keyTimes="0;0.3;0.55;0.75;1" dur="1.4s" repeatCount="indefinite" />
+            <rect x="4" y="16" width="32" height="16" rx="3" fill="#fff6e6" stroke="#e8c8a8" /><rect x="4" y="20" width="32" height="4" fill="#ff8ab8" /><path d="M4 16 q16 -8 32 0 z" fill="#fff" />
+            <path d="M24 6 C 28 6, 29 12, 24 14 C 19 12, 20 6, 24 6 Z" fill="#ff3a5a" /><path d="M21 6 l3 -2 l3 2" stroke="#3a9a3a" strokeWidth="1.6" fill="none" />
+            <rect x="12" y="4" width="3" height="10" rx="1" fill="#8ad8ff" />
+            <path d="M13.5 -4 C 16 0, 15.5 2.4, 13.5 3 C 11.5 2.4, 11 0, 13.5 -4 Z" fill="#ffcf4a"><animateTransform attributeName="transform" type="scale" values="1 1;0.85 1.15;1.1 0.9;1 1" dur="0.5s" repeatCount="indefinite" additive="sum" /><animate attributeName="fill" values="#ffcf4a;#ff8a3a;#ffcf4a" dur="0.5s" repeatCount="indefinite" /></path>
+          </g></svg></span>
+          {[[-14, 26, '#8ad8ff'], [96, 62, '#b8ffb0']].map(([l, t, c], k) => (
+            <span key={k} className="pointer-events-none absolute z-[7] block w-[18%]" style={{ left: `${l}%`, top: `${t}%` }}><svg viewBox="-10 -8 20 16" aria-hidden><g>
+              <animateTransform attributeName="transform" type="translate" values="0 0;0 -4;0 0" dur={`${1.6 + k * 0.4}s`} repeatCount="indefinite" />
+              <ellipse cy="-3" rx="8" ry="3.4" fill={c as string} /><rect x="-7" y="-1.6" width="14" height="2.4" fill="#fff6e6" /><ellipse cy="2.6" rx="8" ry="3.4" fill={c as string} />
+            </g></svg></span>
+          ))}
           <span className="pointer-events-none absolute inset-0 z-[5] overflow-hidden">{Array.from({ length: 7 }, (_, k) => <span key={k} className="skin-feather" style={{ left: `${8 + k * 13}%`, background: ['#ff8ab8', '#8ad8ff', '#ffe066', '#b8ffb0'][k % 4], width: 5, height: 2, borderRadius: 2, animationDelay: `${-k * 0.9}s`, animationDuration: `${4 + (k % 3)}s` }} />)}</span>
         </>
       )}
