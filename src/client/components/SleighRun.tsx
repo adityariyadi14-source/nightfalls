@@ -13,7 +13,10 @@ import { finishRun, RUN_CAP, RUN_SECONDS, runsLeft, xmasState } from '../lib/xma
 type Kind = 'gift' | 'gold' | 'coal';
 interface Drop { id: number; x: number; y: number; vy: number; kind: Kind; rot: number; hue: number }
 interface Pop { id: number; x: number; y: number; text: string; good: boolean }
-const SACK_W = 0.24; // the sack's width as a share of the play area
+/** The sack's width as a share of the play area: about a quarter on a phone, never wider than 240 px. */
+let SACK_W = 0.24;
+/** Size of things on wide screens (laptop, iPad): 1 on a phone, up to 1.7. */
+const sizeFor = (w: number, h: number) => Math.max(1, Math.min(1.7, Math.min(w, h) / 560));
 const GIFT_COLS = ['#d0142c', '#1f7a3a', '#2a6fdb', '#b14fd8', '#e07a1f'];
 
 function GiftArt({ kind, hue }: { kind: Kind; hue: number }) {
@@ -47,13 +50,18 @@ function Sack() {
 
 /** the town at the bottom: rooftops with snow and a few lit windows */
 function Town() {
+  // the same street repeated, so wide screens get more houses instead of stretched ones
   return (
-    <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-[22%] w-full" viewBox="0 0 400 90" preserveAspectRatio="none">
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex h-[22%] max-h-[220px] justify-center overflow-hidden">
+      {[0, 1, 2, 3].map((k) => (
+      <svg key={k} className="h-full shrink-0" style={{ aspectRatio: '400 / 90' }} viewBox="0 0 400 90" preserveAspectRatio="none">
       <path d="M0 50 L30 30 L60 50 L60 90 L0 90 Z M70 60 L100 36 L130 60 L130 90 L70 90 Z M140 45 L175 20 L210 45 L210 90 L140 90 Z M220 58 L250 38 L280 58 L280 90 L220 90 Z M290 48 L325 26 L360 48 L360 90 L290 90 Z M365 60 L385 46 L400 56 L400 90 L365 90 Z" fill="#0d1424" />
       <path d="M0 50 L30 30 L60 50 M70 60 L100 36 L130 60 M140 45 L175 20 L210 45 M220 58 L250 38 L280 58 M290 48 L325 26 L360 48" fill="none" stroke="#e8f0fa" strokeWidth="4" strokeLinejoin="round" />
       {[[20, 62], [100, 70], [160, 58], [185, 70], [245, 70], [310, 62], [335, 70]].map(([x, y], i) => <rect key={i} x={x} y={y} width="8" height="9" rx="1" fill="#ffd98a" opacity="0.85" />)}
       <rect x="0" y="84" width="400" height="6" fill="#e8f0fa" />
     </svg>
+      ))}
+    </div>
   );
 }
 
@@ -64,6 +72,13 @@ export function SleighRun({ onClose }: { onClose: () => void }) {
   const st = useRef({ drops: [] as Drop[], pops: [] as Pop[], sack: 0.5, sleigh: 0.1, dir: 1, score: 0, caught: 0, left: RUN_SECONDS, next: 0, id: 0, shake: 0, keys: { l: false, r: false } });
   const [paid, setPaid] = useState<number | null>(null);
   const runs = runsLeft();
+  const [u, setU] = useState(1);
+  useEffect(() => {
+    const fit = () => { const el = area.current; if (!el) return; const w = el.clientWidth, h = el.clientHeight; SACK_W = Math.min(240, Math.max(110, w * 0.24)) / w; setU(sizeFor(w, h)); };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, []);
 
   useEffect(() => {
     if (stage !== 'play') return;
@@ -91,11 +106,11 @@ export function SleighRun({ onClose }: { onClose: () => void }) {
         s.next = 0.62 - prog * 0.22;
       }
       // fall, and catch what lands in the sack
-      const sackTop = h * 0.8;
+      const sackTop = h * 0.74;
       s.drops = s.drops.filter((d) => {
         d.y += d.vy * dt;
         d.rot += dt * 40;
-        if (d.y > sackTop - 10 && d.y < sackTop + 24 && Math.abs(d.x - s.sack) < SACK_W / 2) {
+        if (d.y > sackTop - 10 && d.y < sackTop + 24 * u && Math.abs(d.x - s.sack) < SACK_W / 2) {
           const v = d.kind === 'gold' ? 3 : d.kind === 'coal' ? -2 : 1;
           s.score = Math.max(0, s.score + v);
           if (v > 0) { s.caught++; sfx.coin(); } else { s.shake = 0.35; sfx.no(); }
@@ -149,9 +164,9 @@ export function SleighRun({ onClose }: { onClose: () => void }) {
       {Array.from({ length: 30 }, (_, k) => <span key={k} className="xmas-flake pointer-events-none absolute rounded-full bg-white" style={{ left: `${(k * 37) % 100}%`, top: '-2%', width: 2 + (k % 3), height: 2 + (k % 3), opacity: 0.5, animationDuration: `${7 + (k % 5)}s`, animationDelay: `${-(k * 0.7) % 7}s` }} />)}
 
       {/* the top bar */}
-      <div className="relative z-10 mx-auto flex w-full max-w-[640px] items-center justify-between px-4 pt-[max(12px,env(safe-area-inset-top))]">
+      <div className="relative z-10 flex w-full items-center justify-between px-4 pt-[max(12px,env(safe-area-inset-top))] sm:px-6">
         <button type="button" data-edge="left" onClick={() => { sfx.click(); onClose(); }} className="rounded-full border border-white/20 bg-black/40 px-3 py-1.5 text-[13px]">✕ {t('Close')}</button>
-        <span className="flex items-center gap-1.5 rounded-full border border-[#ffd98a]/50 bg-black/40 px-3 py-1.5 text-[16px] font-bold tabular-nums" data-run-score><GingerbreadIcon size={18} />{s.score}</span>
+        <span data-edge="right" className="flex items-center gap-1.5 rounded-full border border-[#ffd98a]/50 bg-black/40 px-3 py-1.5 text-[16px] font-bold tabular-nums" data-run-score><GingerbreadIcon size={18} />{s.score}</span>
       </div>
       {stage === 'play' && (
         <div className="relative z-10 mx-auto mt-2 h-1.5 w-[min(92%,600px)] overflow-hidden rounded-full bg-black/40">
@@ -160,24 +175,24 @@ export function SleighRun({ onClose }: { onClose: () => void }) {
       )}
 
       {/* the play area */}
-      <div ref={area} className="relative mx-auto w-full max-w-[640px] flex-1" onPointerMove={move} onPointerDown={move} style={{ transform: s.shake > 0 ? `translateX(${Math.sin(s.shake * 60) * 5}px)` : undefined }}>
+      <div ref={area} className="relative w-full flex-1" onPointerMove={move} onPointerDown={move} style={{ transform: s.shake > 0 ? `translateX(${Math.sin(s.shake * 60) * 5}px)` : undefined }}>
         <Town />
         {/* Santa's sleigh */}
-        <div className="pointer-events-none absolute top-[6%] -translate-x-1/2 whitespace-nowrap text-[30px] leading-none" style={{ left: `${s.sleigh * 100}%`, transform: `translateX(-50%) scaleX(${s.dir > 0 ? -1 : 1})` }}>🦌🛷</div>
+        <div className="pointer-events-none absolute top-[6%] -translate-x-1/2 whitespace-nowrap leading-none" style={{ fontSize: 30 * u, left: `${s.sleigh * 100}%`, transform: `translateX(-50%) scaleX(${s.dir > 0 ? -1 : 1})` }}>🦌🛷</div>
         {s.drops.map((d) => (
-          <div key={d.id} className="pointer-events-none absolute h-10 w-10" style={{ left: `${d.x * 100}%`, top: d.y, transform: `translate(-50%, -50%) rotate(${d.rot}deg)` }}><GiftArt kind={d.kind} hue={d.hue} /></div>
+          <div key={d.id} data-drop className="pointer-events-none absolute" style={{ width: 40 * u, height: 40 * u, left: `${d.x * 100}%`, top: d.y, transform: `translate(-50%, -50%) rotate(${d.rot}deg)` }}><GiftArt kind={d.kind} hue={d.hue} /></div>
         ))}
         {s.pops.map((p) => (
           <motion.div key={p.id} className="pointer-events-none absolute text-[20px] font-bold" style={{ left: `${p.x * 100}%`, top: p.y, color: p.good ? '#ffd98a' : '#ff6b6b', textShadow: '0 2px 4px #000' }} initial={{ y: 0, opacity: 1 }} animate={{ y: -40, opacity: 0 }} transition={{ duration: 0.7 }}>{p.text}</motion.div>
         ))}
         {/* the sack */}
-        <div className="pointer-events-none absolute top-[80%] -translate-x-1/2" style={{ left: `${s.sack * 100}%`, width: `${SACK_W * 100}%`, height: 64 }}><Sack /></div>
+        <div className="pointer-events-none absolute top-[74%] -translate-x-1/2" style={{ left: `${s.sack * 100}%`, width: `${SACK_W * 100}%`, height: 64 * u }}><Sack /></div>
 
         {stage === 'ready' && (
           <div className="absolute inset-0 z-10 flex flex-col items-center justify-center px-6 text-center">
             <div className="text-[54px]">🛷</div>
-            <h2 className="title text-[2.4rem] leading-none" style={{ color: '#ffd98a', textShadow: '0 0 18px #d0142c' }}>{t('Sleigh Run')}</h2>
-            <p className="mt-2 max-w-xs text-[14px] text-white/80">{t('Slide the sack to catch Santa’s presents. Golden ones pay 3, coal takes 2 away.')}</p>
+            <h2 className="title text-[clamp(2.4rem,6vw,3.6rem)] leading-none" style={{ color: '#ffd98a', textShadow: '0 0 18px #d0142c' }}>{t('Sleigh Run')}</h2>
+            <p className="mt-2 max-w-sm text-[14px] text-white/80 sm:text-[16px]">{t('Slide the sack to catch Santa’s presents. Golden ones pay 3, coal takes 2 away.')}</p>
             <p className="mt-2 text-[12px] text-white/60">{t('Up to {n} gingerbread a round · {r} rounds left today', { n: RUN_CAP, r: runs })}</p>
             {best > 0 && <p className="mt-1 text-[12px] text-white/50">{t('Best: {n}', { n: best })}</p>}
             <button type="button" data-run-start disabled={!runs} onClick={start} className="mt-5 rounded-full px-8 py-3 text-[16px] font-bold disabled:opacity-40" style={{ background: '#d0142c', boxShadow: '0 8px 20px -8px #d0142c' }}>{runs ? t('Start') : t('Come back tomorrow')}</button>
