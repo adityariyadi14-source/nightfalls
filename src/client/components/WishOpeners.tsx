@@ -8,8 +8,7 @@ import { t } from '../lib/i18n';
  * flies off, the pack sinks and the cards rise out of it as a stack, each back already glowing in its rarity's
  * colour. Tap to flip the top card, tap again to toss it aside and meet the next. A ten-pull ends with every
  * card spread out in a fan (5 · 4 · 1).
- * Luna skins come with the moon: a small moon rises over the hills, a moth's silhouette flutters across it, the
- * moon takes on the best rarity's colour and the moth lights up as the skin you pulled. */
+ * Luna skins hatch: pick one of the cocoons hanging under the moon and crack it open (see CocoonHatch). */
 
 export interface PackCard { key: string | number; color: string; rank: number; mythic?: boolean; face: (h: number) => ReactNode; caption: ReactNode }
 
@@ -467,69 +466,193 @@ function Moth({ className = '', color = '#05060d' }: { className?: string; color
   );
 }
 
-export function MoonRise({ color, rare, hero, onDone }: { color: string; rare: boolean; hero?: ReactNode; onDone: () => void }) {
-  const done = useRef(false);
-  const finish = () => { if (!done.current) { done.current = true; onDone(); } };
-  const [lit, setLit] = useState(false);
-  useEffect(() => {
-    sfx.wishOrbit();
-    const a = setTimeout(() => sfx.whoosh(), 1500);
-    const b = setTimeout(() => { setLit(true); sfx.wishStep(rare ? 2 : 0); }, 2700);
-    const c = setTimeout(() => sfx.wishMerge(), 3900);
-    const d = setTimeout(finish, 4800);
-    return () => { [a, b, c, d].forEach(clearTimeout); };
-  }, []);
-  const moon = 'min(26vmin, 150px)';
-  const stars = useMemo(() => Array.from({ length: 70 }, (_, k) => ({ x: (k * 37.7) % 100, y: (k * 23.3) % 68, s: k % 7 ? 1.5 : 2.6, o: 0.25 + (k % 4) * 0.17, tw: k % 5 === 0 })), []);
+/* ============================================================ Luna: pick a cocoon, crack it, a moth comes out
+ * Cocoons hang from a branch under a small moon, swaying in the wind. Pick one: it comes down to the middle.
+ * Tap it (or rub it) three times; each tap cracks it a little more. The third splits it open, the moth climbs
+ * out, unfolds its wings and flies up towards the moon, lighting up in the best rarity's colour. No colour
+ * shows before that, unless a Mythical is inside: then the moon goes into a red eclipse, the cocoon's veins
+ * glow red and it beats like a heart. */
+
+const COCOONS = 7;
+
+function CocoonArt({ mythic, cracks }: { mythic: boolean; cracks: number }) {
+  const CRACKS = [
+    ['M24 30 L20 40 L25 48', 'M28 70 L33 78 L29 86'],
+    ['M20 40 L13 46', 'M25 48 L30 58 L26 66', 'M33 78 L38 84'],
+    ['M26 66 L22 74 L28 70', 'M13 46 L16 56', 'M30 58 L36 54 L40 62'],
+  ];
   return (
-    <motion.div data-moon-rise className="absolute inset-0 overflow-hidden" style={{ background: 'linear-gradient(180deg, #02030a 0%, #070b24 55%, #1a1640 82%, #2a1a3a 100%)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={(e) => { e.stopPropagation(); finish(); }}>
-      {/* stars, a few twinkling */}
-      {stars.map((s, k) => <motion.span key={k} className="absolute rounded-full bg-white" style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.s, height: s.s, opacity: s.o }} animate={s.tw ? { opacity: [s.o, 1, s.o] } : undefined} transition={s.tw ? { repeat: Infinity, duration: 1.6 + (k % 3) * 0.5 } : undefined} />)}
-      {/* a shooting star */}
-      <motion.div className="absolute left-[12%] top-[12%] h-[2px] w-[120px] origin-left rounded-full" style={{ background: 'linear-gradient(90deg, transparent, #fff)', rotate: '18deg' }} initial={{ x: 0, y: 0, opacity: 0 }} animate={{ x: [0, 260], y: [0, 85], opacity: [0, 1, 0] }} transition={{ delay: 0.6, duration: 0.9 }} />
-
-      {/* the moon: small, rising over the hills */}
-      <motion.div className="absolute left-1/2 rounded-full" style={{ width: moon, height: moon, x: '-50%' }} initial={{ top: '78%' }} animate={{ top: ['78%', '26%'] }} transition={{ duration: 2.4, ease: [0.2, 0.8, 0.3, 1] }}>
-        <motion.div className="absolute -inset-[120%] rounded-full" style={{ background: `radial-gradient(circle, ${lit ? color : '#c9d4ff'}66, transparent 60%)` }} animate={{ opacity: lit ? [0.6, 1] : 0.5, scale: lit ? 1.2 : 1 }} transition={{ duration: 0.8 }} />
-        <motion.div className="absolute inset-0 rounded-full" style={{ boxShadow: `0 0 50px ${lit ? color : '#c9d4ff'}` }} animate={{ background: lit ? `radial-gradient(circle at 36% 32%, #ffffff, ${color} 60%, ${color})` : 'radial-gradient(circle at 36% 32%, #ffffff, #e6ebf7 45%, #aeb8cf)' }} transition={{ duration: 0.8 }}>
-          {[[26, 34, 16], [58, 22, 10], [58, 58, 18], [32, 66, 9]].map(([x, y, s], k) => <span key={k} className="absolute rounded-full" style={{ left: `${x}%`, top: `${y}%`, width: `${s}%`, height: `${s}%`, background: 'radial-gradient(circle at 40% 40%, rgba(40,40,80,0.22), rgba(40,40,80,0.05))' }} />)}
-        </motion.div>
-        {lit && [0, 1, 2].map((k) => <motion.div key={k} className="absolute inset-0 rounded-full border-2" style={{ borderColor: color }} initial={{ scale: 1, opacity: 0.9 }} animate={{ scale: 2.6, opacity: 0 }} transition={{ delay: k * 0.3, duration: 1.3 }} />)}
-      </motion.div>
-
-      {/* thin clouds drifting past */}
-      {[0, 1, 2].map((k) => (
-        <motion.div key={k} className="absolute h-[26px] rounded-full" style={{ top: `${30 + k * 9}%`, width: `${30 + k * 12}vw`, background: 'radial-gradient(50% 50% at 50% 50%, rgba(190,200,255,0.16), transparent)', filter: 'blur(6px)' }} initial={{ x: k % 2 ? '110vw' : '-60vw' }} animate={{ x: k % 2 ? '-60vw' : '110vw' }} transition={{ duration: 7 + k * 2, ease: 'linear' }} />
-      ))}
-
-      {/* the moth: a silhouette that flutters up and crosses the moon, then lights up as the skin */}
-      <motion.div className="absolute left-1/2 top-0" style={{ x: '-50%' }} initial={{ top: '96%', x: '-160%' }} animate={{ top: ['96%', '44%', '22%', '30%'], x: ['-160%', '60%', '-50%', '-50%'] }} transition={{ duration: 3.1, times: [0, 0.45, 0.8, 1], ease: 'easeInOut' }}>
-        <motion.div animate={{ scaleY: [1, 0.55, 1] }} transition={{ repeat: Infinity, duration: 0.32 }}>
-          {!lit && <Moth className="w-[min(18vmin,100px)]" />}
-        </motion.div>
-      </motion.div>
-      {lit && (
-        <motion.div className="absolute left-1/2 top-[30%]" style={{ x: '-50%', y: '-50%' }} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: [0.4, 1.15, 1], opacity: 1 }} transition={{ duration: 0.9, ease: [0.2, 0.9, 0.3, 1.2] }}>
-          <div className="absolute -inset-[40%] rounded-full" style={{ background: `radial-gradient(circle, ${color}88, transparent 65%)` }} />
-          <div className="relative">{hero ?? <Moth className="w-[min(22vmin,120px)]" color={color} />}</div>
-        </motion.div>
+    <svg viewBox="0 0 50 110" className="block h-full w-full overflow-visible" aria-hidden>
+      <defs>
+        <radialGradient id={mythic ? 'cc-body-m' : 'cc-body'} cx="0.38" cy="0.35" r="0.75"><stop offset="0" stopColor={mythic ? '#6a2a30' : '#e9e2cf'} /><stop offset="0.55" stopColor={mythic ? '#3a0f14' : '#bdb293'} /><stop offset="1" stopColor={mythic ? '#1a0306' : '#6f6650'} /></radialGradient>
+      </defs>
+      {/* the silk pad it hangs from */}
+      <path d="M21 4 q4 -4 8 0 l-1 6 h-6z" fill={mythic ? '#3a1015' : '#cfc6ad'} />
+      <path d="M25 8 C 8 18, 6 52, 14 78 C 18 92, 22 104, 25 106 C 28 104, 32 92, 36 78 C 44 52, 42 18, 25 8 Z" fill={mythic ? 'url(#cc-body-m)' : 'url(#cc-body)'} />
+      {/* silk wrapped round it */}
+      {[22, 34, 46, 58, 70, 82, 92].map((y, k) => <path key={k} d={`M${11 + k * 0.4} ${y} q14 ${k % 2 ? 6 : 4} 28 ${k % 2 ? -2 : 1}`} stroke={mythic ? '#ff2a44' : '#fffaf0'} strokeOpacity={mythic ? 0.45 : 0.35} strokeWidth="0.8" fill="none" />)}
+      <path d="M17 20 C 13 40, 14 62, 19 84" stroke="#fff" strokeOpacity="0.28" strokeWidth="2" fill="none" strokeLinecap="round" />
+      {mythic && (
+        <motion.g animate={{ opacity: [0.3, 1, 0.3] }} transition={{ repeat: Infinity, duration: 0.9 }}>
+          {['M25 14 C 20 30, 30 44, 22 60 C 18 72, 28 84, 25 98', 'M25 30 C 32 40, 30 50, 36 62', 'M22 60 C 16 64, 15 72, 17 80'].map((d, k) => <path key={k} d={d} stroke="#ff2a44" strokeWidth="1.2" fill="none" />)}
+        </motion.g>
       )}
-      {/* moth dust */}
-      {lit && Array.from({ length: 22 }, (_, k) => {
-        const a = (k / 22) * Math.PI * 2;
-        return <motion.span key={k} className="absolute left-1/2 top-[30%] h-1.5 w-1.5 rounded-full" style={{ background: color, boxShadow: `0 0 8px ${color}` }} initial={{ x: 0, y: 0, opacity: 1 }} animate={{ x: Math.cos(a) * 160, y: Math.sin(a) * 120 + 40, opacity: 0 }} transition={{ duration: 1.6, ease: 'easeOut' }} />;
+      {/* cracks, more with each tap */}
+      {CRACKS.slice(0, cracks).flat().map((d, k) => (
+        <g key={k}>
+          <motion.path d={d} stroke={mythic ? '#ff2a44' : '#fff5d6'} strokeWidth="3" strokeOpacity="0.35" fill="none" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.25 }} />
+          <motion.path d={d} stroke={mythic ? '#ffd0d8' : '#fffdf5'} strokeWidth="0.9" fill="none" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.25 }} />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** Half of a split cocoon, falling away. */
+function CocoonHalf({ side, mythic }: { side: 'l' | 'r'; mythic: boolean }) {
+  const d = side === 'l' ? 'M25 8 C 8 18, 6 52, 14 78 C 18 92, 22 104, 25 106 L 26 66 L 22 48 L 26 30 Z' : 'M25 8 C 42 18, 44 52, 36 78 C 32 92, 28 104, 25 106 L 26 66 L 22 48 L 26 30 Z';
+  return <svg viewBox="0 0 50 110" className="block h-full w-full overflow-visible" aria-hidden><path d={d} fill={mythic ? '#3a0f14' : '#c9bf9f'} stroke={mythic ? '#ff2a44' : '#fff'} strokeOpacity="0.4" strokeWidth="0.8" /></svg>;
+}
+
+type HatchPhase = 'choose' | 'crack' | 'hatch' | 'fly';
+
+export function CocoonHatch({ color, mythic, hero, onDone }: { color: string; mythic: boolean; hero?: ReactNode; onDone: () => void }) {
+  const [phase, setPhase] = useState<HatchPhase>('choose');
+  const [picked, setPicked] = useState<number | null>(null);
+  const [cracks, setCracks] = useState(0);
+  const rub = useRef<{ x: number; y: number; d: number } | null>(null);
+  const done = useRef(false);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const later = (ms: number, f: () => void) => timers.current.push(setTimeout(f, ms));
+  useEffect(() => { sfx.wishOrbit(); return () => timers.current.forEach(clearTimeout); }, []);
+  const finish = () => { if (!done.current) { done.current = true; onDone(); } };
+  const stars = useMemo(() => Array.from({ length: 60 }, (_, k) => ({ x: (k * 37.7) % 100, y: (k * 23.3) % 70, s: k % 7 ? 1.5 : 2.5, o: 0.25 + (k % 4) * 0.17, tw: k % 5 === 0 })), []);
+  const hang = useMemo(() => Array.from({ length: COCOONS }, (_, k) => ({ x: 12 + k * (76 / (COCOONS - 1)), len: 4 + ((k * 5) % 9), delay: -(k * 0.7), dur: 3.2 + (k % 3) * 0.6 })), []);
+  // where the branch is at x (both in % of the screen), read off its curve
+  const BR = [[0, 17.4], [10, 19.6], [20, 21.6], [30, 23.3], [40, 24.5], [50, 25.1], [60, 25], [70, 23.4], [80, 21], [90, 18], [100, 15]];
+  const branchY = (x: number) => { const i = Math.min(BR.length - 2, Math.floor(x / 10)); const [x0, y0] = BR[i]; const [, y1] = BR[i + 1]; return 9 + y0 + ((y1 - y0) * (x - x0)) / 10 - 0.4; }; // % from the top, the branch dips in the middle
+
+  const pick = (k: number) => {
+    if (picked !== null) return;
+    setPicked(k);
+    sfx.select(); later(150, () => sfx.whoosh());
+    if (mythic) later(500, () => sfx.wishStep(0));
+    later(1100, () => setPhase('crack'));
+  };
+  const crack = () => {
+    if (phase !== 'crack') return;
+    const next = cracks + 1;
+    setCracks(next);
+    sfx.paper();
+    if (mythic) sfx.wishStep(Math.min(next, 2));
+    if (next >= 3) {
+      later(250, () => { setPhase('hatch'); sfx.whoosh(); if (mythic) sfx.wishMerge(); });
+      later(1700, () => { setPhase('fly'); sfx.wishStep(2); });
+      later(3300, finish);
+    }
+  };
+
+  const W = 'min(12vw, 64px)';
+  return (
+    <motion.div data-moon-rise data-cocoon className="absolute inset-0 select-none overflow-hidden" style={{ background: 'linear-gradient(180deg, #02030a 0%, #070b24 55%, #141838 85%, #1c1a36 100%)', touchAction: 'none' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      onClick={(e) => { e.stopPropagation(); if (phase === 'crack') crack(); }}
+      onPointerDown={(e) => { rub.current = { x: e.clientX, y: e.clientY, d: 0 }; }}
+      onPointerMove={(e) => {
+        // rubbing the cocoon cracks it too
+        if (!rub.current || phase !== 'crack') return;
+        rub.current.d += Math.hypot(e.clientX - rub.current.x, e.clientY - rub.current.y);
+        rub.current.x = e.clientX; rub.current.y = e.clientY;
+        if (rub.current.d > 140) { rub.current.d = 0; crack(); }
+      }}
+      onPointerUp={() => { rub.current = null; }}>
+      {stars.map((s, k) => <motion.span key={k} className="absolute rounded-full bg-white" style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.s, height: s.s, opacity: s.o }} animate={s.tw ? { opacity: [s.o, 1, s.o] } : undefined} transition={s.tw ? { repeat: Infinity, duration: 1.6 + (k % 3) * 0.5 } : undefined} />)}
+
+      {/* a small moon, which goes into a red eclipse when a Mythical is inside */}
+      <div className="absolute right-[12%] top-[3%] rounded-full" style={{ width: 'min(12vmin, 84px)', height: 'min(12vmin, 84px)' }}>
+        <motion.div className="absolute -inset-[90%] rounded-full" style={{ background: `radial-gradient(circle, ${phase === 'fly' ? color : mythic && picked !== null ? '#ff2a44' : '#c9d4ff'}55, transparent 60%)` }} animate={{ scale: phase === 'fly' ? 1.4 : 1 }} transition={{ duration: 0.8 }} />
+        <motion.div className="absolute inset-0 rounded-full" animate={{ background: phase === 'fly' ? `radial-gradient(circle at 36% 32%, #fff, ${color} 65%)` : mythic && picked !== null ? 'radial-gradient(circle at 40% 38%, #ff8a7a, #b0101c 60%, #4a0008)' : 'radial-gradient(circle at 36% 32%, #ffffff, #e6ebf7 45%, #aeb8cf)' }} transition={{ duration: 1.2 }} />
+        {mythic && picked !== null && phase !== 'fly' && <motion.div className="absolute inset-0 rounded-full bg-[#05000a]" initial={{ x: '-110%' }} animate={{ x: '-18%' }} transition={{ duration: 2, ease: 'easeInOut' }} />}
+      </div>
+
+      {/* the branch */}
+      <svg className="absolute inset-x-0 top-[9%] h-[40%] w-full" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden>
+        <path d="M-4 17 C 20 24, 45 27, 60 25 S 90 18, 104 14" stroke="#0b0708" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+        <path d="M60 25 C 66 20, 70 18, 76 17" stroke="#0b0708" strokeWidth="1" fill="none" />
+        {[[18, 21], [40, 25.5], [76, 17], [88, 16.5]].map(([x, y], k) => <path key={k} d={`M${x} ${y} q3 -4 7 -3 q-3 3 -7 3z`} fill="#0f1a12" />)}
+      </svg>
+
+      {/* the cocoons */}
+      {hang.map((h, k) => {
+        const chosen = picked === k;
+        const other = picked !== null && !chosen;
+        const top = branchY(h.x);
+        return (
+          <motion.div key={k} data-cocoon-choice={k} className="absolute" style={{ width: W, x: '-50%', zIndex: chosen ? 5 : 2 }}
+            initial={{ left: `${h.x}%`, top: `${top}%`, opacity: 0 }}
+            animate={chosen ? { left: '50%', top: '30%', opacity: phase === 'hatch' || phase === 'fly' ? 1 : 1 } : other ? { left: `${h.x}%`, top: `${top}%`, opacity: 0.15 } : { left: `${h.x}%`, top: `${top}%`, opacity: 1 }}
+            transition={chosen ? { duration: 1, ease: [0.3, 0, 0.2, 1] } : { duration: 0.6, delay: picked === null ? 0.2 + k * 0.08 : 0 }}
+            onClick={(e) => { if (picked === null) { e.stopPropagation(); pick(k); } }}>
+            {/* sway from the thread, stopping once picked */}
+            <div className="origin-top" style={picked === null ? { animation: `cocoon-sway ${h.dur}s ease-in-out ${h.delay}s infinite` } : undefined}>
+              <motion.div className="mx-auto w-px" style={{ background: 'linear-gradient(180deg, rgba(255,255,255,0.15), rgba(255,255,255,0.5))' }} animate={{ height: chosen ? 0 : `${h.len}vh`, opacity: chosen ? 0 : 1 }} transition={{ duration: 0.6 }} />
+              <motion.div className="relative mx-auto" style={{ width: W, aspectRatio: '50 / 110' }} animate={{ scale: chosen ? 3.2 : 1 }} transition={{ duration: 1, ease: [0.3, 0, 0.2, 1] }}>
+                {/* the beat of a Mythical, the wobble of each crack */}
+                <motion.div key={`w${cracks}`} className="absolute inset-0" style={{ transformOrigin: '50% 10%' }}
+                  animate={chosen && phase === 'crack' ? (cracks ? { rotate: [0, -7, 6, -4, 2, 0] } : mythic ? { scale: [1, 1.05, 1, 1.07, 1] } : { rotate: [0, 1.5, -1.5, 0] }) : {}}
+                  transition={chosen && phase === 'crack' && !cracks ? { repeat: Infinity, duration: mythic ? 1 : 2.4 } : { duration: 0.45 }}>
+                  {!(chosen && (phase === 'hatch' || phase === 'fly')) && <CocoonArt mythic={mythic && chosen} cracks={chosen ? cracks : 0} />}
+                </motion.div>
+                {/* split open */}
+                {chosen && (phase === 'hatch' || phase === 'fly') && (
+                  <>
+                    <motion.div className="absolute inset-0" initial={{ rotate: 0, x: 0, y: 0, opacity: 1 }} animate={{ rotate: -40, x: '-60%', y: '120%', opacity: 0 }} transition={{ duration: 1.1, ease: [0.5, 0, 0.75, 0] }}><CocoonHalf side="l" mythic={mythic} /></motion.div>
+                    <motion.div className="absolute inset-0" initial={{ rotate: 0, x: 0, y: 0, opacity: 1 }} animate={{ rotate: 40, x: '60%', y: '120%', opacity: 0 }} transition={{ duration: 1.1, ease: [0.5, 0, 0.75, 0] }}><CocoonHalf side="r" mythic={mythic} /></motion.div>
+                  </>
+                )}
+              </motion.div>
+            </div>
+          </motion.div>
+        );
       })}
 
-      {/* the hills and the town on the horizon */}
-      <svg className="absolute inset-x-0 bottom-0 h-[30%] w-full" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden>
+      {/* the moth: folded, then unfolding, then flying up to the moon and lighting up */}
+      {(phase === 'hatch' || phase === 'fly') && (
+        <motion.div className="absolute left-1/2 top-[44%]" style={{ x: '-50%', y: '-50%', zIndex: 6 }}
+          initial={{ scale: 0.5 }} animate={phase === 'fly' ? { left: ['50%', '62%', '50%'], top: ['44%', '26%', '34%'], scale: [1, 1.1, 1.25] } : { scale: [0.5, 1] }} transition={phase === 'fly' ? { duration: 1.4, ease: 'easeInOut' } : { duration: 0.6 }}>
+          {phase === 'fly' && <motion.div className="absolute -inset-[90%] rounded-full" style={{ background: `radial-gradient(circle, ${color}aa, transparent 65%)` }} initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1.2 }} transition={{ duration: 0.8 }} />}
+          <motion.div initial={{ scaleX: 0.15 }} animate={{ scaleX: phase === 'hatch' ? [0.15, 0.15, 1, 0.6, 1] : [1, 0.55, 1] }} transition={phase === 'hatch' ? { duration: 1.3, times: [0, 0.3, 0.6, 0.8, 1] } : { repeat: Infinity, duration: 0.35 }}>
+            {phase === 'fly' && hero ? <div className="relative">{hero}</div> : <Moth className="w-[min(30vmin,170px)]" color={mythic ? '#3a0008' : '#cfd6ea'} />}
+          </motion.div>
+        </motion.div>
+      )}
+      {/* scales of light shaken off the wings */}
+      {phase === 'fly' && Array.from({ length: 26 }, (_, k) => {
+        const a = (k / 26) * Math.PI * 2;
+        return <motion.span key={k} className="absolute left-1/2 top-[34%] h-1.5 w-1.5 rounded-full" style={{ background: color, boxShadow: `0 0 8px ${color}`, zIndex: 6 }} initial={{ x: 0, y: 0, opacity: 1 }} animate={{ x: Math.cos(a) * 180, y: Math.sin(a) * 130 + 60, opacity: 0 }} transition={{ duration: 1.6, ease: 'easeOut' }} />;
+      })}
+      {/* a Mythical splits the night */}
+      {mythic && (phase === 'hatch' || phase === 'fly') && (
+        <>
+          <motion.div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(circle at 50% 40%, #fff, #ff2a44 30%, transparent 70%)', zIndex: 7 }} initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 1 }} />
+          <svg className="pointer-events-none absolute inset-0 h-full w-full" style={{ zIndex: 7 }} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+            {['M48 0 L44 14 L50 22 L42 38', 'M70 0 L66 10 L74 20 L68 34', 'M20 0 L26 12 L18 24 L24 36'].map((d, k) => <motion.path key={k} d={d} stroke="#ff3a52" strokeWidth="0.6" fill="none" vectorEffect="non-scaling-stroke" initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0.3, 1, 0] }} transition={{ duration: 0.7, delay: k * 0.25, repeat: 2, repeatDelay: 0.4 }} />)}
+          </svg>
+        </>
+      )}
+
+      {/* the hills */}
+      <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-[22%] w-full" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden>
         <path d="M0 55 Q60 30 120 50 T240 45 T400 40 V100 H0z" fill="#0b0c22" />
         <path d="M0 75 Q80 55 160 70 T320 62 T400 70 V100 H0z" fill="#05060f" />
-        {[40, 70, 150, 230, 300, 350].map((x, k) => <rect key={k} x={x} y={72 - (k % 3) * 3} width="2" height="2" fill="#ffd98a" opacity="0.7" />)}
       </svg>
 
       {/* the burst into the reveal */}
-      <motion.div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(circle at 50% 30%, #fff, ${color} 30%, transparent 70%)` }} initial={{ opacity: 0 }} animate={{ opacity: [0, 0, 1, 0] }} transition={{ duration: 4.8, times: [0, 0.8, 0.9, 1] }} />
-      <div className="pointer-events-none absolute inset-x-0 bottom-6 text-center text-[11px] uppercase tracking-[0.3em] text-white/45">{t('tap to continue')}</div>
+      {phase === 'fly' && <motion.div className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(circle at 50% 34%, #fff, ${color} 30%, transparent 70%)`, zIndex: 8 }} initial={{ opacity: 0 }} animate={{ opacity: [0, 0, 1] }} transition={{ duration: 1.6, times: [0, 0.6, 1] }} />}
+
+      <div className="pointer-events-none absolute inset-x-0 bottom-6 text-center text-[12px] uppercase tracking-[0.3em] text-white/60" style={{ zIndex: 9 }}>
+        {phase === 'choose' && picked === null && <motion.span animate={{ opacity: [0.4, 1, 0.4] }} transition={{ repeat: Infinity, duration: 1.8 }}>{t('Pick a cocoon')}</motion.span>}
+        {phase === 'crack' && <span>{t('Tap or rub it to crack it open')} · {cracks}/3</span>}
+      </div>
     </motion.div>
   );
 }

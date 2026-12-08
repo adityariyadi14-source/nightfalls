@@ -27,7 +27,7 @@ import { claimable } from '../lib/progress';
 import { useLook } from '../lib/look';
 import { Group, IOS, IosButton, IosPage, NavBar, Row, Segmented, SPRING } from '../components/ios';
 import { Still } from '../components/Still';
-import { CardPack, MoonRise } from '../components/WishOpeners';
+import { CardPack, CocoonHatch } from '../components/WishOpeners';
 
 const ORDER: Rarity[] = RARITY_ORDER;
 const KIND_COLOR: Record<FateKind, string> = { enhanced: '#d9c6ff', standard: '#a8d4ff', moon: '#c6d6ff', lup: '#ffc27a', dusk: '#c9a8ff', ink: '#7fe0cf', lamp: '#ffd27a', luna: '#cfe3ff' };
@@ -498,7 +498,7 @@ function WishCinematic({ results, onClose, kind = 'enhanced' }: { results: PullR
                 </div>
               )
             }))} />
-            : <MoonRise color={tierColor(best)} rare={rank(best) >= 3} hero={(() => { const f = results.reduce((b, r) => (rank(r.frame.rarity) > rank(b.frame.rarity) ? r : b), results[0]).frame; return <MiniMoth def={f} size={Math.min(160, Math.round(window.innerWidth * 0.36))} />; })()} onDone={() => { setOpening(false); setStage('item'); }} />}
+            : <CocoonHatch color={tierColor(best)} mythic={best === 'mythical'} hero={(() => { const f = results.reduce((b, r) => (rank(r.frame.rarity) > rank(b.frame.rarity) ? r : b), results[0]).frame; return <MiniMoth def={f} size={Math.min(160, Math.round(window.innerWidth * 0.36))} />; })()} onDone={() => { setOpening(false); setStage('item'); }} />}
         </div>
       )}
       {stage !== 'summary' && stage !== 'item' && <Sky stage={stage} />}

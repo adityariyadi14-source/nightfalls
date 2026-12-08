@@ -683,3 +683,5 @@ html.calm .home-cloud, html.calm .home-shoot, html.calm .home-float { animation:
 @keyframes pack-foil { to { transform: rotate(360deg); } }
 .pack-gloss { animation: pack-gloss 4.5s ease-in-out infinite; left: -40%; }
 @keyframes pack-gloss { 0%, 55% { transform: translateX(0); } 100% { transform: translateX(450%); } }
+/* cocoons swaying on their threads in the Luna wish */
+@keyframes cocoon-sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
