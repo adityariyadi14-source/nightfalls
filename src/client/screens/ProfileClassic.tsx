@@ -141,7 +141,7 @@ export function ProfileClassic({ wide }: { wide?: boolean } = {}) {
     <div data-profile="classic" className="relative min-h-screen overflow-hidden pb-16" style={{ background: 'radial-gradient(70% 50% at 50% 0%, rgba(255,190,90,0.14), transparent 70%), radial-gradient(120% 90% at 50% 40%, #1d1512, #0a0706 80%)' }}>
       <div className={`mx-auto px-4 pt-4 ${wide ? 'max-w-xl lg:max-w-5xl' : 'max-w-xl'}`}>
         <div className="flex items-center justify-between">
-          <button type="button" onClick={() => { sfx.click(); history.length > 1 ? history.back() : navigate('/'); }} className="flex h-11 w-11 items-center justify-center rounded-full bg-[#efe9df] text-[#1c1816] shadow-[0_4px_0_rgba(0,0,0,0.5)]" aria-label={t('Back')}><Icon name="back" size={18} /></button>
+          <button type="button" data-edge="left" onClick={() => { sfx.click(); history.length > 1 ? history.back() : navigate('/'); }} className="flex h-11 w-11 items-center justify-center rounded-full bg-[#efe9df] text-[#1c1816] shadow-[0_4px_0_rgba(0,0,0,0.5)]" aria-label={t('Back')}><Icon name="back" size={18} /></button>
           <h1 className="font-['Anton'] text-[26px] uppercase tracking-wide text-[#f3ece0]">{t('Profile')}</h1>
           <span className="w-11" />
         </div>

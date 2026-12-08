@@ -334,7 +334,7 @@ export function SketchGame({ view: v, actions, roomCode }: { view: SkView; actio
     <SkScene>
       <div className="mx-auto max-w-2xl px-3 pt-3">
         <div className="flex items-center justify-between gap-2">
-          <button type="button" onClick={actions.leave} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40" aria-label={t('Leave')}><Icon name="back" size={18} /></button>
+          <button type="button" data-edge="left" onClick={actions.leave} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40" aria-label={t('Leave')}><Icon name="back" size={18} /></button>
           <div className="text-center">
             <div className="font-['Permanent_Marker'] text-[22px] leading-none">Sketch Artist</div>
             <div className="text-[11px] tracking-[0.2em]" style={{ color: DIM }}>{t('Round {n}/{m}', { n: Math.min(v.round + 1, v.totalRounds), m: v.totalRounds })}{roomCode ? ` · ${roomCode}` : ''}</div>
@@ -429,9 +429,9 @@ export function SketchHub() {
     <SkScene>
       <div className="hub-scale mx-auto max-w-md px-4 pt-4">
         <div className="flex items-center justify-between">
-          <button type="button" onClick={() => navigate('/')} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40" aria-label={t('Home')}><Icon name="back" size={18} /></button>
+          <button type="button" data-edge="left" onClick={() => navigate('/')} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40" aria-label={t('Home')}><Icon name="back" size={18} /></button>
           <span className="rounded-full bg-black/40 p-1"><LangSwitch /></span>
-          <button type="button" onClick={() => setHelp(true)} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40 font-['Anton'] text-[18px]">?</button>
+          <button type="button" data-edge="right" onClick={() => setHelp(true)} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40 font-['Anton'] text-[18px]">?</button>
         </div>
         <motion.div className="mt-10 text-center" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
           <div className="mx-auto w-fit rotate-[-3deg] rounded-[4px] p-3 shadow-[0_12px_24px_-8px_rgba(0,0,0,0.8)]" style={{ background: PAPER }}>
@@ -499,7 +499,7 @@ export function SketchLocal() {
     return (
       <SkScene>
         <div className="mx-auto max-w-md px-4 pt-4">
-          <button type="button" onClick={() => navigate('/sketch')} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40"><Icon name="back" size={18} /></button>
+          <button type="button" data-edge="left" onClick={() => navigate('/sketch')} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40"><Icon name="back" size={18} /></button>
           <div className="mt-8 space-y-4 rounded-[12px] bg-black/45 p-4">
             <div className="font-['Permanent_Marker'] text-[26px]">{t('Who is at the table?')}</div>
             {names.map((n, i) => (
@@ -523,7 +523,7 @@ export function SketchLocal() {
     <SkScene>
       <div className="mx-auto max-w-2xl px-3 pt-3">
         <div className="flex items-center justify-between">
-          <button type="button" onClick={() => navigate('/sketch')} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40"><Icon name="back" size={18} /></button>
+          <button type="button" data-edge="left" onClick={() => navigate('/sketch')} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40"><Icon name="back" size={18} /></button>
           <div className="font-['Permanent_Marker'] text-[22px]">Sketch Artist</div>
           {s.phase === 'draw' ? <Timer endsAt={s.phaseEndsAt} total={s.settings.seconds} /> : <span className="w-12" />}
         </div>

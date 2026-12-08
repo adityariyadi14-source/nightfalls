@@ -109,13 +109,13 @@ export function UndercoverGame({ view, actions, conn, roomCode, scores }: { view
       {crack && view.phase === 'discuss' && <GlassCrack k={crack.k} x={crack.x} y={crack.y} />}
       {/* top bar */}
       <div className="flex items-center justify-between gap-2">
-        <button type="button" onClick={() => setConfirmLeave(true)} className="uc-round !h-11 !w-11 bg-[#efe9df] text-[#1c1816]" aria-label={t('Leave')}><Icon name="back" size={18} /></button>
+        <button type="button" data-edge="left" onClick={() => setConfirmLeave(true)} className="uc-round !h-11 !w-11 bg-[#efe9df] text-[#1c1816]" aria-label={t('Leave')}><Icon name="back" size={18} /></button>
         <div className="flex items-center gap-2">
           {roomCode && <span className="chip">#{roomCode}</span>}
           <span className="chip">{view.round ? t('Round {n}', { n: view.round }) : t('Start')}</span>
           {conn && conn !== 'online' && <span className="chip !bg-[#f2b134]">{t('reconnecting…')}</span>}
         </div>
-        <button type="button" onClick={() => setHelp(true)} className="uc-round !h-11 !w-11 bg-[#2f7fd0] font-['Anton'] text-[24px] text-white" aria-label={t('Help')}>?</button>
+        <button type="button" data-edge="right" onClick={() => setHelp(true)} className="uc-round !h-11 !w-11 bg-[#2f7fd0] font-['Anton'] text-[24px] text-white" aria-label={t('Help')}>?</button>
       </div>
 
       {view.phase !== 'reveal' && view.phase !== 'gameOver' && (

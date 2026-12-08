@@ -128,9 +128,9 @@ function Verdict({ text, good, big }: { text: string; good: boolean; big?: boole
 function Header({ title, s, back = '/casino' }: { title: string; s: CasinoSave; back?: string }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <button type="button" onClick={() => { sfx.click(); navigate(back); }} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/45" aria-label={t('Back')}><Icon name="back" size={18} /></button>
+      <button type="button" data-edge="left" onClick={() => { sfx.click(); navigate(back); }} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/45" aria-label={t('Back')}><Icon name="back" size={18} /></button>
       <div className="min-w-0 truncate font-['Anton'] text-[20px] uppercase tracking-wide" style={{ color: BRASS }}>{title}</div>
-      <Purse chips={s.chips} />
+      <span data-edge="right"><Purse chips={s.chips} /></span>
     </div>
   );
 }
@@ -150,9 +150,9 @@ export function CasinoHub() {
     <CasinoScene>
       <div className="hub-scale mx-auto max-w-xl px-4 pt-4">
         <div className="flex items-center justify-between">
-          <button type="button" onClick={() => { sfx.click(); navigate('/'); }} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/45" aria-label={t('Back')}><Icon name="back" size={18} /></button>
+          <button type="button" data-edge="left" onClick={() => { sfx.click(); navigate('/'); }} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/45" aria-label={t('Back')}><Icon name="back" size={18} /></button>
           <LangSwitch />
-          <Purse chips={s.chips} />
+          <span data-edge="right"><Purse chips={s.chips} /></span>
         </div>
         <div className="mt-6"><Neon /></div>
         <div className="mx-auto mt-5 max-w-sm"><Heat heat={s.heat} /></div>

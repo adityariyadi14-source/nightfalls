@@ -143,7 +143,7 @@ export function MainMenu() {
     <Page wide>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-2 border-b border-line/60 pb-3 text-[11px] font-bold uppercase tracking-[0.2em] text-muted">
         <span className="flex items-center gap-3">
-          <button type="button" onClick={() => { sfx.click(); navigate('/'); }} className="inline-flex items-center gap-1.5 border border-line px-2 py-1 text-fg hover:border-accent hover:text-accent"><Icon name="back" size={12} /> {t('Choose game')}</button>
+          <button type="button" data-edge="left" onClick={() => { sfx.click(); navigate('/'); }} className="inline-flex items-center gap-1.5 border border-line px-2 py-1 text-fg hover:border-accent hover:text-accent"><Icon name="back" size={12} /> {t('Choose game')}</button>
           <span className="hidden sm:inline"><span className="text-accent">■</span> {t("Nightfalls terminal")}</span>
         </span>
         <span className="flex items-center gap-3"><LangSwitch /><span className="tabular-nums">{clock} · <span className={statusColor}>{statusText}</span> · v{VERSION_LABEL}</span></span>

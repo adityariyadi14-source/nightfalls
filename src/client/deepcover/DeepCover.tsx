@@ -270,7 +270,7 @@ function Pill({ children, onClick, ghost, className = '', submit, disabled }: { 
   );
 }
 function BackBtn({ to }: { to: string }) {
-  return <button type="button" onClick={() => { sfx.click(); navigate(to); }} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full" style={{ color: PALE, boxShadow: 'inset 0 0 0 1px rgba(185,196,216,0.25)' }} aria-label={t('Back')}><Icon name="back" size={16} /></button>;
+  return <button type="button" data-edge="left" onClick={() => { sfx.click(); navigate(to); }} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full" style={{ color: PALE, boxShadow: 'inset 0 0 0 1px rgba(185,196,216,0.25)' }} aria-label={t('Back')}><Icon name="back" size={16} /></button>;
 }
 function saveOf() { const s = getPrefs().deepcover; return { daily: s?.daily ?? {}, best: s?.best ?? 0, ascent: s?.ascent ?? {} }; }
 const moonsOf = (tiers: number[]) => tiers.map((tr) => (tr === 0 ? MISS_MOON : tr === 6 ? MOLE_MOON : TIER_SQUARE[tr as Tier])).join('');

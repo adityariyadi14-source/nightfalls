@@ -151,7 +151,7 @@ export function TopBar({ title, onBack, right }: { title?: ReactNode; onBack?: (
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-line/60 pb-4">
       <div className="flex min-w-0 items-center gap-3">
         {onBack && (
-          <button onClick={() => { sfx.click(); onBack(); }} className="flex h-10 w-10 shrink-0 items-center justify-center border border-line bg-ink/60 hover:border-accent hover:text-accent" aria-label="Back">
+          <button data-edge="left" onClick={() => { sfx.click(); onBack(); }} className="flex h-10 w-10 shrink-0 items-center justify-center border border-line bg-ink/60 hover:border-accent hover:text-accent" aria-label="Back">
             <Icon name="back" />
           </button>
         )}

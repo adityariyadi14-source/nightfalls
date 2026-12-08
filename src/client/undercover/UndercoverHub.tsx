@@ -24,7 +24,7 @@ import { BoardStrings, CameraRig, Scatter, GlassCrack, HangingLamp, SpyMark, Sta
 /** Round buttons in the corners: back to the game picker (or one step back), and help. */
 export function HomeButton({ to = '/' }: { to?: string }) {
   return (
-    <button type="button" onClick={() => { sfx.click(); navigate(to); }} className="uc-round !h-12 !w-12 bg-[#efe9df] text-[#1c1816]" aria-label={to === '/' ? t('Choose game') : t('Back')}>
+    <button type="button" data-edge="left" onClick={() => { sfx.click(); navigate(to); }} className="uc-round !h-12 !w-12 bg-[#efe9df] text-[#1c1816]" aria-label={to === '/' ? t('Choose game') : t('Back')}>
       <Icon name="back" size={20} />
     </button>
   );
@@ -32,7 +32,7 @@ export function HomeButton({ to = '/' }: { to?: string }) {
 
 function HelpButton() {
   return (
-    <button type="button" onClick={() => { sfx.click(); navigate('/undercover/intro'); }} className="uc-round !h-12 !w-12 bg-[#2f7fd0] font-['Anton'] text-[26px] text-white" aria-label={t('How to play')}>?</button>
+    <button type="button" data-edge="right" onClick={() => { sfx.click(); navigate('/undercover/intro'); }} className="uc-round !h-12 !w-12 bg-[#2f7fd0] font-['Anton'] text-[26px] text-white" aria-label={t('How to play')}>?</button>
   );
 }
 

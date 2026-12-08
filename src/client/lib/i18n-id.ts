@@ -3696,4 +3696,9 @@ export const ID: Record<string, string> = {
   "Fly Luna to the red moon.": "Terbangkan Luna ke bulan merah.",
   "The house is always watching.": "Bandar selalu mengawasi.",
   "Everyone remembers. One of you lies.": "Semua ingat. Satu di antara kalian berbohong.",
+  "Slash": "Sayat",
+  "Swipe across to slash it open": "Geser melintang untuk menyayat pack",
+  "Tap to flip": "Ketuk untuk membalik",
+  "Tap for the next card": "Ketuk untuk kartu berikutnya",
+  "Tap to finish": "Ketuk untuk selesai",
 };

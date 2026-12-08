@@ -6,6 +6,7 @@ import { ProfileHost } from './components/PlayerProfile';
 import { startFriendNet } from './lib/friends';
 import { XmasGameFx, XmasIntroLayer, XmasLayer } from './components/XmasFx';
 import { useEffect, useState } from 'react';
+import { startEdges } from './lib/edges';
 import { MotionConfig, motion } from 'framer-motion';
 import { useCalm } from './lib/motion';
 import { Background } from './components/Background';
@@ -50,6 +51,7 @@ import { ROOMS_AVAILABLE } from './lib/env';
 export default function App() {
   // friends can see you online, add you by your code and invite you, whenever the app is open
   useEffect(() => { const id = setTimeout(() => startFriendNet(), 2500); return () => clearTimeout(id); }, []);
+  useEffect(() => { startEdges(); }, []);
   const parsed = useRoute();
   const [initialRoute] = useState(parsed.name);
   const route = !ROOMS_AVAILABLE && ['create', 'join', 'room'].includes(parsed.name) ? { name: 'menu' as const } : parsed;

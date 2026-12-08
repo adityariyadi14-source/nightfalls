@@ -40,7 +40,7 @@ export function NewYear() {
     <div className="relative min-h-full overflow-hidden pb-16 text-white" style={{ background: 'radial-gradient(80% 50% at 50% 0%, rgba(120,90,255,0.35), transparent 70%), radial-gradient(70% 50% at 50% 100%, rgba(255,140,60,0.18), transparent 70%), linear-gradient(180deg, #0a0820, #05040e)' }}>
       <Fireworks key={burst} rate={struck ? 1.4 : left < 60000 ? 1.2 : 0.35} burst={struck ? 8 : 0} z={1} className="fixed inset-0" />
       <div className="relative z-10 mx-auto max-w-3xl px-4 pt-12">
-        <button type="button" onClick={() => { sfx.click(); navigate('/'); }} className="rounded-full border border-white/20 bg-black/40 px-3 py-1.5 text-[13px]">← {t('Back')}</button>
+        <button type="button" data-edge="left" onClick={() => { sfx.click(); navigate('/'); }} className="rounded-full border border-white/20 bg-black/40 px-3 py-1.5 text-[13px]">← {t('Back')}</button>
         <div className="mt-8 text-center" data-ny-head>
           {struck ? (
             <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 120, damping: 12 }}>

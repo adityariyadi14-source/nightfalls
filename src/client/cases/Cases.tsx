@@ -80,8 +80,8 @@ export function CasesHub() {
     <DeskScene>
       <div className="hub-scale mx-auto max-w-xl px-4 pt-4">
         <div className="flex items-center justify-between">
-          <button type="button" onClick={() => navigate('/')} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40" aria-label={t('Home')}><Icon name="back" size={18} /></button>
-          <span className="rounded-full bg-black/40 p-1"><LangSwitch /></span>
+          <button type="button" data-edge="left" onClick={() => navigate('/')} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40" aria-label={t('Home')}><Icon name="back" size={18} /></button>
+          <span data-edge="right" className="rounded-full bg-black/40 p-1"><LangSwitch /></span>
         </div>
         <motion.div className="mt-8 text-center" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
           <div className="text-[12px] uppercase tracking-[0.4em]" style={{ color: GOLD }}>{t('Game 5')} · {t('Solo')}</div>
@@ -336,7 +336,7 @@ export function CaseRun({ id }: { id: string }) {
     <DeskScene>
       <div className="mx-auto max-w-2xl px-3 pt-3">
         <div className="flex items-center justify-between gap-2">
-          <button type="button" onClick={() => navigate('/cases')} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40" aria-label={t('Back')}><Icon name="back" size={18} /></button>
+          <button type="button" data-edge="left" onClick={() => navigate('/cases')} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40" aria-label={t('Back')}><Icon name="back" size={18} /></button>
           <div className="min-w-0 text-center">
             <div className="truncate font-serif text-[20px] italic leading-tight">{title}</div>
             <div className="text-[11px] uppercase tracking-[0.25em]" style={{ color: DIFF_COLOR[d] }}>{n}×{n} · {t(DIFF_LABEL[d])}</div>

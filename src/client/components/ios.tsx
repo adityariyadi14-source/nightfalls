@@ -45,14 +45,14 @@ export function NavBar({ back, backLabel, title, right, tint = IOS.blue, onBack 
       <div className="relative grid h-11 grid-cols-[1fr_auto_1fr] items-center">
         <div className="flex">
           {(back || onBack) && (
-            <button type="button" onClick={() => { sfx.click(); onBack ? onBack() : navigate(back!); }} className="flex h-11 items-center gap-0.5 rounded-lg pl-1 pr-2 text-[17px] active:opacity-50" style={{ color: tint }} aria-label={backLabel ?? t('Back')}>
+            <button type="button" data-edge="left" onClick={() => { sfx.click(); onBack ? onBack() : navigate(back!); }} className="flex h-11 items-center gap-0.5 rounded-lg pl-1 pr-2 text-[17px] active:opacity-50" style={{ color: tint }} aria-label={backLabel ?? t('Back')}>
               <svg width="13" height="21" viewBox="0 0 13 21" aria-hidden><path d="M11 2 2.5 10.5 11 19" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
               <span className="ml-1.5 max-w-[9rem] truncate">{backLabel ?? t('Back')}</span>
             </button>
           )}
         </div>
         <div className="truncate px-2 text-center text-[17px] font-semibold tracking-[-0.02em]">{title}</div>
-        <div className="flex justify-end pr-1">{right}</div>
+        <div className="flex justify-end pr-1"><div data-edge="right" className="flex">{right}</div></div>
       </div>
     </div>
   );

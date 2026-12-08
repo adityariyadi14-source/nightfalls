@@ -472,8 +472,24 @@ function WishCinematic({ results, onClose, kind = 'enhanced' }: { results: PullR
     <motion.div className="fixed inset-0 z-[70] overflow-hidden bg-black text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={next}>
       {opening && (
         <div className="absolute inset-0 z-10">
-          {opener === 'pack' ? <CardPack count={results.length} color={tierColor(best)} rare={rank(best) >= 3} onDone={() => { setOpening(false); setStage('item'); }} />
-            : <MoonRise color={tierColor(best)} rare={rank(best) >= 3} onDone={() => { setOpening(false); setStage('item'); }} />}
+          {opener === 'pack' ? <CardPack color={tierColor(best)} rare={rank(best) >= 3} onDone={onClose} cards={order.map((r, k) => ({
+              key: k,
+              color: tierColor(r.frame.rarity),
+              rank: rank(r.frame.rarity),
+              face: (h: number) => <MiniCard def={r.frame} size={h} />,
+              caption: (
+                <div className="flex flex-col items-center">
+                  <div className="text-[18px] tracking-[0.3em]" style={{ color: tierColor(r.frame.rarity) }}>{'★'.repeat(rank(r.frame.rarity) + 2)}</div>
+                  <div className="font-['Anton'] text-[26px] uppercase leading-none tracking-wide">{t(r.frame.name)}</div>
+                  <div className="mt-2">
+                    {r.stella ? <span className="text-[13px] font-bold text-[#ffe08a]">✦ {t('+1 Stella')}</span>
+                      : r.duplicate ? <span className="inline-flex items-center gap-2 rounded-full border border-[#7fe3ff]/50 bg-[#7fe3ff]/10 px-3 py-1 text-[13px]"><ShardIcon /> {t('Duplicate → +{n} shards', { n: r.refund })}</span>
+                      : <span className="rounded-full bg-[#d01f1f] px-3 py-1 text-[12px] font-bold uppercase tracking-wider">{t('New!')}</span>}
+                  </div>
+                </div>
+              )
+            }))} />
+            : <MoonRise color={tierColor(best)} rare={rank(best) >= 3} hero={(() => { const f = results.reduce((b, r) => (rank(r.frame.rarity) > rank(b.frame.rarity) ? r : b), results[0]).frame; return <MiniMoth def={f} size={Math.min(160, Math.round(window.innerWidth * 0.36))} />; })()} onDone={() => { setOpening(false); setStage('item'); }} />}
         </div>
       )}
       {stage !== 'summary' && stage !== 'item' && <Sky stage={stage} />}
@@ -1443,8 +1459,8 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
       {Array.from({ length: 40 }, (_, k) => <span key={k} className="pointer-events-none absolute h-[2px] w-[2px] rounded-full bg-white" style={{ left: `${(k * 37) % 100}%`, top: `${(k * 53) % 70}%`, opacity: 0.15 + ((k * 7) % 10) / 25 }} />)}
       <div className={`relative mx-auto px-4 pt-4 ${tab === 'closet' ? 'max-w-3xl lg:max-w-6xl' : 'max-w-3xl'}`}>
         <div className="flex items-center justify-between gap-2">
-          <button type="button" onClick={() => { sfx.click(); history.length > 1 ? history.back() : navigate('/'); }} className="flex h-11 w-11 items-center justify-center rounded-full bg-[#efe9df] text-[#1c1816] shadow-[0_4px_0_rgba(0,0,0,0.5)]" aria-label={t('Back')}><Icon name="back" size={18} /></button>
-          <AccountChip />
+          <button type="button" data-edge="left" onClick={() => { sfx.click(); history.length > 1 ? history.back() : navigate('/'); }} className="flex h-11 w-11 items-center justify-center rounded-full bg-[#efe9df] text-[#1c1816] shadow-[0_4px_0_rgba(0,0,0,0.5)]" aria-label={t('Back')}><Icon name="back" size={18} /></button>
+          <span data-edge="right"><AccountChip /></span>
         </div>
         <div className="mt-3 flex flex-wrap justify-center gap-2">
           {(tab === 'wish' ? gameKinds : (['enhanced', 'standard'] as FateKind[])).map((k) => <CountClassic key={k} icon={<FateIcon size={20} kind={k} />} n={fatesOf(k)} />)}

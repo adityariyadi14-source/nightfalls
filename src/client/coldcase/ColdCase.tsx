@@ -348,7 +348,7 @@ function ClassicGame({ v, actions, roomCode }: { v: CcView; actions: CcActions; 
     <CcScene>
       <div className="mx-auto max-w-xl px-4 pt-4">
         <div className="flex items-center justify-between gap-2">
-          <button type="button" onClick={actions.leave} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40" aria-label={t('Leave')}><Icon name="back" size={18} /></button>
+          <button type="button" data-edge="left" onClick={actions.leave} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40" aria-label={t('Leave')}><Icon name="back" size={18} /></button>
           <div className="text-center">
             <div className="font-['Anton'] text-[22px] uppercase leading-none tracking-wide">Cold Case</div>
             {roomCode && <div className="text-[11px] tracking-[0.3em]" style={{ color: DIM }}>{roomCode}</div>}
@@ -487,9 +487,9 @@ export function ColdCaseHub() {
     <CcScene>
       <div className="hub-scale mx-auto max-w-md px-4 pt-4">
         <div className="flex items-center justify-between">
-          <button type="button" onClick={() => navigate('/')} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40" aria-label={t('Home')}><Icon name="back" size={18} /></button>
+          <button type="button" data-edge="left" onClick={() => navigate('/')} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40" aria-label={t('Home')}><Icon name="back" size={18} /></button>
           <span className="rounded-full bg-black/40 p-1"><LangSwitch /></span>
-          <button type="button" onClick={() => setHelp(true)} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40 font-['Anton'] text-[18px]">?</button>
+          <button type="button" data-edge="right" onClick={() => setHelp(true)} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40 font-['Anton'] text-[18px]">?</button>
         </div>
         <motion.div className="mt-[18vh] text-center" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
           <div className="text-[12px] uppercase tracking-[0.4em]" style={{ color: LAMP }}>{t('Game 3')}</div>
@@ -552,7 +552,7 @@ export function ColdCaseLocal() {
     return (
       <CcScene>
         <div className="mx-auto max-w-md px-4 pt-4">
-          <button type="button" onClick={() => navigate('/coldcase')} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40"><Icon name="back" size={18} /></button>
+          <button type="button" data-edge="left" onClick={() => navigate('/coldcase')} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40"><Icon name="back" size={18} /></button>
           <div className="mt-[24vh] space-y-4 rounded-[12px] bg-black/45 p-4 backdrop-blur-sm">
             <div className="font-['Anton'] text-[26px] uppercase">{t('Who is at the table?')}</div>
             <p className="text-[13px]" style={{ color: DIM }}>{t('In this order: each player writes the secret for the next one.')}</p>
@@ -580,7 +580,7 @@ export function ColdCaseLocal() {
     <CcScene>
       <div className="mx-auto max-w-xl px-4 pt-4">
         <div className="flex items-center justify-between">
-          <button type="button" onClick={() => navigate('/coldcase')} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40"><Icon name="back" size={18} /></button>
+          <button type="button" data-edge="left" onClick={() => navigate('/coldcase')} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40"><Icon name="back" size={18} /></button>
           <div className="font-['Anton'] text-[22px] uppercase tracking-wide">Cold Case</div>
           <Timer endsAt={s.phase === 'ask' ? s.phaseEndsAt : null} />
           {!(s.phase === 'ask' && s.phaseEndsAt) && <span className="w-10" />}
@@ -698,7 +698,7 @@ function TurnsGame({ v, actions, roomCode }: { v: CcView; actions: CcActions; ro
     <CcScene>
       <div className="mx-auto max-w-xl px-4 pt-4">
         <div className="flex items-center justify-between gap-2">
-          <button type="button" onClick={actions.leave} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40" aria-label={t('Leave')}><Icon name="back" size={18} /></button>
+          <button type="button" data-edge="left" onClick={actions.leave} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40" aria-label={t('Leave')}><Icon name="back" size={18} /></button>
           <div className="text-center">
             <div className="font-['Anton'] text-[22px] uppercase leading-none tracking-wide">Cold Case</div>
             <div className="text-[11px] tracking-[0.3em]" style={{ color: DIM }}>{t('Turns')}{roomCode ? ` · ${roomCode}` : ''}</div>
@@ -793,7 +793,7 @@ function TurnsLocal({ s, rerender, stage, setStage, onAgain, onNewTable }: { s: 
     <CcScene>
       <div className="mx-auto max-w-xl px-4 pt-4">
         <div className="flex items-center justify-between">
-          <button type="button" onClick={() => navigate('/coldcase')} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40"><Icon name="back" size={18} /></button>
+          <button type="button" data-edge="left" onClick={() => navigate('/coldcase')} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40"><Icon name="back" size={18} /></button>
           <div className="text-center"><div className="font-['Anton'] text-[22px] uppercase tracking-wide">Cold Case</div><div className="text-[11px] tracking-[0.3em]" style={{ color: DIM }}>{t('Turns')}</div></div>
           <Timer endsAt={s.phase === 'ask' ? s.phaseEndsAt : null} />
           {!(s.phase === 'ask' && s.phaseEndsAt) && <span className="w-10" />}

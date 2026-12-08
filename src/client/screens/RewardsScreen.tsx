@@ -95,8 +95,8 @@ export function RewardsScreen() {
       {Array.from({ length: 36 }, (_, k) => <span key={k} className="pointer-events-none absolute h-[2px] w-[2px] rounded-full bg-white" style={{ left: `${(k * 37) % 100}%`, top: `${(k * 53) % 70}%`, opacity: 0.15 + ((k * 7) % 10) / 25 }} />)}
       <div className="relative mx-auto max-w-2xl px-4 pt-4">
         <div className="flex items-center justify-between gap-2">
-          <button type="button" onClick={() => { sfx.click(); history.length > 1 ? history.back() : navigate('/'); }} className="flex h-11 items-center gap-1.5 pl-1 pr-2 text-[17px] active:opacity-50" style={{ color: '#0a84ff' }} aria-label={t('Back')}><svg width="13" height="21" viewBox="0 0 13 21" aria-hidden><path d="M11 2 2.5 10.5 11 19" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>{t('Back')}</button>
-          <div className="flex items-center gap-2 text-[14px] font-bold">
+          <button type="button" data-edge="left" onClick={() => { sfx.click(); history.length > 1 ? history.back() : navigate('/'); }} className="flex h-11 items-center gap-1.5 pl-1 pr-2 text-[17px] active:opacity-50" style={{ color: '#0a84ff' }} aria-label={t('Back')}><svg width="13" height="21" viewBox="0 0 13 21" aria-hidden><path d="M11 2 2.5 10.5 11 19" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>{t('Back')}</button>
+          <div data-edge="right" className="flex items-center gap-2 text-[14px] font-bold">
             <span className="inline-flex items-center gap-1 rounded-full bg-black/50 px-2.5 py-1 text-[#ffe08a]"><Coin />{w.coins.toLocaleString('id-ID')}</span>
             <span className="inline-flex items-center gap-1 rounded-full bg-black/50 px-2.5 py-1 text-[#a8d4ff]"><FateIcon size={16} kind="standard" />{w.stdFates}</span>
             <span className="inline-flex items-center gap-1 rounded-full bg-black/50 px-2.5 py-1 text-[#d9c6ff]"><FateIcon size={16} />{w.fates}</span>

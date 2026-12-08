@@ -124,8 +124,8 @@ export function XmasEvent() {
       {prefs.xmasFx === false && <Snowfall n={24} z={1} />}
       <div className="relative z-10 mx-auto max-w-4xl px-4 pt-12 sm:px-6">
         <div className="flex items-center justify-between">
-          <button type="button" onClick={() => { sfx.click(); navigate('/'); }} className="rounded-full border border-white/20 bg-black/40 px-3 py-1.5 text-[13px]">← {t('Back')}</button>
-          <span className="flex items-center gap-1.5 rounded-full border border-[#ffd98a]/50 bg-black/40 px-3 py-1.5 text-[15px] font-bold tabular-nums" data-candy><GingerbreadIcon size={18} />{x.candy}</span>
+          <button type="button" data-edge="left" onClick={() => { sfx.click(); navigate('/'); }} className="rounded-full border border-white/20 bg-black/40 px-3 py-1.5 text-[13px]">← {t('Back')}</button>
+          <span data-edge="right" className="flex items-center gap-1.5 rounded-full border border-[#ffd98a]/50 bg-black/40 px-3 py-1.5 text-[15px] font-bold tabular-nums" data-candy><GingerbreadIcon size={18} />{x.candy}</span>
         </div>
         <motion.div className="mt-6 text-center" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
           <motion.div className="text-[54px]" animate={{ rotate: [-4, 4, -4] }} transition={{ duration: 3, repeat: Infinity }}>🎄</motion.div>
