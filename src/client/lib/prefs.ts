@@ -64,7 +64,7 @@ export interface Prefs {
   daily?: { date: string; counts: Record<string, number>; claimed: string[]; bonus: boolean };
   streak?: { last: string; day: number };
   /** the Christmas event: advent doors opened, candy canes, presents found today, shop purchases */
-  xmas?: { advent: number[]; candy: number; found: Record<string, number>; bought: string[] };
+  xmas?: { advent: number[]; candy: number; found: Record<string, number>; bought: string[]; played?: Record<string, number>; runs?: Record<string, number>; list?: Record<string, string[]>; best?: number };
   /** snow and lights during the event (on unless turned off) */
   xmasFx?: boolean;
   /** a daily reminder from the installed app (this device only) */

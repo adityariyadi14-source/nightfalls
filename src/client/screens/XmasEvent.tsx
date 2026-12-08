@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { navigate } from '../lib/router';
 import { setPrefs, usePrefs } from '../lib/prefs';
-import { ADVENT, PRESENTS_PER_DAY, presentsLeft, XMAS_SHOP, XMAS_CONS_MAX, adventToday, boughtCount, buyXmas, buyXmasCons, claimAdvent, useXmas, xmasConsPrice, xmasOn, type ShopItem, type XmasReward } from '../lib/xmas';
+import { AdventOpen } from '../components/AdventOpen';
+import { SleighRun } from '../components/SleighRun';
+import { ADVENT, LIST_BONUS, RUNS_PER_DAY, RUN_CAP, santaList, claimJob, jobDone, listTicked, runsLeft, PRESENTS_PER_DAY, presentsLeft, XMAS_SHOP, XMAS_CONS_MAX, adventToday, boughtCount, buyXmas, buyXmasCons, claimAdvent, useXmas, xmasConsPrice, xmasOn, type ShopItem, type XmasReward } from '../lib/xmas';
 import { BANNERS, XMAS_ENDS, bannerOpen, consOf, itemById, openWishOn, wallet } from '../lib/cosmetics';
 import { MiniCard, MiniPolaroid } from '../components/Skins';
 import { MiniDoc } from '../components/DocSkins';
@@ -102,6 +104,8 @@ export function XmasEvent() {
   const x = useXmas();
   const today = adventToday();
   const [opened, setOpened] = useState<{ day: number; r: XmasReward } | null>(null);
+  const [run, setRun] = useState(false);
+  const ticked = listTicked(x);
   const daysToXmas = Math.max(0, 25 - (today || 25));
   const open = (day: number) => {
     if (x.advent.includes(day)) return;
@@ -114,7 +118,6 @@ export function XmasEvent() {
     }
     const r = claimAdvent();
     if (!r) return;
-    sfx.success();
     setOpened({ day, r });
   };
   const buy = (it: ShopItem) => { const e = buyXmas(it); if (e) { sfx.error(); toast(t(e), 'warn'); } else { sfx.coin(); toast(t('Bought: {item}', { item: t(it.name) }), 'success'); } };
@@ -200,6 +203,48 @@ export function XmasEvent() {
           </section>
         )}
 
+        {/* every day: Sleigh Run and Santa's list */}
+        {xmasOn() && (
+          <div className="mt-5 grid gap-5 sm:grid-cols-2" data-xmas-daily>
+            <section className="relative overflow-hidden rounded-[20px] border-2 p-4" style={{ borderColor: `${GOLD}55`, background: 'radial-gradient(50% 50% at 85% 15%, rgba(255,240,200,0.2), transparent 70%), linear-gradient(180deg, #0f1840, #1c2a58)' }}>
+              <div className="flex items-center justify-between">
+                <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.2em]">{t('Daily')}</span>
+                <span className="text-[11px] text-white/70">{t('{n} of {m} rounds left', { n: runsLeft(), m: RUNS_PER_DAY })}</span>
+              </div>
+              <div className="mt-2 flex items-center gap-3">
+                <motion.span className="text-[44px]" animate={{ x: [-4, 4, -4], y: [0, -3, 0] }} transition={{ duration: 3, repeat: Infinity }}>🛷</motion.span>
+                <div className="min-w-0">
+                  <h2 className="title text-[1.6rem] leading-none" style={{ color: GOLD }}>{t('Sleigh Run')}</h2>
+                  <p className="mt-1 text-[12px] leading-snug text-white/75">{t('Catch the presents Santa drops. Up to {n} gingerbread a round, three rounds a day.', { n: RUN_CAP })}</p>
+                </div>
+              </div>
+              <motion.button type="button" data-open-run whileTap={{ scale: 0.96 }} onClick={() => { sfx.click(); setRun(true); }} className="mt-3 w-full rounded-[12px] py-2.5 text-[15px] font-bold" style={{ background: runsLeft() ? RED : 'rgba(255,255,255,0.12)' }}>{runsLeft() ? `🎁 ${t('Play')}` : t('Come back tomorrow')}</motion.button>
+            </section>
+            <section className="rounded-[20px] p-4" style={{ background: 'linear-gradient(170deg, #f6ecd6, #e8d7b4)', color: '#3a2410', boxShadow: `inset 0 0 0 2px ${GOLD}, 0 20px 40px -24px #000` }} data-santa-list>
+              <div className="flex items-end justify-between">
+                <h2 className="title text-[1.6rem] leading-none" style={{ color: '#7a0a18' }}>📜 {t('Santa’s list')}</h2>
+                <span className="text-[11px] font-semibold opacity-70">{t('New every day')}</span>
+              </div>
+              <div className="mt-2.5 flex flex-col gap-1.5">
+                {santaList().map((j) => {
+                  const ok = jobDone(j.id, x);
+                  const got = ticked.includes(j.id);
+                  return (
+                    <div key={j.id} data-job={j.id} className="flex items-center gap-2.5 border-b border-dashed border-[#3a2410]/20 pb-1.5 last:border-0">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border-2 border-[#7a0a18]/60 text-[13px] font-bold text-[#1f7a3a]">{got ? '✓' : ''}</span>
+                      <span className={`min-w-0 flex-1 text-[13px] ${got ? 'line-through opacity-50' : ''}`}>{t(j.name)}</span>
+                      {got ? <span className="text-[11px] font-bold opacity-50">{t('Done')}</span> : (
+                        <button type="button" data-claim-job={j.id} disabled={!ok} onClick={() => { const n = claimJob(j.id); if (n) { sfx.coin(); toast(`+${n} ${t('Gingerbread')}`, 'success'); } }} className="flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-bold text-white disabled:opacity-35" style={{ background: ok ? RED : '#7a6a50' }}><GingerbreadIcon size={13} />{j.pay}</button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="mt-2 text-[11px] font-semibold" style={{ color: '#7a0a18' }}>{ticked.length === santaList().length ? t('All done! Santa is proud of you.') : t('Tick them all for +{n} more', { n: LIST_BONUS })}</div>
+            </section>
+          </div>
+        )}
+
         <div className="mt-5 grid gap-5 sm:grid-cols-2">
           {/* the present hunt */}
           <section className="rounded-[18px] border border-white/15 bg-black/35 p-4">
@@ -241,25 +286,8 @@ export function XmasEvent() {
       </div>
 
       {/* a door swings open */}
-      <AnimatePresence>
-        {opened && (
-          <motion.div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/85 p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpened(null)}>
-            <div className="relative w-full max-w-xs text-center" style={{ perspective: 900 }} onClick={(e) => e.stopPropagation()}>
-              <div className="relative mx-auto aspect-square w-48 rounded-[16px] border-2" style={{ borderColor: GOLD, background: 'radial-gradient(circle, rgba(255,217,138,0.4), rgba(0,0,0,0.6))' }}>
-                <motion.div className="absolute inset-0 flex items-center justify-center text-[64px]" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.7, type: 'spring' }}>{opened.r.item ? '🎅' : opened.r.enh ? '✦' : '🎁'}</motion.div>
-                <motion.div className="absolute inset-0 flex items-center justify-center rounded-[14px] border-2" style={{ borderColor: GOLD, background: opened.day % 2 ? `linear-gradient(160deg, ${GREEN}, #0f3d1d)` : `linear-gradient(160deg, #a8122a, #5a0812)`, transformOrigin: '0% 50%', backfaceVisibility: 'hidden' }} initial={{ rotateY: 0 }} animate={{ rotateY: -110 }} transition={{ delay: 0.2, duration: 0.8, ease: [0.3, 0, 0.2, 1] }}>
-                  <span className="title text-[56px]" style={{ color: GOLD }}>{opened.day}</span>
-                </motion.div>
-              </div>
-              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1 }}>
-                <div className="title mt-5 text-[1.8rem]" style={{ color: GOLD }}>{t('Door {n}', { n: opened.day })}</div>
-                <div className="mt-2 flex flex-wrap justify-center gap-2"><RewardBits r={opened.r} /></div>
-                <button type="button" onClick={() => setOpened(null)} className="mt-5 w-full rounded-[12px] py-3 text-[15px] font-bold" style={{ background: RED }}>{t('Thank you, Santa!')}</button>
-              </motion.div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <AnimatePresence>{opened && <AdventOpen key={opened.day} day={opened.day} r={opened.r} onClose={() => setOpened(null)} />}</AnimatePresence>
+      <AnimatePresence>{run && <SleighRun onClose={() => setRun(false)} />}</AnimatePresence>
     </div>
   );
 }

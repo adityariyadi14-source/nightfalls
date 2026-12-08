@@ -31,7 +31,13 @@ export const ADVENT: XmasReward[] = Array.from({ length: 25 }, (_, i) => {
   return r;
 });
 
-export interface XmasState { advent: number[]; candy: number; found: Record<string, number>; bought: string[] }
+export interface XmasState {
+  advent: number[]; candy: number; found: Record<string, number>; bought: string[];
+  /** today's games finished, Sleigh Run rounds played and Santa's list ticks claimed (only today's key is kept) */
+  played?: Record<string, number>; runs?: Record<string, number>; list?: Record<string, string[]>;
+  /** best Sleigh Run score ever */
+  best?: number;
+}
 export const xmasState = (): XmasState => ({ advent: [], candy: 0, found: {}, bought: [], ...(getPrefs().xmas ?? {}) });
 const saveXmas = (x: XmasState) => setPrefs({ xmas: x });
 export function useXmas() { usePrefs(); return xmasState(); }
@@ -71,6 +77,56 @@ export function openPresent(): number {
   saveXmas({ ...x, candy: x.candy + n, found: { [todayKey()]: (x.found[todayKey()] ?? 0) + 1 } });
   return n;
 }
+/* ------------------------------------------------------------ Sleigh Run: the daily Christmas minigame
+ * Santa flies over the town dropping presents; slide the sack to catch them. Three rounds a day, each
+ * paying a piece of gingerbread per present (golden ones pay three), up to RUN_CAP a round. */
+export const RUNS_PER_DAY = 3;
+export const RUN_CAP = 25;
+export const RUN_SECONDS = 30;
+export function runsLeft() { return xmasOn() ? Math.max(0, RUNS_PER_DAY - (xmasState().runs?.[todayKey()] ?? 0)) : 0; }
+/** Pays a finished round; returns the gingerbread it gave. */
+export function finishRun(score: number): number {
+  if (!runsLeft()) return 0;
+  const x = xmasState();
+  const n = Math.max(0, Math.min(RUN_CAP, Math.round(score)));
+  saveXmas({ ...x, candy: x.candy + n, runs: { [todayKey()]: (x.runs?.[todayKey()] ?? 0) + 1 }, best: Math.max(x.best ?? 0, Math.round(score)) });
+  return n;
+}
+
+/* ------------------------------------------------------------ Santa's list: four small jobs a day */
+export interface ListJob { id: string; name: string; pay: number }
+export const SANTA_LIST: ListJob[] = [
+  { id: 'door', name: 'Open today’s advent door', pay: 8 },
+  { id: 'present', name: 'Find a hidden present', pay: 8 },
+  { id: 'game', name: 'Finish a game', pay: 12 },
+  { id: 'run', name: 'Play a Sleigh Run', pay: 8 }
+];
+/** Paid on top once every job on the list is ticked. */
+export const LIST_BONUS = 15;
+/** Today's list: no door job once the calendar is over. */
+export const santaList = () => SANTA_LIST.filter((j) => j.id !== 'door' || adventToday() > 0);
+export function jobDone(id: string, x = xmasState()): boolean {
+  const k = todayKey();
+  if (id === 'door') { const d = adventToday(); return d > 0 && x.advent.includes(d); }
+  if (id === 'present') return (x.found[k] ?? 0) > 0;
+  if (id === 'game') return (x.played?.[k] ?? 0) > 0;
+  if (id === 'run') return (x.runs?.[k] ?? 0) > 0;
+  return false;
+}
+export const listTicked = (x = xmasState()) => x.list?.[todayKey()] ?? [];
+/** Ticks a finished job; returns the gingerbread it paid (with the full-list bonus), 0 if not ready. */
+export function claimJob(id: string): number {
+  const x = xmasState();
+  const job = santaList().find((j) => j.id === id);
+  const ticked = listTicked(x);
+  if (!xmasOn() || !job || ticked.includes(id) || !jobDone(id, x)) return 0;
+  const next = [...ticked, id];
+  const n = job.pay + (next.length === santaList().length ? LIST_BONUS : 0);
+  saveXmas({ ...x, candy: x.candy + n, list: { [todayKey()]: next } });
+  return n;
+}
+export const listWaiting = () => xmasOn() && santaList().some((j) => jobDone(j.id) && !listTicked().includes(j.id));
+
 /* ------------------------------------------------------------ Silent Night skins at work
  * Wearing a game's Silent Night skin (or the Frostlight wreath, which shows everywhere) pays +50% candy
  * and +10% coins in that game, and dresses the game up for Christmas, more with every constellation. */
@@ -95,7 +151,7 @@ export function candyForGame(g?: XGame) {
   if (!xmasOn()) return 0;
   const x = xmasState();
   const n = g && snBonus(g) ? Math.round(5 * SN_CANDY) : 5;
-  saveXmas({ ...x, candy: x.candy + n });
+  saveXmas({ ...x, candy: x.candy + n, played: { [todayKey()]: (x.played?.[todayKey()] ?? 0) + 1 } });
   return n;
 }
 
