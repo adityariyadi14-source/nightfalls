@@ -13,7 +13,7 @@ import { LunaCons } from './LunaCons';
 export const LUNA_DEFAULT: MothSkin = { w1: '#f1ecff', w2: '#b8c6ff', edge: '#8e97d8', spot: '#7380f0', body: '#f6f2ff', eye: '#1b1530', glow: '#cfe3ff' };
 
 /** the skins that put on an idle show and leave a trail */
-export const hasShow = (s?: MothSkin) => s?.fx === 'skull' || s?.fx === 'fire' || s?.fx === 'owl';
+export const hasShow = (s?: MothSkin) => s?.fx === 'skull' || s?.fx === 'fire' || s?.fx === 'owl' || s?.fx === 'bunny' || s?.fx === 'kitty';
 export const hasTrail = (s?: MothSkin) => hasShow(s) || s?.fx === 'firefly' || s?.fx === 'xmas';
 
 /** A small skull, for the Death's-head. */
@@ -25,6 +25,8 @@ export function Luna(p: P) {
   const s = p.skin ?? LUNA_DEFAULT;
   if (s.shape === 'owl') return <Owl {...p} s={s} />;
   if (s.shape === 'firefly') return <Firefly {...p} s={s} />;
+  if (s.shape === 'bunny') return <Bunny {...p} s={s} />;
+  if (s.shape === 'kitty') return <Kitty {...p} s={s} />;
   return <Moth {...p} s={s} />;
 }
 
@@ -52,6 +54,21 @@ function Moth({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fly
       <circle cx="-24" cy="24" r="4" fill={s.spot} opacity="0.75" />
       <path d="M-4 -2 C-20 -16 -36 -26 -54 -26 M-4 0 C-22 -6 -40 -8 -58 -16" stroke={s.edge} strokeWidth="0.7" fill="none" opacity="0.45" />
       {s.fx === 'atlas' && <path d="M-46 -22 l6 -4 l2 7 z M-30 20 l5 -3 l2 6 z" fill="#fff6d6" opacity="0.9" />}
+      {s.fx === 'berry' && (
+        <>
+          {/* strawberry seeds and a little leaf at the wing root */}
+          {[[-44, -24], [-50, -18], [-38, -30], [-30, -22], [-42, -12], [-20, -14], [-30, 14], [-36, 26], [-24, 30], [-18, 40]].map(([x, y], k) => <ellipse key={k} cx={x} cy={y} rx="1.1" ry="1.7" transform={`rotate(-20 ${x} ${y})`} fill="#fff6c4" opacity="0.9" />)}
+          <path d="M-6 -4 q-6 -6 -12 -4 q4 4 12 4z" fill="#5ac46a" />
+        </>
+      )}
+      {s.fx === 'candy' && (
+        <>
+          {/* cotton-candy puffs and sparkles */}
+          {[[-46, -22, 6], [-36, -30, 5], [-52, -12, 4], [-30, 24, 5], [-22, 36, 4]].map(([x, y, r], k) => <circle key={k} cx={x} cy={y} r={r} fill="#fff" opacity="0.35" />)}
+          {[[-28, -16], [-44, 4], [-30, 34]].map(([x, y], k) => <path key={`s${k}`} d={`M${x} ${y - 3} L${x + 1} ${y - 1} L${x + 3} ${y} L${x + 1} ${y + 1} L${x} ${y + 3} L${x - 1} ${y + 1} L${x - 3} ${y} L${x - 1} ${y - 1} Z`} fill="#fff"><animate attributeName="opacity" values="0.2;1;0.2" dur="1.8s" begin={`${k * 0.5}s`} repeatCount="indefinite" /></path>)}
+        </>
+      )}
+      {s.fx === 'bee' && <path d="M-14 -20 L-26 -32 M-22 -10 L-40 -18 M-12 10 L-26 22" stroke="#3a2a10" strokeWidth="2.6" opacity="0.55" strokeLinecap="round" />}
       {s.fx === 'xmas' && (
         <>
           {/* candy stripes, a frosted edge, and fairy lights along the wing */}
@@ -77,11 +94,13 @@ function Moth({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fly
       <g key={idle} className={showing && s.fx === 'fire' ? 'luna-show-flare' : undefined}>
         <Wings beat={showing ? beat * 2.2 : beat} show={fold}>{wingL}</Wings>
         <ellipse cx="0" cy="16" rx="6" ry="17" fill={s.body} stroke={s.edge} strokeWidth="1" />
-        {[8, 14, 20, 26].map((y) => <path key={y} d={`M-5.5 ${y} Q0 ${y + 2} 5.5 ${y}`} stroke={s.edge} strokeWidth="0.7" fill="none" opacity="0.5" />)}
+        {[8, 14, 20, 26].map((y) => <path key={y} d={`M-5.5 ${y} Q0 ${y + 2} 5.5 ${y}`} stroke={s.fx === 'bee' ? '#2a1c08' : s.edge} strokeWidth={s.fx === 'bee' ? 3 : 0.7} fill="none" opacity={s.fx === 'bee' ? 0.85 : 0.5} />)}
         <ellipse cx="0" cy="-4" rx="8" ry="8" fill={s.body} stroke={s.edge} strokeWidth="1" />
         {s.fx === 'skull' && <path className={showing ? 'luna-show-skull' : undefined} d={SKULL} transform="translate(0 -3) scale(1.05)" fill="#e8d9a8" fillRule="evenodd" />}
         <circle cx="0" cy="-14" r="7" fill={s.body} stroke={s.edge} strokeWidth="1" />
         <circle cx="-3" cy="-15" r="2.4" fill={s.eye} /><circle cx="3" cy="-15" r="2.4" fill={s.eye} />
+        {(s.fx === 'berry' || s.fx === 'candy' || s.fx === 'bee') && [-5.6, 5.6].map((x) => <ellipse key={x} cx={x} cy="-10.6" rx="2" ry="1.2" fill={s.spot} opacity="0.7" />)}
+        {s.fx === 'bee' && <path d="M-4.5 -21 L-4.5 -25 L-2.2 -23 L0 -26.5 L2.2 -23 L4.5 -25 L4.5 -21 Z" fill="#ffd24a" stroke="#a87a10" strokeWidth="0.6" strokeLinejoin="round" />}
         <circle cx="-2.4" cy="-15.8" r="0.8" fill="#fff" /><circle cx="3.6" cy="-15.8" r="0.8" fill="#fff" />
         {[-1, 1].map((d) => (
           <g key={d} transform={`scale(${d} 1)`}>
@@ -122,6 +141,7 @@ function Moth({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fly
       {s.fx === 'fire' && [0, 1, 2, 3, 4, 5].map((k) => <circle key={k} className="luna-ember" cx={(k - 2.5) * 8} cy="40" r={1.6 + (k % 2)} fill={k % 2 ? '#ffd27a' : '#ff5a1a'} style={{ animationDelay: `${k * 0.25}s` }} />)}
       {s.fx === 'frost' && [0, 1, 2, 3].map((k) => <circle key={k} className="luna-ember" cx={(k - 1.5) * 14} cy="30" r="1.4" fill="#e6f6ff" style={{ animationDelay: `${k * 0.4}s` }} />)}
       {s.fx === 'xmas' && [0, 1, 2, 3, 4, 5].map((k) => <circle key={k} className="luna-ember" cx={(k - 2.5) * 10} cy="34" r={k % 2 ? 1.2 : 1.8} fill={k % 3 ? '#ffffff' : '#ffd24a'} style={{ animationDelay: `${k * 0.3}s` }} />)}
+      {(s.fx === 'berry' || s.fx === 'candy' || s.fx === 'bee') && [0, 1, 2, 3].map((k) => <circle key={`c${k}`} className="luna-ember" cx={(k - 1.5) * 12} cy="32" r="1.4" fill={k % 2 ? '#fff' : s.spot} style={{ animationDelay: `${k * 0.35}s` }} />)}
       {s.fx === 'dust' && [0, 1, 2, 3, 4].map((k) => <circle key={k} className="luna-ember" cx={(k - 2) * 10} cy="34" r="1.2" fill={s.glow} style={{ animationDelay: `${k * 0.3}s` }} />)}
     </svg>
   );
@@ -174,6 +194,132 @@ function Owl({ s, size = 120, beat = 0.55, style, className = '', idle = 0, flyi
           </g>
         </g>
         {showing && ['hoo', 'hoo'].map((w, k) => <text key={k} className="owl-hoot" x={18 + k * 10} y={-34 - k * 8} fontSize="8" fill={s.glow} style={{ animationDelay: `${3.2 + k * 0.35}s`, fontFamily: 'Georgia, serif', fontStyle: 'italic' }}>{w}</text>)}
+      </g>
+    </svg>
+  );
+}
+
+/** Moon Bunny (Mythical, Sweet Dreams): a round white rabbit on little pastel moth wings, hugging a mochi.
+ *  Her show: the ears flop, she hops twice, blushes, and hearts float up. */
+function Bunny({ s, size = 120, beat = 0.55, style, className = '', idle = 0, flying }: P & { s: MothSkin }) {
+  const id = useId().replace(/:/g, '');
+  const wing = `w${id}`, aura = `a${id}`;
+  const showing = idle > 0;
+  const wingL = (
+    <>
+      <path d="M-6 -2 C-22 -26 -50 -30 -54 -14 C-57 -2 -40 8 -8 6 Z" fill={`url(#${wing})`} stroke={s.edge} strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M-6 8 C-24 10 -38 22 -32 32 C-28 38 -18 34 -8 18 Z" fill={`url(#${wing})`} stroke={s.edge} strokeWidth="1.2" strokeLinejoin="round" />
+      <circle cx="-34" cy="-12" r="3.6" fill="#fff" opacity="0.8" />
+      <circle cx="-22" cy="22" r="2.6" fill="#fff" opacity="0.7" />
+    </>
+  );
+  return (
+    <svg viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
+      <defs>
+        <linearGradient id={wing} x1="0" y1="0" x2="-1" y2="-0.4"><stop offset="0" stopColor={s.w1} /><stop offset="1" stopColor={s.w2} /></linearGradient>
+        <radialGradient id={aura}><stop offset="0" stopColor={s.glow} stopOpacity="0.55" /><stop offset="1" stopColor={s.glow} stopOpacity="0" /></radialGradient>
+      </defs>
+      <circle r={flying ? 74 : 62} fill={`url(#${aura})`} style={{ transition: 'r 0.6s' }} />
+      <g key={idle}>
+        {showing && <animateTransform attributeName="transform" type="translate" values="0 0;0 -10;0 0;0 -7;0 0;0 0" keyTimes="0;0.08;0.16;0.24;0.32;1" dur="4.6s" begin="0.4s" fill="freeze" />}
+        <Wings beat={beat}>{wingL}</Wings>
+        {/* the ears: long, pink inside; they flop in her show */}
+        {[-1, 1].map((d) => (
+          <g key={d} transform={`scale(${d} 1)`}>
+            <g>
+              {showing && <animateTransform attributeName="transform" type="rotate" values="0 6 -22;0 6 -22;-55 6 -22;-55 6 -22;0 6 -22" keyTimes="0;0.35;0.45;0.7;0.8" dur="4.6s" fill="freeze" />}
+              <ellipse cx="6" cy="-40" rx="5.4" ry="17" transform="rotate(10 6 -40)" fill={s.body} stroke={s.edge} strokeWidth="1" />
+              <ellipse cx="6.4" cy="-39" rx="2.6" ry="12" transform="rotate(10 6 -40)" fill={s.spot} opacity="0.75" />
+            </g>
+          </g>
+        ))}
+        {/* body and head, one soft round shape */}
+        <ellipse cx="0" cy="16" rx="17" ry="18" fill={s.body} stroke={s.edge} strokeWidth="1" />
+        <circle cx="0" cy="-10" r="16" fill={s.body} stroke={s.edge} strokeWidth="1" />
+        {/* face */}
+        {[-6, 6].map((x) => (
+          <g key={x}>
+            <ellipse cx={x} cy="-11" rx="2.6" ry="3.2" fill={s.eye} />
+            <circle cx={x + 0.9} cy="-12.4" r="1" fill="#fff" />
+            <ellipse cx={x * 1.6} cy="-4.5" rx="3.6" ry="2.2" fill={s.spot} opacity={showing ? 0.95 : 0.55}>
+              {showing && <animate attributeName="opacity" values="0.55;0.55;1;1;0.55" keyTimes="0;0.4;0.5;0.85;1" dur="4.6s" fill="freeze" />}
+            </ellipse>
+          </g>
+        ))}
+        <path d="M-2.4 -5.6 Q-1.2 -3.6 0 -5.2 Q1.2 -3.6 2.4 -5.6" stroke={s.edge} strokeWidth="0.9" fill="none" strokeLinecap="round" />
+        <path d="M-1.2 -7.4 L1.2 -7.4 L0 -6 Z" fill={s.spot} />
+        {/* the mochi she hugs, with two little paws */}
+        <ellipse cx="0" cy="17" rx="9.5" ry="7" fill="#fffaf2" stroke={s.edge} strokeWidth="0.8" />
+        <circle cx="0" cy="16" r="2.2" fill={s.spot} opacity="0.8" />
+        {[-8, 8].map((x) => <ellipse key={x} cx={x} cy="14" rx="3.6" ry="3" fill={s.body} stroke={s.edge} strokeWidth="0.8" />)}
+        {/* hearts */}
+        {showing && [0, 1, 2].map((k) => (
+          <path key={k} d="M0 0 C-2 -2 -5 0 0 4 C5 0 2 -2 0 0 Z" fill={s.spot} transform={`translate(${16 + k * 8} -20)`} opacity="0">
+            <animateTransform attributeName="transform" type="translate" values={`${16 + k * 8} -20;${20 + k * 10} -46`} begin={`${2.2 + k * 0.35}s`} dur="1.6s" fill="freeze" />
+            <animate attributeName="opacity" values="0;1;0" begin={`${2.2 + k * 0.35}s`} dur="1.6s" fill="freeze" />
+          </path>
+        ))}
+      </g>
+    </svg>
+  );
+}
+
+/** Cloud Kitten (Mythical, Sweet Dreams): a round kitten on butterfly wings, its tail curled like a cloud.
+ *  Its show: a slow stretch and a yawn, the tail swishing, a soft "nya~" and a few twinkles. */
+function Kitty({ s, size = 120, beat = 0.55, style, className = '', idle = 0, flying }: P & { s: MothSkin }) {
+  const id = useId().replace(/:/g, '');
+  const wing = `w${id}`, aura = `a${id}`;
+  const showing = idle > 0;
+  const wingL = (
+    <>
+      <path d="M-8 -6 C-20 -36 -54 -40 -56 -20 C-58 -6 -36 2 -8 2 Z" fill={`url(#${wing})`} stroke={s.edge} strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M-8 6 C-30 6 -44 26 -34 36 C-26 42 -14 30 -8 14 Z" fill={`url(#${wing})`} stroke={s.edge} strokeWidth="1.2" strokeLinejoin="round" />
+      <circle cx="-38" cy="-18" r="5" fill="#fff" opacity="0.55" /><circle cx="-38" cy="-18" r="2.4" fill={s.spot} opacity="0.85" />
+      <circle cx="-26" cy="26" r="3" fill="#fff" opacity="0.55" />
+    </>
+  );
+  return (
+    <svg viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
+      <defs>
+        <linearGradient id={wing} x1="0" y1="0" x2="-1" y2="-0.5"><stop offset="0" stopColor={s.w1} /><stop offset="1" stopColor={s.w2} /></linearGradient>
+        <radialGradient id={aura}><stop offset="0" stopColor={s.glow} stopOpacity="0.55" /><stop offset="1" stopColor={s.glow} stopOpacity="0" /></radialGradient>
+      </defs>
+      <circle r={flying ? 74 : 62} fill={`url(#${aura})`} style={{ transition: 'r 0.6s' }} />
+      <g key={idle}>
+        <Wings beat={showing ? beat * 2 : beat}>{wingL}</Wings>
+        {/* the cloud tail */}
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values={showing ? '0 10 24;18 10 24;-10 10 24;14 10 24;0 10 24' : '0 10 24;6 10 24;0 10 24'} dur={showing ? '2.2s' : '3s'} repeatCount="indefinite" />
+          <path d="M10 24 C24 28 30 18 26 10 C23 4 16 6 18 12" stroke={s.edge} strokeWidth="7.4" fill="none" strokeLinecap="round" />
+          <path d="M10 24 C24 28 30 18 26 10 C23 4 16 6 18 12" stroke={s.body} strokeWidth="5.6" fill="none" strokeLinecap="round" />
+        </g>
+        <ellipse cx="0" cy="16" rx="15" ry="16" fill={s.body} stroke={s.edge} strokeWidth="1" />
+        {[-6, 6].map((x) => <ellipse key={x} cx={x} cy="30" rx="4.4" ry="3" fill={s.body} stroke={s.edge} strokeWidth="0.8" />)}
+        {/* the head, stretching up in the show */}
+        <g>
+          {showing && <animateTransform attributeName="transform" type="scale" values="1 1;1 1;1.04 0.92;0.98 1.08;1 1" keyTimes="0;0.2;0.32;0.5;0.62" dur="4.6s" fill="freeze" />}
+          {[-1, 1].map((d) => <path key={d} transform={`scale(${d} 1)`} d="M5 -22 L13 -36 L16 -18 Z" fill={s.body} stroke={s.edge} strokeWidth="1" strokeLinejoin="round" />)}
+          {[-1, 1].map((d) => <path key={`i${d}`} transform={`scale(${d} 1)`} d="M8 -22 L12.6 -31 L14 -21 Z" fill={s.spot} opacity="0.7" />)}
+          <ellipse cx="0" cy="-10" rx="17" ry="14.5" fill={s.body} stroke={s.edge} strokeWidth="1" />
+          {/* eyes: happy arcs, open wide in the yawn */}
+          {[-6.5, 6.5].map((x) => (
+            <g key={x}>
+              <path d={`M${x - 3} -11 Q${x} -15 ${x + 3} -11`} stroke={s.eye} strokeWidth="1.6" fill="none" strokeLinecap="round" />
+            </g>
+          ))}
+          {[-10.5, 10.5].map((x) => <ellipse key={x} cx={x} cy="-5" rx="3.2" ry="2" fill={s.spot} opacity="0.6" />)}
+          <path d="M-1.4 -7 L1.4 -7 L0 -5.4 Z" fill={s.spot} />
+          <path d="M-3 -4.2 Q-1.5 -2.6 0 -4 Q1.5 -2.6 3 -4.2" stroke={s.edge} strokeWidth="0.9" fill="none" strokeLinecap="round" />
+          {showing && <ellipse cx="0" cy="-2" rx="2.6" ry="0" fill={s.edge}><animate attributeName="ry" values="0;0;3;3;0" keyTimes="0;0.25;0.33;0.5;0.58" dur="4.6s" fill="freeze" /></ellipse>}
+          {/* whiskers */}
+          {[-1, 1].map((d) => <path key={`w${d}`} transform={`scale(${d} 1)`} d="M8 -6 L18 -8 M8 -4 L18 -3" stroke={s.edge} strokeWidth="0.6" opacity="0.6" />)}
+        </g>
+        {showing && <text x="20" y="-30" fontSize="8" fill={s.glow} opacity="0" style={{ fontFamily: 'Georgia, serif', fontStyle: 'italic' }}>nya~<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.2;0.8;1" begin="2.4s" dur="1.8s" fill="freeze" /></text>}
+        {showing && [[-26, -30], [28, -10], [-30, 8]].map(([x, y], k) => (
+          <path key={k} d="M0 -4 L1 -1 L4 0 L1 1 L0 4 L-1 1 L-4 0 L-1 -1 Z" fill="#fff" transform={`translate(${x} ${y})`} opacity="0">
+            <animate attributeName="opacity" values="0;1;0" begin={`${2 + k * 0.4}s`} dur="1.2s" fill="freeze" />
+          </path>
+        ))}
       </g>
     </svg>
   );

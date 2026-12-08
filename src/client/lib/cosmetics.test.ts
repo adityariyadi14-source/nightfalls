@@ -113,3 +113,26 @@ describe('Blood Oath, the limited Mafia card banner', () => {
     expect(got.some((r) => r.frame.id === 'card-contract' || r.frame.id === 'card-revolver')).toBe(false);
   });
 });
+
+describe('Sweet Dreams, the cute limited Luna banner', () => {
+  beforeEach(() => setPrefs({ lunaShards: 100000, owned: [], pity: 0, mythicPity: 0, mythicGuaranteed: false, bannerPity: {}, cloudUid: undefined, luckyAt: undefined, luckyDone: undefined } as any));
+  const CUTE = ['moth-bunny', 'moth-kitty', 'moth-strawberry', 'moth-cottoncandy', 'moth-honeybee', 'moth-peach', 'moth-lavender', 'moth-mintchoco', 'moth-lemon', 'moth-blueberry'];
+  it('drops its two Mythicals, three Legendaries and five Epics, and only Luna skins', () => {
+    let seed = 5;
+    const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const got = Array.from({ length: 600 }, () => pull(10, 'dream', rng)!).flat();
+    expect(got.every((r) => slotOf(r.frame) === 'moth')).toBe(true);
+    for (const id of CUTE) expect(got.some((r) => r.frame.id === id)).toBe(true);
+    // about half of the Epics are the banner's own
+    const epics = got.filter((r) => r.frame.rarity === 'epic');
+    const own = epics.filter((r) => CUTE.includes(r.frame.id)).length / epics.length;
+    expect(own).toBeGreaterThan(0.4);
+    expect(own).toBeLessThan(0.6);
+  });
+  it('none of them ever drop on another Luna banner', () => {
+    let seed = 13;
+    const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const got = [...Array.from({ length: 300 }, () => pull(10, 'luna', rng)!).flat(), ...Array.from({ length: 300 }, () => pull(10, 'vigil', rng)!).flat()];
+    expect(got.some((r) => CUTE.includes(r.frame.id))).toBe(false);
+  });
+});
