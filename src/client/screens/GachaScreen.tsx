@@ -472,10 +472,19 @@ function WishCinematic({ results, onClose, kind = 'enhanced' }: { results: PullR
     <motion.div className="fixed inset-0 z-[70] overflow-hidden bg-black text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={next}>
       {opening && (
         <div className="absolute inset-0 z-10">
-          {opener === 'pack' ? <CardPack color={tierColor(best)} rare={rank(best) >= 3} onDone={onClose} cards={order.map((r, k) => ({
+          {opener === 'pack' ? <CardPack color={tierColor(best)} rare={rank(best) >= 3} onDone={onClose}
+            mythicFx={<>
+              <MythicBurst limited={results.some((r) => r.frame.rarity === 'mythical' && r.frame.pool === 'limited')} />
+              <Embers />
+              <div className="absolute left-1/2 top-1/2" style={{ transform: 'translate(-50%, -50%)' }}><RuneRing size={Math.min(520, Math.round(window.innerHeight * 0.75))} /></div>
+              <Lightning count={7} />
+              <motion.div className="absolute inset-x-0 top-[8%] text-center font-serif text-[clamp(1rem,4.5vw,1.6rem)] italic tracking-[0.08em] text-[#ffd0d8]" initial={{ opacity: 0, scaleX: 1.3 }} animate={{ opacity: 1, scaleX: 1 }} transition={{ delay: 0.4, duration: 0.8 }}>{t('The Absolute Mythical.')}</motion.div>
+            </>}
+            cards={order.map((r, k) => ({
               key: k,
               color: tierColor(r.frame.rarity),
               rank: rank(r.frame.rarity),
+              mythic: r.frame.rarity === 'mythical',
               face: (h: number) => <MiniCard def={r.frame} size={h} />,
               caption: (
                 <div className="flex flex-col items-center">

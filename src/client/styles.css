@@ -681,3 +681,5 @@ html.calm .home-cloud, html.calm .home-shoot, html.calm .home-float { animation:
 /* the foil on the packs in the wish carousel: one CSS animation instead of ten framer loops */
 .pack-foil { animation: pack-foil 7s linear infinite; }
 @keyframes pack-foil { to { transform: rotate(360deg); } }
+.pack-gloss { animation: pack-gloss 4.5s ease-in-out infinite; left: -40%; }
+@keyframes pack-gloss { 0%, 55% { transform: translateX(0); } 100% { transform: translateX(450%); } }
