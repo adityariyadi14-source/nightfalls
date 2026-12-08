@@ -662,13 +662,80 @@ function CutePattern({ kind }: { kind: 'paws' | 'berry' | 'heartlock' | 'cloud' 
   );
 }
 
+/* ---------------------------------------------------------------- what makes a cute card Mythical
+ * Behind the scene: a halo that breathes and soft bokeh. In front: an ornate gold frame with filigree
+ * corners and a heart medallion, sparkles that twinkle in turn, and a holographic sheen that sweeps
+ * across now and then. One calm palette per card (a, b), so nothing fights. */
+function LuxBack({ a, b }: { a: string; b: string }) {
+  return (
+    <g>
+      <defs>
+        <radialGradient id={`lx-halo-${a.slice(1)}`}><stop offset="0" stopColor="#fff" stopOpacity="0.85" /><stop offset="0.35" stopColor={a} stopOpacity="0.55" /><stop offset="1" stopColor={b} stopOpacity="0" /></radialGradient>
+      </defs>
+      <circle cx="70" cy="84" r="58" fill={`url(#lx-halo-${a.slice(1)})`}>
+        <animate attributeName="r" values="52;60;52" dur="3.2s" repeatCount="indefinite" />
+        <animate attributeName="opacity" values="0.7;1;0.7" dur="3.2s" repeatCount="indefinite" />
+      </circle>
+      {Array.from({ length: 9 }, (_, k) => (
+        <circle key={k} cx={14 + ((k * 47) % 112)} cy={150 - ((k * 31) % 60)} r={1.4 + (k % 3)} fill={k % 2 ? a : '#fff'} opacity="0">
+          <animate attributeName="cy" values={`${150 - ((k * 31) % 60)};${70 - ((k * 31) % 60)}`} dur={`${5 + (k % 4)}s`} begin={`${k * 0.6}s`} repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0;0.8;0" dur={`${5 + (k % 4)}s`} begin={`${k * 0.6}s`} repeatCount="indefinite" />
+        </circle>
+      ))}
+    </g>
+  );
+}
+
+function LuxFront({ a, b }: { a: string; b: string }) {
+  const id = a.slice(1);
+  const corner = (x: number, y: number, sx: number, sy: number) => (
+    <g transform={`translate(${x} ${y}) scale(${sx} ${sy})`}>
+      <path d="M0 14 C0 6, 6 0, 14 0 M3 14 C3 8, 8 3, 14 3" stroke={`url(#lx-gold-${id})`} strokeWidth="1.4" fill="none" />
+      <path d="M6 6 C 10 2, 16 4, 18 8 C 14 7, 10 9, 6 6 Z M6 6 C 2 10, 4 16, 8 18 C 7 14, 9 10, 6 6 Z" fill={`url(#lx-gold-${id})`} />
+      <path d="M2 2 l2.6 -2.6 2.6 2.6 -2.6 2.6 z" fill="#fff" transform="translate(1 1)" />
+    </g>
+  );
+  return (
+    <g>
+      <defs>
+        <linearGradient id={`lx-gold-${id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff6c8" /><stop offset="0.35" stopColor="#f2c94a" /><stop offset="0.6" stopColor="#fff3b0" /><stop offset="1" stopColor="#c99a20" /></linearGradient>
+        <linearGradient id={`lx-holo-${id}`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset="0.3" stopColor="#ffb3e6" stopOpacity="0.35" /><stop offset="0.45" stopColor="#b3e6ff" stopOpacity="0.45" /><stop offset="0.6" stopColor="#fff6b3" stopOpacity="0.35" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
+        <clipPath id={`lx-clip-${id}`}><rect x="0" y="0" width="140" height="170" /></clipPath>
+      </defs>
+      {/* the holographic sweep */}
+      <g clipPath={`url(#lx-clip-${id})`}>
+        <rect x="-80" y="-20" width="60" height="220" fill={`url(#lx-holo-${id})`} transform="skewX(-18)">
+          <animate attributeName="x" values="-80;-80;220" keyTimes="0;0.55;1" dur="4.5s" repeatCount="indefinite" />
+        </rect>
+      </g>
+      {/* the gold frame */}
+      <rect x="5" y="5" width="130" height="160" rx="7" fill="none" stroke={`url(#lx-gold-${id})`} strokeWidth="1.6" />
+      <rect x="9" y="9" width="122" height="152" rx="5" fill="none" stroke={a} strokeWidth="0.6" opacity="0.8" />
+      {corner(7, 7, 1, 1)}{corner(133, 7, -1, 1)}{corner(7, 163, 1, -1)}{corner(133, 163, -1, -1)}
+      {/* the medallion at the top */}
+      <g transform="translate(70 9)">
+        <circle r="6.5" fill={b} stroke={`url(#lx-gold-${id})`} strokeWidth="1.4" />
+        <path d="M0 3.2 C -5 -0.6, -4 -5, 0 -2.4 C 4 -5, 5 -0.6, 0 3.2 Z" fill="#fff">
+          <animateTransform attributeName="transform" type="scale" values="1;1.18;1" dur="1.2s" repeatCount="indefinite" />
+        </path>
+      </g>
+      {/* sparkles, twinkling in turn */}
+      {[[22, 30, 5], [118, 44, 4], [26, 120, 4], [114, 112, 6], [70, 40, 3], [40, 70, 3], [104, 78, 3]].map(([x, y, s], k) => (
+        <path key={k} d={`M${x} ${y - s} L${x + s * 0.25} ${y - s * 0.25} L${x + s} ${y} L${x + s * 0.25} ${y + s * 0.25} L${x} ${y + s} L${x - s * 0.25} ${y + s * 0.25} L${x - s} ${y} L${x - s * 0.25} ${y - s * 0.25} Z`} fill="#fff" opacity="0">
+          <animate attributeName="opacity" values="0;1;0" dur="2.2s" begin={`${k * 0.31}s`} repeatCount="indefinite" />
+        </path>
+      ))}
+    </g>
+  );
+}
+
 /** Card backs drawn as a scene, by their fx: the title at the bottom and the rarity in the corner. */
 const SCENES: Record<string, { title: string; tag: string; cute?: boolean; el: JSX.Element }> = {
   cigar: { title: 'Cigar Lounge', tag: 'Legendary', el: <CigarScene /> },
   bullets: { title: 'Bullet holes', tag: 'Epic', el: <BulletScene /> },
   fedora: { title: 'Fedora shadow', tag: 'Epic', el: <FedoraScene /> },
-  catburglar: { title: 'Cat Burglar', tag: 'Mythical', cute: true, el: <CatBurglarScene /> },
-  donut: { title: 'Donut Detective', tag: 'Mythical', cute: true, el: <DonutScene /> },
+  catburglar: { title: 'Cat Burglar', tag: 'Mythical', cute: true, el: <><LuxBack a="#b8a0ff" b="#3a2a6a" /><CatBurglarScene /><LuxFront a="#d0b8ff" b="#5a3a9a" /></> },
+  donut: { title: 'Donut Detective', tag: 'Mythical', cute: true, el: <><LuxBack a="#ff9ec7" b="#ffd6e6" /><DonutScene /><LuxFront a="#ff8ab8" b="#ff5a9a" /></> },
   bunnyboss: { title: 'Bunny Boss', tag: 'Legendary', cute: true, el: <BunnyBossScene /> },
   duckie: { title: 'Duckie Don', tag: 'Legendary', cute: true, el: <DuckieScene /> },
   hamster: { title: 'Hamster Heist', tag: 'Legendary', cute: true, el: <HamsterScene /> },
@@ -775,6 +842,15 @@ export function PolaroidExtras({ pol }: { pol?: PolSkin }) {
           <span className="skin-glow pointer-events-none absolute inset-0 z-[5]" />
           <span className="skin-curve pointer-events-none absolute -left-3 -top-3 z-[6]"><Sparkle size={26} color="#f05a6e" /></span>
           <span className="skin-curve-rev pointer-events-none absolute -bottom-2 -right-2 z-[6]"><Sparkle size={15} color="#ffb3c0" ghost={false} /></span>
+        </>
+      )}
+      {(pol.extra === 'kitty' || pol.extra === 'bakery') && (
+        <>
+          <span className={`${pol.extra === 'kitty' ? 'skin-glow-pink' : 'skin-glow-cream'} pointer-events-none absolute inset-0 z-[5]`} />
+          <span className="skin-holo pointer-events-none absolute inset-0 z-[5] overflow-hidden" />
+          <span className="skin-curve pointer-events-none absolute -left-4 -top-4 z-[7]"><Sparkle size={24} color={pol.extra === 'kitty' ? '#ff8ab8' : '#ffb84a'} /></span>
+          <span className="skin-curve-rev pointer-events-none absolute -bottom-3 -right-3 z-[7]"><Sparkle size={16} color="#fff" ghost={false} /></span>
+          <span className="pointer-events-none absolute inset-x-0 -top-[30%] bottom-0 z-[7] overflow-hidden">{Array.from({ length: 5 }, (_, k) => <span key={k} className="skin-heart" style={{ left: `${10 + k * 20}%`, color: pol.extra === 'kitty' ? '#ff6aa8' : '#ff5a7a', animationDelay: `${-k * 1.2}s`, animationDuration: `${4.5 + (k % 3)}s` }}>♥</span>)}</span>
         </>
       )}
       {pol.extra === 'kitty' && (

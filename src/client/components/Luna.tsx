@@ -220,6 +220,12 @@ function Bunny({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fl
         <radialGradient id={aura}><stop offset="0" stopColor={s.glow} stopOpacity="0.55" /><stop offset="1" stopColor={s.glow} stopOpacity="0" /></radialGradient>
       </defs>
       <circle r={flying ? 74 : 62} fill={`url(#${aura})`} style={{ transition: 'r 0.6s' }} />
+      {/* a Mythical's crown: a crescent behind the head and a ring of little stars turning round */}
+      <path d="M-20 -34 A22 22 0 1 0 18 -48 A17 17 0 1 1 -20 -34 Z" fill={s.glow} opacity="0.55" />
+      <g>
+        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="14s" repeatCount="indefinite" />
+        {Array.from({ length: 8 }, (_, k) => { const a = (k / 8) * Math.PI * 2; const x = Math.cos(a) * 52, y = Math.sin(a) * 46; const r = k % 2 ? 2.2 : 3.4; return <path key={k} d={`M${x} ${y - r} L${x + r * 0.3} ${y - r * 0.3} L${x + r} ${y} L${x + r * 0.3} ${y + r * 0.3} L${x} ${y + r} L${x - r * 0.3} ${y + r * 0.3} L${x - r} ${y} L${x - r * 0.3} ${y - r * 0.3} Z`} fill={k % 2 ? '#fff' : s.spot}><animate attributeName="opacity" values="0.3;1;0.3" dur="1.8s" begin={`${k * 0.22}s`} repeatCount="indefinite" /></path>; })}
+      </g>
       <g key={idle}>
         {showing && <animateTransform attributeName="transform" type="translate" values="0 0;0 -10;0 0;0 -7;0 0;0 0" keyTimes="0;0.08;0.16;0.24;0.32;1" dur="4.6s" begin="0.4s" fill="freeze" />}
         <Wings beat={beat}>{wingL}</Wings>
@@ -285,6 +291,12 @@ function Kitty({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fl
         <radialGradient id={aura}><stop offset="0" stopColor={s.glow} stopOpacity="0.55" /><stop offset="1" stopColor={s.glow} stopOpacity="0" /></radialGradient>
       </defs>
       <circle r={flying ? 74 : 62} fill={`url(#${aura})`} style={{ transition: 'r 0.6s' }} />
+      {/* a Mythical's crown: a crescent behind the head and a ring of little stars turning round */}
+      <path d="M-20 -34 A22 22 0 1 0 18 -48 A17 17 0 1 1 -20 -34 Z" fill={s.glow} opacity="0.55" />
+      <g>
+        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="14s" repeatCount="indefinite" />
+        {Array.from({ length: 8 }, (_, k) => { const a = (k / 8) * Math.PI * 2; const x = Math.cos(a) * 52, y = Math.sin(a) * 46; const r = k % 2 ? 2.2 : 3.4; return <path key={k} d={`M${x} ${y - r} L${x + r * 0.3} ${y - r * 0.3} L${x + r} ${y} L${x + r * 0.3} ${y + r * 0.3} L${x} ${y + r} L${x - r * 0.3} ${y + r * 0.3} L${x - r} ${y} L${x - r * 0.3} ${y - r * 0.3} Z`} fill={k % 2 ? '#fff' : s.spot}><animate attributeName="opacity" values="0.3;1;0.3" dur="1.8s" begin={`${k * 0.22}s`} repeatCount="indefinite" /></path>; })}
+      </g>
       <g key={idle}>
         <Wings beat={showing ? beat * 2 : beat}>{wingL}</Wings>
         {/* the cloud tail */}
