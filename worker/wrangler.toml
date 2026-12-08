@@ -10,17 +10,19 @@ keep_vars = true
 # then paste the id it prints below.
 [[kv_namespaces]]
 binding = "VERDICTS"
-id = "PASTE_THE_KV_ID_HERE"
+id = "cc77b4abbf204a8a97b574b73ec3a217"
 
-[vars]
+# Variables live in the Cloudflare dashboard (Settings → Variables and secrets); every one has a sensible
+# default in the code, and keep_vars = true means a deploy from GitHub never overwrites them.
+# [vars]
 # who may call this: your site and the Claude artifact preview ("*" = anyone)
-ALLOWED_ORIGINS = "https://nightfalls.my.id,https://www.nightfalls.my.id"
+# ALLOWED_ORIGINS = "https://nightfalls.my.id,https://www.nightfalls.my.id"
 # most new answers judged by Claude per day (protects your bill)
-DAILY_LIMIT = "3000"
+# DAILY_LIMIT = "3000"
 # most checks per minute from one player
-PER_MINUTE = "20"
+# PER_MINUTE = "20"
 # most new answers one player can have judged per day
-PER_DAY = "150"
+# PER_DAY = "150"
 
 # ElevenLabs voices (optional). Pick voices in the ElevenLabs Voice Library and paste their ids here.
 # The key itself is a secret:  npx wrangler secret put ELEVENLABS_API_KEY
@@ -30,6 +32,6 @@ PER_DAY = "150"
 # NARRATOR_VOICE_EN = "an-english-narrator-voice-id"
 # LUNA_VOICE_EN = "an-english-luna-voice-id"
 # most new voice clips per day (each line is generated once and kept, so this is only a safety net)
-TTS_DAILY_LIMIT = "60"
+# TTS_DAILY_LIMIT = "60"
 
 # The API key is a secret, never put it here. Set it with:  npx wrangler secret put ANTHROPIC_API_KEY
