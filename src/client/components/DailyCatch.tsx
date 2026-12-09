@@ -1,3 +1,4 @@
+import { useCover } from '../lib/cover';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { IOS, IosButton, SPRING } from './ios';
@@ -39,6 +40,8 @@ function Week({ next, claimed, xmas }: { next: number; claimed: boolean; xmas: b
 }
 
 export function DailyCatch({ onClose }: { onClose: () => void }) {
+  const coverRef = useRef<HTMLDivElement>(null);
+  useCover(coverRef);
   const st = streakState();
   const base = STREAK[st.next - 1];
   const xmas = xmasOn();
@@ -75,7 +78,7 @@ export function DailyCatch({ onClose }: { onClose: () => void }) {
     ? 'radial-gradient(70% 50% at 50% 25%, rgba(208,20,44,0.35), transparent 70%), radial-gradient(80% 50% at 50% 100%, rgba(31,122,58,0.35), transparent 70%), linear-gradient(180deg, #0b0f1e, #02040a)'
     : 'radial-gradient(70% 50% at 50% 30%, rgba(60,80,150,0.4), transparent 70%), linear-gradient(180deg, #070a1c, #000)';
   return (
-    <motion.div data-daily-catch className="ios fixed inset-0 z-[90] flex flex-col overflow-hidden" style={{ fontFamily: IOS.font, color: IOS.label, background: bg }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <motion.div ref={coverRef} data-daily-catch className="ios fixed inset-0 z-[90] flex flex-col overflow-hidden" style={{ fontFamily: IOS.font, color: IOS.label, background: bg }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       {xmas && Array.from({ length: 26 }, (_, k) => <span key={k} className="xmas-flake pointer-events-none absolute rounded-full bg-white" style={{ left: `${(k * 37) % 100}%`, top: '-2%', width: 3 + (k % 3), height: 3 + (k % 3), opacity: 0.5, animationDuration: `${7 + (k % 5)}s`, animationDelay: `${-(k * 0.7) % 7}s` }} />)}
       <div className="mx-auto flex w-full max-w-[640px] items-center justify-between px-4 pt-[max(12px,env(safe-area-inset-top))]">
         <span className="text-[13px] font-semibold uppercase tracking-[0.06em]" style={{ color: accent }}>{xmas ? `🎄 ${t('Christmas bonus')}` : t('Daily bonus')} · {t('day {n}', { n: st.next })}</span>

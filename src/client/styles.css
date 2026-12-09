@@ -718,3 +718,16 @@ html.calm .skin-heart, html.calm .skin-holo::after { animation: none; display: n
 .nf-dash { animation: nf-dash 3s linear infinite; }
 @keyframes nf-dash { to { stroke-dashoffset: -64; } }
 html.calm .nf-bob, html.calm .nf-hover, html.calm .nf-sway, html.calm .nf-glow, html.calm .nf-dash { animation: none; }
+.nf-bob4 { animation: nf-bob4 3s ease-in-out infinite; }
+@keyframes nf-bob4 { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+/* a very slow turn on its own GPU layer: the old JS turn repainted the whole masked gradient every frame */
+.nf-spin { animation: nf-spin 120s linear infinite; will-change: transform; }
+@keyframes nf-spin { to { transform: rotate(360deg); } }
+html.calm .nf-bob4, html.calm .nf-spin { animation: none; }
+/* the sheen across the 10-wish button: 2.4 s across, then 5 s rest */
+.nf-shine { animation: nf-shine 7.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; transform: translateX(-150%) skewX(-12deg); }
+@keyframes nf-shine { 0% { transform: translateX(-150%) skewX(-12deg); } 32%, 100% { transform: translateX(400%) skewX(-12deg); } }
+html.calm .nf-shine { animation: none; opacity: 0; }
+/* the page behind a full-screen overlay (lib/cover.ts): not painted, not animating */
+[data-covered] { visibility: hidden !important; }
+[data-covered], [data-covered] * { animation-play-state: paused !important; }

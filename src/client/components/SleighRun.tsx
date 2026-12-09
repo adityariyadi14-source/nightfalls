@@ -1,3 +1,4 @@
+import { useCover } from '../lib/cover';
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { GingerbreadIcon } from './Gingerbread';
@@ -66,6 +67,8 @@ function Town() {
 }
 
 export function SleighRun({ onClose }: { onClose: () => void }) {
+  const coverRef = useRef<HTMLDivElement>(null);
+  useCover(coverRef);
   const area = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState<'ready' | 'play' | 'done'>('ready');
   const [, setFrame] = useState(0);
@@ -158,7 +161,7 @@ export function SleighRun({ onClose }: { onClose: () => void }) {
   const s = st.current;
   const best = xmasState().best ?? 0;
   return (
-    <motion.div data-sleigh-run className="fixed inset-0 z-[85] flex flex-col overflow-hidden text-white" style={{ background: 'radial-gradient(40% 30% at 80% 12%, rgba(255,240,200,0.18), transparent 70%), linear-gradient(180deg, #0a1030, #142048 60%, #1c2a58)', touchAction: 'none' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <motion.div ref={coverRef} data-sleigh-run className="fixed inset-0 z-[85] flex flex-col overflow-hidden text-white" style={{ background: 'radial-gradient(40% 30% at 80% 12%, rgba(255,240,200,0.18), transparent 70%), linear-gradient(180deg, #0a1030, #142048 60%, #1c2a58)', touchAction: 'none' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       {/* the moon and the snow */}
       <span className="pointer-events-none absolute right-[12%] top-[7%] h-16 w-16 rounded-full" style={{ background: 'radial-gradient(circle at 40% 40%, #fffbe8, #f1e2b0 60%, #d8c48a)', boxShadow: '0 0 40px rgba(255,240,200,0.35)' }} />
       {Array.from({ length: 30 }, (_, k) => <span key={k} className="xmas-flake pointer-events-none absolute rounded-full bg-white" style={{ left: `${(k * 37) % 100}%`, top: '-2%', width: 2 + (k % 3), height: 2 + (k % 3), opacity: 0.5, animationDuration: `${7 + (k % 5)}s`, animationDelay: `${-(k * 0.7) % 7}s` }} />)}

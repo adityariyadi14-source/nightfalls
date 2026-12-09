@@ -204,6 +204,14 @@ function specOf(id: string): Spec | null {
   return ch ? { kind: 'story', ch } : null;
 }
 
+/** The case clock, ticking on its own so the whole notebook is not redrawn every second. */
+function Clock({ since }: { since: number }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const iv = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(iv); }, []);
+  const s = Math.floor((now - since) / 1000);
+  return <>{Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}</>;
+}
+
 export function CaseRun({ id }: { id: string }) {
   usePrefs();
   const spec = useMemo(() => specOf(id), [id]);
@@ -219,13 +227,11 @@ export function CaseRun({ id }: { id: string }) {
   const [mistakes, setMistakes] = useState(0);
   const [accusing, setAccusing] = useState(false);
   const [started] = useState(Date.now());
-  const [now, setNow] = useState(Date.now());
   const [stars, setStars] = useState(0);
   const [found, setFound] = useState<number[]>([]);
   const nb = docSkin('casefile');
   const [openEv, setOpenEv] = useState<number | null>(null);
   const evidence = useMemo(() => (p ? evidenceList(p, L) : []), [id, L]);
-  useEffect(() => { const iv = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(iv); }, []);
   if (!spec || !p) return <DeskScene><div className="p-8 text-center">{t('Case not found.')} <button className="underline" onClick={() => navigate('/cases')}>{t('Back')}</button></div></DeskScene>;
   // a daily case needs the story first
   if (spec.kind === 'daily' && !storyDone()) { setTimeout(() => navigate('/cases'), 0); return null; }
@@ -235,7 +241,6 @@ export function CaseRun({ id }: { id: string }) {
   const places = p.places.map((x) => x[L]);
   const items = p.items.map((x) => x[L]);
   const weapon = items[p.weapon];
-  const elapsed = Math.floor((now - started) / 1000);
 
   const tap = (which: 'sp' | 'si' | 'pi', r: number, c: number) => {
     sfx.select();
@@ -262,7 +267,7 @@ export function CaseRun({ id }: { id: string }) {
       } else {
         const day = pr.daily[spec.date] ?? {};
         const first = !day[spec.d];
-        setPrefs({ cases: { ...pr, daily: { ...pr.daily, [spec.date]: { ...day, [spec.d]: { stars: Math.max(st, day[spec.d]?.stars ?? 0), ms: now - started } } } } });
+        setPrefs({ cases: { ...pr, daily: { ...pr.daily, [spec.date]: { ...day, [spec.d]: { stars: Math.max(st, day[spec.d]?.stars ?? 0), ms: Date.now() - started } } } } });
         if (first) { const r = { ...DAILY_REWARD[spec.d], coins: snCoins('cases', DAILY_REWARD[spec.d].coins ?? 0) }; grant(r); giveFates('lamp', 1); candyForGame('cases'); setTimeout(() => toast(`+${r.coins} ${t('Stardust')}${r.std ? ` · +${r.std} Standard Fate` : ''}`, 'success'), 800); }
       }
       setStage('solved');
@@ -318,7 +323,7 @@ export function CaseRun({ id }: { id: string }) {
           {ok && (
             <div className="mx-auto mt-5 max-w-sm space-y-1 rounded-[6px] p-4 text-left text-[14px] text-[#2a1d0c]" style={{ backgroundImage: `${NOISE}, linear-gradient(180deg, #f1e6cc, #e2d2ae)` }}>
               {solutionLines(p, L).map((l, k) => <motion.div key={l} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.4 + k * 0.12 }} className={k === culpritOf(p) ? 'font-bold text-[#8e1a14]' : ''}>{k === culpritOf(p) ? '▶ ' : ''}{l}</motion.div>)}
-              {spec.kind === 'daily' && <div className="pt-2 text-[12px] opacity-70">⏱ {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')} · {mistakes} {t('mistakes')}</div>}
+              {spec.kind === 'daily' && <div className="pt-2 text-[12px] opacity-70">⏱ <Clock since={started} /> · {mistakes} {t('mistakes')}</div>}
             </div>
           )}
           <div className="mt-6 flex gap-2">
@@ -342,7 +347,7 @@ export function CaseRun({ id }: { id: string }) {
             <div className="text-[11px] uppercase tracking-[0.25em]" style={{ color: DIFF_COLOR[d] }}>{n}×{n} · {t(DIFF_LABEL[d])}</div>
           </div>
           <div className="text-right text-[12px]">
-            {spec.kind === 'daily' && <div>⏱ {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}</div>}
+            {spec.kind === 'daily' && <div>⏱ <Clock since={started} /></div>}
             {maxMistakes < 99 ? <div>{Array.from({ length: maxMistakes }, (_, k) => <span key={k} style={{ color: k < mistakes ? '#ff5a5a' : 'rgba(255,255,255,0.25)' }}>✗</span>)}</div> : mistakes ? <div style={{ color: '#ff7a6a' }}>✗ {mistakes}</div> : null}
           </div>
         </div>

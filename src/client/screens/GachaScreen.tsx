@@ -1,3 +1,4 @@
+import { useCover } from '../lib/cover';
 import { StardustIcon } from '../components/Stardust';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -398,6 +399,8 @@ const CAMERA: Record<WishStage, { animate: TargetAndTransition; transition: Tran
  *  4. the rarity is named, then each item is shown on its own, and a ten-pull ends on a summary.
  */
 function WishCinematic({ results, onClose, kind = 'enhanced' }: { results: PullResult[]; onClose: () => void; kind?: FateKind }) {
+  const coverRef = useRef<HTMLDivElement>(null);
+  useCover(coverRef);
   const best = results.reduce<Rarity>((b, r) => (rank(r.frame.rarity) > rank(b) ? r.frame.rarity : b), 'common');
   const ten = results.length > 1;
   const steps = RARITY_ORDER.slice(1, rank(best) + 1); // tiers to climb through after white
@@ -469,7 +472,7 @@ function WishCinematic({ results, onClose, kind = 'enhanced' }: { results: PullR
   const cur = order[i];
 
   return (
-    <motion.div className="fixed inset-0 z-[70] overflow-hidden bg-black text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={next}>
+    <motion.div ref={coverRef} className="fixed inset-0 z-[70] overflow-hidden bg-black text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={next}>
       {opening && (
         <div className="absolute inset-0 z-10">
           {opener === 'pack' ? <CardPack color={tierColor(best)} rare={rank(best) >= 3} onDone={onClose}
@@ -827,7 +830,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
             <div className="lg:sticky lg:top-3">
             {/* what you are wearing */}
             <motion.div key={slot} initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={SPRING} className="relative mt-3 flex flex-col items-center overflow-hidden rounded-[22px] px-5 pb-5 pt-6" style={{ background: worn ? `radial-gradient(80% 70% at 50% 0%, ${RARITY[worn.rarity].color}40, transparent 70%), ${IOS.cell}` : IOS.cell, boxShadow: '0 0 0 0.5px rgba(255,255,255,0.08) inset' }}>
-              <motion.div animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 3.4, ease: 'easeInOut' }}><Preview frame={worn} level={worn ? w.levels[worn.id] ?? 1 : 1} size={slot === 'frame' ? 96 : 112} /></motion.div>
+              <div className="nf-hover"><Preview frame={worn} level={worn ? w.levels[worn.id] ?? 1 : 1} size={slot === 'frame' ? 96 : 112} /></div>
               <div className="mt-4 text-[13px] font-semibold uppercase tracking-[0.06em]" style={{ color: worn ? RARITY[worn.rarity].color : IOS.label2 }}>{worn ? t(RARITY[worn.rarity].name) : t('Wearing')}</div>
               <div className="text-[22px] font-bold tracking-[-0.02em]" style={{ fontFamily: IOS.display }}>{worn ? t(worn.name) : t(NONE_LABEL[slot])}{worn && slot === 'frame' ? ` ${'★'.repeat(w.levels[worn.id] ?? 1)}` : ''}</div>
               <p className="mt-1 max-w-[26rem] text-center text-[13px] leading-[18px]" style={{ color: IOS.label2 }}>{slot !== 'frame' && isSilentNight(wornIn(slot)) ? t('A Christmas skin from the Silent Night banner. In its game: +10% Stardust, +50% gingerbread, and Christmas all around, more with every constellation.') : slot === 'frame' ? t('Tap a frame to wear it. Spend shards to raise it to ★{n}: each star adds more light.', { n: MAX_LEVEL }) : slot === 'polaroid' ? t('Your photo on the Undercover board. Everyone at the table sees it. From the Under the Lup banner.') : t(SLOT_HELP[slot])}</p>
@@ -949,6 +952,14 @@ function useCountdown(end?: number) {
   return { d, h, m, s: sec, over: ms <= 0 };
 }
 
+/** The banner's countdown. Its own component, so the tick each second redraws these few digits and not
+ *  the whole WISH tab with its banner art (that redraw was the drop in frames every second). */
+function EndsIn({ end }: { end?: number }) {
+  const left = useCountdown(end);
+  if (!left) return null;
+  return <span className="font-['Anton'] tracking-wide tabular-nums">{left.d}{t('d')} {String(left.h).padStart(2, '0')}:{String(left.m).padStart(2, '0')}:{String(left.s).padStart(2, '0')}</span>;
+}
+
 /** a Christmas skin from Silent Night (the slot's own banner text would name the wrong banner) */
 const isSilentNight = (id?: string | null) => !!id && BANNERS.find((b) => b.id === 'xmas')!.featured.includes(id);
 const BANNER_LOOK: Record<BannerId, { bg: string; glow: string; accent: string }> = {
@@ -1064,7 +1075,6 @@ const SLOT_NAME: Record<Slot, string> = { frame: 'Profile frame', card: 'Mafia c
 function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed, fates, firstTenUsed, onPull }: { game: WishGame; setGame: (g: WishGame) => void; bannerId: BannerId; setBannerId: (b: BannerId) => void; pity: number; mpity: number; guaranteed: boolean; fates: number; firstTenUsed: boolean; onPull: (n: 1 | 10) => void }) {
   const banner = BANNERS.find((b) => b.id === bannerId)!;
   const open = bannerOpen(banner);
-  const left = useCountdown(banner.endsAt);
   const [info, setInfo] = useState(false);
   const look = BANNER_LOOK[banner.id];
   const featured = banner.featured.map((id) => itemById(id)!).filter(Boolean);
@@ -1109,15 +1119,15 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
         <motion.div key={banner.id} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }} className="relative mt-3 overflow-hidden rounded-[24px]" style={{ background: look.bg, minHeight: 330, boxShadow: `0 0 0 0.5px rgba(255,255,255,0.12) inset, 0 30px 60px -30px ${look.accent}` }}>
           {Array.from({ length: 18 }, (_, k) => <span key={k} className="skin-star pointer-events-none" style={{ left: `${(k * 41) % 100}%`, top: `${(k * 67) % 100}%`, background: '#fff', color: '#fff', animationDuration: `${4 + (k % 4)}s`, animationDelay: `${-k * 0.4}s` }} />)}
           {/* rays behind the hero frame */}
-          <motion.div className="pointer-events-none absolute right-[-30%] top-[-30%] h-[130%] w-[130%] sm:right-[-40%]" style={{ willChange: 'transform', background: `repeating-conic-gradient(from 0deg at 50% 50%, ${look.glow}26 0 5deg, transparent 5deg 15deg)`, WebkitMaskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)', maskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)' }} animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 120, ease: 'linear' }} />
+          <div className="nf-spin pointer-events-none absolute right-[-30%] top-[-30%] h-[130%] w-[130%] sm:right-[-40%]" style={{ background: `repeating-conic-gradient(from 0deg at 50% 50%, ${look.glow}26 0 5deg, transparent 5deg 15deg)`, WebkitMaskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)', maskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)' }} />
           <div className={`relative grid gap-2 p-5 ${heroes.length > 1 ? 'grid-cols-1' : 'grid-cols-[1fr_auto]'} sm:grid-cols-2 sm:items-center`}>
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.3em] text-white/75"><FateIcon size={14} kind={fateFor(bannerId)} /> {banner.endsAt ? t('Limited banner') : t(SLOT_BANNER_LABEL[banner.slot])}</div>
               <div className="mt-1 text-[clamp(1.9rem,8vw,2.8rem)] font-extrabold leading-[1] tracking-[-0.03em] text-white" style={{ fontFamily: IOS.display, textShadow: `0 4px 30px ${look.accent}` }}>{t(banner.name)}</div>
-              {left && open && (
+              {!!banner.endsAt && open && (
                 <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/45 px-3 py-1 text-[12px] text-white">
                   <span className="h-2 w-2 animate-pulse rounded-full" style={{ background: look.glow }} />
-                  {t('Ends in')} <span className="font-['Anton'] tracking-wide">{left.d}{t('d')} {String(left.h).padStart(2, '0')}:{String(left.m).padStart(2, '0')}:{String(left.s).padStart(2, '0')}</span>
+                  {t('Ends in')} <EndsIn end={banner.endsAt} />
                 </div>
               )}
               <p className="mt-3 max-w-[15rem] text-[12px] leading-relaxed text-white/80">
@@ -1129,10 +1139,10 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
           <div className="relative flex items-end justify-between gap-3 px-5 pb-4">
             <div className="flex min-w-0 flex-wrap gap-x-3 gap-y-2">
               {rest.map((f, k) => (
-                <motion.div key={f.id} className="flex flex-col items-center" animate={{ y: [0, -4, 0] }} transition={{ repeat: Infinity, duration: 3, delay: k * 0.4 }}>
+                <div key={f.id} className="nf-bob4 flex flex-col items-center" style={{ animationDelay: `${k * 0.4}s` }}>
                   <Still><Preview frame={f} size={40} /></Still>
                   <span className="mt-1.5 max-w-[4rem] truncate text-[9px] text-white/80">{t(f.name)}</span>
-                </motion.div>
+                </div>
               ))}
             </div>
             <button type="button" onClick={() => { sfx.click(); setInfo(true); }} className="h-8 rounded-full px-3.5 text-[13px] font-semibold text-white" style={{ background: 'rgba(0,0,0,0.35)', backdropFilter: 'blur(20px)' }}>{t('Details')}</button>
@@ -1155,7 +1165,7 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
       <div className="mt-3 grid grid-cols-2 gap-3">
         {([1, 10] as const).map((n) => (
           <motion.button key={n} type="button" disabled={!open} whileTap={{ scale: 0.96 }} onClick={() => onPull(n)} className="relative overflow-hidden rounded-[16px] px-3 py-3 text-white disabled:opacity-40" style={n === 10 ? { background: `linear-gradient(160deg, ${look.accent}, #3a1490)`, boxShadow: `0 12px 30px -12px ${look.accent}` } : { background: 'rgba(118,118,128,0.24)' }}>
-            {n === 10 && <motion.span className="pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 bg-white/25" initial={{ x: '-150%' }} animate={{ x: '400%' }} transition={{ repeat: Infinity, duration: 2.4, repeatDelay: 5, ease: [0.4, 0, 0.2, 1] }} />}
+            {n === 10 && <span className="nf-shine pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-white/25" />}
             {n === 10 && !firstTenUsed && bannerId === 'standard' && <span className="absolute -right-1 -top-1 rotate-6 rounded-bl-[8px] rounded-tr-[12px] bg-[#d01f1f] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">−50%</span>}
             <div className="relative text-[20px] font-bold tracking-[-0.02em]">{t(n === 1 ? 'Wish ×1' : 'Wish ×10')}</div>
             <div className="relative mt-0.5 flex items-center justify-center gap-1 text-[13px]"><FateIcon size={16} kind={fateFor(bannerId)} /> ×{n}</div>
@@ -1629,7 +1639,6 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
 function WishTabClassic({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed, fates, firstTenUsed, onPull }: { game: WishGame; setGame: (g: WishGame) => void; bannerId: BannerId; setBannerId: (b: BannerId) => void; pity: number; mpity: number; guaranteed: boolean; fates: number; firstTenUsed: boolean; onPull: (n: 1 | 10) => void }) {
   const banner = BANNERS.find((b) => b.id === bannerId)!;
   const open = bannerOpen(banner);
-  const left = useCountdown(banner.endsAt);
   const [info, setInfo] = useState(false);
   const look = BANNER_LOOK[banner.id];
   const featured = banner.featured.map((id) => itemById(id)!).filter(Boolean);
@@ -1675,15 +1684,15 @@ function WishTabClassic({ game, setGame, bannerId, setBannerId, pity, mpity, gua
         <motion.div key={banner.id} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }} className="relative mt-3 overflow-hidden rounded-[18px] border border-white/15" style={{ background: look.bg, minHeight: 330 }}>
           {Array.from({ length: 18 }, (_, k) => <span key={k} className="skin-star pointer-events-none" style={{ left: `${(k * 41) % 100}%`, top: `${(k * 67) % 100}%`, background: '#fff', color: '#fff', animationDuration: `${4 + (k % 4)}s`, animationDelay: `${-k * 0.4}s` }} />)}
           {/* rays behind the hero frame */}
-          <motion.div className="pointer-events-none absolute right-[-30%] top-[-30%] h-[130%] w-[130%] sm:right-[-40%]" style={{ background: `repeating-conic-gradient(from 0deg at 50% 50%, ${look.glow}26 0 5deg, transparent 5deg 15deg)`, WebkitMaskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)', maskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)' }} animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 120, ease: 'linear' }} />
+          <div className="nf-spin pointer-events-none absolute right-[-30%] top-[-30%] h-[130%] w-[130%] sm:right-[-40%]" style={{ background: `repeating-conic-gradient(from 0deg at 50% 50%, ${look.glow}26 0 5deg, transparent 5deg 15deg)`, WebkitMaskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)', maskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)' }} />
           <div className={`relative grid gap-2 p-5 ${heroes.length > 1 ? 'grid-cols-1' : 'grid-cols-[1fr_auto]'} sm:grid-cols-2 sm:items-center`}>
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.3em] text-white/75"><FateIcon size={14} kind={fateFor(bannerId)} /> {banner.endsAt ? t('Limited banner') : t(SLOT_BANNER_LABEL[banner.slot])}</div>
               <div className="mt-1 font-['Anton'] text-[clamp(1.9rem,8.5vw,3.2rem)] uppercase leading-[0.9] tracking-wide text-white" style={{ textShadow: `0 0 24px ${look.accent}` }}>{t(banner.name)}</div>
-              {left && open && (
+              {!!banner.endsAt && open && (
                 <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/45 px-3 py-1 text-[12px] text-white">
                   <span className="h-2 w-2 animate-pulse rounded-full" style={{ background: look.glow }} />
-                  {t('Ends in')} <span className="font-['Anton'] tracking-wide">{left.d}{t('d')} {String(left.h).padStart(2, '0')}:{String(left.m).padStart(2, '0')}:{String(left.s).padStart(2, '0')}</span>
+                  {t('Ends in')} <EndsIn end={banner.endsAt} />
                 </div>
               )}
               <p className="mt-3 max-w-[15rem] text-[12px] leading-relaxed text-white/80">
@@ -1695,10 +1704,10 @@ function WishTabClassic({ game, setGame, bannerId, setBannerId, pity, mpity, gua
           <div className="relative flex items-end justify-between gap-3 px-5 pb-4">
             <div className="flex min-w-0 flex-wrap gap-x-3 gap-y-2">
               {rest.map((f, k) => (
-                <motion.div key={f.id} className="flex flex-col items-center" animate={{ y: [0, -4, 0] }} transition={{ repeat: Infinity, duration: 3, delay: k * 0.4 }}>
+                <div key={f.id} className="nf-bob4 flex flex-col items-center" style={{ animationDelay: `${k * 0.4}s` }}>
                   <Preview frame={f} size={40} />
                   <span className="mt-1.5 max-w-[4rem] truncate text-[9px] text-white/80">{t(f.name)}</span>
-                </motion.div>
+                </div>
               ))}
             </div>
             <button type="button" onClick={() => { sfx.click(); setInfo(true); }} className="rounded-full border border-white/30 bg-black/40 px-3 py-1 text-[11px] uppercase tracking-wider text-white/85">{t('Details')}</button>
@@ -1715,7 +1724,7 @@ function WishTabClassic({ game, setGame, bannerId, setBannerId, pity, mpity, gua
       <div className="mt-3 grid grid-cols-2 gap-3">
         {([1, 10] as const).map((n) => (
           <motion.button key={n} type="button" disabled={!open} whileTap={{ scale: 0.96 }} onClick={() => onPull(n)} className={`relative overflow-hidden rounded-[14px] px-3 py-3 disabled:opacity-40 ${n === 1 ? 'bg-[#efe9df] text-[#1c1816] shadow-[0_6px_0_#8f877b]' : 'text-white shadow-[0_6px_0_#2e0f66]'}`} style={n === 10 ? { background: `linear-gradient(180deg, ${look.accent}, #3a1490)` } : undefined}>
-            {n === 10 && <motion.span className="pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 bg-white/25" initial={{ x: '-150%' }} animate={{ x: '400%' }} transition={{ repeat: Infinity, duration: 2.4, repeatDelay: 5, ease: [0.4, 0, 0.2, 1] }} />}
+            {n === 10 && <span className="nf-shine pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-white/25" />}
             {n === 10 && !firstTenUsed && bannerId === 'standard' && <span className="absolute -right-1 -top-1 rotate-6 rounded-bl-[8px] rounded-tr-[12px] bg-[#d01f1f] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">−50%</span>}
             <div className="relative font-['Anton'] text-[21px] uppercase">{t(n === 1 ? 'Wish ×1' : 'Wish ×10')}</div>
             <div className="relative mt-0.5 flex items-center justify-center gap-1 text-[13px]"><FateIcon size={16} kind={fateFor(bannerId)} /> ×{n}</div>
