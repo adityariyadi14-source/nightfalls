@@ -475,7 +475,7 @@ export function MiniMoth({ def, size, cons }: { def: FrameDef; size: number; con
   const [idle, setIdle] = useState(0);
   useEffect(() => { if (size < 80 || !hasShow(def.moth)) return; const tm = setTimeout(() => setIdle(1), 700); return () => clearTimeout(tm); }, [size, def.id]);
   return (
-    <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
+    <div data-skin={size} className="relative flex items-center justify-center" style={{ width: size, height: size }}>
       <div className="absolute inset-[10%] rounded-full" style={{ background: `radial-gradient(circle, ${glow}33, transparent 70%)` }} />
       <Luna skin={def.moth} size={size} beat={def.rarity === 'mythical' ? 0.45 : 0.8} idle={idle} />
       <span className="pointer-events-none absolute inset-0"><LunaCons id={def.id} size={size} cons={cons} /></span>

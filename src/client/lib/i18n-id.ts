@@ -3795,4 +3795,7 @@ export const ID: Record<string, string> = {
   "Max level": "Level maksimal",
   "Next: Lv {n}": "Berikutnya: Lv {n}",
   "{n} XP to the next level": "{n} XP lagi ke level berikutnya",
+  "Battery saver": "Mode hemat",
+  "Small skins hold still and menus rest when untouched. Cooler, smoother phone.": "Skin kecil diam dan menu istirahat saat tidak disentuh. HP lebih adem dan lancar.",
+  "Show FPS": "Tampilkan FPS",
 };

@@ -731,3 +731,5 @@ html.calm .nf-shine { animation: none; opacity: 0; }
 /* the page behind a full-screen overlay (lib/cover.ts): not painted, not animating */
 [data-covered] { visibility: hidden !important; }
 [data-covered], [data-covered] * { animation-play-state: paused !important; }
+/* the FPS meter while the menus sleep (its own frames are held, so CSS says so) */
+html.nf-idle [data-fps]::after { content: ' · zz'; color: #8e8e93; }

@@ -472,7 +472,7 @@ function WishCinematic({ results, onClose, kind = 'enhanced' }: { results: PullR
   const cur = order[i];
 
   return (
-    <motion.div ref={coverRef} className="fixed inset-0 z-[70] overflow-hidden bg-black text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={next}>
+    <motion.div ref={coverRef} data-live className="fixed inset-0 z-[70] overflow-hidden bg-black text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={next}>
       {opening && (
         <div className="absolute inset-0 z-10">
           {opener === 'pack' ? <CardPack color={tierColor(best)} rare={rank(best) >= 3} onDone={onClose}

@@ -111,7 +111,7 @@ export function AdventOpen({ day, r, onClose }: { day: number; r: XmasReward; on
   const puff = useMemo(() => Array.from({ length: 26 }, (_, k) => { const a = (k / 26) * Math.PI * 2 + (k % 3) * 0.2; const d = 110 + (k * 37) % 90; return { k, x: Math.cos(a) * d, y: Math.sin(a) * d * 0.8 - 30, star: k % 3 === 0, s: 4 + (k % 4) * 2 }; }), []);
   const finish = () => { if (!done) { setSkip(true); return; } sfx.click(); onClose(); };
   return (
-    <motion.div ref={coverRef} data-advent-open className="fixed inset-0 z-[80] flex items-center justify-center overflow-hidden p-6" style={{ background: 'radial-gradient(60% 45% at 50% 42%, rgba(90,40,10,0.55), rgba(0,0,0,0.92) 75%)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={finish}>
+    <motion.div ref={coverRef} data-live data-advent-open className="fixed inset-0 z-[80] flex items-center justify-center overflow-hidden p-6" style={{ background: 'radial-gradient(60% 45% at 50% 42%, rgba(90,40,10,0.55), rgba(0,0,0,0.92) 75%)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={finish}>
       {/* slow snow behind it all */}
       {Array.from({ length: 22 }, (_, k) => <span key={k} className="xmas-flake pointer-events-none absolute rounded-full bg-white" style={{ left: `${(k * 41) % 100}%`, top: '-2%', width: 2 + (k % 3), height: 2 + (k % 3), opacity: 0.45, animationDuration: `${8 + (k % 5)}s`, animationDelay: `${-(k * 0.9) % 8}s` }} />)}
       <div className="relative flex w-full max-w-sm flex-col items-center text-center">

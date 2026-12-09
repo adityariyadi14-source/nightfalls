@@ -10,6 +10,11 @@
  * Anything this cannot copy exactly (motion paths, event-based begins, unusual attributes) is left
  * as SMIL. On top of that, anything scrolled out of sight rests until it comes back. */
 
+import { getPrefs, onPrefs } from './prefs';
+import { parseHash } from './router';
+import { coverActive } from './cover';
+import { holdFrames } from './raf';
+
 const SMIL = 'animate,animateTransform,animateMotion,set';
 type Anim = SVGAnimationElement & { endElement?: () => void };
 const done = new WeakSet<Element>();
@@ -156,6 +161,7 @@ function setOff(el: Element, off: boolean) {
   if (off === el.hasAttribute('data-off')) return;
   if (off) el.setAttribute('data-off', ''); else el.removeAttribute('data-off');
   const svg = el as SVGSVGElement;
+  if (!off && el.closest('[data-rest]')) return; // a resting thumbnail stays still
   for (const a of anims.get(svg) ?? []) { if (off) a.pause(); else a.play(); }
   if (typeof svg.pauseAnimations === 'function' && !allDone.has(svg) && !svg.closest('.fx-still')) { if (off) svg.pauseAnimations(); else svg.unpauseAnimations(); }
 }
@@ -170,6 +176,83 @@ function scan() {
     if (hasSmil || svg.querySelector('[class*="skin-"],[class*="cons-"],[class*="luna-"],[class*="xmas-"],[style*="animation"]') || /skin-|cons-|luna-/.test(svg.getAttribute('class') ?? '')) { watched.add(svg); io.observe(svg); }
   }
   if (io) for (const el of document.querySelectorAll('[data-anim]')) if (!watched.has(el)) { watched.add(el); io.observe(el); }
+  // battery saver: small skins (thumbnails, lists, the little avatars) hold still
+  if (saver) for (const el of document.querySelectorAll('[data-skin]')) restSkin(el, Number(el.getAttribute('data-skin')) < SMALL && !el.closest('[data-live]'));
+  else for (const el of document.querySelectorAll('[data-rest]')) restSkin(el, false);
+}
+
+/* ------------------------------------------------------------ battery saver
+ * On phones and tablets (or when chosen in Settings):
+ *  - a skin drawn smaller than SMALL px holds still on a good frame; the big one you are looking at
+ *    keeps moving
+ *  - after IDLE_MS without a touch, the menus stop animating altogether, and wake on the next touch.
+ *    A still screen costs the phone next to nothing, which is what keeps it cool.
+ * Games in progress and full-screen moments (wishes, advent doors, minigames) never sleep. */
+const SMALL = 100;
+const IDLE_MS = 6000;
+let saver = false;
+const coarse = () => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+export const saverOn = () => getPrefs().saver ?? coarse();
+
+function restSkin(el: Element, rest: boolean) {
+  if (rest === el.hasAttribute('data-rest')) return;
+  if (rest) el.setAttribute('data-rest', ''); else el.removeAttribute('data-rest');
+  for (const a of el.getAnimations({ subtree: true })) {
+    try {
+      if (rest) { if (a.effect?.getComputedTiming().iterations === Infinity) a.currentTime = 900; a.pause(); }
+      else if (!((a.effect as KeyframeEffect | null)?.target as Element | null)?.closest('[data-off]')) a.play();
+    } catch { /* finished or gone */ }
+  }
+  for (const svg of el.querySelectorAll('svg')) {
+    if (svg.ownerSVGElement) continue;
+    try {
+      if (rest) { svg.pauseAnimations(); if (!allDone.has(svg)) svg.setCurrentTime(0.9); }
+      else if (!allDone.has(svg) && !svg.closest('.fx-still') && !svg.hasAttribute('data-off')) svg.unpauseAnimations();
+    } catch { /* not animated */ }
+  }
+}
+
+/** menus and hubs may sleep; a game in progress may not */
+const SLEEPY = new Set(['landing', 'profile', 'account', 'gacha', 'closet', 'shop', 'christmas', 'newyear', 'rewards', 'friends', 'stats', 'settings', 'rules', 'menu', 'undercover', 'coldcase', 'sketch', 'cases', 'alibi', 'deepcover', 'casino']);
+function sleepyRoute() {
+  const r = parseHash(window.location.hash) as { name: string; mode?: string; table?: string };
+  return SLEEPY.has(r.name) && !r.mode && !r.table;
+}
+let lastInput = Date.now();
+let sleeping = false;
+const slept = new Set<Animation>();
+const sleptSvg: SVGSVGElement[] = [];
+function sleep() {
+  sleeping = true;
+  document.documentElement.classList.add('nf-idle');
+  holdFrames(true);
+  for (const a of document.getAnimations()) if (a.playState === 'running') { try { a.pause(); slept.add(a); } catch { /* gone */ } }
+  for (const svg of document.querySelectorAll('svg')) {
+    if (svg.ownerSVGElement || allDone.has(svg)) continue;
+    try { if (!svg.animationsPaused()) { svg.pauseAnimations(); sleptSvg.push(svg); } } catch { /* not animated */ }
+  }
+}
+function wake() {
+  lastInput = Date.now();
+  if (!sleeping) return;
+  sleeping = false;
+  document.documentElement.classList.remove('nf-idle');
+  holdFrames(false);
+  for (const a of slept) { try { a.play(); } catch { /* gone */ } }
+  slept.clear();
+  for (const svg of sleptSvg.splice(0)) { try { if (svg.isConnected) svg.unpauseAnimations(); } catch { /* gone */ } }
+}
+function tick() {
+  if (sleeping || !saver || document.hidden) return;
+  if (Date.now() - lastInput > IDLE_MS && !coverActive() && sleepyRoute()) sleep();
+}
+function applySaver() {
+  const on = saverOn();
+  if (on === saver) return;
+  saver = on;
+  document.documentElement.classList.toggle('saver', on);
+  if (!on) wake();
+  scan();
 }
 
 let queued = false;
@@ -187,6 +270,14 @@ export function initPerf() {
   if ('IntersectionObserver' in window) {
     io = new IntersectionObserver((entries) => { for (const e of entries) setOff(e.target, !e.isIntersecting); }, { rootMargin: '80px' });
   }
-  new MutationObserver(queueScan).observe(document.documentElement, { childList: true, subtree: true });
+  // something new on screen while asleep (a toast, a friend request, a present) wakes the page, so its
+  // entrance does not sit frozen
+  new MutationObserver((ms) => { if (sleeping && ms.some((m) => m.addedNodes.length)) wake(); queueScan(); }).observe(document.documentElement, { childList: true, subtree: true });
+  for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) window.addEventListener(ev, wake, { passive: true, capture: true });
+  window.addEventListener('scroll', wake, { passive: true, capture: true });
+  window.addEventListener('hashchange', wake);
+  setInterval(tick, 1000);
+  onPrefs(applySaver);
+  applySaver();
   scan();
 }

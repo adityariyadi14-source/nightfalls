@@ -9,6 +9,7 @@ import { setVolume, sfx, syncMusic } from '../lib/audio';
 import { t } from '../lib/i18n';
 import { toast } from '../lib/toast';
 import { isCalm } from '../lib/motion';
+import { saverOn } from '../lib/perf';
 import { preloadCloud, useCloud } from '../lib/cloud';
 import { frameById, RARITY, syncProfile, wallet, wornTag } from '../lib/cosmetics';
 import { fileToSource, isPixelPhoto, renderPhoto } from '../lib/photo';
@@ -220,6 +221,8 @@ export function ProfileClassic({ wide }: { wide?: boolean } = {}) {
               {voiceAvailable() && <Switch on={prefs.voice !== false} onChange={(v) => setPrefs({ voice: v })} label="Voices" hint="The Mafia narrator and Luna speak" />}
               <Switch on={prefs.haptics !== false} onChange={(v) => setPrefs({ haptics: v })} label="Vibration" hint="Buzz on taps and big moments (Android phones)" />
               <Switch on={isCalm()} onChange={(v) => setPrefs({ calm: v })} label="Reduce motion" hint="Stops looping effects and shaking. Easier on the eyes." />
+              <Switch on={saverOn()} onChange={(v) => setPrefs({ saver: v })} label="Battery saver" hint="Small skins hold still and menus rest when untouched. Cooler, smoother phone." />
+              <Switch on={!!prefs.fps} onChange={(v) => setPrefs({ fps: v })} label="Show FPS" />
             </div>
             <div className="mt-2">
               <div className="flex justify-between text-[14px] font-bold text-[#f3ece0]"><span>{t('Volume')}</span><span className="text-[#c9bfae]">{Math.round(prefs.volume * 100)}%</span></div>

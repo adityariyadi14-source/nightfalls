@@ -104,6 +104,10 @@ export interface Prefs {
   deepcover?: { daily: Record<string, { depth: number; picks: (string | null)[]; tiers: number[]; typed?: (string | null)[]; placed?: { rank: number | null; total: number } }>; best: number; ascent?: Record<string, number> };
   /** reduce motion: looping effects stop (unset = follow the phone's own setting) */
   calm?: boolean;
+  /** battery saver: small skins hold still, menus sleep when untouched (default: on for touch screens) */
+  saver?: boolean;
+  /** show the FPS meter */
+  fps?: boolean;
   guestId: string | null;
   secret: string | null;
   localId: string;

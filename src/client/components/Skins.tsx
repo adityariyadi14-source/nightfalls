@@ -839,7 +839,7 @@ function ClockScene() {
 /** Small card preview for the closet and the wish screen. */
 export function MiniCard({ def, size, cons }: { def: FrameDef; size: number; cons?: number }) {
   return (
-    <div className="relative overflow-hidden rounded-[4px]" style={{ width: size * 0.7, height: size }}>
+    <div data-skin={size} className="relative overflow-hidden rounded-[4px]" style={{ width: size * 0.7, height: size }}>
       {def.card && <CardBack skin={def.card} compact={size < 180} cons={cons ?? consOf(def.id)} />}
     </div>
   );
@@ -1103,7 +1103,7 @@ export function MiniPolaroid({ def, size, cons }: { def: FrameDef; size: number;
   const inner = Math.round(size * 0.72);
   const pad = Math.max(3, Math.round(size * 0.07));
   return (
-    <div className="relative" style={{ width: inner + pad * 2, padding: `${pad}px ${pad}px ${Math.round(pad * 3)}px`, backgroundImage: pol?.paper, boxShadow: polaroidStyle(pol)?.boxShadow ?? '0 6px 10px -4px rgba(0,0,0,0.7)', transform: 'rotate(-3deg)' }}>
+    <div data-skin={size} className="relative" style={{ width: inner + pad * 2, padding: `${pad}px ${pad}px ${Math.round(pad * 3)}px`, backgroundImage: pol?.paper, boxShadow: polaroidStyle(pol)?.boxShadow ?? '0 6px 10px -4px rgba(0,0,0,0.7)', transform: 'rotate(-3deg)' }}>
       <span aria-hidden className="absolute -top-[4px] left-1/2 z-10 -ml-[4px] h-[8px] w-[8px] rounded-full" style={pinStyle(pol) ?? { background: 'radial-gradient(circle at 35% 30%, #ff8a80 0 18%, #e0241b 40%, #8e0f0b 100%)' }} />
       <div className="overflow-hidden bg-[#2a2624]" style={{ width: inner, height: inner }}><Avatar index={prefs.avatar} photo={prefs.photo} size={inner} ring={false} /></div>
       <div className="absolute inset-x-0 bottom-0 h-[3px]" />

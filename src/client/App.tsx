@@ -5,6 +5,7 @@ import { FriendRequestPopup, Friends, InvitePopup } from './screens/Friends';
 import { ProfileHost } from './components/PlayerProfile';
 import { startFriendNet } from './lib/friends';
 import { XmasGameFx, XmasIntroLayer, XmasLayer } from './components/XmasFx';
+import { FpsMeter } from './components/FpsMeter';
 import { useEffect, useState } from 'react';
 import { startEdges } from './lib/edges';
 import { MotionConfig, motion } from 'framer-motion';
@@ -131,6 +132,7 @@ export default function App() {
       {!inGame && route.name !== 'landing' && route.name !== 'deepcover' && route.name !== 'local-setup' && route.name !== 'gacha' && route.name !== 'closet' && route.name !== 'profile' && route.name !== 'admin' && route.name !== 'alibi' && route.name !== 'alibi-daily' && route.name !== 'join' && route.name !== 'undercover-join' && route.name !== 'shop' && route.name !== 'account' && route.name !== 'rewards' && route.name !== 'christmas' && route.name !== 'newyear' && route.name !== 'friends' && <Background uc={ucRoute} rain={route.name === 'menu'} />}
       <Toasts />
       <XmasLayer route={route.name} inGame={inGame} />
+      <FpsMeter />
       <NewYearLayer inGame={inGame} />
       <InvitePopup />
       <FriendRequestPopup />

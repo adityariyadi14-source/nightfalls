@@ -123,7 +123,7 @@ export function MiniDoc({ def, size, cons }: { def: FrameDef; size: number; cons
   const h = Math.round(size * 0.92);
   const th = consTheme(def);
   if (slot === 'dossier') return (
-    <div className="relative" style={{ width: w, height: h, transform: 'rotate(-3deg)' }}>
+    <div data-skin={size} className="relative" style={{ width: w, height: h, transform: 'rotate(-3deg)' }}>
       <div className="absolute left-[10%] top-0 h-[12%] w-[40%] rounded-t-[4px]" style={{ background: d.edge ?? d.accent }} />
       <div className="absolute inset-x-0 bottom-0 top-[9%] overflow-hidden rounded-[3px_6px_6px_6px] shadow-[0_6px_10px_-4px_rgba(0,0,0,0.8)]" style={{ background: d.bg }}>
         <DocFx fx={d.fx} accent={d.accent} dense={0.5} />
@@ -134,7 +134,7 @@ export function MiniDoc({ def, size, cons }: { def: FrameDef; size: number; cons
     </div>
   );
   if (slot === 'sketchbook') return (
-    <div className="relative" style={{ width: w, height: h, transform: 'rotate(2deg)' }}>
+    <div data-skin={size} className="relative" style={{ width: w, height: h, transform: 'rotate(2deg)' }}>
       <div className="absolute inset-0 overflow-hidden rounded-[3px] shadow-[0_6px_10px_-4px_rgba(0,0,0,0.8)]" style={{ background: d.bg, boxShadow: `0 0 0 3px ${d.edge ?? '#3a2f27'}, 0 6px 10px -4px rgba(0,0,0,0.8)` }}>
         <DocFx fx={d.fx} accent={d.accent} dense={0.5} />
         <svg viewBox="0 0 60 60" className="absolute inset-[18%]"><path d="M8 40 C 16 18, 26 52, 34 26 S 50 30, 54 14" fill="none" stroke={d.ink} strokeWidth="3" strokeLinecap="round" /><circle cx="44" cy="42" r="6" fill="none" stroke={d.accent} strokeWidth="2.5" /></svg>
@@ -144,7 +144,7 @@ export function MiniDoc({ def, size, cons }: { def: FrameDef; size: number; cons
     </div>
   );
   return (
-    <div className="relative" style={{ width: w, height: h, transform: 'rotate(-2deg)' }}>
+    <div data-skin={size} className="relative" style={{ width: w, height: h, transform: 'rotate(-2deg)' }}>
       <div className="absolute inset-0 overflow-hidden rounded-[2px_6px_6px_2px] shadow-[0_6px_10px_-4px_rgba(0,0,0,0.8)]" style={{ background: d.bg }}>
         <div className="absolute inset-0" style={{ backgroundImage: `repeating-linear-gradient(180deg, transparent 0 ${Math.max(5, size / 9)}px, ${d.line ?? 'rgba(60,110,170,0.25)'} ${Math.max(5, size / 9)}px ${Math.max(5, size / 9) + 1}px)` }} />
         <div className="absolute inset-y-0 left-[18%] w-px" style={{ background: d.accent, opacity: 0.6 }} />

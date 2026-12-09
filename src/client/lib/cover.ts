@@ -9,6 +9,8 @@ import { useIsPresent } from 'framer-motion';
  * comes back as soon as the overlay starts to leave, so nothing pops. */
 
 let covers = 0;
+/** Is a full-screen overlay up? */
+export const coverActive = () => covers > 0;
 const paused = new Set<Animation>();
 const marked: Element[] = [];
 
@@ -33,7 +35,7 @@ function cover(keep: Element) {
 function uncover() {
   for (const m of marked.splice(0)) {
     m.removeAttribute('data-covered');
-    for (const svg of m.querySelectorAll('svg')) { if (svg.closest('.fx-still') || svg.hasAttribute('data-off')) continue; try { svg.unpauseAnimations(); } catch { /* ignore */ } }
+    for (const svg of m.querySelectorAll('svg')) { if (svg.closest('.fx-still,[data-rest]') || svg.hasAttribute('data-off')) continue; try { svg.unpauseAnimations(); } catch { /* ignore */ } }
   }
   for (const a of paused) { try { a.play(); } catch { /* gone */ } }
   paused.clear();

@@ -94,7 +94,7 @@ export function Avatar({
   const pf = parseFrame(frame);
   if (pf) {
     return (
-      <div className={`relative shrink-0 ${className}`} style={{ width: size, height: size }}>
+      <div data-skin={size} className={`relative shrink-0 ${className}`} style={{ width: size, height: size }}>
         <Avatar index={index} size={size} ring={ring} dim={dim} dead={dead} photo={photo} round={round || pf.def.round} />
         <FrameRing def={pf.def} size={size} level={pf.level} cons={pf.cons} />
       </div>
