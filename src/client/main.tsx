@@ -4,8 +4,10 @@ import App from './App';
 import { Crash } from './components/Crash';
 import './styles.css';
 import { initPwa } from './lib/pwa';
+import { initPerf } from './lib/perf';
 
 initPwa();
+initPerf();
 
 // Offline support: cache the app shell so local pass-and-play works without a connection.
 if (import.meta.env.PROD && import.meta.env.VITE_ARTIFACT !== '1' && 'serviceWorker' in navigator) {

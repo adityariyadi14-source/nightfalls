@@ -1,5 +1,5 @@
 /** Bump on every release: host and guests must run the same game rules. */
-export const GAME_VERSION = 191;
+export const GAME_VERSION = 192;
 /** How the version is shown to players: 151 reads as 15.1. */
 export const VERSION_LABEL = `${Math.floor(GAME_VERSION / 10)}.${GAME_VERSION % 10}`;
 

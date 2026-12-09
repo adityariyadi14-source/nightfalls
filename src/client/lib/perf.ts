@@ -1,0 +1,192 @@
+/* ============================================================ keeping it smooth
+ * Skins are drawn as SVG, and most of their life comes from SMIL (<animate>, <animateTransform>).
+ * SMIL is slow: the browser re-runs styles for the whole page every frame for it, on the main thread.
+ * Measured in Chrome, 200 twinkling stars cost ~500 ms of every 3 s as SMIL and ~2 ms as the same
+ * animation done the CSS way. A page full of skins had several hundred, which is where the frame
+ * drops on phones and iPads came from.
+ *
+ * So, without touching the drawings, every looping SMIL animation is turned into a Web Animation
+ * (Element.animate) with the same values, timing and easing as it shows up, and the SMIL one is ended.
+ * Anything this cannot copy exactly (motion paths, event-based begins, unusual attributes) is left
+ * as SMIL. On top of that, anything scrolled out of sight rests until it comes back. */
+
+const SMIL = 'animate,animateTransform,animateMotion,set';
+type Anim = SVGAnimationElement & { endElement?: () => void };
+const done = new WeakSet<Element>();
+const watched = new WeakSet<Element>();
+/** the Web Animations made for each outermost svg, so they can rest off screen */
+const anims = new WeakMap<SVGSVGElement, Animation[]>();
+/** svgs whose SMIL is all converted: their SMIL clock can stay paused for good */
+const allDone = new WeakSet<SVGSVGElement>();
+let io: IntersectionObserver | null = null;
+
+const sec = (v: string | null): number | null => {
+  if (!v) return 0;
+  const s = v.trim();
+  const m = /^(-?[\d.]+)(ms|s|min|h)?$/.exec(s);
+  if (!m) return null;
+  const n = parseFloat(m[1]);
+  return m[2] === 'ms' ? n / 1000 : m[2] === 'min' ? n * 60 : m[2] === 'h' ? n * 3600 : n;
+};
+const nums = (v: string) => v.trim().split(/[\s,]+/).filter(Boolean).map(Number);
+
+const cssOk = (prop: string, val: string) => { try { return CSS.supports(prop, val); } catch { return false; } };
+
+/** A SMIL value for an attribute, as a CSS value; null when it can't be copied. */
+function cssValue(attr: string, v: string): string | null {
+  const s = v.trim();
+  if (!s || s.includes('url(')) return null;
+  switch (attr) {
+    case 'opacity': case 'fill-opacity': case 'stroke-opacity': return isNaN(Number(s)) ? null : s;
+    case 'r': case 'cx': case 'cy': case 'rx': case 'ry': case 'stroke-width': case 'stroke-dashoffset':
+      return isNaN(Number(s)) ? null : `${s}px`;
+    case 'fill': case 'stroke': case 'stop-color': return s;
+    default: return null;
+  }
+}
+const PROP: Record<string, string> = { 'fill-opacity': 'fillOpacity', 'stroke-opacity': 'strokeOpacity', 'stroke-width': 'strokeWidth', 'stroke-dashoffset': 'strokeDashoffset', 'stop-color': 'stopColor' };
+
+/** One animateTransform value as a CSS transform. */
+function cssTransform(type: string, v: string): string | null {
+  const n = nums(v);
+  if (n.some(isNaN) || !n.length) return null;
+  switch (type) {
+    case 'translate': return `translate(${n[0]}px, ${n[1] ?? 0}px)`;
+    case 'scale': return `scale(${n[0]}, ${n[1] ?? n[0]})`;
+    case 'rotate': { const [a, x = 0, y = 0] = n; return `translate(${x}px, ${y}px) rotate(${a}deg) translate(${-x}px, ${-y}px)`; }
+    case 'skewX': return `skewX(${n[0]}deg)`;
+    case 'skewY': return `skewY(${n[0]}deg)`;
+    default: return null;
+  }
+}
+/** The element's own transform attribute as CSS (for additive="sum"); null when it can't be read. */
+function attrTransform(el: Element): string | null {
+  const t = el.getAttribute('transform');
+  if (!t) return '';
+  let out = '';
+  const re = /(\w+)\s*\(([^)]*)\)/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(t))) {
+    const c = m[1] === 'matrix' ? (() => { const n = nums(m![2]); return n.length === 6 ? `matrix(${n.join(',')})` : null; })() : cssTransform(m[1], m[2]);
+    if (c == null) return null;
+    out += ` ${c}`;
+  }
+  return out.trim();
+}
+
+/** Turns one SMIL element into a Web Animation. Returns it, or null to leave the SMIL alone. */
+function convert(a: Anim): Animation | null {
+  if (a.getAttribute('repeatCount') !== 'indefinite' || a.hasAttribute('repeatDur') || a.hasAttribute('href') || a.hasAttribute('xlink:href') || a.hasAttribute('by')) return null;
+  if (a.hasAttribute('end') || (a.getAttribute('additive') === 'sum' && a.tagName !== 'animateTransform') || a.getAttribute('accumulate') === 'sum') return null;
+  const dur = sec(a.getAttribute('dur'));
+  const begin = sec(a.getAttribute('begin'));
+  if (!dur || dur <= 0 || begin == null) return null;
+  const target = a.parentElement;
+  if (!target || !(target instanceof SVGElement)) return null;
+  // a CSS animation already on the element wins over SMIL; leave those as they are
+  if (getComputedStyle(target).animationName !== 'none') return null;
+  const raw = a.getAttribute('values') ?? (a.hasAttribute('from') && a.hasAttribute('to') ? `${a.getAttribute('from')};${a.getAttribute('to')}` : null);
+  if (!raw) return null;
+  const vals = raw.split(';').map((s) => s.trim()).filter((s, i, arr) => s !== '' || i < arr.length - 1);
+  if (vals.length < 2) return null;
+  const mode = a.getAttribute('calcMode') ?? (a.tagName === 'animateMotion' ? 'paced' : 'linear');
+  if (mode === 'paced' && vals.length > 2) return null;
+  const kt = a.getAttribute('keyTimes') ? a.getAttribute('keyTimes')!.split(';').map((s) => Number(s.trim())) : null;
+  if (kt && (kt.length !== vals.length || kt.some(isNaN))) return null;
+  const splines = mode === 'spline' ? (a.getAttribute('keySplines') ?? '').split(';').map((s) => nums(s)).filter((s) => s.length) : null;
+  if (splines && (splines.length !== vals.length - 1 || splines.some((s) => s.length !== 4 || s.some(isNaN)))) return null;
+
+  let prop: string;
+  let frames: (string | null)[];
+  if (a.tagName === 'animateTransform') {
+    if (a.getAttribute('attributeName') !== 'transform') return null;
+    const type = a.getAttribute('type') ?? 'translate';
+    // two animateTransforms on one element add up in SMIL; CSS has one transform, so leave those
+    if (target.querySelectorAll(':scope > animateTransform').length > 1) return null;
+    const base = a.getAttribute('additive') === 'sum' ? attrTransform(target) : '';
+    if (base == null) return null;
+    prop = 'transform';
+    frames = vals.map((v) => { const c = cssTransform(type, v); return c == null ? null : `${base} ${c}`.trim(); });
+  } else if (a.tagName === 'animate') {
+    const attr = a.getAttribute('attributeName') ?? '';
+    const first = cssValue(attr, vals[0]);
+    if (first == null || !cssOk(attr, first)) return null;
+    prop = PROP[attr] ?? attr;
+    frames = vals.map((v) => cssValue(attr, v));
+  } else return null;
+  if (frames.some((f) => f == null)) return null;
+
+  const n = frames.length;
+  const offs = kt ?? frames.map((_, i) => (mode === 'discrete' ? i / n : i / (n - 1)));
+  const keyframes: Keyframe[] = frames.map((f, i) => {
+    const k: Keyframe = { [prop]: f!, offset: offs[i] };
+    if (mode === 'discrete') k.easing = 'steps(1, end)';
+    else if (splines && i < n - 1) k.easing = `cubic-bezier(${splines[i].join(',')})`;
+    else k.easing = 'linear';
+    return k;
+  });
+  // discrete holds the last value to the end of the loop
+  if (mode === 'discrete' && offs[n - 1] < 1) keyframes.push({ [prop]: frames[n - 1]!, offset: 1 });
+  if (prop === 'transform') { (target as SVGElement).style.transformBox = 'view-box'; (target as SVGElement).style.transformOrigin = '0 0'; }
+  let anim: Animation;
+  try {
+    anim = target.animate(keyframes, { duration: dur * 1000, delay: begin * 1000, iterations: Infinity, fill: 'none' });
+  } catch { return null; }
+  // stop the SMIL one: no more ticks for it
+  try { a.setAttribute('begin', 'indefinite'); a.endElement?.(); } catch { /* ignore */ }
+  return anim;
+}
+
+function convertSvg(svg: SVGSVGElement) {
+  if (svg.closest('.fx-still')) return; // Still keeps these paused on purpose
+  const list = anims.get(svg) ?? [];
+  let left = 0;
+  for (const el of svg.querySelectorAll<Anim>(SMIL)) {
+    if (done.has(el)) continue;
+    done.add(el);
+    const a = convert(el);
+    if (a) list.push(a); else left++;
+  }
+  anims.set(svg, list);
+  if (!left && !svg.querySelector('[data-nf-smil-keep]')) { allDone.add(svg); try { svg.pauseAnimations(); } catch { /* not animated */ } }
+  if (svg.hasAttribute('data-off')) list.forEach((x) => x.pause());
+}
+
+function setOff(el: Element, off: boolean) {
+  if (off === el.hasAttribute('data-off')) return;
+  if (off) el.setAttribute('data-off', ''); else el.removeAttribute('data-off');
+  const svg = el as SVGSVGElement;
+  for (const a of anims.get(svg) ?? []) { if (off) a.pause(); else a.play(); }
+  if (typeof svg.pauseAnimations === 'function' && !allDone.has(svg) && !svg.closest('.fx-still')) { if (off) svg.pauseAnimations(); else svg.unpauseAnimations(); }
+}
+
+let smilOn = true;
+function scan() {
+  for (const svg of document.querySelectorAll('svg')) {
+    if (svg.ownerSVGElement) continue;
+    const hasSmil = svg.querySelector(SMIL);
+    if (hasSmil && smilOn) convertSvg(svg);
+    if (!io || watched.has(svg)) continue;
+    if (hasSmil || svg.querySelector('[class*="skin-"],[class*="cons-"],[class*="luna-"],[class*="xmas-"],[style*="animation"]') || /skin-|cons-|luna-/.test(svg.getAttribute('class') ?? '')) { watched.add(svg); io.observe(svg); }
+  }
+  if (io) for (const el of document.querySelectorAll('[data-anim]')) if (!watched.has(el)) { watched.add(el); io.observe(el); }
+}
+
+let queued = false;
+function queueScan() {
+  if (queued) return;
+  queued = true;
+  // soon, but after React has finished the update
+  setTimeout(() => { queued = false; scan(); }, 60);
+}
+
+export function initPerf() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  smilOn = typeof Element.prototype.animate === 'function';
+  try { if (localStorage.getItem('nf.smil') === 'keep') smilOn = false; } catch { /* private mode */ }
+  if ('IntersectionObserver' in window) {
+    io = new IntersectionObserver((entries) => { for (const e of entries) setOff(e.target, !e.isIntersecting); }, { rootMargin: '80px' });
+  }
+  new MutationObserver(queueScan).observe(document.documentElement, { childList: true, subtree: true });
+  scan();
+}

@@ -20,7 +20,7 @@ function seeded(seed: number) { let h = seed >>> 0; return () => ((h = (Math.imu
 export function useXmasFx() { const p = usePrefs(); return xmasOn() && p.xmasFx !== false; }
 
 /** Snow over everything (it never catches a tap). Pure CSS, so it costs nothing on the main thread. */
-export function Snowfall({ n = 38, z = 40 }: { n?: number; z?: number }) {
+export function Snowfall({ n = 24, z = 40 }: { n?: number; z?: number }) {
   const flakes = useMemo(() => { const r = seeded(25); return Array.from({ length: n }, () => ({ x: r() * 100, s: 2 + r() * 4, d: 7 + r() * 9, b: -r() * 16, sway: 10 + r() * 30, o: 0.35 + r() * 0.5 })); }, [n]);
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden" style={{ zIndex: z }}>

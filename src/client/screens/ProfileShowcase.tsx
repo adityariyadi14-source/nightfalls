@@ -44,12 +44,55 @@ function useSize() {
 }
 
 /** The player's level: grows with games, wins, achievements and the collection. */
-export function playerLevel(p: Prefs) {
+export const XP_EACH = { game: 10, win: 6, ach: 25, skin: 3 };
+/** XP needed to reach a level: 12·(L−1)². */
+export const xpFor = (lv: number) => 12 * (lv - 1) * (lv - 1);
+export function playerXp(p: Prefs) {
   const s = stats();
   const ach = ACHIEVEMENTS.filter((a) => (p.achClaimed ?? []).includes(a.id)).length;
-  const xp = s.games * 10 + s.wins * 6 + ach * 25 + wallet().owned.length * 3;
-  return Math.min(99, Math.floor(Math.sqrt(xp / 12)) + 1);
+  const skins = wallet().owned.length;
+  const parts = { game: s.games * XP_EACH.game, win: s.wins * XP_EACH.win, ach: ach * XP_EACH.ach, skin: skins * XP_EACH.skin };
+  const xp = parts.game + parts.win + parts.ach + parts.skin;
+  const level = Math.min(99, Math.floor(Math.sqrt(xp / 12)) + 1);
+  return { xp, level, from: xpFor(level), to: level >= 99 ? xpFor(99) : xpFor(level + 1), parts };
 }
+export function playerLevel(p: Prefs) { return playerXp(p).level; }
+
+/** The XP bar under the name; a tap tells where XP comes from. */
+function XpBar({ p, accent }: { p: Prefs; accent: string }) {
+  const [open, setOpen] = useState(false);
+  const x = playerXp(p);
+  const max = x.level >= 99;
+  const k = max ? 1 : (x.xp - x.from) / (x.to - x.from);
+  const rows: [string, string, number][] = [
+    [t('Finished game'), `+${XP_EACH.game}`, x.parts.game],
+    [t('Win'), `+${XP_EACH.win}`, x.parts.win],
+    [t('Achievement claimed'), `+${XP_EACH.ach}`, x.parts.ach],
+    [t('Skin owned'), `+${XP_EACH.skin}`, x.parts.skin]
+  ];
+  return (
+    <div className="mt-2 max-w-[22rem]">
+      <button type="button" data-xp-bar onClick={() => { sfx.click(); setOpen((o) => !o); }} className="block w-full text-left">
+        <div className="flex items-baseline justify-between text-[10px] font-semibold uppercase tracking-wider text-white/55">
+          <span>{max ? t('Max level') : t('Next: Lv {n}', { n: x.level + 1 })}</span>
+          <span className="tabular-nums text-white/75">{fmtN(x.xp)}{max ? '' : ` / ${fmtN(x.to)}`} XP <span aria-hidden>ⓘ</span></span>
+        </div>
+        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
+          <div className="h-full rounded-full" style={{ width: `${Math.max(3, k * 100)}%`, background: `linear-gradient(90deg, ${accent}99, ${accent})` }} />
+        </div>
+      </button>
+      {open && (
+        <div data-xp-info className="mt-2 rounded-[12px] bg-black/45 p-2.5 text-[11px] text-white/80">
+          {rows.map(([l, each, got]) => (
+            <div key={l} className="flex justify-between gap-3 py-0.5"><span>{l} <b className="text-white">{each}</b></span><span className="tabular-nums text-white/55">{fmtN(got)} XP</span></div>
+          ))}
+          {!max && <div className="mt-1.5 border-t border-white/10 pt-1.5 text-white/60">{t('{n} XP to the next level', { n: fmtN(x.to - x.xp) })}</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+const fmtN = (n: number) => n.toLocaleString('id-ID');
 /** A title from the collection: what the rarest skins say about you. */
 function collectorTitle() {
   const owned = wallet().owned;
@@ -123,21 +166,21 @@ function Stage({ items, sel, setSel, size, onFlex }: { items: FlexItem[]; sel: n
     <div data-stage className="relative h-full min-h-0 overflow-hidden">
       <div className="absolute inset-y-0 left-0" style={{ right: short ? 56 : 80 }}>
       {/* the spotlight from above */}
-      <motion.div className="pointer-events-none absolute left-1/2 top-[-10%] h-[85%] w-[70%] -translate-x-1/2" style={{ background: `linear-gradient(180deg, ${col}55, ${col}10 70%, transparent)`, clipPath: 'polygon(42% 0, 58% 0, 100% 100%, 0 100%)', filter: 'blur(6px)' }} animate={calm ? undefined : { opacity: [0.75, 1, 0.75] }} transition={{ repeat: Infinity, duration: 4, ease: 'easeInOut' }} />
+      <div className="nf-glow pointer-events-none absolute left-1/2 top-[-10%] h-[85%] w-[70%] -translate-x-1/2" style={{ background: `linear-gradient(180deg, ${col}55, ${col}10 70%, transparent)`, clipPath: 'polygon(42% 0, 58% 0, 100% 100%, 0 100%)', filter: 'blur(6px)' }} />
       {/* the pedestal */}
       <div className="pointer-events-none absolute left-1/2 -translate-x-1/2" style={{ bottom: short ? '27%' : '17%', width: size * 2.6, height: size * 0.62 }}>
         <div className="absolute inset-0 rounded-[50%]" style={{ background: `radial-gradient(closest-side, ${col}66, ${col}18 60%, transparent)` }} />
         <div className="absolute inset-[12%] rounded-[50%] border-2" style={{ borderColor: `${col}aa`, boxShadow: `0 0 24px ${col}88, inset 0 0 18px ${col}66` }} />
-        <motion.svg viewBox="0 0 200 50" className="absolute inset-0 h-full w-full" animate={calm ? undefined : { rotate: 0 }}>
-          <motion.ellipse cx="100" cy="25" rx="96" ry="22" fill="none" stroke={col} strokeOpacity="0.55" strokeWidth="1.2" strokeDasharray="6 10" animate={calm ? undefined : { strokeDashoffset: [0, -64] }} transition={{ repeat: Infinity, duration: 3, ease: 'linear' }} />
-        </motion.svg>
+        <svg viewBox="0 0 200 50" className="absolute inset-0 h-full w-full">
+          <ellipse className="nf-dash" cx="100" cy="25" rx="96" ry="22" fill="none" stroke={col} strokeOpacity="0.55" strokeWidth="1.2" strokeDasharray="6 10" />
+        </svg>
       </div>
       <AnimatePresence mode="wait">
         {cur ? (
           <motion.div key={cur.id} className="absolute inset-x-0 z-10 flex flex-col items-center" style={{ bottom: `calc(${short ? 27 : 17}% + ${size * 0.12}px)` }} initial={{ opacity: 0, y: 24, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -16, scale: 0.95 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
-            <motion.div animate={calm ? undefined : { y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 3.6, ease: 'easeInOut' }} className="flex items-center justify-center" style={{ width: size * 1.9, height: size * 1.9 }}>
+            <div className="nf-hover flex items-center justify-center" style={{ width: size * 1.9, height: size * 1.9 }}>
               <SkinView item={cur} avatar={prefs.avatar} photo={prefs.photo} size={size} />
-            </motion.div>
+            </div>
           </motion.div>
         ) : (
           <motion.div key="none" className="absolute inset-x-0 z-10 flex flex-col items-center" style={{ bottom: `calc(${short ? 27 : 17}% + ${size * 0.12}px)` }} initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
@@ -223,6 +266,7 @@ function ProfileTab({ accent, display, onPick, onEdit }: { accent: string; displ
               <span className="rounded-full px-2 py-0.5" style={{ background: `${accent}26`, color: accent }}>✦ {collectorTitle()}</span>
               {wornDef && <span className="rounded-full px-2 py-0.5" style={{ background: `${tint}26`, color: tint }}>{t(wornDef.name)}</span>}
             </div>
+            <XpBar p={prefs} accent={accent} />
           </div>
         </div>
         {/* likes, followers and games along the bottom */}

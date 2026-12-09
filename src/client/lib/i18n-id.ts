@@ -3788,4 +3788,11 @@ export const ID: Record<string, string> = {
   "Play a Sleigh Run": "Main Sleigh Run",
   "All done! Santa is proud of you.": "Semua beres! Santa bangga padamu.",
   "Tick them all for +{n} more": "Centang semua untuk bonus +{n}",
+  "Finished game": "Game selesai",
+  "Win": "Menang",
+  "Achievement claimed": "Achievement di-claim",
+  "Skin owned": "Skin dimiliki",
+  "Max level": "Level maksimal",
+  "Next: Lv {n}": "Berikutnya: Lv {n}",
+  "{n} XP to the next level": "{n} XP lagi ke level berikutnya",
 };

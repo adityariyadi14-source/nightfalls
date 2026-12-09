@@ -47,9 +47,9 @@ function Door({ day, r, done, now, missed, onOpen }: { day: number; r: XmasRewar
   const face = day === 25 ? `linear-gradient(160deg, #e0303f, #7a0a18)` : day % 2 ? `linear-gradient(160deg, #24894a, #0f3d1d)` : `linear-gradient(160deg, #b8162f, #5a0812)`;
   return (
     <motion.button type="button" data-door={day} onClick={onOpen} whileTap={{ scale: 0.92 }}
-      className={`relative flex aspect-square flex-col items-center justify-center rounded-[12px] text-center ${day === 25 ? 'col-span-1' : ''}`}
+      className={`relative flex aspect-square flex-col items-center justify-center rounded-[12px] text-center ${now ? 'nf-bob' : ''}`}
       style={{ background: done ? 'linear-gradient(160deg, rgba(0,0,0,0.55), rgba(0,0,0,0.35))' : face, boxShadow: now ? `0 0 0 2px ${GOLD}, 0 0 22px ${GOLD}aa` : done ? `inset 0 0 0 1.5px ${GOLD}44` : 'inset 0 -3px 0 rgba(0,0,0,0.35), 0 4px 10px rgba(0,0,0,0.35)', opacity: missed ? 0.45 : 1 }}
-      animate={now ? { y: [0, -3, 0] } : undefined} transition={{ duration: 1.6, repeat: Infinity }}>
+>
       {/* snow on the top edge */}
       {!done && <span className="pointer-events-none absolute inset-x-1 top-0 h-[16%] rounded-b-[8px] rounded-t-[10px]" style={{ background: 'linear-gradient(180deg, #fff, #dfe9f5)', boxShadow: '0 2px 0 rgba(255,255,255,0.25)' }} />}
       {/* a ribbon on the special days */}
@@ -131,7 +131,7 @@ export function XmasEvent() {
           <span data-edge="right" className="flex items-center gap-1.5 rounded-full border border-[#ffd98a]/50 bg-black/40 px-3 py-1.5 text-[15px] font-bold tabular-nums" data-candy><GingerbreadIcon size={18} />{x.candy}</span>
         </div>
         <motion.div className="mt-6 text-center" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-          <motion.div className="text-[54px]" animate={{ rotate: [-4, 4, -4] }} transition={{ duration: 3, repeat: Infinity }}>🎄</motion.div>
+          <div className="nf-sway text-[54px]">🎄</div>
           <h1 className="title text-[clamp(2.2rem,8vw,3.4rem)] leading-none" style={{ color: GOLD, textShadow: `0 0 24px ${RED}` }}>{t('Christmas in Nightfalls')}</h1>
           <p className="mt-2 text-[14px] text-white/75">{!xmasOn() ? t('The Christmas event is over. See you next year!') : daysToXmas ? t('{n} days until Christmas. Open a door every day!', { n: daysToXmas }) : today === 25 ? t('Merry Christmas! The last door is open.') : t('Christmas is here. The shop stays open until New Year’s Eve.')}</p>
         </motion.div>
@@ -212,7 +212,7 @@ export function XmasEvent() {
                 <span className="text-[11px] text-white/70">{t('{n} of {m} rounds left', { n: runsLeft(), m: RUNS_PER_DAY })}</span>
               </div>
               <div className="mt-2 flex items-center gap-3">
-                <motion.span className="text-[44px]" animate={{ x: [-4, 4, -4], y: [0, -3, 0] }} transition={{ duration: 3, repeat: Infinity }}>🛷</motion.span>
+                <span className="nf-bob inline-block text-[44px]">🛷</span>
                 <div className="min-w-0">
                   <h2 className="title text-[1.6rem] leading-none" style={{ color: GOLD }}>{t('Sleigh Run')}</h2>
                   <p className="mt-1 text-[12px] leading-snug text-white/75">{t('Catch the presents Santa drops. Up to {n} gingerbread a round, three rounds a day.', { n: RUN_CAP })}</p>

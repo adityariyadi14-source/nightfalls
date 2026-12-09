@@ -6,7 +6,7 @@ import path from 'node:path';
 
 const outDir = path.resolve(process.env.OUT_FILE ? 'artifact/.build-alt' : 'artifact/.build');
 process.env.VITE_ARTIFACT = '1';
-await build({ base: './', logLevel: 'warn', build: { outDir, emptyOutDir: true, assetsInlineLimit: 100_000_000, modulePreload: false } });
+await build({ base: './', logLevel: 'warn', build: { outDir, emptyOutDir: true, assetsInlineLimit: 100_000_000, modulePreload: false, ...(process.env.NOMIN ? { minify: false } : {}) } });
 
 const html = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8');
 const jsFile = html.match(/<script type="module" crossorigin src="\.\/(assets\/[^"]+\.js)"><\/script>/)[1];
