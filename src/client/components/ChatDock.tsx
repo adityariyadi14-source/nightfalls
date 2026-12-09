@@ -15,8 +15,16 @@ import { sfx } from '../lib/audio';
 const seen: Record<string, number> = {};
 const TONE: Record<string, string> = { public: 'rgb(var(--c-accent))', mafia: '#c8303a', dead: '#71717a', lovers: '#ec4899' };
 
-export function ChatDock({ title, messages, channel, meId, children }: { title: string; messages: ChatMessage[]; channel: string; meId?: string | null; children: ReactNode }) {
+export function ChatDock({ title, messages, channel, meId, slot = 0, children }: { title: string; messages: ChatMessage[]; channel: string; meId?: string | null; slot?: number; children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  // several chats at night (the Mafia den and a lover's whisper): their bubbles stack, and opening one closes the others
+  const me = `${channel}:${title}`;
+  useEffect(() => {
+    const f = (e: Event) => { if ((e as CustomEvent<string>).detail !== me) setOpen(false); };
+    window.addEventListener('nf-chatdock', f);
+    return () => window.removeEventListener('nf-chatdock', f);
+  }, [me]);
+  useEffect(() => { if (open) window.dispatchEvent(new CustomEvent('nf-chatdock', { detail: me })); }, [open, me]);
   const list = messages.filter((m) => m.channel === channel && m.from !== 'system');
   if ((seen[channel] ?? 0) > list.length) seen[channel] = 0; // a new game
   const [read, setRead] = useState(seen[channel] ?? list.length);
@@ -46,7 +54,7 @@ export function ChatDock({ title, messages, channel, meId, children }: { title: 
   return createPortal(
     <>
       {/* the bubble */}
-      <div className="fixed z-[45] flex items-end gap-2" style={{ right: 'max(16px, env(safe-area-inset-right))', bottom: 'calc(max(16px, env(safe-area-inset-bottom)) + 84px)' }}>
+      <div className="fixed z-[45] flex items-end gap-2" style={{ right: 'max(16px, env(safe-area-inset-right))', bottom: `calc(max(16px, env(safe-area-inset-bottom)) + ${84 + slot * 68}px)` }}>
         <AnimatePresence>
           {peek && !open && (
             <motion.button type="button" onClick={toggle} key={peek.id} data-chat-peek className="mb-2 max-w-[min(16rem,60vw)] rounded-[16px] rounded-br-[4px] border border-white/10 bg-ink/95 px-3 py-2 text-left shadow-[0_10px_30px_-10px_#000]"

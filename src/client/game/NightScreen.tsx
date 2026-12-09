@@ -1,3 +1,4 @@
+import { ChatDock } from '../components/ChatDock';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { ClientView, NightPrompt, PublicPlayer } from '../../engine';
@@ -174,8 +175,25 @@ export function NightScreen({ view, actions }: { view: ClientView; actions: Game
         </motion.div>
       )}
 
-      <div className={`grid gap-4 ${(role.team === 'mafia' || lover || me.role === 'medium' || me.role === 'spy') && !spectating ? 'md:grid-cols-[minmax(0,1fr)_20rem] lg:grid-cols-[minmax(0,1fr)_22rem]' : ''}`}>
+      <div className="grid gap-4">
         <div className="space-y-4">
+          {role.team === 'mafia' && !spectating && (
+            <Panel title={t('Mafia den')}>
+              <div className="flex flex-wrap gap-2">
+              {view.players.filter((p) => p.id === me.id || me.allies.includes(p.id)).map((a) => {
+                const tg = view.mafiaTargetVotes?.[a.id];
+                const tp = tg ? view.players.find((p) => p.id === tg) ?? (view.settings.realisticMode ? { name: t(tg) } : null) : null;
+                return (
+                  <div key={a.id} className="flex items-center gap-1.5 bg-ink/50 px-2 py-1 text-xs">
+                    <Avatar index={a.avatar} photo={a.photo} frame={a.frame} size={22} ring={false} />
+                    <span className={`font-semibold ${!a.alive ? 'line-through opacity-60' : ''}`}>{a.name}</span>
+                    {a.alive && <span className="text-muted">→ {tg === undefined ? '…' : tp ? tp.name : t('no kill')}</span>}
+                  </div>
+                );
+              })}
+            </div>
+            </Panel>
+          )}
           {spectating ? (
             <Panel title={t('Spectating')}>
               <p className="text-sm text-muted">{t('The living are making their moves in secret. As a spirit you can see every role.')}</p>
@@ -219,42 +237,39 @@ export function NightScreen({ view, actions }: { view: ClientView; actions: Game
           )}
         </div>
 
-        {role.team === 'mafia' && !spectating && (
-          <Panel title={t('Mafia den')} className="flex h-[min(26rem,65dvh)] flex-col md:sticky md:top-3 md:h-[calc(100dvh-7rem)] md:max-h-[44rem]">
-            <div className="mb-2 flex flex-wrap gap-2">
-              {view.players.filter((p) => p.id === me.id || me.allies.includes(p.id)).map((a) => {
-                const tg = view.mafiaTargetVotes?.[a.id];
-                const tp = tg ? view.players.find((p) => p.id === tg) ?? (view.settings.realisticMode ? { name: t(tg) } : null) : null;
-                return (
-                  <div key={a.id} className="flex items-center gap-1.5 bg-ink/50 px-2 py-1 text-xs">
-                    <Avatar index={a.avatar} photo={a.photo} frame={a.frame} size={22} ring={false} />
-                    <span className={`font-semibold ${!a.alive ? 'line-through opacity-60' : ''}`}>{a.name}</span>
-                    {a.alive && <span className="text-muted">→ {tg === undefined ? '…' : tp ? tp.name : t('no kill')}</span>}
-                  </div>
-                );
-              })}
-            </div>
-            <Chat messages={view.chat} channel="mafia" meId={me.id} onSend={(x) => actions.chat(x, 'mafia')} disabled={!view.settings.mafiaChat ? t('Mafia chat disabled') : !me.alive ? t('You are dead') : false} />
-          </Panel>
-        )}
-        {lover && !spectating && (
-          <Panel title="Lovers’ whisper" className="flex h-72 flex-col">
-            <Chat messages={view.chat} channel="lovers" meId={me.id} onSend={(x) => actions.chat(x, 'lovers')} placeholder={t('Only {name} can read this', { name: lover.name })} />
-          </Panel>
-        )}
-        {me.role === 'spy' && !spectating && (
-          <Panel title="Bugged line: Mafia chat" className="flex h-[min(26rem,65dvh)] flex-col md:sticky md:top-3 md:h-[calc(100dvh-7rem)] md:max-h-[44rem]">
-            <Chat messages={view.chat} channel="mafia" meId={me.id} onSend={() => undefined} disabled={t('You can only listen')} />
-          </Panel>
-        )}
-        {me.role === 'medium' && !spectating && (
-          <Panel title="Séance: the dead are listening" className="flex h-[min(26rem,65dvh)] flex-col md:sticky md:top-3 md:h-[calc(100dvh-7rem)] md:max-h-[44rem]">
-            <Chat messages={view.chat} channel="dead" meId={me.id} onSend={(x) => actions.chat(x, 'dead')} />
-          </Panel>
-        )}
-        {spectating && actions.mode === 'online' && (
-          <Panel title={t('Graveyard chat')} className="flex h-[min(26rem,65dvh)] flex-col md:sticky md:top-3 md:h-[calc(100dvh-7rem)] md:max-h-[44rem]"><Chat messages={view.chat} channel="dead" meId={me.id} onSend={(x) => actions.chat(x, 'dead')} /></Panel>
-        )}
+        {/* the night chats wait in bubbles (components/ChatDock.tsx); they stack when there are several */}
+        {(() => {
+          let slot = 0;
+          return (
+            <>
+              {role.team === 'mafia' && !spectating && (
+                <ChatDock title={t('Mafia den')} messages={view.chat} channel="mafia" meId={me.id} slot={slot++}>
+                  <Chat messages={view.chat} channel="mafia" meId={me.id} onSend={(x) => actions.chat(x, 'mafia')} disabled={!view.settings.mafiaChat ? t('Mafia chat disabled') : !me.alive ? t('You are dead') : false} />
+                </ChatDock>
+              )}
+              {lover && !spectating && (
+                <ChatDock title={t('Lovers’ whisper')} messages={view.chat} channel="lovers" meId={me.id} slot={slot++}>
+                  <Chat messages={view.chat} channel="lovers" meId={me.id} onSend={(x) => actions.chat(x, 'lovers')} placeholder={t('Only {name} can read this', { name: lover.name })} />
+                </ChatDock>
+              )}
+              {me.role === 'spy' && !spectating && (
+                <ChatDock title={t('Bugged line: Mafia chat')} messages={view.chat} channel="mafia" meId={me.id} slot={slot++}>
+                  <Chat messages={view.chat} channel="mafia" meId={me.id} onSend={() => undefined} disabled={t('You can only listen')} />
+                </ChatDock>
+              )}
+              {me.role === 'medium' && !spectating && (
+                <ChatDock title={t('Séance: the dead are listening')} messages={view.chat} channel="dead" meId={me.id} slot={slot++}>
+                  <Chat messages={view.chat} channel="dead" meId={me.id} onSend={(x) => actions.chat(x, 'dead')} />
+                </ChatDock>
+              )}
+              {spectating && actions.mode === 'online' && (
+                <ChatDock title={t('Graveyard chat')} messages={view.chat} channel="dead" meId={me.id} slot={slot++}>
+                  <Chat messages={view.chat} channel="dead" meId={me.id} onSend={(x) => actions.chat(x, 'dead')} />
+                </ChatDock>
+              )}
+            </>
+          );
+        })()}
       </div>
     </div>
   );
