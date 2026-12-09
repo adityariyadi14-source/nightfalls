@@ -139,10 +139,18 @@ try {
   const alive = [];
   for (const p of pages) { if (!(await p.locator('header').first().textContent()).includes('dead')) alive.push(p); }
   const speaker = alive.find((p) => p !== host) ?? host;
+  // the chat waits behind its bubble: open it, write, and look for it on the host's screen
+  await speaker.click('[data-chat-bubble]');
   await speaker.fill('input[placeholder="Message…"]', 'I think it is Cy');
   await speaker.press('input[placeholder="Message…"]', 'Enter');
   await sleep(400);
-  assert((await host.locator('text=I think it is Cy').count()) === 1, 'public chat synced');
+  assert((await host.locator('[data-chat-unread]').count()) === 1 || (await host.locator('[data-chat-peek]').count()) === 1, 'host sees an unread message on the chat bubble');
+  await host.click('[data-chat-bubble]');
+  await sleep(300);
+  assert((await host.locator('[data-chat-panel] >> text=I think it is Cy').count()) === 1, 'public chat synced');
+  await host.keyboard.press('Escape');
+  await speaker.keyboard.press('Escape');
+  await sleep(300);
   await shot(host, '08-discussion');
   await host.click('button:has-text("End discussion")');
   await waitPhase(/Voting 1/);

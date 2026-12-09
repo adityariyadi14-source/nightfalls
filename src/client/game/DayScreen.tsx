@@ -1,3 +1,4 @@
+import { ChatDock } from '../components/ChatDock';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { KillCinematic } from '../components/KillCinematic';
@@ -192,7 +193,7 @@ export function DayScreen({ view, actions }: { view: ClientView; actions: GameAc
         </motion.div>
       )}
 
-      <div className={`grid gap-4 ${actions.mode === 'online' || actions.practice ? 'md:grid-cols-[minmax(0,1fr)_20rem] lg:grid-cols-[minmax(0,1fr)_23rem]' : ''}`}>
+      <div className="grid gap-4">
         <div className="space-y-4">
           <Panel title={t(`Town · ${alive.length} alive`)}>
             <PlayerGrid>{view.players.map((p) => <PlayerCard key={p.id} p={p} meId={me?.id} small />)}</PlayerGrid>
@@ -217,13 +218,13 @@ export function DayScreen({ view, actions }: { view: ClientView; actions: GameAc
           )}
         </div>
         {(actions.mode === 'online' || actions.practice) && (
-          <Panel title={me && !me.alive && !me.risen ? t('Graveyard chat') : t('Town square')} className="flex h-[min(26rem,65dvh)] flex-col md:sticky md:top-3 md:h-[calc(100dvh-7rem)] md:max-h-[44rem]">
+          <ChatDock title={me && !me.alive && !me.risen ? t('Graveyard chat') : t('Town square')} messages={view.chat} channel={me && !me.alive && !me.risen ? 'dead' : 'public'} meId={me?.id}>
             {me && !me.alive && !me.risen ? (
               <Chat messages={view.chat} channel="dead" meId={me.id} onSend={(t) => actions.chat(t, 'dead')} />
             ) : (
               <Chat messages={view.chat} channel="public" meId={me?.id} onSend={(t) => actions.chat(t, 'public')} disabled={announce ? false : chatDisabled} />
             )}
-          </Panel>
+          </ChatDock>
         )}
       </div>
     </div>

@@ -42,7 +42,7 @@ for (let i = 0; i < 500; i++) {
     await tap('button:text-is("Done")');
     continue;
   }
-  if (await p.locator('text=Town square').count()) seen.add('chat-panel');
+  if (await p.locator('[data-chat-bubble]').count()) seen.add('chat-panel');
   if ((await p.locator('.chat-msg, [data-chat-msg]').count()) || (await p.locator('text=/citizen|suspicious|trust|vote/i').count())) seen.add('maybe-bot-chat');
   if (await p.locator('button:has-text("Guilty")').count()) { seen.add('judge'); await tap('button:has-text("Guilty")'); await tap('button:has-text("Confirm")'); continue; }
   if (await p.locator('button:has-text("Confirm")').count() && /Voting/.test(phase)) {
@@ -55,7 +55,7 @@ for (let i = 0; i < 500; i++) {
   if (await tap('button:has-text("Start the first night")')) { await sleep(400); continue; }
   if (await tap('button:has-text("See how it ends")')) { await sleep(400); continue; }
   if (await tap('button:has-text("Begin discussion")')) { await sleep(400); continue; }
-  if (/Discussion/.test(phase) && !seen.has('waited')) { seen.add('waited'); await sleep(9000); await p.screenshot({ path: '/tmp/nf-shots/practice-chat.png' }); }
+  if (/Discussion/.test(phase) && !seen.has('waited')) { seen.add('waited'); await sleep(9000); await p.click('[data-chat-bubble]').catch(() => {}); await sleep(500); await p.screenshot({ path: '/tmp/nf-shots/practice-chat.png' }); await p.keyboard.press('Escape'); await sleep(300); }
   if (await tap('button:has-text("Open the vote")')) { await sleep(400); continue; }
   if (await tap('button:has-text("End defense")')) { await sleep(400); continue; }
   if (await tap('button:has-text("Continue")')) { await sleep(400); continue; }

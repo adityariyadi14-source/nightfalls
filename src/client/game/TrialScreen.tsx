@@ -1,3 +1,4 @@
+import { ChatDock } from '../components/ChatDock';
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import type { ClientView, Verdict } from '../../engine';
@@ -50,7 +51,7 @@ export function TrialScreen({ view, actions, voterId }: { view: ClientView; acti
         )}
       </div>
 
-      <div className={`grid gap-4 ${actions.mode === 'online' ? 'md:grid-cols-[minmax(0,1fr)_20rem] lg:grid-cols-[minmax(0,1fr)_22rem]' : ''}`}>
+      <div className="grid gap-4">
         <div className="space-y-4">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass flex flex-col items-center p-6 text-center">
             <div className="label">{t('On trial')}</div>
@@ -104,7 +105,7 @@ export function TrialScreen({ view, actions, voterId }: { view: ClientView; acti
         </div>
 
         {actions.mode === 'online' && me && (
-          <Panel title={me.alive || me.risen ? 'Town square' : 'Graveyard chat'} className="flex h-[min(26rem,65dvh)] flex-col md:sticky md:top-3 md:h-[calc(100dvh-7rem)] md:max-h-[44rem]">
+          <ChatDock title={t(me.alive || me.risen ? 'Town square' : 'Graveyard chat')} messages={view.chat} channel={me.alive || me.risen ? 'public' : 'dead'} meId={me?.id}>
             {me.alive || me.risen ? (
               <Chat
                 messages={view.chat}
@@ -116,7 +117,7 @@ export function TrialScreen({ view, actions, voterId }: { view: ClientView; acti
             ) : (
               <Chat messages={view.chat} channel="dead" meId={me.id} onSend={(x) => actions.chat(x, 'dead')} />
             )}
-          </Panel>
+          </ChatDock>
         )}
       </div>
     </div>
