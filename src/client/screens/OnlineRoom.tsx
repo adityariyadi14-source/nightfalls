@@ -22,7 +22,7 @@ import { connect, send, useOnline } from '../online/socket';
 import { t } from '../lib/i18n';
 import { P2P_MODE } from '../lib/env';
 import { loadLast } from '../online/p2p';
-import { hostingRoom } from '../online/socket';
+import { hostingRoom, onRoomServer } from '../online/socket';
 import { Icon } from '../components/Icon';
 import { UndercoverGame } from '../undercover/UndercoverGame';
 import type { UcActions } from '../undercover/UndercoverGame';
@@ -185,7 +185,9 @@ function Lobby() {
         <div className={`mb-4 flex items-start gap-3 border p-3 text-[12px] leading-relaxed ${hostingRoom() ? 'border-amber-400/60 bg-amber-400/5 text-amber-100' : 'border-accent2/50 bg-accent2/5 text-fg/85'}`}>
           <Icon name={hostingRoom() ? 'device' : 'globe'} size={18} className="mt-0.5 shrink-0" />
           <span>
-            {hostingRoom()
+            {onRoomServer()
+              ? t('This room runs on the Nightfalls server: anyone, the host too, can lock their phone or step away for a moment. If the connection drops, the game reconnects automatically.')
+              : hostingRoom()
               ? t('This device is the host: the game runs here. Keep this page open and the screen on until the game ends. Share the code so friends can join.')
               : t('Connected to the host’s device. If the connection drops, the game reconnects automatically.')}
           </span>

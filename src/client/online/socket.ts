@@ -138,12 +138,17 @@ function p2pInit() {
   }
 }
 
+/** Is this device in a room that lives on the room server (rather than on a host's device)? */
+let serverLinked = false;
+export const onRoomServer = () => serverLinked;
+
 /** A link to a room on the room server; `first` joins or creates it. `fallback` runs if the server has no such room. */
 function serverLink(code: string, role: 'host' | 'guest', first: C2S | null, fallback?: () => void): Link {
   const l = joinServer(code, helloMsg, {
     ...handlers,
-    onJoined: () => saveLast(code, role, true),
+    onJoined: () => { serverLinked = true; saveLast(code, role, true); },
     onMissing: () => {
+      serverLinked = false;
       if (link === l) link = null;
       if (fallback) fallback();
       else { clearLast(); set({ room: null, status: 'online' }); toast('That room has closed.', 'info'); }
@@ -186,6 +191,7 @@ function p2pSend(msg: C2S) {
       return;
     }
     case 'leaveRoom': {
+      serverLinked = false;
       // close THIS link (not whatever `link` points at later): a guest link left open keeps retrying, finds the
       // host gone, and would take the room over again, dragging the player back into the game they just left
       const l = link;

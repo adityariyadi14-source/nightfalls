@@ -51,6 +51,8 @@ try {
   const code = (await host.locator('h1 .font-mono').textContent()).trim();
   assert(/^[A-Z0-9]{5}$/.test(code), 'host registered room ' + code);
   assert((await host.locator('text=This device is the host').count()) === 0, 'the room lives on the server, not on the host’s device');
+  await host.waitForSelector('text=This room runs on the Nightfalls server', { timeout: 8000 });
+  assert(true, 'the lobby says the room runs on the server');
   for (const p of pages.slice(1)) {
     await p.goto(BASE + '#join-' + code);
     if (p === pages[4]) {
