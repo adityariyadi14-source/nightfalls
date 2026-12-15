@@ -29,6 +29,7 @@ const names = ['Ava', 'Ben', 'Cy'];
 const pages = [], errs = [];
 for (let i = 0; i < 3; i++) {
   const ctx = await b.newContext({ viewport: i === 0 ? { width: 1280, height: 800 } : { width: 390, height: 844 } });
+  await ctx.addInitScript((s) => localStorage.setItem('nightfall.roomServer', s), process.env.ROOM_SERVER ?? 'off'); // rooms: peer-to-peer unless ROOM_SERVER points at a room server
   await ctx.addInitScript(([n, i, port]) => {
     localStorage.setItem('nightfall.peerServer', JSON.stringify({ host: '127.0.0.1', port, path: '/nf', secure: false, config: { iceServers: [] } }));
     if (!localStorage.getItem('nightfall.prefs.v1')) localStorage.setItem('nightfall.prefs.v1', JSON.stringify({ name: n, avatar: i * 3, theme: 'blood', sfx: false, music: false, volume: 0.5, lang: 'en', guestId: null, secret: null, localId: 'dcroom' + i + 'abc', photoPixel: true, onboarded: true, introSeen: true }));

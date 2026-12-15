@@ -4,6 +4,8 @@ import type { Verdict } from './logic';
 import { boardKey, rankBoard, readSubmit, scoreDay, sumWeek, weekOf } from './board';
 import type { Entry } from './board';
 import { isLineId, LINES } from '../../src/shared/voice';
+import { handleRooms } from './rooms';
+export { RoomObject } from './rooms';
 
 /* Deep Cover answer checker, a Cloudflare Worker.
  * POST /check {promptId, question, answer} → {valid, name, tier}
@@ -16,6 +18,8 @@ interface KV {
   list(opts: { prefix: string; cursor?: string; limit?: number }): Promise<{ keys: { name: string; metadata?: unknown }[]; list_complete: boolean; cursor?: string }>;
 }
 interface Env {
+  /** the game rooms, one Durable Object each (see rooms.ts) */
+  ROOMS?: { idFromName(n: string): unknown; get(id: unknown): { fetch(r: Request | string, init?: RequestInit): Promise<Response> } };
   ANTHROPIC_API_KEY: string;
   VERDICTS: KV;
   /** comma-separated origins allowed to call this, e.g. "https://nightfalls.my.id" ("*" for any) */
@@ -167,6 +171,12 @@ export default {
     const url = new URL(req.url);
     const ip = req.headers.get('cf-connecting-ip') ?? 'unknown';
     const minute = Math.floor(Date.now() / 60000);
+
+    // the game rooms: /rooms/new hands out a free code, /rooms/<CODE> is the room's WebSocket
+    if (url.pathname.startsWith('/rooms/')) {
+      const r = await handleRooms(req, env as Parameters<typeof handleRooms>[1], headers);
+      if (r) return r;
+    }
 
     if (req.method === 'GET' && url.pathname === '/tts') return tts(req, env, url, headers);
 

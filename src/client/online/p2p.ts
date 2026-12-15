@@ -9,10 +9,12 @@
 import Peer, { type DataConnection, type PeerOptions } from 'peerjs';
 import type { WebSocket } from 'ws';
 import { Room, send as roomSend, type Client } from '../../../server/room';
+import { clientFrom, cleanGuestId, restoreRoom, roomAction, snapshotRoom, type SavedRoom } from '../../../server/hub';
+export type { SavedRoom } from '../../../server/hub';
 import { randomId, roomCode } from '../../engine';
 import type { GameSettings } from '../../engine';
 import type { C2S, S2C } from '../../shared/protocol';
-import { GAME_VERSION, cleanFid } from '../../shared/protocol';
+import { GAME_VERSION } from '../../shared/protocol';
 import { safeStorage } from '../lib/env';
 import { TURN_API } from '../../shared/config';
 
@@ -101,8 +103,6 @@ function makeSocket(deliver: (data: string) => void, onClose: () => void): FakeS
   return s;
 }
 
-const cleanName = (n: unknown) => String(n ?? '').replace(/[^\p{L}\p{N} _.'-]/gu, '').trim().slice(0, 18) || 'Player';
-const cleanPhoto = (p: unknown) => (typeof p === 'string' && p.length <= 24000 && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(p) ? p : undefined);
 
 /** The host's in-browser game server: one room, many connections. */
 export class HostServer {
@@ -114,46 +114,7 @@ export class HostServer {
 
   constructor(code: string, hostId: string, settings: Partial<GameSettings> | undefined, restore?: SavedRoom) {
     this.room = new Room(code, false, hostId, settings);
-    if (restore) {
-      Object.assign(this.room, {
-        status: restore.status,
-        hostId: restore.hostId,
-        settings: restore.settings,
-        game: restore.game,
-        gameType: restore.gameType ?? 'mafia',
-        ucSettings: restore.ucSettings ?? this.room.ucSettings,
-        ucAuto: restore.ucAuto ?? true,
-        ucScores: restore.ucScores ?? {},
-        ucScoredGame: restore.ucScoredGame ?? null,
-        uc: restore.uc ?? null,
-        ccSettings: restore.ccSettings ?? this.room.ccSettings,
-        cc: restore.cc ?? null,
-        skSettings: restore.skSettings ?? this.room.skSettings,
-        sk: restore.sk ?? null,
-        dcSettings: restore.dcSettings ?? this.room.dcSettings,
-        dc: restore.dc ?? null,
-        alSettings: restore.alSettings ?? this.room.alSettings,
-        al: restore.al ?? null,
-        lobbyChat: restore.lobbyChat ?? [],
-        seats: restore.seats.map((s) => ({ ...s, connected: false, socket: null, disconnectedAt: Date.now() }))
-      });
-      this.room.game?.players.forEach((p) => (p.connected = false));
-      this.room.uc?.players.forEach((p) => (p.connected = false));
-      this.room.cc?.players.forEach((p) => (p.connected = false));
-      this.room.sk?.players.forEach((p) => (p.connected = false));
-      this.room.dc?.players.forEach((p) => (p.connected = false));
-      this.room.al?.players.forEach((p) => (p.connected = false));
-      if (restore.hostId !== hostId) {
-        // taking over someone else's room
-        this.room.hostId = hostId;
-        this.room.game?.players.forEach((p) => (p.isHost = p.id === hostId));
-        this.room.uc?.players.forEach((p) => (p.isHost = p.id === hostId));
-        this.room.cc?.players.forEach((p) => (p.isHost = p.id === hostId));
-        this.room.sk?.players.forEach((p) => (p.isHost = p.id === hostId));
-        this.room.dc?.players.forEach((p) => (p.isHost = p.id === hostId));
-        this.room.al?.players.forEach((p) => (p.isHost = p.id === hostId));
-      }
-    }
+    if (restore) restoreRoom(this.room, restore, hostId);
     this.timer = setInterval(() => {
       // a device that vanished (closed tab, phone asleep) stops pinging: free its seat's socket
       const now = Date.now();
@@ -173,31 +134,7 @@ export class HostServer {
   }
 
   private save() {
-    const r = this.room;
-    const data: SavedRoom = {
-      code: r.code,
-      hostId: r.hostId,
-      status: r.status,
-      settings: r.settings,
-      game: r.game,
-      gameType: r.gameType,
-      ucSettings: r.ucSettings,
-      ucAuto: r.ucAuto,
-      ucScores: r.ucScores,
-      ucScoredGame: r.ucScoredGame,
-      uc: r.uc,
-      ccSettings: r.ccSettings,
-      cc: r.cc,
-      skSettings: r.skSettings,
-      sk: r.sk,
-      dcSettings: r.dcSettings,
-      dc: r.dc,
-      alSettings: r.alSettings,
-      al: r.al,
-      lobbyChat: r.lobbyChat,
-      seats: r.seats.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, fid: s.fid })),
-      savedAt: Date.now()
-    };
+    const data = snapshotRoom(this.room);
     safeStorage.set(HOST_SAVE_KEY, JSON.stringify(data));
     this.backup(data);
   }
@@ -220,9 +157,9 @@ export class HostServer {
   }
 
   private snapshot(): SavedRoom {
-    const r = this.room;
-    return { code: r.code, hostId: r.hostId, status: r.status, settings: r.settings, game: r.game, gameType: r.gameType, ucSettings: r.ucSettings, ucAuto: r.ucAuto, ucScores: r.ucScores, ucScoredGame: r.ucScoredGame, uc: r.uc, ccSettings: r.ccSettings, cc: r.cc, skSettings: r.skSettings, sk: r.sk, dcSettings: r.dcSettings, dc: r.dc, alSettings: r.alSettings, al: r.al, lobbyChat: r.lobbyChat, seats: r.seats.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, fid: s.fid })), savedAt: Date.now() };
+    return snapshotRoom(this.room);
   }
+
 
   attach(sock: FakeSocket, loopback = false) {
     if (loopback) this.loopback = sock;
@@ -244,8 +181,8 @@ export class HostServer {
     const reply = (m: S2C) => roomSend(ws, m);
     const fail = (message: string) => reply({ t: 'error', message });
     if (msg.t === 'hello') {
-      const guestId = typeof msg.guestId === 'string' && /^[a-z0-9]{6,24}$/.test(msg.guestId) ? msg.guestId : randomId(12);
-      const client: Client = { ws, guestId, name: cleanName(msg.name), avatar: Math.max(0, Math.min(23, Number(msg.avatar) || 0)), photo: cleanPhoto(msg.photo), frame: cleanFrame(msg.frame), fid: cleanFid(msg.fid), roomCode: null, alive: true };
+      const guestId = cleanGuestId(msg.guestId) ?? randomId(12);
+      const client: Client = clientFrom(ws, guestId, msg);
       this.clients.set(sock, client);
       const seated = !!this.room.member(guestId);
       reply({ t: 'welcome', guestId, secret: 'p2p', roomCode: seated ? this.room.code : null, username: null, v: GAME_VERSION });
@@ -277,40 +214,11 @@ export class HostServer {
         room.removeSeat(c.guestId, 'left');
         reply({ t: 'left' });
         break;
-      case 'updateProfile':
-        c.name = cleanName(msg.name);
-        c.avatar = Math.max(0, Math.min(23, Number(msg.avatar) || 0));
-        c.photo = cleanPhoto(msg.photo);
-        c.frame = cleanFrame(msg.frame);
-        c.fid = cleanFid(msg.fid) ?? c.fid;
-        room.updateProfile(c.guestId, c.name, c.avatar, c.photo, c.frame, c.fid);
-        break;
-      case 'updateSettings': err = room.updateSettings(c.guestId, msg.settings ?? {}); break;
-      case 'kick': err = room.kick(c.guestId, String(msg.playerId)); break;
-      case 'startGame': err = room.startGame(c.guestId); break;
-      case 'tutorial': err = room.showTutorial(c.guestId, !!msg.on); break;
-      case 'ackReveal': room.ackReveal(c.guestId); break;
-      case 'nightAction': err = room.nightAction(c.guestId, msg.kind, msg.target); break;
-      case 'vote': err = room.vote(c.guestId, msg.target === null ? null : String(msg.target)); break;
-      case 'judge': err = room.judge(c.guestId, msg.verdict); break;
-      case 'inspectClue': err = room.inspectClue(c.guestId, Number(msg.index)); break;
-      case 'lastWords': err = room.lastWords(c.guestId, String(msg.text ?? '')); break;
-      case 'chat': err = room.chat(c.guestId, msg.text, msg.channel); break;
-      case 'skipPhase': err = room.skipPhase(c.guestId); break;
-      case 'playAgain': err = room.playAgain(c.guestId); break;
-      case 'setGameType': err = room.setGameType(c.guestId, msg.gameType); break;
-      case 'updateUcSettings': err = room.updateUcSettings(c.guestId, msg.settings ?? {}); break;
-      case 'uc': err = room.ucAction(c.guestId, msg.action); break;
-      case 'updateCcSettings': err = room.updateCcSettings(c.guestId, msg.settings ?? {}); break;
-      case 'cc': err = room.ccAction(c.guestId, msg.action); break;
-      case 'updateSkSettings': err = room.updateSkSettings(c.guestId, msg.settings ?? {}); break;
-      case 'sk': err = room.skAction(c.guestId, msg.action); break;
-      case 'updateDcSettings': err = room.updateDcSettings(c.guestId, msg.settings ?? {}); break;
-      case 'dc': err = room.dcAction(c.guestId, msg.action); break;
-      case 'updateAlSettings': err = room.updateAlSettings(c.guestId, msg.settings ?? {}); break;
-      case 'al': err = room.alAction(c.guestId, msg.action); break;
-      default:
-        return fail('This needs the online server version of Nightfall.');
+      default: {
+        const r = roomAction(room, c, msg);
+        if (r === undefined) return fail('This needs the online server version of Nightfall.');
+        err = r;
+      }
     }
     if (err) fail(err);
     room.tick(Date.now());
@@ -332,30 +240,6 @@ export class HostServer {
   }
 }
 
-export interface SavedRoom {
-  code: string;
-  hostId: string;
-  status: Room['status'];
-  settings: GameSettings;
-  game: Room['game'];
-  gameType?: Room['gameType'];
-  ucSettings?: Room['ucSettings'];
-  ucAuto?: boolean;
-  ucScores?: Record<string, number>;
-  ucScoredGame?: string | null;
-  uc?: Room['uc'];
-  ccSettings?: Room['ccSettings'];
-  cc?: Room['cc'];
-  skSettings?: Room['skSettings'];
-  sk?: Room['sk'];
-  dcSettings?: Room['dcSettings'];
-  dc?: Room['dc'];
-  alSettings?: Room['alSettings'];
-  al?: Room['al'];
-  lobbyChat: Room['lobbyChat'];
-  seats: { id: string; name: string; avatar: number; photo?: string; frame?: string; fid?: string }[];
-  savedAt: number;
-}
 
 // ------------------------------------------------------------------ links
 
@@ -365,7 +249,7 @@ export interface Link {
   close(): void;
 }
 
-interface LinkHandlers {
+export interface LinkHandlers {
   /** guest: the host's peer id is gone from the connection service (count of checks so far) */
   onHostGone?: (checks: number) => void;
   /** host: another device now holds this room code */
@@ -380,13 +264,14 @@ let hostServer: HostServer | null = null;
 
 export const isHosting = () => !!hostServer;
 
-export function saveLast(code: string, role: 'host' | 'guest') {
-  safeStorage.set(LAST_KEY, JSON.stringify({ code, role, at: Date.now() }));
+/** `server`: the room lives on the room server (online/serverRoom.ts), not on a host's device. */
+export function saveLast(code: string, role: 'host' | 'guest', server = false) {
+  safeStorage.set(LAST_KEY, JSON.stringify({ code, role, at: Date.now(), ...(server ? { server: true } : {}) }));
 }
 export function clearLast() {
   safeStorage.remove(LAST_KEY);
 }
-export function loadLast(): { code: string; role: 'host' | 'guest' } | null {
+export function loadLast(): { code: string; role: 'host' | 'guest'; server?: boolean } | null {
   try {
     const v = JSON.parse(safeStorage.get(LAST_KEY) ?? 'null');
     return v && Date.now() - v.at < 3 * 3600_000 ? v : null;
@@ -661,7 +546,3 @@ if (typeof document !== 'undefined') {
   });
 }
 
-/** Frame ids are short slugs from the cosmetics catalog. */
-function cleanFrame(v: unknown): string | undefined {
-  return typeof v === 'string' && /^(?=.)([a-z0-9-]{1,24}(@[1-3])?(#[1-6])?)?(~[a-z0-9-]{1,24}(#[1-6])?)?$/.test(v) ? v : undefined;
-}

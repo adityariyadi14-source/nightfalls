@@ -6,6 +6,15 @@ compatibility_flags = ["nodejs_compat"]
 # keep variables set in the Cloudflare dashboard when deploying from here (secrets are always kept)
 keep_vars = true
 
+# The game rooms: one Durable Object per room (src/rooms.ts). SQLite-backed, which the Workers Free plan supports.
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "RoomObject"
+
+[[migrations]]
+tag = "v1-rooms"
+new_sqlite_classes = ["RoomObject"]
+
 # Where verdicts are stored. Create it once with:  npx wrangler kv namespace create VERDICTS
 # then paste the id it prints below.
 [[kv_namespaces]]

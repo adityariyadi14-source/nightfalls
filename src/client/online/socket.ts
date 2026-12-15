@@ -5,7 +5,8 @@ import { getPrefs, setPrefs } from '../lib/prefs';
 import { toast } from '../lib/toast';
 import { ROOMS_AVAILABLE, P2P_MODE } from '../lib/env';
 import { randomId } from '../../engine';
-import { clearLast, isHosting, joinHost, keepAwake, loadLast, loadSavedHost, startHost, stopHost, type Link, type SavedRoom } from './p2p';
+import { clearLast, isHosting, joinHost, keepAwake, loadLast, loadSavedHost, saveLast, startHost, stopHost, type Link, type SavedRoom } from './p2p';
+import { joinServer, newServerCode } from './serverRoom';
 
 export type ConnStatus = 'offline' | 'connecting' | 'online';
 
@@ -118,7 +119,10 @@ function p2pInit() {
   set({ status: 'online', guestId: getPrefs().guestId });
   // after a reload, get back into the room this device was in
   const last = loadLast();
-  if (last?.role === 'host') {
+  if (last?.server) {
+    // a room on the room server: just reconnect, the room kept going without us
+    link = serverLink(last.code, last.role, null);
+  } else if (last?.role === 'host') {
     const saved = loadSavedHost();
     if (saved && saved.code === last.code) {
       toast('Restoring your room…', 'info');
@@ -134,25 +138,53 @@ function p2pInit() {
   }
 }
 
+/** A link to a room on the room server; `first` joins or creates it. `fallback` runs if the server has no such room. */
+function serverLink(code: string, role: 'host' | 'guest', first: C2S | null, fallback?: () => void): Link {
+  const l = joinServer(code, helloMsg, {
+    ...handlers,
+    onJoined: () => saveLast(code, role, true),
+    onMissing: () => {
+      if (link === l) link = null;
+      if (fallback) fallback();
+      else { clearLast(); set({ room: null, status: 'online' }); toast('That room has closed.', 'info'); }
+    }
+  }, first);
+  return l;
+}
+
+/** The old way, kept as the fallback: the host's own device runs the room. */
+function startPeerRoom(msg: Extract<C2S, { t: 'createRoom' }>) {
+  startHost(getPrefs().guestId!, msg.settings, handlers).then(({ link: l }) => {
+    link = l;
+    l.send(helloMsg());
+    l.send(msg);
+    keepAwake(true);
+  });
+}
+
 function p2pSend(msg: C2S) {
   switch (msg.t) {
     case 'createRoom':
       link?.close();
       link = null;
       set({ status: 'connecting' });
-      startHost(getPrefs().guestId!, msg.settings, handlers).then(({ link: l }) => {
-        link = l;
-        l.send(helloMsg());
-        l.send(msg);
+      // rooms live on the room server; only if it cannot be reached does this device host the room itself
+      void newServerCode().then((code) => {
+        if (code) link = serverLink(code, 'host', msg, () => startPeerRoom(msg));
+        else startPeerRoom(msg);
+      });
+      return;
+    case 'joinRoom': {
+      if (isHosting()) stopHost();
+      link?.close();
+      const code = String(msg.code).toUpperCase().trim();
+      // the room server first; a code it does not know may be a room someone hosts on their device
+      link = serverLink(code, 'guest', { t: 'joinRoom', code }, () => {
+        link = joinHost(code, helloMsg, handlers);
         keepAwake(true);
       });
       return;
-    case 'joinRoom':
-      if (isHosting()) stopHost();
-      link?.close();
-      link = joinHost(String(msg.code).toUpperCase().trim(), helloMsg, handlers);
-      keepAwake(true);
-      return;
+    }
     case 'leaveRoom': {
       // close THIS link (not whatever `link` points at later): a guest link left open keeps retrying, finds the
       // host gone, and would take the room over again, dragging the player back into the game they just left

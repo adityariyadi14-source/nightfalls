@@ -11,8 +11,12 @@ English in code and add the Indonesian text to `src/client/lib/i18n-id.ts`.
 
 ## Stack
 Vite + React 18 + TypeScript + Tailwind + framer-motion. One self-contained HTML file is built for the site.
-Rooms run peer-to-peer (PeerJS): the host's browser runs the authoritative `Room` (`server/room.ts`), shared with
-the optional Node server (`server/index.ts`). Engines are pure TypeScript under `src/engine` (Mafia), `src/undercover`,
+Rooms run on the room server: the Worker's Durable Objects (`worker/src/rooms.ts`, one object per room code, named by
+the code) run the authoritative `Room` (`server/room.ts`); clients connect with a WebSocket to `/rooms/<CODE>`
+(`src/client/online/serverRoom.ts`), and `/rooms/new` hands out a free code. When the server cannot be reached, rooms
+fall back to peer-to-peer (PeerJS: the host's browser runs the `Room`, `src/client/online/p2p.ts`), and a code the server
+does not know is tried as a peer room. `server/hub.ts` holds what both share (cleaning input, save/restore, actions).
+The optional Node server (`server/index.ts`) still exists. Engines are pure TypeScript under `src/engine` (Mafia), `src/undercover`,
 `src/alibi`, `src/coldcase`, `src/sketch`, `src/cases`, `src/deepcover`, `src/casino`.
 
 ## Commands
@@ -21,16 +25,18 @@ the optional Node server (`server/index.ts`). Engines are pure TypeScript under 
 - `npx vitest run` — unit tests (engines, Worker logic)
 - `npm run build:pages` — builds `docs/index.html` (the site); `npm run build:artifact` — the preview build
 - e2e (Playwright, headless Chromium): `node scripts/<name>.mjs` (`e2e` serves `dist/`, so run `npm run build` first; the rest use `docs/index.html`) — `smoke`, `ui-e2e`, `e2e` (Mafia), `practice-e2e`,
+  `server-e2e` (rooms on the room server: starts `wrangler dev` itself; the host leaves mid-game and nobody reconnects),
   `p2p-e2e`, `gm-e2e` (host as game master), `uc-e2e`, `cc-e2e`, `sk-e2e`, `cases-e2e`, `casino-e2e`,
-  `deepcover-e2e`, `dc-room-e2e`, `alibi-e2e`, `cloud-e2e` (two devices on a fake Firebase: account switch, sign-out, spending, console edits), `friends-e2e` (two phones: add friends, presence, invite and join), `social-e2e` (friends through a fake Firebase with the rules acted out: add offline, requests, likes), `spectate-e2e` (a latecomer watches a running Mafia game), `profile-e2e` (tap a player in a room: profile, flex skins, like, follow, (+) friend). Run them one at a time (fixed ports); a failed run can leave
+  `deepcover-e2e`, `dc-room-e2e`, `alibi-e2e`, `cloud-e2e` (two devices on a fake Firebase: account switch, sign-out, spending, console edits), `friends-e2e` (two phones: add friends, presence, invite and join), `social-e2e` (friends through a fake Firebase with the rules acted out: add offline, requests, likes), `spectate-e2e` (a latecomer watches a running Mafia game), `profile-e2e` (tap a player in a room: profile, flex skins, like, follow, (+) friend). Room scripts play peer-to-peer by default; set `ROOM_SERVER=http://127.0.0.1:8790` (with
+  `cd worker && npx wrangler dev --local --port 8790` running) to play them on the room server instead. Run them one at a time (fixed ports); a failed run can leave
   `scripts/mock-worker.ts` holding port 9051 (`pkill -f mock-worker.ts`).
 - Bump `GAME_VERSION` in `src/shared/protocol.ts` for every release (host and guests must match). Players see it as `VERSION_LABEL`: 149 shows as 14.9.
 - Ship only when typecheck, unit tests and the relevant e2e suites pass.
 
 ## The Worker (`worker/`, Cloudflare)
-Deep Cover AI answer checker (Claude), access codes for Ascent, the leaderboard, the admin dashboard and the
-ElevenLabs voice fallback. The owner deploys it by pasting a bundled copy into the Cloudflare editor
-(`npx wrangler deploy --dry-run --minify --outdir <dir>` makes the bundle). Secrets live only as Worker secrets:
+The game rooms (Durable Object `RoomObject`, binding `ROOMS`, SQLite-backed so it runs on the Free plan), the Deep Cover AI answer checker (Claude), access codes for Ascent, the leaderboard, the admin dashboard and the
+ElevenLabs voice fallback. It deploys itself from GitHub on every push (Cloudflare Workers Builds: root `worker`,
+`npx wrangler deploy`); `npx wrangler deploy --dry-run --outdir <dir>` checks the bundle. Secrets live only as Worker secrets:
 `ANTHROPIC_API_KEY`, `ACCESS_CODES`, `ADMIN_KEY`, `ELEVENLABS_API_KEY`. Never put keys or codes in code, config or chat.
 
 ## Things to know

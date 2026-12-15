@@ -78,6 +78,7 @@ const assert = (c, m) => { console.log(c ? 'ok -' : 'FAIL -', m); if (!c) failed
 const errs = [];
 async function phone(name, i) {
   const ctx = await b.newContext({ viewport: { width: 400, height: 860 } });
+  await ctx.addInitScript((s) => localStorage.setItem('nightfall.roomServer', s), process.env.ROOM_SERVER ?? 'off'); // rooms: peer-to-peer unless ROOM_SERVER points at a room server
   await ctx.route(/gstatic\.com\/firebasejs\/.*\/(firebase-[a-z]+\.js)/, (route) => route.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: FAKE[route.request().url().split('/').pop()] }));
   await ctx.addInitScript(([n, i]) => {
     sessionStorage.setItem('nightfall.intro.session', '1');

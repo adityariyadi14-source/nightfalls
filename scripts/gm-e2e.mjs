@@ -25,6 +25,7 @@ const names = ['Gina', 'Ben', 'Cy', 'Dee', 'Eli'];
 const pages = [], errs = [];
 for (let i = 0; i < 5; i++) {
   const ctx = await b.newContext({ viewport: i === 0 ? { width: 1280, height: 800 } : { width: 400, height: 860 } });
+  await ctx.addInitScript((s) => localStorage.setItem('nightfall.roomServer', s), process.env.ROOM_SERVER ?? 'off'); // rooms: peer-to-peer unless ROOM_SERVER points at a room server
   await ctx.route('**/tts**', (r) => r.fulfill({ status: 404, body: '{}' }));
   await ctx.addInitScript(([n, i, port]) => {
     sessionStorage.setItem('nightfall.intro.session', '1');

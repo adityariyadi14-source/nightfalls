@@ -1,0 +1,128 @@
+/**
+ * What every place that runs a room shares: the in-browser host (src/client/online/p2p.ts) and the room
+ * server on Cloudflare (worker/src/rooms.ts, one Durable Object per room). Cleaning what players send,
+ * saving a room and bringing it back, and handing a player's action to the room.
+ */
+import type { WebSocket } from 'ws';
+import { Room, type Client } from './room';
+import type { GameSettings } from '../src/engine';
+import type { C2S } from '../src/shared/protocol';
+import { cleanFid } from '../src/shared/protocol';
+
+export const cleanName = (n: unknown) => String(n ?? '').replace(/[^\p{L}\p{N} _.'-]/gu, '').trim().slice(0, 18) || 'Player';
+export const cleanPhoto = (p: unknown) => (typeof p === 'string' && p.length <= 24000 && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(p) ? p : undefined);
+/** Frame ids are short slugs from the cosmetics catalog. */
+export function cleanFrame(v: unknown): string | undefined {
+  return typeof v === 'string' && /^(?=.)([a-z0-9-]{1,24}(@[1-3])?(#[1-6])?)?(~[a-z0-9-]{1,24}(#[1-6])?)?$/.test(v) ? v : undefined;
+}
+export const cleanAvatar = (a: unknown) => Math.max(0, Math.min(23, Number(a) || 0));
+export const cleanGuestId = (g: unknown) => (typeof g === 'string' && /^[a-z0-9]{6,24}$/.test(g) ? g : null);
+
+/** A player's connection, from a hello message. */
+export function clientFrom(ws: unknown, guestId: string, msg: Extract<C2S, { t: 'hello' }>): Client {
+  return { ws: ws as WebSocket, guestId, name: cleanName(msg.name), avatar: cleanAvatar(msg.avatar), photo: cleanPhoto(msg.photo), frame: cleanFrame(msg.frame), fid: cleanFid(msg.fid), roomCode: null, alive: true };
+}
+
+/** Everything needed to bring a room back after a reload, a new host or a server restart. */
+export interface SavedRoom {
+  code: string;
+  hostId: string;
+  status: Room['status'];
+  settings: GameSettings;
+  game: Room['game'];
+  gameType?: Room['gameType'];
+  ucSettings?: Room['ucSettings'];
+  ucAuto?: boolean;
+  ucScores?: Record<string, number>;
+  ucScoredGame?: string | null;
+  uc?: Room['uc'];
+  ccSettings?: Room['ccSettings'];
+  cc?: Room['cc'];
+  skSettings?: Room['skSettings'];
+  sk?: Room['sk'];
+  dcSettings?: Room['dcSettings'];
+  dc?: Room['dc'];
+  alSettings?: Room['alSettings'];
+  al?: Room['al'];
+  lobbyChat: Room['lobbyChat'];
+  seats: { id: string; name: string; avatar: number; photo?: string; frame?: string; fid?: string }[];
+  savedAt: number;
+}
+
+export function snapshotRoom(r: Room): SavedRoom {
+  return { code: r.code, hostId: r.hostId, status: r.status, settings: r.settings, game: r.game, gameType: r.gameType, ucSettings: r.ucSettings, ucAuto: r.ucAuto, ucScores: r.ucScores, ucScoredGame: r.ucScoredGame, uc: r.uc, ccSettings: r.ccSettings, cc: r.cc, skSettings: r.skSettings, sk: r.sk, dcSettings: r.dcSettings, dc: r.dc, alSettings: r.alSettings, al: r.al, lobbyChat: r.lobbyChat, seats: r.seats.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, fid: s.fid })), savedAt: Date.now() };
+}
+
+/** Pours a saved room back into a fresh Room; everyone starts as disconnected until they say hello. */
+export function restoreRoom(room: Room, saved: SavedRoom, hostId = saved.hostId) {
+  Object.assign(room, {
+    status: saved.status,
+    hostId: saved.hostId,
+    settings: saved.settings,
+    game: saved.game,
+    gameType: saved.gameType ?? 'mafia',
+    ucSettings: saved.ucSettings ?? room.ucSettings,
+    ucAuto: saved.ucAuto ?? true,
+    ucScores: saved.ucScores ?? {},
+    ucScoredGame: saved.ucScoredGame ?? null,
+    uc: saved.uc ?? null,
+    ccSettings: saved.ccSettings ?? room.ccSettings,
+    cc: saved.cc ?? null,
+    skSettings: saved.skSettings ?? room.skSettings,
+    sk: saved.sk ?? null,
+    dcSettings: saved.dcSettings ?? room.dcSettings,
+    dc: saved.dc ?? null,
+    alSettings: saved.alSettings ?? room.alSettings,
+    al: saved.al ?? null,
+    lobbyChat: saved.lobbyChat ?? [],
+    seats: saved.seats.map((s) => ({ ...s, connected: false, socket: null, disconnectedAt: Date.now() }))
+  });
+  for (const g of [room.game, room.uc, room.cc, room.sk, room.dc, room.al]) g?.players.forEach((p) => (p.connected = false));
+  if (saved.hostId !== hostId) {
+    // taking over someone else's room
+    room.hostId = hostId;
+    for (const g of [room.game, room.uc, room.cc, room.sk, room.dc, room.al]) g?.players.forEach((p) => ((p as { isHost?: boolean }).isHost = p.id === hostId));
+  }
+}
+
+/**
+ * A player's action inside the room. Returns the room's error message, null when it went through, or
+ * undefined when the message is not a room action (hello, ping, join and leave are handled by the caller).
+ */
+export function roomAction(room: Room, c: Client, msg: C2S): string | null | undefined {
+  switch (msg.t) {
+    case 'updateProfile':
+      c.name = cleanName(msg.name);
+      c.avatar = cleanAvatar(msg.avatar);
+      c.photo = cleanPhoto(msg.photo);
+      c.frame = cleanFrame(msg.frame);
+      c.fid = cleanFid(msg.fid) ?? c.fid;
+      room.updateProfile(c.guestId, c.name, c.avatar, c.photo, c.frame, c.fid);
+      return null;
+    case 'updateSettings': return room.updateSettings(c.guestId, msg.settings ?? {});
+    case 'kick': return room.kick(c.guestId, String(msg.playerId));
+    case 'startGame': return room.startGame(c.guestId);
+    case 'tutorial': return room.showTutorial(c.guestId, !!msg.on);
+    case 'ackReveal': room.ackReveal(c.guestId); return null;
+    case 'nightAction': return room.nightAction(c.guestId, msg.kind, msg.target);
+    case 'vote': return room.vote(c.guestId, msg.target === null ? null : String(msg.target));
+    case 'judge': return room.judge(c.guestId, msg.verdict);
+    case 'inspectClue': return room.inspectClue(c.guestId, Number(msg.index));
+    case 'lastWords': return room.lastWords(c.guestId, String(msg.text ?? ''));
+    case 'chat': return room.chat(c.guestId, msg.text, msg.channel);
+    case 'skipPhase': return room.skipPhase(c.guestId);
+    case 'playAgain': return room.playAgain(c.guestId);
+    case 'setGameType': return room.setGameType(c.guestId, msg.gameType);
+    case 'updateUcSettings': return room.updateUcSettings(c.guestId, msg.settings ?? {});
+    case 'uc': return room.ucAction(c.guestId, msg.action);
+    case 'updateCcSettings': return room.updateCcSettings(c.guestId, msg.settings ?? {});
+    case 'cc': return room.ccAction(c.guestId, msg.action);
+    case 'updateSkSettings': return room.updateSkSettings(c.guestId, msg.settings ?? {});
+    case 'sk': return room.skAction(c.guestId, msg.action);
+    case 'updateDcSettings': return room.updateDcSettings(c.guestId, msg.settings ?? {});
+    case 'dc': return room.dcAction(c.guestId, msg.action);
+    case 'updateAlSettings': return room.updateAlSettings(c.guestId, msg.settings ?? {});
+    case 'al': return room.alAction(c.guestId, msg.action);
+    default: return undefined;
+  }
+}
