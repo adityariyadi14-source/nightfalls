@@ -99,7 +99,7 @@ export function Moon({ done, size, flash }: { done: number; size: number; flash:
   const broken = m.crack >= 1;
   return (
     <div className="relative" style={{ width: size, height: size }} data-moon={`${m.red.toFixed(2)}/${m.glitch.toFixed(2)}/${m.crack.toFixed(2)}`}>
-      <motion.div className="absolute -inset-[75%] rounded-full" animate={{ opacity: [0.75, 1, 0.75], scale: [1, 1.03, 1] }} transition={{ repeat: Infinity, duration: 7, ease: 'easeInOut' }} style={{ background: `radial-gradient(circle, ${glow}, rgba(${r},${g},${b},0.07) 38%, transparent 66%)` }} />
+      <div className="dc-moonglow absolute -inset-[75%] rounded-full" style={{ background: `radial-gradient(circle, ${glow}, rgba(${r},${g},${b},0.07) 38%, transparent 66%)` }} />
       {flash > 0 && <motion.div key={flash} className="absolute -inset-[120%] rounded-full" initial={{ opacity: 0.9, scale: 0.6 }} animate={{ opacity: 0, scale: 1.4 }} transition={{ duration: 1.6, ease: 'easeOut' }} style={{ background: `radial-gradient(circle, ${SECRET_GLOW}, transparent 60%)` }} />}
       {/* the disc, split in two once it breaks */}
       {[0, 1].map((half) => (
@@ -165,7 +165,7 @@ function Decor({ kind, s }: { kind: 'bird' | 'cloud' | 'jet' | 'sat' | 'wisp'; s
 
 /** The sky around Luna, which slides down as she climbs: tick ruler on the right with a marker at her height,
  *  real landmarks at their real heights, the tier lines she is aiming for this case, and drifting decor. */
-export function World({ alt, top, vh, base, aiming, clipTop }: { alt: MotionValue<number>; top: number; vh: number; base: number; aiming: boolean; clipTop: number }) {
+export function World({ alt, top, vh, base, aiming, clipTop, dim }: { alt: MotionValue<number>; top: number; vh: number; base: number; aiming: boolean; clipTop: number; /** a room: many Lunas fly over the landmark names, so they sit back */ dim?: boolean }) {
   const y = useTransform(alt, (a) => vis(a));
   // only build the stretch of sky near the camera
   const [cam, setCam] = useState(0);
@@ -193,7 +193,7 @@ export function World({ alt, top, vh, base, aiming, clipTop }: { alt: MotionValu
           {marks.map(([m, name]) => (
             <div key={`l${m}`} className="absolute left-0 flex -translate-y-1/2 items-center gap-2 pl-3" style={at(m)}>
               <span className="h-px w-6" style={{ background: 'rgba(185,196,216,0.5)' }} />
-              <span className="whitespace-nowrap text-[10px] tracking-[0.12em]" style={{ fontFamily: MONO, color: PALE, opacity: 0.75 }}>{name} · {fmt(m)} m</span>
+              <span className="whitespace-nowrap text-[10px] tracking-[0.12em]" style={{ fontFamily: MONO, color: PALE, opacity: dim ? 0.32 : 0.75 }}>{name} · {fmt(m)} m</span>
             </div>
           ))}
           {/* where each kind of answer would take her from here */}

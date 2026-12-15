@@ -124,7 +124,17 @@ function DcLobby() {
 
 // ------------------------------------------------------------------ the shared sky
 /** One player's Luna: her own height eases up with everyone else's, measured against the camera (the leader). */
-function SkyLuna({ p, cam, x, base, flying, reveal, me, size, round, now }: { p: DcPlayerView; cam: MotionValue<number>; x: number; base: number; flying: boolean; reveal: boolean; me: boolean; size: number; round: number; now: number }) {
+function SkyLuna({ p, cam, x, base, lift, flying, reveal, me, size, round, offset, narrow }: { p: DcPlayerView; cam: MotionValue<number>; x: number; base: number; lift: number; flying: boolean; reveal: boolean; me: boolean; size: number; round: number; offset: number; narrow: boolean }) {
+  // a reaction shows for 2.6 s from when it was sent (host time); its own timer, so the sky is not redrawn for it
+  const [emote, setEmote] = useState<{ e: string; at: number } | null>(null);
+  useEffect(() => {
+    if (!p.emote) return;
+    const age = Date.now() + offset - p.emote.at;
+    if (age >= 2600) return;
+    setEmote(p.emote);
+    const id = setTimeout(() => setEmote(null), 2600 - age);
+    return () => clearTimeout(id);
+  }, [p.emote?.at]);
   const alt = useMotionValue(p.total);
   const maxDown = Math.max(40, typeof window !== 'undefined' ? window.innerHeight - base - 205 : 200);
   const y = useTransform([cam, alt] as MotionValue<number>[], ([c, a]: number[]) => Math.min(maxDown, Math.max(0, vis(c) - vis(a))));
@@ -134,22 +144,23 @@ function SkyLuna({ p, cam, x, base, flying, reveal, me, size, round, now }: { p:
   const e = p.entry;
   const color = tierColor(e.tier);
   return (
-    <motion.div data-luna={p.id} className="pointer-events-none absolute flex -translate-x-1/2 flex-col items-center" style={{ left: `${x}%`, top: base, y }}>
+    <motion.div data-luna={p.id} className="pointer-events-none absolute flex -translate-x-1/2 flex-col items-center" style={{ left: `${x}%`, top: base + lift, y }}>
       {/* the answer, once everyone has one */}
       <AnimatePresence>
         {reveal && (
           <motion.div key={`r${round}`} className="absolute bottom-[calc(100%+6px)] flex flex-col items-center whitespace-nowrap" initial={{ opacity: 0, y: 8, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={{ ...SPRING, delay: 0.2 }}>
-            <span data-pick className="max-w-[9.5rem] truncate rounded-full px-2.5 py-[3px] text-[13px] font-semibold" style={{ background: 'rgba(6,8,22,0.72)', color, boxShadow: `0 0 0 0.5px ${color}66 inset` }}>{e.pick ?? '—'}</span>
-            {e.depth > 0 && <span className="mt-0.5 text-[12px] font-semibold tabular-nums" style={{ color }}>+{fmt(e.depth)} m</span>}
+            <span data-pick className={`${narrow ? 'max-w-[7rem] text-[11px]' : 'max-w-[9.5rem] text-[13px]'} truncate rounded-full px-2.5 py-[3px] font-semibold`} style={{ background: 'rgba(6,8,22,0.72)', color, boxShadow: `0 0 0 0.5px ${color}66 inset` }}>{e.pick ?? '—'}{narrow && e.depth > 0 && <span className="ml-1 tabular-nums opacity-80">+{fmt(e.depth)}</span>}</span>
+            {!narrow && e.depth > 0 && <span className="mt-0.5 text-[12px] font-semibold tabular-nums" style={{ color }}>+{fmt(e.depth)} m</span>}
           </motion.div>
         )}
       </AnimatePresence>
       <AnimatePresence>
-        {p.emote && now - p.emote.at < 2600 && (
-          <motion.span key={p.emote.at} data-emote className="absolute -top-2 left-[62%] z-10 text-[30px]" initial={{ opacity: 0, scale: 0.3, y: 10 }} animate={{ opacity: 1, scale: [0.3, 1.3, 1], y: -18 }} exit={{ opacity: 0, y: -40 }} transition={{ duration: 0.45 }}>{p.emote.e}</motion.span>
+        {emote && (
+          <motion.span key={emote.at} data-emote className="absolute -top-2 left-[62%] z-10 text-[30px]" initial={{ opacity: 0, scale: 0.3, y: 10 }} animate={{ opacity: 1, scale: [0.3, 1.3, 1], y: -18 }} exit={{ opacity: 0, y: -40 }} transition={{ duration: 0.45 }}>{emote.e}</motion.span>
         )}
       </AnimatePresence>
-      <motion.div animate={flying ? { y: [0, -10, 0], rotate: [0, -6, 0] } : { y: [0, -5, 0] }} transition={flying ? { duration: FLY_S, ease: 'easeInOut' } : { repeat: Infinity, duration: 2.4 + (x % 7) * 0.1, ease: 'easeInOut' }}>
+      {/* hovering is a CSS loop (on the GPU); the lift-off wobble is a one-off */}
+      <motion.div key={flying ? `f${round}` : 'idle'} className={flying ? '' : 'dc-hover'} style={flying ? undefined : { animationDuration: `${2.4 + (x % 7) * 0.12}s`, animationDelay: `${-(x % 5) * 0.3}s` }} animate={flying ? { y: [0, -10, 0], rotate: [0, -6, 0] } : undefined} transition={flying ? { duration: FLY_S, ease: 'easeInOut' } : undefined}>
         <Luna skin={skinOf(p.skin) ?? (me ? lunaSkin() : undefined)} size={size} flying={flying} beat={flying ? 0.16 : e.done ? 0.45 : 0.7} style={{ opacity: p.connected ? 1 : 0.4 }} />
       </motion.div>
       <div className="mt-0.5 flex max-w-[7.5rem] items-center gap-1 rounded-full px-2 py-[2px]" style={{ background: me ? 'rgba(157,184,255,0.22)' : 'rgba(6,8,22,0.6)' }}>
@@ -159,6 +170,21 @@ function SkyLuna({ p, cam, x, base, flying, reveal, me, size, round, now }: { p:
       <motion.span className="text-[11px] tabular-nums" style={{ color: PALE }}>{label}</motion.span>
       <motion.span className="text-[11px]" style={{ color: PALE, opacity: pinned }}>↓</motion.span>
     </motion.div>
+  );
+}
+
+/** The answer clock, against the host's time. Its own component: the tick redraws these few pixels, not the sky. */
+function DcClock({ until, seconds, offset }: { until: number; seconds: number; offset: number }) {
+  const [now, setNow] = useState(Date.now() + offset);
+  useEffect(() => { const id = setInterval(() => setNow(Date.now() + offset), 250); return () => clearInterval(id); }, [offset]);
+  const left = Math.max(0, Math.ceil((until - now) / 1000));
+  return (
+    <div data-clock={left} className="mx-auto mt-3 flex max-w-[14rem] items-center gap-2">
+      <div className="h-1 flex-1 overflow-hidden rounded-full" style={{ background: IOS.fill }}>
+        <div className="h-full rounded-full" style={{ width: `${Math.min(100, (left / seconds) * 100)}%`, background: left <= 10 ? '#ff453a' : TINT, transition: 'width 0.25s linear, background 0.3s' }} />
+      </div>
+      <span className="w-7 text-right text-[13px] font-semibold tabular-nums" style={{ color: left <= 10 ? '#ff6961' : IOS.label2 }}>{left}</span>
+    </div>
   );
 }
 
@@ -177,10 +203,6 @@ function DcSky({ view, me, isHost, offset, code }: { view: DcView; me: string; i
   useEffect(() => { const el = caseRef.current; if (!el) return; const f = () => setCaseBottom(el.getBoundingClientRect().bottom); f(); const ro = new ResizeObserver(f); ro.observe(el); return () => ro.disconnect(); }, []);
   const [vh, setVh] = useState(typeof window !== 'undefined' ? window.innerHeight : 800);
   useEffect(() => { const f = () => setVh(window.innerHeight); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
-  // the clock, against the host's time
-  const [now, setNow] = useState(Date.now() + offset);
-  useEffect(() => { const id = setInterval(() => setNow(Date.now() + offset), 250); return () => clearInterval(id); }, [offset]);
-  const left = Math.max(0, Math.ceil((view.until - now) / 1000));
   // react to my own answer: a wrong one shakes, a right one rings
   const prev = useRef({ round: -1, tries: 0, done: false });
   useEffect(() => {
@@ -209,7 +231,7 @@ function DcSky({ view, me, isHost, offset, code }: { view: DcView; me: string; i
   const m = moonState(done);
   const moonSize = Math.min(150, Math.max(56, vh * 0.12), 64 + done * 8);
   const n = view.players.length;
-  const lunaSize = n > 4 ? 54 : n > 2 ? 64 : 76;
+  const lunaSize = n > 4 ? (typeof window !== 'undefined' && window.innerWidth < 640 ? 46 : 54) : n > 2 ? 64 : 76;
   // Lunas hover in the lower half; the leader at the baseline, the rest trail below
   const base = Math.min(vh - 170, Math.max(vh * 0.52, caseBottom + 120));
   const waitingOn = view.players.filter((p) => p.connected && !p.entry.done).length;
@@ -238,12 +260,15 @@ function DcSky({ view, me, isHost, offset, code }: { view: DcView; me: string; i
   };
   useEffect(() => { setChecking(false); }, [view.round]);
   const xs = useMemo(() => view.players.map((_, k) => ((k + 0.5) / n) * 100), [n]);
+  // a flock, not a queue: with four or more, every other Luna flies a little lower, so names and answers have room
+  const narrow = n > 4 && (typeof window !== 'undefined' ? window.innerWidth < 640 : false);
+  const lifts = useMemo(() => view.players.map((_, k) => (n >= 4 && k % 2 ? (narrow ? 46 : 34) : 0)), [n, narrow]);
   return (
     <div className="ios relative h-[100dvh] overflow-hidden" style={{ fontFamily: IOS.font, color: MOONLIGHT, background: skyFor(leader, m.red), transition: 'background 1.2s' }}>
-      <Stars n={30 + Math.min(40, Math.floor(leader / 150))} alt={1} />
+      <Stars n={(n > 3 ? 16 : 30) + Math.min(n > 3 ? 20 : 40, Math.floor(leader / 150))} alt={1} />
       <Stream speed={calm ? 0 : climb} />
       <City alt={cam} />
-      <World alt={cam} top={base} clipTop={caseBottom} vh={vh} base={leader} aiming={false} />
+      <World alt={cam} top={base} clipTop={caseBottom} vh={vh} base={leader} aiming={false} dim />
 
       {/* bar */}
       <div className="absolute inset-x-0 top-0 z-30 mx-auto grid h-11 max-w-[900px] grid-cols-[1fr_auto_1fr] items-center px-2 pt-[env(safe-area-inset-top)]">
@@ -262,14 +287,7 @@ function DcSky({ view, me, isHost, offset, code }: { view: DcView; me: string; i
         <AnimatePresence mode="wait">
           <motion.div key={view.round} data-q initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.4 }} className="text-[clamp(1.35rem,5.6vw,1.9rem)] font-semibold leading-tight tracking-[-0.02em]" style={{ fontFamily: IOS.display, textShadow: '0 2px 18px rgba(0,0,0,0.5)' }}>{view.case?.q}</motion.div>
         </AnimatePresence>
-        {answering && (
-          <div data-clock={left} className="mx-auto mt-3 flex max-w-[14rem] items-center gap-2">
-            <div className="h-1 flex-1 overflow-hidden rounded-full" style={{ background: IOS.fill }}>
-              <div className="h-full rounded-full" style={{ width: `${Math.min(100, (left / view.settings.seconds) * 100)}%`, background: left <= 10 ? '#ff453a' : TINT, transition: 'width 0.25s linear, background 0.3s' }} />
-            </div>
-            <span className="w-7 text-right text-[13px] font-semibold tabular-nums" style={{ color: left <= 10 ? '#ff6961' : IOS.label2 }}>{left}</span>
-          </div>
-        )}
+        {answering && <DcClock until={view.until} seconds={view.settings.seconds} offset={offset} />}
         <div className="mt-4 min-h-[104px]">
           {answering && mine && !mine.entry.done && (
             <motion.form onSubmit={submit} animate={{ x: shake ? (shake % 2 ? [0, -10, 9, -6, 3, 0] : [0, 10, -9, 6, -3, 0]) : 0 }} transition={{ duration: 0.4 }} className="mx-auto flex max-w-[22rem] gap-2">
@@ -296,7 +314,7 @@ function DcSky({ view, me, isHost, offset, code }: { view: DcView; me: string; i
 
       {/* everyone's Luna */}
       <div className="absolute inset-y-0 left-2 right-14 z-10 mx-auto max-w-[900px] sm:left-6 sm:right-20">
-        {view.players.map((p, k) => <SkyLuna key={p.id} p={p} cam={cam} x={xs[k]} base={base} flying={flying} reveal={!answering} me={p.id === me} size={lunaSize} round={view.round} now={now} />)}
+        {view.players.map((p, k) => <SkyLuna key={p.id} p={p} cam={cam} x={xs[k]} base={base} lift={lifts[k]} flying={flying} reveal={!answering} me={p.id === me} size={lunaSize} round={view.round} offset={offset} narrow={narrow} />)}
       </div>
 
       {/* reactions */}

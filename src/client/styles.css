@@ -733,3 +733,11 @@ html.calm .nf-shine { animation: none; opacity: 0; }
 [data-covered], [data-covered] * { animation-play-state: paused !important; }
 /* the FPS meter while the menus sleep (its own frames are held, so CSS says so) */
 html.nf-idle [data-fps]::after { content: ' · zz'; color: #8e8e93; }
+/* a Luna hovering in a Deep Cover room (each with its own pace) */
+.dc-hover { animation: dc-hover 2.4s ease-in-out infinite; }
+@keyframes dc-hover { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+html.calm .dc-hover { animation: none; }
+/* the moon's glow breathing (was a JS loop on a big element) */
+.dc-moonglow { animation: dc-moonglow 7s ease-in-out infinite; will-change: transform, opacity; }
+@keyframes dc-moonglow { 0%, 100% { opacity: 0.75; transform: scale(1); } 50% { opacity: 1; transform: scale(1.03); } }
+html.calm .dc-moonglow { animation: none; }
