@@ -759,3 +759,6 @@ html.lite [class*="backdrop-blur"], html.lite [style*="backdrop-filter"] { backd
 html.lite .xmas-flake, html.lite .skin-snow, html.lite .skin-heart, html.lite .skin-feather, html.lite .skin-bubble,
 html.lite .skin-ember, html.lite .cons-rise, html.lite .dust, html.lite .nf-rain, html.lite .luna-ember,
 html.lite .home-shoot, html.lite .nf-shine, html.lite .shimmer, html.lite .skin-sheen { display: none !important; }
+/* the photo booth: a Mythical photo's turning holographic edge */
+.booth-holo { background: conic-gradient(from 0deg, #ff8fb1, #ffd36b, #7affd4, #7fb8ff, #c79bff, #ff8fb1); animation: booth-holo 3s linear infinite; filter: saturate(1.2); }
+@keyframes booth-holo { to { filter: saturate(1.2) hue-rotate(360deg); } }

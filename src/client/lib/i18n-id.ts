@@ -3827,4 +3827,5 @@ export const ID: Record<string, string> = {
   "The machine is stuck…": "Mesinnya macet…",
   "Smile!": "Senyum!",
   "Tap a photo to see it big": "Ketuk foto untuk melihatnya besar",
+  "Snap!": "Cekrek!",
 };

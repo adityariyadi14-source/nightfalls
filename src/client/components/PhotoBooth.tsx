@@ -7,15 +7,15 @@ import { t } from '../lib/i18n';
  * A frame is worn round your own face, so a frame wish is a trip to an old photo booth:
  *  1. the booth: a velvet curtain, a marquee of bulbs. Tap to step in.
  *  2. inside: 3·2·1 and a flash for every wish (the last one a little warm when something good is coming).
- *  3. the strips come out of the slot: one big photo for a single wish, strips of four for ten. Each photo
- *     develops from a sepia blank into you wearing the frame you got, on a backdrop in its rarity's colour.
+ *  3. the strips come out of the slot: one big photo for a single wish, strips of four for ten. The photos
+ *     develop one by one, rarest last, each with a reveal that grows with its rarity (see Photo).
  *  4. a Mythical jams the machine: it shudders, a red lamp blinks, a puff of smoke, and the Mythical
  *     comes out on its own, big, developing slowly.
  *  5. the strips: names and New / duplicate marks; tap a photo to see it big.
  * Light stays soft (no white-out flashes), and a tap always moves things on. */
 
 export interface BoothPhoto { key: string | number; rank: number; mythic?: boolean; color: string; face: (size: number) => ReactNode; name: string; badge: ReactNode }
-type Phase = 'booth' | 'curtain' | 'flash' | 'jam' | 'mythic' | 'print' | 'done';
+type Phase = 'booth' | 'curtain' | 'shoot' | 'jam' | 'mythic' | 'print' | 'done';
 
 const RED = '#b3122a', CREAM = '#f6efe2';
 /** the backdrop behind you in each photo, by rarity (common → mythical) */
@@ -37,19 +37,64 @@ function Bulbs({ n, on }: { n: number; on: boolean }) {
   );
 }
 
-/** One photo in a strip: a blank that develops into the picture. */
-function Photo({ p, w, develop, delay, onOpen }: { p: BoothPhoto; w: number; develop: boolean; delay: number; onOpen?: () => void }) {
+/** How long each rarity takes to develop, and how long to wait before the next photo starts (s). */
+const DEV = [0.6, 0.8, 1.0, 1.4, 1.8];
+const GAP = [0.28, 0.4, 0.6, 1.1, 1.4];
+const TINT = ['#ffffff', '#7fb8ff', '#c79bff', '#ffd36b', '#ff8fb1'];
+
+/**
+ * One photo: a blank that develops into the picture at `at` seconds, and then a reveal that grows with
+ * its rarity. Common: just the picture. Rare: a blue sheen sweeps across. Epic: a violet sheen and stars
+ * popping round it. Legendary: a gold foil edge, a gold sheen, gold dust rising and a little jump.
+ * Mythical: a turning holographic edge, a rose glow, sparks and a bigger jump. `instant`: all shown at once.
+ */
+function Photo({ p, w, at, instant, onOpen }: { p: BoothPhoto; w: number; at: number; instant?: boolean; onOpen?: () => void }) {
+  const r = p.rank;
+  const dev = DEV[r];
+  const after = instant ? 0 : at + dev * 0.8;
+  const tint = TINT[r];
+  const now = instant ? { duration: 0 } : null;
   return (
-    <button type="button" data-booth-photo={p.rank} onClick={(e) => { e.stopPropagation(); onOpen?.(); }} className="relative block overflow-hidden" style={{ width: w, height: w * 1.05, background: '#d8cdb8' }}>
-      <motion.div className="absolute inset-0 flex items-center justify-center" style={{ background: BACKDROP[p.rank] }}
-        initial={{ opacity: 0, filter: 'sepia(1) brightness(1.6) contrast(0.6)' }}
-        animate={develop ? { opacity: 1, filter: 'sepia(0) brightness(1) contrast(1)' } : { opacity: 0 }}
-        transition={{ duration: p.mythic ? 2.6 : 1.4, delay, ease: 'easeOut' }}>
-        {p.face(Math.round(w / 2.05))}
-      </motion.div>
-      {/* the paper's own sheen */}
-      <span className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(135deg, rgba(255,255,255,0.18), transparent 40%)' }} />
-    </button>
+    <motion.div className="relative" style={{ width: w, height: w * 1.05 }}
+      initial={false} animate={r >= 3 && !instant ? { scale: [1, r === 4 ? 1.16 : 1.1, 1] } : { scale: 1 }}
+      transition={{ delay: after, duration: 0.55, ease: [0.3, 1.6, 0.5, 1] }}>
+      {/* the glow behind a Legendary or Mythical */}
+      {r >= 3 && <motion.div className="pointer-events-none absolute -inset-[18%] rounded-full" style={{ background: `radial-gradient(closest-side, ${tint}66, transparent 70%)` }} initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0.55] }} transition={now ?? { delay: after, duration: 1.4 }} />}
+      {/* the holographic edge of a Mythical */}
+      {r === 4 && <motion.div className="booth-holo pointer-events-none absolute -inset-[5px] rounded-[4px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={now ?? { delay: after, duration: 0.6 }} />}
+      {/* gold foil edge */}
+      {r === 3 && <motion.div className="pointer-events-none absolute -inset-[4px] rounded-[3px]" style={{ background: 'linear-gradient(135deg, #fff2b8, #c99a2e 30%, #ffe08a 50%, #a8761a 70%, #fff2b8)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={now ?? { delay: after, duration: 0.5 }} />}
+      <button type="button" data-booth-photo={r} onClick={(e) => { e.stopPropagation(); onOpen?.(); }} className="relative block h-full w-full overflow-hidden" style={{ background: '#d8cdb8' }}>
+        <motion.div className="absolute inset-0 flex items-center justify-center" style={{ background: BACKDROP[r] }}
+          initial={instant ? false : { opacity: 0, filter: 'sepia(1) brightness(1.6) contrast(0.6)' }}
+          animate={{ opacity: 1, filter: 'sepia(0) brightness(1) contrast(1)' }}
+          transition={now ?? { duration: dev, delay: at, ease: 'easeOut' }}>
+          {p.face(Math.round(w / 2.05))}
+        </motion.div>
+        {/* a sheen sweeping across, in the rarity's colour */}
+        {r >= 1 && !instant && (
+          <motion.span className="pointer-events-none absolute inset-y-0 w-[45%]" style={{ background: `linear-gradient(100deg, transparent, ${tint}${r >= 3 ? 'cc' : '88'}, transparent)`, mixBlendMode: 'screen' }}
+            initial={{ x: '-120%' }} animate={{ x: '260%' }} transition={{ delay: after, duration: r >= 3 ? 0.9 : 0.7, ease: 'easeInOut' }} />
+        )}
+        {/* the paper's own sheen */}
+        <span className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(135deg, rgba(255,255,255,0.18), transparent 40%)' }} />
+      </button>
+      {/* stars popping round an Epic and up */}
+      {r >= 2 && !instant && Array.from({ length: r >= 3 ? 8 : 6 }, (_, k) => {
+        const ang = (k / (r >= 3 ? 8 : 6)) * Math.PI * 2 + 0.4;
+        return (
+          <motion.span key={k} className="pointer-events-none absolute left-1/2 top-1/2 text-[13px] leading-none" style={{ color: tint, textShadow: `0 0 6px ${tint}` }}
+            initial={{ x: '-50%', y: '-50%', scale: 0, opacity: 0 }}
+            animate={{ x: ['-50%', `calc(-50% + ${Math.cos(ang) * w * 0.62}px)`], y: ['-50%', `calc(-50% + ${Math.sin(ang) * w * 0.66}px)`], scale: [0, 1.2, 0], opacity: [0, 1, 0] }}
+            transition={{ delay: after + k * 0.04, duration: 0.9, ease: 'easeOut' }}>✦</motion.span>
+        );
+      })}
+      {/* gold dust (or rose sparks) rising from a Legendary or Mythical */}
+      {r >= 3 && !instant && Array.from({ length: r === 4 ? 14 : 9 }, (_, k) => (
+        <motion.span key={`d${k}`} className="pointer-events-none absolute rounded-full" style={{ left: `${8 + ((k * 37) % 84)}%`, bottom: '4%', width: 2 + (k % 3), height: 2 + (k % 3), background: k % 3 ? tint : '#ffffff', boxShadow: `0 0 6px ${tint}` }}
+          initial={{ y: 0, opacity: 0 }} animate={{ y: -w * (0.7 + (k % 4) * 0.15), opacity: [0, 1, 0] }} transition={{ delay: after + 0.15 + (k % 5) * 0.08, duration: 1.6, ease: 'easeOut' }} />
+      ))}
+    </motion.div>
   );
 }
 
@@ -59,10 +104,10 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
   const best = Math.max(...photos.map((p) => p.rank));
   const mythics = photos.filter((p) => p.mythic);
   const [phase, setPhase] = useState<Phase>('booth');
-  const [shot, setShot] = useState(0); // flashes taken
   const [count, setCount] = useState(3);
-  const [flash, setFlash] = useState(0); // bumps on every flash
-  const [developed, setDeveloped] = useState(false);
+  const [shut, setShut] = useState(false); // the shutter blades are closed
+  const [snapped, setSnapped] = useState(false);
+  const [instant, setInstant] = useState(false); // a tap during printing: everything developed at once
   const [mythicShown, setMythicShown] = useState(false);
   const [big, setBig] = useState<BoothPhoto | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -74,19 +119,25 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
   const strips = useMemo(() => { const out: BoothPhoto[][] = []; for (let i = 0; i < n; i += 4) out.push(photos.slice(i, i + 4)); return out; }, [photos]);
   // a photo's width: one big one for a single wish; strips of four side by side for ten
+  // when each photo starts developing (s after the strips start coming out), in the order they sit in the strips
+  const times = useMemo(() => { let t = single ? 0.6 : 1.0; return photos.map((p) => { const at = t; t += GAP[p.rank]; return at; }); }, [photos]);
+  const finishAt = photos.length ? times[times.length - 1] + DEV[photos[photos.length - 1].rank] + 0.9 : 1;
   const cellW = single ? Math.min(240, vw * 0.6) : Math.max(64, Math.min(118, (vw - 40) / strips.length - 26, (vh - 250) / 4.6));
 
   // the booth's own clock
   useEffect(() => {
     clear();
-    if (phase === 'curtain') { sfx.whoosh(); later(900, () => setPhase('flash')); }
-    if (phase === 'flash') {
+    if (phase === 'curtain') { sfx.whoosh(); later(900, () => setPhase('shoot')); }
+    if (phase === 'shoot') {
       setCount(3);
+      setSnapped(false);
       [2, 1].forEach((c, k) => later(650 * (k + 1), () => { setCount(c); sfx.tick(); }));
       sfx.tick();
-      const gap = single ? 0 : Math.max(170, 1800 / n);
-      for (let k = 0; k < n; k++) later(1950 + k * gap, () => { setShot(k + 1); setFlash((f) => f + 1); sfx.shutter(); });
-      later(1950 + n * gap + 700, () => setPhase(mythics.length ? 'jam' : 'print'));
+      // one heavy shot: the blades close, hold, and open again (no flash)
+      later(1950, () => { setShut(true); sfx.shutter(); });
+      later(2130, () => sfx.stamp()); // the blades meet: a heavy, dull thud in the dark
+      later(2500, () => { setShut(false); setSnapped(true); });
+      later(3500, () => setPhase(mythics.length ? 'jam' : 'print'));
     }
     if (phase === 'jam') {
       sfx.glitch();
@@ -100,22 +151,21 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
     }
     if (phase === 'print') {
       sfx.paper();
-      later(700, () => { setDeveloped(true); sfx.paper(); });
-      later(700 + (single ? 1600 : 900 + n * 150), () => { setPhase('done'); best >= 3 ? sfx.wishFanfare(best) : sfx.success(); });
+      // a sound for each photo as it develops, rising with its rarity
+      photos.forEach((p, k) => later((times[k] + DEV[p.rank] * 0.8) * 1000, () => (p.rank >= 1 ? sfx.wishItem(p.rank) : sfx.paper())));
+      later(finishAt * 1000, () => { setPhase('done'); best >= 3 ? sfx.wishFanfare(best) : sfx.success(); });
     }
   }, [phase]);
 
   /** a tap always moves things on */
   const advance = () => {
     if (phase === 'booth') { sfx.click(); setPhase('curtain'); return; }
-    if (phase === 'curtain' || phase === 'flash') { setShot(n); setPhase(mythics.length ? 'jam' : 'print'); return; }
+    if (phase === 'curtain' || phase === 'shoot') { setShut(false); setPhase(mythics.length ? 'jam' : 'print'); return; }
     if (phase === 'jam') { setPhase('mythic'); return; }
     if (phase === 'mythic') { setMythicShown(true); setPhase('print'); return; }
-    if (phase === 'print') { setDeveloped(true); setPhase('done'); }
+    if (phase === 'print') { clear(); setInstant(true); setPhase('done'); }
   };
 
-  const warm = best >= 4 ? '#ffb3c0' : best === 3 ? '#ffe3a0' : '#ffffff';
-  const lastFlash = shot === n;
   const outside = phase === 'booth' || phase === 'curtain' || phase === 'jam';
   return (
     <div data-photo-booth className="absolute inset-0 overflow-hidden" style={{ background: 'radial-gradient(70% 50% at 50% 30%, #2a1418, #0a0506 75%)' }} onClick={advance}>
@@ -158,21 +208,36 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
         )}
       </AnimatePresence>
 
-      {/* inside: the countdown and the flashes */}
-      {phase === 'flash' && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <div className="relative flex h-40 w-40 items-center justify-center rounded-full" style={{ background: 'radial-gradient(circle at 40% 35%, #3a3f4a, #0b0c10 70%)', boxShadow: '0 0 0 10px #1c1e24, 0 0 0 12px #c9a24a55' }}>
-            <div className="h-16 w-16 rounded-full" style={{ background: 'radial-gradient(circle at 35% 30%, #6a7a9a, #10131c 65%)' }} />
-            {shot === 0 && <motion.div key={count} className="absolute font-['Anton'] text-[64px] text-white" initial={{ scale: 1.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>{count}</motion.div>}
+      {/* inside: the countdown, then one heavy shot of the shutter */}
+      {phase === 'shoot' && (
+        <motion.div className="absolute inset-0 flex flex-col items-center justify-center" animate={shut ? { x: [0, -6, 5, -3, 0], y: [0, 3, -2, 0] } : { x: 0, y: 0 }} transition={{ duration: 0.35 }}>
+          <div className="relative flex h-44 w-44 items-center justify-center rounded-full" style={{ background: 'radial-gradient(circle at 40% 35%, #3a3f4a, #0b0c10 70%)', boxShadow: '0 0 0 10px #1c1e24, 0 0 0 12px #c9a24a55' }}>
+            <div className="h-20 w-20 rounded-full" style={{ background: 'radial-gradient(circle at 35% 30%, #6a7a9a, #10131c 65%)' }} />
+            {!snapped && !shut && <motion.div key={count} className="absolute font-['Anton'] text-[64px] text-white" initial={{ scale: 1.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>{count}</motion.div>}
+            {snapped && <motion.div className="absolute text-[14px] font-bold uppercase tracking-[0.3em] text-[#ffe3a0]" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }}>{t('Snap!')}</motion.div>}
           </div>
-          <div className="mt-6 font-mono text-[13px] uppercase tracking-[0.3em] text-white/70">{shot > 0 ? `📸 ${shot}/${n}` : t('Smile!')}</div>
-        </div>
+          <div className="mt-6 font-mono text-[13px] uppercase tracking-[0.3em] text-white/70">{snapped ? `📸 × ${n}` : t('Smile!')}</div>
+        </motion.div>
       )}
-      <AnimatePresence>
-        {flash > 0 && phase === 'flash' && (
-          <motion.div key={flash} className="pointer-events-none absolute inset-0" style={{ background: lastFlash ? warm : '#ffffff' }} initial={{ opacity: lastFlash ? 0.7 : 0.55 }} animate={{ opacity: 0 }} transition={{ duration: lastFlash ? 0.9 : 0.35 }} />
-        )}
-      </AnimatePresence>
+      {/* the shutter: an iris closing over the whole screen to dark and opening again (no white flash) */}
+      {phase === 'shoot' && (
+        <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="-100 -100 200 200" preserveAspectRatio="xMidYMid slice" aria-hidden>
+          <defs>
+            <mask id="booth-iris">
+              <rect x="-200" y="-200" width="400" height="400" fill="white" />
+              <motion.circle cx="0" cy="0" fill="black" initial={false} animate={{ r: shut ? 0 : 170 }} transition={{ duration: shut ? 0.2 : 0.5, ease: shut ? [0.7, 0, 1, 1] : [0, 0, 0.25, 1] }} />
+            </mask>
+          </defs>
+          <rect x="-200" y="-200" width="400" height="400" fill="#0b0a0c" mask="url(#booth-iris)" />
+          {/* the seams between the blades, turning as the iris closes */}
+          <motion.g initial={false} animate={{ rotate: shut ? 40 : 0, opacity: shut ? 1 : 0 }} transition={{ duration: shut ? 0.2 : 0.5 }} style={{ transformOrigin: '0px 0px' }}>
+            {Array.from({ length: 7 }, (_, k) => {
+              const a = (k * 2 * Math.PI) / 7;
+              return <line key={k} x1="0" y1="0" x2={Math.cos(a) * 30 - Math.sin(a) * 200} y2={Math.sin(a) * 30 + Math.cos(a) * 200} stroke="#2c2832" strokeWidth="1.2" />;
+            })}
+          </motion.g>
+        </svg>
+      )}
 
       {/* a Mythical comes out on its own */}
       <AnimatePresence>
@@ -181,7 +246,7 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
             <motion.div className="absolute inset-x-0 top-[8%] text-center font-serif text-[clamp(1rem,4.5vw,1.6rem)] italic tracking-[0.08em] text-[#ffd0d8]" initial={{ opacity: 0, scaleX: 1.3 }} animate={{ opacity: 1, scaleX: 1 }} transition={{ delay: 0.6, duration: 0.8 }}>{t('The Absolute Mythical.')}</motion.div>
             <motion.div className="rounded-[6px] p-3 pb-12" style={{ background: CREAM, boxShadow: '0 30px 60px -20px #000, 0 0 60px -10px rgba(255,120,150,0.45)' }}
               initial={{ y: vh * 0.6, rotate: 6 }} animate={{ y: 0, rotate: -2 }} transition={{ type: 'spring', stiffness: 60, damping: 14 }}>
-              <Photo p={mythics[0]} w={Math.min(260, vw * 0.66)} develop delay={0.9} />
+              <Photo p={mythics[0]} w={Math.min(260, vw * 0.66)} at={0.9} />
               <div className="mt-3 text-center font-['Permanent_Marker'] text-[22px] text-[#2a1a10]">{mythics[0].name}</div>
             </motion.div>
             <div className="mt-6 text-[12px] uppercase tracking-[0.3em] text-white/60">{t('Tap to continue')}</div>
@@ -198,7 +263,7 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
                 initial={{ y: -vh * 0.5, opacity: 0, rotate: 0 }} animate={{ y: 0, opacity: 1, rotate: (s - (strips.length - 1) / 2) * 2.5 }} transition={{ delay: s * 0.25, type: 'spring', stiffness: 70, damping: 15 }}>
                 {strip.map((p, k) => (
                   <div key={p.key} className="flex flex-col items-center">
-                    <Photo p={p} w={cellW} develop={developed || phase === 'done'} delay={s * 0.25 + k * 0.18} onOpen={() => { if (phase === 'done') { sfx.select(); setBig(p); } }} />
+                    <Photo p={p} w={cellW} at={times[s * 4 + k]} instant={instant} onOpen={() => { if (phase === 'done') { sfx.select(); setBig(p); } }} />
                     {!single && <div className="mt-0.5 w-full truncate text-center text-[10px] font-semibold leading-tight text-[#2a1a10]" style={{ maxWidth: cellW }}>{p.name}</div>}
                   </div>
                 ))}
@@ -223,7 +288,7 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
         {big && (
           <motion.div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/80" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={(e) => { e.stopPropagation(); setBig(null); }}>
             <motion.div className="rounded-[6px] p-3 pb-10" style={{ background: CREAM }} initial={{ scale: 0.6, rotate: -4 }} animate={{ scale: 1, rotate: -1 }} transition={{ type: 'spring', stiffness: 220, damping: 18 }}>
-              <Photo p={big} w={Math.min(250, vw * 0.64)} develop delay={0} />
+              <Photo p={big} w={Math.min(250, vw * 0.64)} at={0} instant />
             </motion.div>
             <div className="mt-4 font-['Anton'] text-[24px] uppercase tracking-wide" style={{ color: big.color }}>{big.name}</div>
             <div className="mt-2">{big.badge}</div>
