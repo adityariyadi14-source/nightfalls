@@ -725,7 +725,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
   }, []);
 
   const [game, setGame] = useState<WishGame>('profile');
-  const [bannerId, setBannerId] = useState<BannerId>(() => wishStart() ?? (bannerOpen(BANNERS.find((x) => x.id === 'charm')!) ? 'charm' : 'standard'));
+  const [bannerId, setBannerId] = useState<BannerId>(() => wishStart() ?? (bannerOpen(BANNERS.find((x) => x.id === 'aurora')!) ? 'aurora' : bannerOpen(BANNERS.find((x) => x.id === 'charm')!) ? 'charm' : 'standard'));
   useEffect(() => { const id = setTimeout(clearWishStart, 500); return () => clearTimeout(id); }, []);
   const pickGame = (g: WishGame) => { setGame(g); const first = WISH_GAMES.find((x) => x.id === g)!.banners.find((b) => bannerOpen(BANNERS.find((x) => x.id === b)!)); if (first) setBannerId(first); };
   const cur = BANNERS.find((b) => b.id === bannerId)!;
@@ -964,6 +964,7 @@ function EndsIn({ end }: { end?: number }) {
 const isSilentNight = (id?: string | null) => !!id && BANNERS.find((b) => b.id === 'xmas')!.featured.includes(id);
 const BANNER_LOOK: Record<BannerId, { bg: string; glow: string; accent: string }> = {
   xmas: { bg: 'radial-gradient(60% 60% at 75% 25%, rgba(255,224,138,0.35), transparent 60%), radial-gradient(70% 70% at 15% 85%, rgba(224,27,56,0.38), transparent 65%), linear-gradient(160deg, #0f3d24, #0a1f14 60%, #040a06)', glow: '#ffe08a', accent: '#d0142c' },
+  aurora: { bg: 'radial-gradient(70% 60% at 70% 20%, rgba(93,255,176,0.38), transparent 60%), radial-gradient(60% 60% at 25% 35%, rgba(138,125,255,0.40), transparent 65%), radial-gradient(70% 70% at 50% 100%, rgba(63,230,208,0.22), transparent 70%), linear-gradient(170deg, #06142a, #071a2a 55%, #02060e)', glow: '#7affd4', accent: '#3fbfa0' },
   charm: { bg: 'radial-gradient(60% 60% at 75% 25%, rgba(255,190,210,0.45), transparent 60%), radial-gradient(70% 70% at 15% 85%, rgba(255,190,90,0.30), transparent 65%), linear-gradient(160deg, #5a2440, #2a1230 60%, #0e0814)', glow: '#ffc2d4', accent: '#ff8fb1' },
   moon: { bg: 'radial-gradient(60% 60% at 75% 25%, rgba(220,230,255,0.35), transparent 60%), radial-gradient(70% 70% at 15% 85%, rgba(240,90,110,0.30), transparent 65%), linear-gradient(160deg, #141a33, #0a0b18 60%, #040409)', glow: '#c6d6ff', accent: '#f05a6e' },
   lup: { bg: 'radial-gradient(60% 60% at 75% 25%, rgba(255,170,80,0.35), transparent 60%), radial-gradient(70% 70% at 15% 85%, rgba(208,31,31,0.30), transparent 65%), linear-gradient(160deg, #2a1810, #120a07 60%, #060403)', glow: '#ffc27a', accent: '#d0451f' },
@@ -1462,7 +1463,7 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
   }, []);
 
   const [game, setGame] = useState<WishGame>('profile');
-  const [bannerId, setBannerId] = useState<BannerId>(() => wishStart() ?? (bannerOpen(BANNERS.find((x) => x.id === 'charm')!) ? 'charm' : 'standard'));
+  const [bannerId, setBannerId] = useState<BannerId>(() => wishStart() ?? (bannerOpen(BANNERS.find((x) => x.id === 'aurora')!) ? 'aurora' : bannerOpen(BANNERS.find((x) => x.id === 'charm')!) ? 'charm' : 'standard'));
   useEffect(() => { const id = setTimeout(clearWishStart, 500); return () => clearTimeout(id); }, []);
   const pickGame = (g: WishGame) => { setGame(g); const first = WISH_GAMES.find((x) => x.id === g)!.banners.find((b) => bannerOpen(BANNERS.find((x) => x.id === b)!)); if (first) setBannerId(first); };
   const cur = BANNERS.find((b) => b.id === bannerId)!;

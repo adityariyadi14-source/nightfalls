@@ -174,3 +174,24 @@ describe('Owl’s Vigil, grown', () => {
     expect(other.some((r) => NEW.includes(r.frame.id))).toBe(false);
   });
 });
+
+describe('Aurora, the limited frame banner that replaced Galaxy Rift', () => {
+  beforeEach(() => setPrefs({ fates: 100000, stdFates: 100000, owned: [], pity: 0, mythicPity: 0, mythicGuaranteed: false, bannerPity: {}, mythicTargets: {} } as any));
+  it('its Mythical wins are Aurora frames, its Legendaries and Epics include the Aurora ones, and only frames drop', () => {
+    let seed = 3;
+    const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const got = Array.from({ length: 300 }, () => pull(10, 'aurora', rng)!).flat();
+    expect(got.every((r) => slotOf(r.frame) === 'frame')).toBe(true);
+    const wins = got.filter((r) => r.frame.rarity === 'mythical' && !r.lost).map((r) => r.frame.id);
+    expect(wins.length).toBeGreaterThan(0);
+    expect(wins.every((id) => id === 'aurora-veil' || id === 'aurora-star')).toBe(true);
+    expect(got.some((r) => r.frame.id === 'aurora-fox' || r.frame.id === 'aurora-crown' || r.frame.id === 'aurora-fern')).toBe(true);
+    expect(got.some((r) => r.frame.id.startsWith('aurora-') && r.frame.rarity === 'epic')).toBe(true);
+  });
+  it('the standard banner never gives Aurora frames', () => {
+    let seed = 9;
+    const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const got = Array.from({ length: 200 }, () => pull(10, 'standard', rng)!).flat();
+    expect(got.some((r) => r.frame.id.startsWith('aurora-'))).toBe(false);
+  });
+});

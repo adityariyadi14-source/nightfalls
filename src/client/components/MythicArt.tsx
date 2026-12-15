@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef } from 'react';
 import { CandyCane, FrostlightWreath, Gingerbread, Reindeer, Santa, SnowGlobe } from './XmasFrames';
+import { AuroraVeil, FrostFern, Glacier, IceCrown, MidnightSky, MintAurora, PineFrost, PolarStar, Snowdrift, SnowFox } from './AuroraFrames';
 import { Bakery, BerryRibbon, BunnyLace, Citrus, CreamScallop, Gingham, Kitten, KittyCloud, Lace, LuckyClover, PearlBlossom, Sprinkles } from './CuteFrames';
 
 /*
@@ -8,7 +9,7 @@ import { Bakery, BerryRibbon, BunnyLace, Citrus, CreamScallop, Gingham, Kitten, 
  * The avatar square sits at 0..100 in a -45..145 view box.
  */
 
-type Kind = 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles' | 'sun' | 'xcane' | 'xdeer' | 'xglobe' | 'xginger' | 'xsanta';
+type Kind = 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles' | 'sun' | 'xcane' | 'xdeer' | 'xglobe' | 'xginger' | 'xsanta' | 'aurora' | 'polarstar' | 'snowfox' | 'icecrown' | 'frostfern' | 'glacier' | 'snowdrift' | 'pinefrost' | 'midnight' | 'mintaurora';
 
 function seeded(seed: number) {
   let h = seed >>> 0;
@@ -316,6 +317,16 @@ export function MythicArt({ kind, size, still }: { kind: Kind; size: number; sti
       {kind === 'xglobe' && <SnowGlobe id={id} small={small} />}
       {kind === 'xginger' && <Gingerbread id={id} small={small} />}
       {kind === 'xsanta' && <Santa id={id} small={small} />}
+      {kind === 'aurora' && <AuroraVeil id={id} small={small} />}
+      {kind === 'polarstar' && <PolarStar id={id} small={small} />}
+      {kind === 'snowfox' && <SnowFox id={id} small={small} />}
+      {kind === 'icecrown' && <IceCrown id={id} small={small} />}
+      {kind === 'frostfern' && <FrostFern id={id} small={small} />}
+      {kind === 'glacier' && <Glacier id={id} small={small} />}
+      {kind === 'snowdrift' && <Snowdrift id={id} small={small} />}
+      {kind === 'pinefrost' && <PineFrost id={id} small={small} />}
+      {kind === 'midnight' && <MidnightSky id={id} small={small} />}
+      {kind === 'mintaurora' && <MintAurora id={id} small={small} />}
     </svg>
   );
 }
