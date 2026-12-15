@@ -3818,4 +3818,5 @@ export const ID: Record<string, string> = {
   "Midnight sky": "Langit Tengah Malam",
   "Mint aurora": "Aurora Mint",
   "Frames of the polar night: two Mythicals (Aurora veil, Polar star), three Legendaries (Snow fox, Ice crown, Frost fern) and five Epics. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.": "Bingkai malam kutub: dua Mythical (Tirai Aurora, Bintang Kutub), tiga Legendary (Rubah Salju, Mahkota Es, Pakis Embun Beku) dan lima Epic. Setiap Mythical 50/50; Legendary dan Epic unggulan punya rate-up 50%.",
+  "This phone was struggling, so the Battery saver is on: lighter effects, no music. You can turn it off in Settings.": "HP ini terlihat kewalahan, jadi Mode Hemat dinyalakan: efek lebih ringan, tanpa musik. Bisa dimatikan di Pengaturan.",
 };

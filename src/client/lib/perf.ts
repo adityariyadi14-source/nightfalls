@@ -16,6 +16,10 @@ import { parseHash } from './router';
 import { coverActive } from './cover';
 import { holdFrames } from './raf';
 import { MotionGlobalConfig } from 'framer-motion';
+import { syncMusic } from './audio';
+import { setPrefs } from './prefs';
+import { toast } from './toast';
+import { t } from './i18n';
 
 const SMIL = 'animate,animateTransform,animateMotion,set';
 type Anim = SVGAnimationElement & { endElement?: () => void };
@@ -224,6 +228,43 @@ function applyLite() {
   document.documentElement.classList.toggle('lite', on);
   MotionGlobalConfig.skipAnimations = on;
   if (!on) thawAll();
+  syncMusic(); // lite mode has no music
+}
+
+/* ------------------------------------------------------------ a phone that cannot keep up
+ * Most players never open Settings. On a touch screen whose player has not chosen either way, the frame
+ * rate is sampled while they are actually using the game (a touch in the last few seconds): if it stays
+ * under LAG_FPS for most of LAG_SECONDS such seconds, the full lite mode is switched on (prefs.autoLite)
+ * and the player is told; turning the Battery saver off in Settings is final (prefs.saver === false). */
+const LAG_FPS = 45;
+const LAG_SECONDS = 20;
+let lagBad = 0, lagSeen = 0;
+function watchLag() {
+  let frames = 0, from = performance.now();
+  const loop = (ts: number) => {
+    const p = getPrefs();
+    if (p.saver !== undefined || p.autoLite !== undefined || !coarse()) return; // the player chose (or turned it off after it came on), or it is already on
+    frames++;
+    if (ts - from >= 1000) {
+      const fps = (frames * 1000) / (ts - from);
+      // count only seconds when someone is using it, with the page up and nothing loading
+      if (Date.now() - lastInput < 4000 && !sleeping && document.visibilityState === 'visible' && performance.now() > 12000) {
+        lagSeen++;
+        if (fps < LAG_FPS) lagBad++;
+        if (lagSeen >= LAG_SECONDS) {
+          if (lagBad >= LAG_SECONDS * 0.6) {
+            setPrefs({ autoLite: true });
+            toast(t('This phone was struggling, so the Battery saver is on: lighter effects, no music. You can turn it off in Settings.'), 'info', 7000);
+            return;
+          }
+          lagSeen = 0; lagBad = 0;
+        }
+      }
+      frames = 0; from = ts;
+    }
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
 }
 
 /* ------------------------------------------------------------ battery saver
@@ -327,4 +368,5 @@ export function initPerf() {
   onPrefs(applySaver);
   applySaver();
   scan();
+  watchLag();
 }

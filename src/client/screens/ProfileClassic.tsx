@@ -1,3 +1,4 @@
+import { liteOn } from '../lib/motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MyFlex } from '../components/PlayerProfile';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -220,7 +221,7 @@ export function ProfileClassic({ wide }: { wide?: boolean } = {}) {
               {voiceAvailable() && <Switch on={prefs.voice !== false} onChange={(v) => setPrefs({ voice: v })} label="Voices" hint="The Mafia narrator and Luna speak" />}
               <Switch on={prefs.haptics !== false} onChange={(v) => setPrefs({ haptics: v })} label="Vibration" hint="Buzz on taps and big moments (Android phones)" />
               <Switch on={calmChosen()} onChange={(v) => setPrefs({ calm: v })} label="Reduce motion" hint="Stops looping effects and shaking. Easier on the eyes." />
-              <Switch on={prefs.saver === true} onChange={(v) => setPrefs({ saver: v ? true : undefined })} label="Battery saver" hint="Lite mode: borders and skins hold still, wishes show their result at once, no moving backgrounds or blur. Smoother on slower phones." />
+              <Switch on={liteOn()} onChange={(v) => setPrefs(v ? { saver: true } : { saver: undefined, autoLite: false })} label="Battery saver" hint="Lite mode: borders and skins hold still, wishes show their result at once, no moving backgrounds or blur. Smoother on slower phones." />
               <Switch on={!!prefs.fps} onChange={(v) => setPrefs({ fps: v })} label="Show FPS" />
             </div>
             <div className="mt-2">

@@ -1,3 +1,4 @@
+import { liteOn } from './motion';
 import { getPrefs } from './prefs';
 
 /**
@@ -25,8 +26,27 @@ function impulse(c: AudioContext, seconds: number, decay: number) {
   return buf;
 }
 
+/* The audio engine sleeps when nothing is playing: a running AudioContext keeps the phone's audio hardware
+ * and a realtime thread busy (battery, heat) even in silence. It also stops at once when the game goes to
+ * the background, and wakes with the next sound. */
+let lastSound = 0;
+let napping = false;
+const touchSound = () => { lastSound = Date.now(); if (napping && ctx) { napping = false; ctx.resume().catch(() => {}); } };
+function nap() {
+  if (!ctx || ctx.state !== 'running') return;
+  napping = true;
+  ctx.suspend().catch(() => {});
+}
+if (typeof window !== 'undefined') {
+  setInterval(() => { if (ctx && !musicNodes && !voiceSrc && Date.now() - lastSound > 6000) nap(); }, 3000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') nap();
+    else if (musicNodes) touchSound();
+  });
+}
+
 function ensure() {
-  if (ctx) return ctx;
+  if (ctx) { if (napping && document.visibilityState !== 'hidden') touchSound(); return ctx; }
   const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   if (!AC) return null;
   ctx = new AC();
@@ -85,6 +105,7 @@ function ensure() {
 }
 
 export function unlockAudio() {
+  lastSound = Date.now();
   const c = ensure();
   if (c && c.state === 'suspended') c.resume().catch(() => {});
   syncMusic();
@@ -99,6 +120,7 @@ const now = () => ctx!.currentTime;
 
 /** Route a node to the dry bus and (optionally) the reverb. */
 function out(node: AudioNode, wet = 0.25, pan = 0) {
+  touchSound();
   if (pan && typeof ctx!.createStereoPanner === "function") {
     const p = ctx!.createStereoPanner();
     p.pan.value = Math.max(-1, Math.min(1, pan));
@@ -546,7 +568,9 @@ function stopMusic() {
 export function syncMusic() {
   const c = ensure();
   if (!c || !musicGain) return;
-  const want = getPrefs().music && musicMood;
+  // no music in lite mode: a dozen oscillators and a reverb running non-stop are what drain a phone most
+  const want = getPrefs().music && musicMood && !liteOn();
+  if (want) touchSound();
   if (!want) return stopMusic();
   const mood = MOODS[musicMood!];
   schedulePulse();
@@ -603,6 +627,7 @@ export async function decodeClip(data: ArrayBuffer): Promise<AudioBuffer | null>
 export function playClip(buf: AudioBuffer, volume: number, onEnd: () => void): boolean {
   const c = ensure();
   if (!c) return false;
+  touchSound();
   if (c.state === 'suspended') c.resume().catch(() => {});
   if (!voiceGain) { voiceGain = c.createGain(); voiceGain.connect(c.destination); }
   voiceGain.gain.value = volume;

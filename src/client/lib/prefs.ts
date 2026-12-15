@@ -109,6 +109,8 @@ export interface Prefs {
   saver?: boolean;
   /** show the FPS meter */
   fps?: boolean;
+  /** the full lite mode was switched on automatically because this phone kept dropping frames */
+  autoLite?: boolean;
   guestId: string | null;
   secret: string | null;
   localId: string;
