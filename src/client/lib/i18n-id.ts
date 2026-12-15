@@ -3828,4 +3828,5 @@ export const ID: Record<string, string> = {
   "Smile!": "Senyum!",
   "Tap a photo to see it big": "Ketuk foto untuk melihatnya besar",
   "Snap!": "Cekrek!",
+  "4 poses": "4 gaya",
 };

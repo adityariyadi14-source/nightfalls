@@ -426,6 +426,16 @@ export const sfx = {
   tumbler: () => { noise(0.012, { gain: 0.16, type: 'highpass', freq: 3500, wet: 0 }); thump(700, 0.03, 0.12, 0, 2); },
   vault: () => { thump(55, 0.9, 0.6, 0, 4); noise(1.2, { gain: 0.08, type: 'lowpass', freq: 600, endFreq: 150, attack: 0.3, wet: 0.4 }); [523.3, 659.3, 784, 1046.5].forEach((f, i) => pluck(f, 0.6 + i * 0.08, 0.06, 1.2)); },
   scan: () => { tone(600, 0.9, { type: 'sine', gain: 0.03, slide: 1600, wet: 0.2 }); for (let i = 0; i < 6; i++) tone(2400, 0.03, { type: 'square', gain: 0.02, when: 0.1 + i * 0.13, wet: 0 }); },
+  /** the photo booth's one big shot: a hard mechanical clack, a deep body thump and the flash unit's whine dying away */
+  bigShutter: () => {
+    noise(0.018, { gain: 0.55, type: 'highpass', freq: 2600, wet: 0 });
+    thump(70, 0.55, 0.85, 0, 7);
+    thump(140, 0.18, 0.5, 0.01, 5);
+    noise(0.09, { gain: 0.35, type: 'bandpass', freq: 1400, q: 1.2, wet: 0.25, when: 0.012 });
+    noise(0.04, { gain: 0.25, type: 'bandpass', freq: 2400, q: 2, wet: 0.1, when: 0.11 });
+    thump(260, 0.07, 0.25, 0.11, 3);
+    tone(3800, 0.7, { type: 'sine', gain: 0.018, slide: 900, when: 0.05, wet: 0.4 });
+  },
   stamp: () => { thump(100, 0.28, 0.6, 0, 5); noise(0.09, { gain: 0.3, type: 'lowpass', freq: 1800, wet: 0.2 }); noise(0.04, { gain: 0.12, type: 'highpass', freq: 3500, wet: 0, when: 0.005 }); },
   muffle: () => { tone(160, 0.5, { type: 'sawtooth', gain: 0.06, filter: 380, slide: 90, wet: 0.2 }); noise(0.3, { gain: 0.08, type: 'lowpass', freq: 400, wet: 0.2 }); },
 

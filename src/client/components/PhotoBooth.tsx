@@ -5,19 +5,18 @@ import { t } from '../lib/i18n';
 
 /* ============================================================ the photo booth (profile frame wishes)
  * A frame is worn round your own face, so a frame wish is a trip to an old photo booth:
- *  1. the booth: a velvet curtain, a marquee of bulbs. Tap to step in.
- *  2. inside: 3·2·1 and a flash for every wish (the last one a little warm when something good is coming).
- *  3. the strips come out of the slot: one big photo for a single wish, strips of four for ten. The photos
- *     develop one by one, rarest last, each with a reveal that grows with its rarity (see Photo).
- *  4. a Mythical jams the machine: it shudders, a red lamp blinks, a puff of smoke, and the Mythical
- *     comes out on its own, big, developing slowly.
- *  5. the strips: names and New / duplicate marks; tap a photo to see it big.
- * Light stays soft (no white-out flashes), and a tap always moves things on. */
+ *  1. the booth turns round on the spot (its back, its side, then its front) and faces you. Tap to step in.
+ *  2. the camera moves in through the curtain: 3·2·1 on the lens, then ONE flash and a heavy shutter clack.
+ *  3. a Mythical jams the machine first: it shudders, a red lamp blinks, smoke.
+ *  4. the strips come out and the camera tours them close up, photo by photo down each strip, the way you
+ *     would look at a fresh strip: each photo develops as the camera reaches it, rarest last, with a reveal
+ *     that grows with its rarity (see Photo). Then the camera pulls back to all the strips.
+ * A tap always moves things on. */
 
 export interface BoothPhoto { key: string | number; rank: number; mythic?: boolean; color: string; face: (size: number) => ReactNode; name: string; badge: ReactNode }
-type Phase = 'booth' | 'curtain' | 'shoot' | 'jam' | 'mythic' | 'print' | 'done';
+type Phase = 'turn' | 'booth' | 'enter' | 'shoot' | 'jam' | 'print' | 'done';
 
-const RED = '#b3122a', CREAM = '#f6efe2';
+const RED = '#b3122a', CREAM = '#f6efe2', GOLDLINE = '#c9a24a';
 /** the backdrop behind you in each photo, by rarity (common → mythical) */
 const BACKDROP = [
   'linear-gradient(160deg, #6b6f78, #3b3e45)',
@@ -98,17 +97,71 @@ function Photo({ p, w, at, instant, onOpen }: { p: BoothPhoto; w: number; at: nu
   );
 }
 
+
+/** The booth as a box in 3D: front (marquee, curtain, panel), back, both sides and the roof. */
+function Booth3D({ w, phase, jam, curtainOpen }: { w: number; phase: Phase; jam: boolean; curtainOpen: boolean }) {
+  const h = Math.round(w * 1.5), d = Math.round(w * 0.62);
+  const face = (style: React.CSSProperties, children: ReactNode, key: string) => (
+    <div key={key} className="absolute left-1/2 top-1/2 overflow-hidden" style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', ...style }}>{children}</div>
+  );
+  const side = (shade: number) => `linear-gradient(180deg, rgba(0,0,0,${shade}), rgba(0,0,0,${shade + 0.15})), linear-gradient(180deg, #5a0e1c, #2a060d)`;
+  return (
+    <div className="relative" style={{ width: w, height: h, transformStyle: 'preserve-3d' }}>
+      {/* front */}
+      {face({ width: w, height: h, marginLeft: -w / 2, marginTop: -h / 2, transform: `translateZ(${d / 2}px)` }, (
+        <div className="flex h-full w-full flex-col" style={{ border: `3px solid ${GOLDLINE}`, borderRadius: '22px 22px 4px 4px', background: '#1a0d10' }}>
+          <div className="px-3 pb-2 pt-3 text-center" style={{ background: 'linear-gradient(180deg, #5a0e1c, #320710)', borderBottom: `3px solid ${GOLDLINE}` }}>
+            <div className="flex justify-center gap-[6px]"><Bulbs n={11} on /></div>
+            <div className="my-1 font-['Anton'] text-[clamp(26px,9vw,34px)] uppercase leading-none tracking-[0.25em]" style={{ color: '#ffe3a0', textShadow: '0 0 10px rgba(255,200,90,0.45)' }}>{t('Photos')}</div>
+            <div className="flex justify-center gap-[6px]"><Bulbs n={11} on={!jam} /></div>
+          </div>
+          <div className="relative flex-1 overflow-hidden">
+            <motion.div className="absolute inset-y-0 left-0 w-[60%]" style={{ background: `repeating-linear-gradient(90deg, ${RED} 0 14px, #8a0c20 14px 22px, #c41a34 22px 30px)`, boxShadow: 'inset -10px 0 18px rgba(0,0,0,0.45)', transformOrigin: '0 50%' }}
+              initial={false} animate={{ scaleX: curtainOpen ? 0.18 : 1 }} transition={{ duration: 0.6, ease: [0.4, 0, 0.2, 1] }} />
+            <div className="absolute inset-y-0 right-0 flex w-[40%] flex-col items-center justify-center gap-3" style={{ background: 'linear-gradient(180deg, #2a1418, #120709)' }}>
+              <div className="h-[26px] w-[8px] rounded-full bg-black" style={{ boxShadow: `inset 0 0 0 2px ${GOLDLINE}` }} />
+              <motion.span className="h-3 w-3 rounded-full" style={{ background: jam ? '#ff2a3a' : '#4a0d15' }} animate={jam ? { opacity: [1, 0.2, 1] } : { opacity: 1 }} transition={jam ? { duration: 0.35, repeat: Infinity } : undefined} />
+              <div className="mt-2 h-[7px] w-[70%] rounded-full bg-black" style={{ boxShadow: `inset 0 0 0 2px ${GOLDLINE}` }} />
+            </div>
+            {jam && [0, 1, 2, 3].map((k) => (
+              <motion.span key={k} className="absolute rounded-full" style={{ left: `${58 + k * 8}%`, bottom: '6%', width: 26 + k * 6, height: 26 + k * 6, background: 'radial-gradient(circle, rgba(200,200,210,0.55), transparent 70%)' }}
+                initial={{ y: 0, opacity: 0, scale: 0.5 }} animate={{ y: -120 - k * 20, opacity: [0, 0.8, 0], scale: 1.6 }} transition={{ duration: 1.8, delay: 0.4 + k * 0.35, ease: 'easeOut' }} />
+            ))}
+          </div>
+        </div>
+      ), 'front')}
+      {/* back: the maker's plate and vents */}
+      {face({ width: w, height: h, marginLeft: -w / 2, marginTop: -h / 2, transform: `rotateY(180deg) translateZ(${d / 2}px)` }, (
+        <div className="flex h-full w-full flex-col items-center justify-between py-6" style={{ border: `3px solid ${GOLDLINE}`, borderRadius: '22px 22px 4px 4px', background: side(0.25) }}>
+          <div className="font-mono text-[11px] uppercase tracking-[0.4em] text-[#f0d9a0]/80">Nightfalls</div>
+          <div className="flex flex-col gap-2">{Array.from({ length: 7 }, (_, k) => <span key={k} className="block h-[4px] w-24 rounded-full bg-black/60" />)}</div>
+          <div className="font-['Anton'] text-[22px] uppercase tracking-[0.3em] text-[#f0d9a0]/70">{t('Photo')}</div>
+        </div>
+      ), 'back')}
+      {/* the two sides */}
+      {[-1, 1].map((sgn) => face({ width: d, height: h, marginLeft: -d / 2, marginTop: -h / 2, transform: `rotateY(${sgn * 90}deg) translateZ(${w / 2}px)` }, (
+        <div className="flex h-full w-full flex-col items-center justify-center gap-4" style={{ border: `3px solid ${GOLDLINE}`, borderRadius: '18px 18px 4px 4px', background: side(sgn < 0 ? 0.35 : 0.2) }}>
+          <div className="rotate-90 whitespace-nowrap font-['Anton'] text-[18px] uppercase tracking-[0.35em] text-[#ffe3a0]/80">{sgn < 0 ? t('4 poses') : '★ ★ ★'}</div>
+        </div>
+      ), `s${sgn}`))}
+      {/* the roof */}
+      {face({ width: w, height: d, marginLeft: -w / 2, marginTop: -d / 2, transform: `rotateX(90deg) translateZ(${h / 2}px)` }, <div className="h-full w-full" style={{ background: '#3a0812', border: `3px solid ${GOLDLINE}` }} />, 'roof')}
+      {/* its shadow on the floor */}
+      <div className="absolute left-1/2 top-1/2" style={{ width: w * 1.3, height: d * 1.1, marginLeft: -w * 0.65, marginTop: -d * 0.55, transform: `rotateX(90deg) translateZ(${-h / 2 - 2}px)`, background: 'radial-gradient(closest-side, rgba(0,0,0,0.7), transparent)' }} />
+    </div>
+  );
+}
+
 export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: () => void }) {
   const n = photos.length;
   const single = n === 1;
   const best = Math.max(...photos.map((p) => p.rank));
-  const mythics = photos.filter((p) => p.mythic);
-  const [phase, setPhase] = useState<Phase>('booth');
+  const hasMythic = photos.some((p) => p.mythic);
+  const [phase, setPhase] = useState<Phase>('turn');
   const [count, setCount] = useState(3);
-  const [shut, setShut] = useState(false); // the shutter blades are closed
-  const [snapped, setSnapped] = useState(false);
-  const [instant, setInstant] = useState(false); // a tap during printing: everything developed at once
-  const [mythicShown, setMythicShown] = useState(false);
+  const [flash, setFlash] = useState(false);
+  const [focus, setFocus] = useState(-1); // the photo the camera is on (-1: the strips coming out; n: all of them)
+  const [instant, setInstant] = useState(false);
   const [big, setBig] = useState<BoothPhoto | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const later = (ms: number, f: () => void) => timers.current.push(setTimeout(f, ms));
@@ -117,89 +170,86 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
 
   const vw = typeof window !== 'undefined' ? window.innerWidth : 400;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
-  const strips = useMemo(() => { const out: BoothPhoto[][] = []; for (let i = 0; i < n; i += 4) out.push(photos.slice(i, i + 4)); return out; }, [photos]);
-  // a photo's width: one big one for a single wish; strips of four side by side for ten
-  // when each photo starts developing (s after the strips start coming out), in the order they sit in the strips
-  const times = useMemo(() => { let t = single ? 0.6 : 1.0; return photos.map((p) => { const at = t; t += GAP[p.rank]; return at; }); }, [photos]);
-  const finishAt = photos.length ? times[times.length - 1] + DEV[photos[photos.length - 1].rank] + 0.9 : 1;
-  const cellW = single ? Math.min(240, vw * 0.6) : Math.max(64, Math.min(118, (vw - 40) / strips.length - 26, (vh - 250) / 4.6));
+  const boothW = Math.min(280, vw * 0.62, vh * 0.38);
 
-  // the booth's own clock
+  /* ------------------------------------------------ the strips, laid out in a "world" the camera moves over */
+  const CELL = 150, LABEL = 24, GAPY = 10, PAD = 10, GAPX = 46, TILT = -4;
+  const strips = useMemo(() => { const out: number[][] = []; for (let i = 0; i < n; i += 4) out.push(Array.from({ length: Math.min(4, n - i) }, (_, k) => i + k)); return out; }, [n]);
+  const stripW = CELL + PAD * 2;
+  const rowH = CELL * 1.05 + LABEL + GAPY;
+  // the centre of photo i in world coordinates (each strip is tilted round its top-left corner)
+  const centre = (i: number) => {
+    const s = Math.floor(i / 4), k = i % 4;
+    const dx = PAD + CELL / 2, dy = PAD + k * rowH + (CELL * 1.05) / 2;
+    const a = (TILT * Math.PI) / 180;
+    return { x: s * (stripW + GAPX) + dx * Math.cos(a) - dy * Math.sin(a), y: 40 + dx * Math.sin(a) + dy * Math.cos(a) };
+  };
+  const worldW = strips.length * stripW + (strips.length - 1) * GAPX + 40;
+  const worldH = 40 + Math.max(...strips.map((st) => st.length)) * rowH + PAD + 60;
+  const close = Math.min(3.2, (Math.min(vw, vh * 0.7) * 0.66) / CELL); // a photo about two-thirds of the screen wide
+  const fit = Math.min((vw * 0.92) / worldW, (vh - 190) / worldH, single ? 1.7 : 1.2);
+  const cam = focus >= 0 && focus < n
+    ? (() => { const c = centre(focus); const z = close * (photos[focus].rank === 4 ? 1.18 : 1); return { x: vw / 2 - c.x * z, y: vh * 0.46 - c.y * z, scale: z }; })()
+    : { x: (vw - worldW * fit) / 2, y: Math.max(70, (vh - 120 - worldH * fit) / 2), scale: fit };
+
+  // when each photo starts developing (s after the strips are out) and how long the camera stays on it
+  const STAY = [0.62, 0.8, 1.05, 1.6, 2.2];
+  const times = useMemo(() => { let tt = 1.1; return photos.map((p) => { const at = tt; tt += STAY[p.rank]; return at; }); }, [photos]);
+  const finishAt = times[n - 1] + STAY[photos[n - 1].rank] + 0.4;
+
+  /* ------------------------------------------------ the clock */
   useEffect(() => {
     clear();
-    if (phase === 'curtain') { sfx.whoosh(); later(900, () => setPhase('shoot')); }
+    if (phase === 'turn') { sfx.whoosh(); later(2300, () => setPhase('booth')); }
+    if (phase === 'enter') { sfx.whoosh(); later(1100, () => setPhase('shoot')); }
     if (phase === 'shoot') {
       setCount(3);
-      setSnapped(false);
-      [2, 1].forEach((c, k) => later(650 * (k + 1), () => { setCount(c); sfx.tick(); }));
+      [2, 1].forEach((c, k) => later(600 * (k + 1), () => { setCount(c); sfx.tick(); }));
       sfx.tick();
-      // one heavy shot: the blades close, hold, and open again (no flash)
-      later(1950, () => { setShut(true); sfx.shutter(); });
-      later(2130, () => sfx.stamp()); // the blades meet: a heavy, dull thud in the dark
-      later(2500, () => { setShut(false); setSnapped(true); });
-      later(3500, () => setPhase(mythics.length ? 'jam' : 'print'));
+      // one flash, one heavy clack
+      later(1800, () => { setFlash(true); sfx.bigShutter(); });
+      later(2900, () => setPhase(hasMythic ? 'jam' : 'print'));
     }
     if (phase === 'jam') {
-      sfx.glitch();
-      later(500, () => sfx.buzz());
-      later(1500, () => sfx.glitch());
-      later(2600, () => setPhase('mythic'));
-    }
-    if (phase === 'mythic') {
-      sfx.wishMerge();
-      later(1400, () => sfx.wishFanfare(4));
+      sfx.glitch(); later(500, () => sfx.buzz()); later(1500, () => sfx.glitch());
+      later(2700, () => setPhase('print'));
     }
     if (phase === 'print') {
+      setFocus(-1);
       sfx.paper();
-      // a sound for each photo as it develops, rising with its rarity
-      photos.forEach((p, k) => later((times[k] + DEV[p.rank] * 0.8) * 1000, () => (p.rank >= 1 ? sfx.wishItem(p.rank) : sfx.paper())));
-      later(finishAt * 1000, () => { setPhase('done'); best >= 3 ? sfx.wishFanfare(best) : sfx.success(); });
+      photos.forEach((p, i) => {
+        later(Math.max(0, times[i] - 0.45) * 1000, () => setFocus(i));
+        later((times[i] + 0.55) * 1000, () => (p.rank >= 1 ? sfx.wishItem(p.rank) : sfx.paper()));
+        if (p.rank === 4) later((times[i] + 0.4) * 1000, () => { sfx.wishMerge(); later(900, () => sfx.wishFanfare(4)); });
+      });
+      later(finishAt * 1000, () => { setFocus(n); setPhase('done'); best >= 3 ? sfx.wishFanfare(best) : sfx.success(); });
     }
   }, [phase]);
 
   /** a tap always moves things on */
   const advance = () => {
-    if (phase === 'booth') { sfx.click(); setPhase('curtain'); return; }
-    if (phase === 'curtain' || phase === 'shoot') { setShut(false); setPhase(mythics.length ? 'jam' : 'print'); return; }
-    if (phase === 'jam') { setPhase('mythic'); return; }
-    if (phase === 'mythic') { setMythicShown(true); setPhase('print'); return; }
-    if (phase === 'print') { clear(); setInstant(true); setPhase('done'); }
+    if (big) return;
+    if (phase === 'turn') { setPhase('booth'); return; }
+    if (phase === 'booth') { sfx.click(); setPhase('enter'); return; }
+    if (phase === 'enter' || phase === 'shoot') { setFlash(false); setPhase(hasMythic ? 'jam' : 'print'); return; }
+    if (phase === 'jam') { setPhase('print'); return; }
+    if (phase === 'print') { clear(); setInstant(true); setFocus(n); setPhase('done'); }
   };
 
-  const outside = phase === 'booth' || phase === 'curtain' || phase === 'jam';
+  const outside = phase === 'turn' || phase === 'booth' || phase === 'enter' || phase === 'jam';
+  const onFocus = focus >= 0 && focus < n ? photos[focus] : null;
   return (
-    <div data-photo-booth className="absolute inset-0 overflow-hidden" style={{ background: 'radial-gradient(70% 50% at 50% 30%, #2a1418, #0a0506 75%)' }} onClick={advance}>
-      {/* the booth from outside: the curtain, the marquee, the slot */}
+    <div data-photo-booth className="absolute inset-0 overflow-hidden" style={{ background: 'radial-gradient(70% 50% at 50% 35%, #2a1418, #0a0506 75%)' }} onClick={advance}>
+      {/* the booth, in 3D: it turns round to face you; stepping in, the camera moves through the curtain */}
       <AnimatePresence>
         {outside && (
-          <motion.div key="booth" className="absolute inset-0 flex items-center justify-center" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.08 }} transition={{ duration: 0.5 }}>
-            <motion.div className="relative flex flex-col items-center" style={{ width: Math.min(300, vw * 0.72) }}
-              animate={phase === 'jam' ? { x: [0, -5, 6, -4, 5, -3, 0], rotate: [0, -0.8, 0.9, -0.6, 0.5, 0] } : { x: 0, rotate: 0 }}
-              transition={phase === 'jam' ? { duration: 0.6, repeat: 3 } : undefined}>
-              {/* marquee */}
-              <div className="relative w-full rounded-t-[22px] border-[3px] px-4 pb-2 pt-3 text-center" style={{ borderColor: '#c9a24a', background: 'linear-gradient(180deg, #5a0e1c, #320710)' }}>
-                <div className="flex justify-center gap-[6px]"><Bulbs n={12} on /></div>
-                <div className="my-1 font-['Anton'] text-[34px] uppercase leading-none tracking-[0.25em]" style={{ color: '#ffe3a0', textShadow: '0 0 10px rgba(255,200,90,0.45)' }}>{t('Photos')}</div>
-                <div className="flex justify-center gap-[6px]"><Bulbs n={12} on={phase !== 'jam'} /></div>
-              </div>
-              {/* the cabinet and its curtain */}
-              <div className="relative w-full overflow-hidden border-x-[3px] border-b-[3px]" style={{ borderColor: '#c9a24a', height: Math.min(330, vh * 0.42), background: '#1a0d10' }}>
-                <motion.div className="absolute inset-y-0 left-0 w-[58%]" style={{ background: `repeating-linear-gradient(90deg, ${RED} 0 14px, #8a0c20 14px 22px, #c41a34 22px 30px)`, boxShadow: 'inset -10px 0 18px rgba(0,0,0,0.45)', transformOrigin: '0 50%' }}
-                  animate={phase === 'curtain' ? { scaleX: 0.25 } : { scaleX: 1 }} transition={{ duration: 0.7, ease: [0.4, 0, 0.2, 1] }} />
-                <div className="absolute inset-y-0 right-0 flex w-[42%] flex-col items-center justify-center gap-3" style={{ background: 'linear-gradient(180deg, #2a1418, #120709)' }}>
-                  <div className="rounded-[6px] border border-[#c9a24a]/60 px-2 py-1 text-center font-mono text-[10px] uppercase leading-tight tracking-[0.15em] text-[#f0d9a0]">{n} {t(n === 1 ? 'pose' : 'poses')}</div>
-                  <div className="h-[26px] w-[8px] rounded-full bg-black shadow-[inset_0_0_0_2px_#c9a24a]" title="coin slot" />
-                  {/* the red lamp that blinks when the machine jams */}
-                  <motion.span className="h-3 w-3 rounded-full" style={{ background: phase === 'jam' ? '#ff2a3a' : '#4a0d15' }} animate={phase === 'jam' ? { opacity: [1, 0.2, 1] } : { opacity: 1 }} transition={phase === 'jam' ? { duration: 0.35, repeat: Infinity } : undefined} />
-                </div>
-                {/* smoke when it jams */}
-                {phase === 'jam' && [0, 1, 2, 3].map((k) => (
-                  <motion.span key={k} className="absolute rounded-full" style={{ left: `${62 + k * 7}%`, bottom: '8%', width: 26 + k * 6, height: 26 + k * 6, background: 'radial-gradient(circle, rgba(200,200,210,0.55), transparent 70%)' }}
-                    initial={{ y: 0, opacity: 0, scale: 0.5 }} animate={{ y: -120 - k * 20, opacity: [0, 0.8, 0], scale: 1.6 }} transition={{ duration: 1.8, delay: 0.6 + k * 0.35, ease: 'easeOut' }} />
-                ))}
-              </div>
-              {/* the print slot */}
-              <div className="mt-2 h-[8px] w-[60%] rounded-full bg-black shadow-[inset_0_0_0_2px_#c9a24a]" />
+          <motion.div key="booth" className="absolute inset-0 flex items-center justify-center" style={{ perspective: 1100 }}
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.3 } }}>
+            <motion.div style={{ transformStyle: 'preserve-3d' }}
+              initial={{ rotateY: 200, rotateX: -10, y: 30, scale: 0.85 }}
+              animate={phase === 'enter' ? { rotateY: 0, rotateX: 0, y: 0, scale: 3.4, z: 0 } : phase === 'jam' ? { rotateY: 0, rotateX: -4, y: 0, scale: 1, x: [0, -6, 7, -5, 6, -3, 0] } : { rotateY: 0, rotateX: -6, y: 0, scale: 1 }}
+              transition={phase === 'turn' ? { duration: 2.2, ease: [0.25, 0.1, 0.1, 1] } : phase === 'enter' ? { duration: 1.1, ease: [0.5, 0, 0.75, 0.2] } : phase === 'jam' ? { x: { duration: 0.6, repeat: 3 } } : { duration: 0.5 }}>
+              <Booth3D w={boothW} phase={phase} jam={phase === 'jam'} curtainOpen={phase === 'enter'} />
             </motion.div>
             <div className="pointer-events-none absolute inset-x-0 bottom-[9%] text-center text-[13px] uppercase tracking-[0.3em] text-white/70">
               {phase === 'booth' ? t('Tap to step in') : phase === 'jam' ? t('The machine is stuck…') : ''}
@@ -208,78 +258,57 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
         )}
       </AnimatePresence>
 
-      {/* inside: the countdown, then one heavy shot of the shutter */}
+      {/* inside: 3·2·1 on the lens, then one flash */}
       {phase === 'shoot' && (
-        <motion.div className="absolute inset-0 flex flex-col items-center justify-center" animate={shut ? { x: [0, -6, 5, -3, 0], y: [0, 3, -2, 0] } : { x: 0, y: 0 }} transition={{ duration: 0.35 }}>
+        <motion.div className="absolute inset-0 flex flex-col items-center justify-center" initial={{ opacity: 0 }} animate={flash ? { opacity: 1, x: [0, -8, 7, -4, 0], y: [0, 4, -3, 0] } : { opacity: 1 }} transition={{ duration: 0.4 }}>
           <div className="relative flex h-44 w-44 items-center justify-center rounded-full" style={{ background: 'radial-gradient(circle at 40% 35%, #3a3f4a, #0b0c10 70%)', boxShadow: '0 0 0 10px #1c1e24, 0 0 0 12px #c9a24a55' }}>
             <div className="h-20 w-20 rounded-full" style={{ background: 'radial-gradient(circle at 35% 30%, #6a7a9a, #10131c 65%)' }} />
-            {!snapped && !shut && <motion.div key={count} className="absolute font-['Anton'] text-[64px] text-white" initial={{ scale: 1.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>{count}</motion.div>}
-            {snapped && <motion.div className="absolute text-[14px] font-bold uppercase tracking-[0.3em] text-[#ffe3a0]" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }}>{t('Snap!')}</motion.div>}
+            {!flash && <motion.div key={count} className="absolute font-['Anton'] text-[64px] text-white" initial={{ scale: 1.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>{count}</motion.div>}
           </div>
-          <div className="mt-6 font-mono text-[13px] uppercase tracking-[0.3em] text-white/70">{snapped ? `📸 × ${n}` : t('Smile!')}</div>
+          <div className="mt-6 font-mono text-[13px] uppercase tracking-[0.3em] text-white/70">{flash ? `📸 × ${n}` : t('Smile!')}</div>
         </motion.div>
       )}
-      {/* the shutter: an iris closing over the whole screen to dark and opening again (no white flash) */}
-      {phase === 'shoot' && (
-        <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="-100 -100 200 200" preserveAspectRatio="xMidYMid slice" aria-hidden>
-          <defs>
-            <mask id="booth-iris">
-              <rect x="-200" y="-200" width="400" height="400" fill="white" />
-              <motion.circle cx="0" cy="0" fill="black" initial={false} animate={{ r: shut ? 0 : 170 }} transition={{ duration: shut ? 0.2 : 0.5, ease: shut ? [0.7, 0, 1, 1] : [0, 0, 0.25, 1] }} />
-            </mask>
-          </defs>
-          <rect x="-200" y="-200" width="400" height="400" fill="#0b0a0c" mask="url(#booth-iris)" />
-          {/* the seams between the blades, turning as the iris closes */}
-          <motion.g initial={false} animate={{ rotate: shut ? 40 : 0, opacity: shut ? 1 : 0 }} transition={{ duration: shut ? 0.2 : 0.5 }} style={{ transformOrigin: '0px 0px' }}>
-            {Array.from({ length: 7 }, (_, k) => {
-              const a = (k * 2 * Math.PI) / 7;
-              return <line key={k} x1="0" y1="0" x2={Math.cos(a) * 30 - Math.sin(a) * 200} y2={Math.sin(a) * 30 + Math.cos(a) * 200} stroke="#2c2832" strokeWidth="1.2" />;
-            })}
-          </motion.g>
-        </svg>
-      )}
-
-      {/* a Mythical comes out on its own */}
+      {/* the one flash: quick to come, slow to fade, warm if something good is coming */}
       <AnimatePresence>
-        {phase === 'mythic' && mythics[0] && (
-          <motion.div key="myth" className="absolute inset-0 flex flex-col items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <motion.div className="absolute inset-x-0 top-[8%] text-center font-serif text-[clamp(1rem,4.5vw,1.6rem)] italic tracking-[0.08em] text-[#ffd0d8]" initial={{ opacity: 0, scaleX: 1.3 }} animate={{ opacity: 1, scaleX: 1 }} transition={{ delay: 0.6, duration: 0.8 }}>{t('The Absolute Mythical.')}</motion.div>
-            <motion.div className="rounded-[6px] p-3 pb-12" style={{ background: CREAM, boxShadow: '0 30px 60px -20px #000, 0 0 60px -10px rgba(255,120,150,0.45)' }}
-              initial={{ y: vh * 0.6, rotate: 6 }} animate={{ y: 0, rotate: -2 }} transition={{ type: 'spring', stiffness: 60, damping: 14 }}>
-              <Photo p={mythics[0]} w={Math.min(260, vw * 0.66)} at={0.9} />
-              <div className="mt-3 text-center font-['Permanent_Marker'] text-[22px] text-[#2a1a10]">{mythics[0].name}</div>
+        {flash && phase === 'shoot' && (
+          <motion.div key="flash" className="pointer-events-none absolute inset-0" style={{ background: best >= 4 ? '#ffe4ea' : best === 3 ? '#fff3d6' : '#ffffff' }} initial={{ opacity: 0.85 }} animate={{ opacity: 0 }} transition={{ duration: 0.9, ease: 'easeOut' }} />
+        )}
+      </AnimatePresence>
+
+      {/* the strips, close up: the camera tours them photo by photo, then pulls back */}
+      {(phase === 'print' || phase === 'done') && (
+        <motion.div className="absolute left-0 top-0" style={{ width: worldW, height: worldH, transformOrigin: '0 0', willChange: 'transform' }}
+          initial={{ x: cam.x, y: cam.y - 60, scale: cam.scale * 0.9, opacity: 0 }}
+          animate={{ x: cam.x, y: cam.y, scale: cam.scale, opacity: 1 }}
+          transition={instant ? { duration: 0.5 } : { duration: focus === n ? 0.9 : 0.55, ease: [0.45, 0, 0.25, 1] }}>
+          {strips.map((st, s) => (
+            <motion.div key={s} data-booth-strip className="absolute flex flex-col p-[10px]" style={{ left: s * (stripW + GAPX), top: 40, width: stripW, gap: GAPY, background: CREAM, boxShadow: '0 20px 40px -18px #000', transformOrigin: '0 0', rotate: TILT }}
+              initial={{ y: -500, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: s * 0.2, type: 'spring', stiffness: 70, damping: 15 }}>
+              {st.map((i) => (
+                <div key={photos[i].key} className="flex flex-col items-center">
+                  <Photo p={photos[i]} w={CELL} at={times[i]} instant={instant} onOpen={() => { if (phase === 'done') { sfx.select(); setBig(photos[i]); } }} />
+                  <div className="w-full truncate pt-1 text-center text-[13px] font-semibold leading-tight text-[#2a1a10]" style={{ height: LABEL - 4 }}>{photos[i].name}</div>
+                </div>
+              ))}
             </motion.div>
-            <div className="mt-6 text-[12px] uppercase tracking-[0.3em] text-white/60">{t('Tap to continue')}</div>
+          ))}
+        </motion.div>
+      )}
+      {/* while the camera is on a Legendary or a Mythical: its name, big */}
+      <AnimatePresence>
+        {phase === 'print' && onFocus && onFocus.rank >= 3 && (
+          <motion.div key={`name-${focus}`} className="pointer-events-none absolute inset-x-0 bottom-0 pb-[max(28px,env(safe-area-inset-bottom))] pt-16 text-center" style={{ background: 'linear-gradient(transparent, rgba(5,2,3,0.92) 45%)' }} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ delay: 0.9 }}>
+            {onFocus.rank === 4 && <div className="font-serif text-[clamp(1rem,4.5vw,1.5rem)] italic tracking-[0.08em] text-[#ffd0d8]">{t('The Absolute Mythical.')}</div>}
+            <div className="font-['Anton'] text-[clamp(1.6rem,7vw,2.4rem)] uppercase leading-tight tracking-wide" style={{ color: onFocus.color, textShadow: `0 0 18px ${onFocus.color}88` }}>{onFocus.name}</div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* the strips, out of the slot */}
-      {(phase === 'print' || phase === 'done') && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center px-4">
-          <div className="flex items-start justify-center gap-4">
-            {strips.map((strip, s) => (
-              <motion.div key={s} data-booth-strip className="flex flex-col gap-2 p-2 pb-3" style={{ background: CREAM, boxShadow: '0 20px 40px -18px #000' }}
-                initial={{ y: -vh * 0.5, opacity: 0, rotate: 0 }} animate={{ y: 0, opacity: 1, rotate: (s - (strips.length - 1) / 2) * 2.5 }} transition={{ delay: s * 0.25, type: 'spring', stiffness: 70, damping: 15 }}>
-                {strip.map((p, k) => (
-                  <div key={p.key} className="flex flex-col items-center">
-                    <Photo p={p} w={cellW} at={times[s * 4 + k]} instant={instant} onOpen={() => { if (phase === 'done') { sfx.select(); setBig(p); } }} />
-                    {!single && <div className="mt-0.5 w-full truncate text-center text-[10px] font-semibold leading-tight text-[#2a1a10]" style={{ maxWidth: cellW }}>{p.name}</div>}
-                  </div>
-                ))}
-              </motion.div>
-            ))}
-          </div>
-          {single && phase === 'done' && (
-            <motion.div className="mt-4 flex flex-col items-center text-center" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-              <div className="font-['Anton'] text-[26px] uppercase leading-none tracking-wide" style={{ color: photos[0].color }}>{photos[0].name}</div>
-              <div className="mt-2">{photos[0].badge}</div>
-            </motion.div>
-          )}
-          {phase === 'done' && (
-            <motion.button type="button" data-booth-done onClick={(e) => { e.stopPropagation(); sfx.click(); onDone(); }} className="mt-6 rounded-full bg-white px-8 py-2.5 text-[14px] font-bold uppercase tracking-[0.2em] text-black" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }}>{t('Done')}</motion.button>
-          )}
-          {phase === 'done' && !single && <div className="mt-2 text-[11px] text-white/50">{t('Tap a photo to see it big')}</div>}
+      {phase === 'done' && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-[max(18px,env(safe-area-inset-bottom))] flex flex-col items-center">
+          {single && <div className="mb-2">{photos[0].badge}</div>}
+          <motion.button type="button" data-booth-done onClick={(e) => { e.stopPropagation(); sfx.click(); onDone(); }} className="pointer-events-auto rounded-full bg-white px-8 py-2.5 text-[14px] font-bold uppercase tracking-[0.2em] text-black" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }}>{t('Done')}</motion.button>
+          {!single && <div className="mt-2 text-[11px] text-white/50">{t('Tap a photo to see it big')}</div>}
         </div>
       )}
 
