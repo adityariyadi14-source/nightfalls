@@ -51,10 +51,13 @@ try {
   await sleep(600);
   if (shots) await host.screenshot({ path: shots + '/gm-lobby.png', fullPage: true });
   await host.click('button:has-text("Start game")');
-  // first the tutorial video: on the host's screen only, the guests are told to watch it there
+  // first the tutorial video: on every screen (friends may be far apart); a guest who skips waits for the host
   await host.waitForSelector('[data-tutorial-video]', { timeout: 15000 });
-  await guests[0].waitForSelector('[data-tutorial-wait]', { timeout: 15000 });
-  assert((await host.locator('[data-tutorial-wait]').count()) === 0, 'the video plays on the host, and the guests wait');
+  await guests[0].waitForSelector('[data-tutorial-video]', { timeout: 15000 });
+  assert((await host.locator('[data-tutorial-wait]').count()) === 0, 'the video plays on the host and on the guests');
+  await guests[1].click('[data-skip-tutorial]');
+  await guests[1].waitForSelector('[data-tutorial-wait]', { timeout: 5000 });
+  assert((await host.locator('[data-tutorial-video]').count()) === 1, 'a guest skipping does not stop it for the others');
   await sleep(6000);
   if (shots) { await host.screenshot({ path: shots + '/gm-tutorial.png' }); await guests[0].screenshot({ path: shots + '/gm-tutorial-wait.png' }); }
   assert((await guests[0].locator('header [data-phase]').count()) === 0, 'no cards are dealt during the video');

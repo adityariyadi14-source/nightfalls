@@ -39,9 +39,11 @@ ElevenLabs voice fallback. The owner deploys it by pasting a bundled copy into t
 - Mafia settings: `playMode` classic/task/realistic, `roleSet` important/nocitizen/random, `moveCards` (special
   moves dealt as cards from night 2), `gmHost` (host runs the game without a role; `GmScreen.tsx`). New settings
   keys must also be allowed in `sanitizeSettings` in `server/room.ts`.
-- Mafia online rooms play a tutorial video on the host's screen before the cards (`game/TutorialVideo.tsx`, room flag
-  `tutorial`, message `{ t: 'tutorial' }`, setting `tutorialVideo`, on unless turned off); guests see `TutorialWait`.
-  Its narration is `tut_1`..`tut_10` in `src/shared/voice.ts`. e2e scripts click `[data-skip-tutorial]`.
+- Mafia online rooms play a tutorial video before the cards (`game/TutorialVideo.tsx`, room flag `tutorial`,
+  message `{ t: 'tutorial' }`, setting `tutorialVideo` in Game settings, on unless turned off). It plays on every
+  player's screen; the host's Skip (or its end) deals the cards, a guest who skips sees `TutorialWait`. Upright phones
+  get their own layout (chapter above, subtitles below). The narration `tut_1`..`tut_10` (`src/shared/voice.ts`) is
+  recorded in Indonesian only, so voice and subtitles stay Indonesian in English too. e2e scripts click `[data-skip-tutorial]`.
 - Secret moves are optional night prompts (`getNightPrompts`), resolved in `resolveNight`; each role has its own unique
   move with a cost ("Cost:" in the note splits buff and cost on the card). With `moveCards` they are dealt as cards; playing
   one opens `MoveScreen` (full-screen card) in `NightScreen.tsx`.

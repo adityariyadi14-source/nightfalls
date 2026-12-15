@@ -123,6 +123,22 @@ export function SettingsForm({
               </div>
             </Panel>
           )}
+          {mode === 'online' && (
+            <Panel title={<span><span className="mr-2 font-mono text-accent">4</span>{t('Tutorial video')}</span>}>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {([[true, 'Play it first', 'A short film on how to play, on every player’s screen, before the cards are dealt. Anyone can skip it.'], [false, 'No tutorial', 'The cards are dealt right away.']] as const).map(([on, title, hint]) => {
+                  const sel = (settings.tutorialVideo !== false) === on;
+                  return (
+                    <motion.button key={String(on)} id={on ? 'tut-on' : 'tut-off'} type="button" whileTap={{ scale: 0.97 }} onClick={() => onChange({ tutorialVideo: on })} aria-pressed={sel}
+                      className={`flex flex-col items-start gap-1 border-2 p-3 text-left transition ${sel ? 'border-accent bg-accent/10 shadow-glow' : 'border-line/60 bg-ink/40 hover:border-accent/50'}`}>
+                      <span className="text-[13px] font-bold uppercase tracking-wider">{on ? '🎬 ' : '⏭ '}{t(title)}{sel && <span className="ml-1 text-accent">✓</span>}</span>
+                      <span className="text-[12px] leading-snug text-muted">{t(hint)}</span>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </Panel>
+          )}
           <Panel title={t('Who plays tonight')}>
             <div className="flex flex-wrap gap-1.5">
               {lineup.map(([r, n]) => <span key={r} className="chip" style={{ color: ROLES[r].color }}><RoleIcon role={r} size={12} /> {t(ROLES[r].name)}{n > 1 ? ` ×${n}` : ''}</span>)}

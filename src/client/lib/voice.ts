@@ -30,7 +30,8 @@ async function bytes(lang: string, id: LineId): Promise<ArrayBuffer | null> {
 }
 
 function load(id: LineId): Promise<AudioBuffer | null> {
-  const lang = getPrefs().lang === 'en' ? 'en' : 'id';
+  // the tutorial narration exists in Indonesian only: it plays in Indonesian for everyone
+  const lang = id.startsWith('tut_') || getPrefs().lang !== 'en' ? 'id' : 'en';
   const key = `${lang}:${id}`;
   let p = clips.get(key);
   if (!p) {

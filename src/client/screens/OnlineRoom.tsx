@@ -1,3 +1,4 @@
+import type { GameSettings } from "../../engine";
 import { TutorialVideo, TutorialWait } from '../game/TutorialVideo';
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
@@ -125,9 +126,9 @@ export function OnlineRoom() {
     };
     return <UndercoverGame view={room.uc} actions={ucActions} conn={online.status} roomCode={room.code} scores={room.ucScores} />;
   }
-  // Mafia: the host shows the tutorial video before the cards are dealt; everyone else waits
+  // Mafia: the tutorial video plays on every screen; the host's Skip (or its end) deals the cards for everyone
   if (room.tutorial && room.status === 'lobby' && room.gameType === 'mafia') {
-    return actions.isHost ? <TutorialVideo settings={room.settings} onDone={() => { send({ t: 'tutorial', on: false }); send({ t: 'startGame' }); }} /> : <TutorialWait />;
+    return actions.isHost ? <TutorialVideo settings={room.settings} onDone={() => { send({ t: 'tutorial', on: false }); send({ t: 'startGame' }); }} /> : <GuestTutorial settings={room.settings} />;
   }
   if (room.game && room.status !== 'lobby') {
     return <GameShell view={room.game} actions={actions} conn={online.status} roomCode={room.code} spectating={!!room.spectating}>{room.spectating && room.game.phase !== 'gameOver' ? <SpectatorScreen view={room.game} actions={actions} spectators={room.spectators} /> : undefined}</GameShell>;
@@ -231,6 +232,7 @@ function Lobby() {
             </PlayerGrid>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               {err ? <span className="chip !border-amber-400/50 !text-amber-300">{t(err)}</span> : <span className="chip !border-accent2/50 !text-accent2">{t('Ready: {n} players', { n: connected })}</span>}
+              {room.gameType === 'mafia' && <span className="chip">{room.settings.tutorialVideo !== false ? `🎬 ${t('Tutorial video: on')}` : `⏭ ${t('Tutorial video: off')}`}</span>}
               {!isHost && <span className="text-sm text-muted">{t("Waiting for the host to start\u2026")}</span>}
             </div>
             {isHost && (
@@ -248,17 +250,6 @@ function Lobby() {
                   <span className="block text-[12px] text-muted">{t('Watch everyone from one screen, roles hidden until you tap. Share it to a TV.')}</span>
                 </span>
                 <span className={`flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition ${room.settings.gmHost ? 'justify-end bg-accent' : 'justify-start bg-line'}`}><span className="h-5 w-5 rounded-full bg-white" /></span>
-              </button>
-            )}
-            {isHost && (
-              <button id="tutorial-toggle" type="button" role="switch" aria-checked={room.settings.tutorialVideo !== false} onClick={() => send({ t: 'updateSettings', settings: { tutorialVideo: room.settings.tutorialVideo === false } })}
-                className={`mt-2 flex w-full items-center gap-3 border p-3 text-left transition ${room.settings.tutorialVideo !== false ? 'border-accent bg-accent/10' : 'border-line/60 bg-ink/40'}`}>
-                <span className="text-[22px]">🎬</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[13px] font-bold uppercase tracking-wider">{t('Tutorial video first')}</span>
-                  <span className="block text-[12px] text-muted">{t('Plays on your screen before the cards are dealt. You can skip it.')}</span>
-                </span>
-                <span className={`flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition ${room.settings.tutorialVideo !== false ? 'justify-end bg-accent' : 'justify-start bg-line'}`}><span className="h-5 w-5 rounded-full bg-white" /></span>
               </button>
             )}
             {!isHost && room.settings.gmHost && <p className="mt-3 text-[12px] text-muted">📺 {t('The host runs this game and does not get a role.')}</p>}
@@ -357,4 +348,10 @@ function SummaryChips() {
       <span className="chip">profile {s.theme}</span>
     </div>
   );
+}
+
+/** A guest watches the tutorial on their own screen too; skipping it just waits for the host. */
+function GuestTutorial({ settings }: { settings: GameSettings }) {
+  const [skipped, setSkipped] = useState(false);
+  return skipped ? <TutorialWait skipped /> : <TutorialVideo guest settings={settings} onDone={() => setSkipped(true)} />;
 }

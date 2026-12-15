@@ -4,13 +4,13 @@ import { LINES, type LineId } from '../../shared/voice';
 import { Avatar } from '../components/Avatar';
 import { RoleIcon } from '../components/Icon';
 import { ROLES, type GameSettings, type RoleId } from '../../engine';
-import { getPrefs } from '../lib/prefs';
 import { playLineTimed, preloadVoice, stopLine } from '../lib/voice';
 import { setMusicMood, sfx } from '../lib/audio';
 import { t } from '../lib/i18n';
 
 /* ============================================================ the Mafia tutorial video
- * Plays on the host's screen (often a TV) before the cards are dealt, while everyone else waits.
+ * Plays on every player's screen before the cards are dealt (friends often play from different places);
+ * the host's Skip (or the end of the film) starts the game for everyone. A guest who skips waits.
  * Built like a short film: a slow camera drift in every shot, drifting fog and embers, an iris wipe
  * between shots, chapter titles that slam in, subtitles that appear word by word, and sound effects on
  * the beats. The special roles of THIS game get their own cards. Narration plays when recorded.
@@ -20,7 +20,9 @@ const RED = '#e0303f', BLUE = '#5aa8ff', GOLD = '#f2c94a', GREEN = '#8fdcaa';
 
 type Shot = { line: LineId; chapter: string; specials?: boolean };
 
-const caption = (id: LineId) => (getPrefs().lang === 'en' ? LINES[id].en : LINES[id].id);
+/** The narration was recorded in Bahasa Indonesia only, so the film stays in Indonesian for everyone
+ *  (the subtitles follow the words of the recording, so they have to match it). */
+const caption = (id: LineId) => LINES[id].id;
 
 /** Every special role (everyone but the plain Citizen and Mafia), town first, then Mafia, then neutral. */
 const SPECIALS: RoleId[] = (Object.keys(ROLES) as RoleId[]).filter((r) => r !== 'citizen' && r !== 'mafia').sort((a, b) => ['town', 'mafia', 'neutral'].indexOf(ROLES[a].team) - ['town', 'mafia', 'neutral'].indexOf(ROLES[b].team));
@@ -41,7 +43,17 @@ function shotsFor(settings?: GameSettings): Shot[] {
 /** Seconds a shot needs: the narration, the time to read it, and the role cards. */
 const minSecs = (s: Shot) => Math.max(caption(s.line).length * 0.062 + 2.2, s.specials ? 9.5 : 0, 7.5);
 
-export function TutorialVideo({ onDone, settings }: { onDone: () => void; settings?: GameSettings }) {
+/** A phone held upright: the picture runs the full width and the chapter and subtitles sit above and
+ *  below it in readable sizes (inside a 16:9 picture on a phone they would be tiny). */
+function usePortrait() {
+  const get = () => typeof window !== 'undefined' && window.innerHeight > window.innerWidth * 1.15;
+  const [p, setP] = useState(get);
+  useEffect(() => { const f = () => setP(get()); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
+  return p;
+}
+
+export function TutorialVideo({ onDone, settings, guest }: { onDone: () => void; settings?: GameSettings; guest?: boolean }) {
+  const portrait = usePortrait();
   const shots = useMemo(() => shotsFor(settings), [settings]);
   const [k, setK] = useState(-1); // -1: the opening titles
   const [dur, setDur] = useState(8);
@@ -49,7 +61,7 @@ export function TutorialVideo({ onDone, settings }: { onDone: () => void; settin
   // when the narration started (ms) and when each word of it is spoken (s): subtitles and sound follow it
   const [timing, setTiming] = useState<{ at: number; times: number[] } | null>(null);
   const done = useRef(false);
-  const finish = () => { if (done.current) return; done.current = true; stopLine(); sfx.cardDeal(); setEnding(true); setTimeout(onDone, 1600); };
+  const finish = () => { if (done.current) return; done.current = true; stopLine(); if (guest) { onDone(); return; } sfx.cardDeal(); setEnding(true); setTimeout(onDone, 1600); };
   useEffect(() => {
     preloadVoice(shots.map((s) => s.line));
     sfx.night();
@@ -93,8 +105,19 @@ export function TutorialVideo({ onDone, settings }: { onDone: () => void; settin
   }, [k]);
   const shot = k >= 0 && k < shots.length ? shots[k] : null;
   return (
-    <motion.div data-tutorial-video className="fixed inset-0 z-[90] flex items-center justify-center bg-black" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <div className="relative aspect-video w-[min(100vw,177.78vh)] overflow-hidden bg-black" style={{ containerType: 'inline-size' } as CSSProperties}>
+    <motion.div data-tutorial-video className={`fixed inset-0 z-[90] flex bg-black ${portrait ? 'flex-col items-stretch justify-center gap-5 px-0' : 'items-center justify-center'}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      {portrait && (
+        <div className="min-h-[5.5rem] px-5" data-tutorial-chapter>
+          {shot && !ending && (
+            <motion.div key={shot.line} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
+              <div className="font-mono text-[11px] font-bold uppercase tracking-[0.4em] text-white/55">{t('Chapter')} {String(k + 1).padStart(2, '0')} / {shots.length}</div>
+              <div className="title mt-1 text-[2.4rem] leading-none text-white">{t(shot.chapter)}</div>
+              <div className="mt-2 h-[3px] w-16 rounded-full" style={{ background: RED }} />
+            </motion.div>
+          )}
+        </div>
+      )}
+      <div className={`relative aspect-video overflow-hidden bg-black ${portrait ? 'w-full' : 'w-[min(100vw,177.78vh)]'}`} style={{ containerType: 'inline-size' } as CSSProperties}>
         <AnimatePresence mode="wait">
           {k < 0 && <Opening key="open" />}
           {shot && (
@@ -105,14 +128,14 @@ export function TutorialVideo({ onDone, settings }: { onDone: () => void; settin
               <motion.div className="absolute inset-0" initial={{ scale: 1.02, x: '0%' }} animate={{ scale: 1.1, x: k % 2 ? '1.5%' : '-1.5%' }} transition={{ duration: dur + 1, ease: 'linear' }}>
                 <ShotScene shot={shot} dur={dur} />
               </motion.div>
-              <Chapter n={k + 1} title={shot.chapter} />
+              {!portrait && <Chapter n={k + 1} title={shot.chapter} />}
             </motion.div>
           )}
           {ending && <Dealing key="deal" />}
         </AnimatePresence>
         <Vignette />
         <Grain />
-        {shot && !ending && <Subtitle key={shot.line} text={caption(shot.line)} secs={dur} timing={timing} />}
+        {shot && !ending && !portrait && <Subtitle key={shot.line} text={caption(shot.line)} secs={dur} timing={timing} />}
         {/* letterbox bars and a progress line that follows the real length of each shot */}
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[4.5%] bg-black" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[4.5%] bg-black" />
@@ -120,9 +143,15 @@ export function TutorialVideo({ onDone, settings }: { onDone: () => void; settin
           {shots.map((s, i) => <span key={s.line} className="h-[0.35cqw] min-h-[3px] flex-1 overflow-hidden rounded-full bg-white/15"><motion.span key={i === k ? `${s.line}-${dur}` : s.line} className="block h-full rounded-full" style={{ background: RED }} initial={{ width: i < k || ending ? '100%' : '0%' }} animate={{ width: i < k || ending || i === k ? '100%' : '0%' }} transition={i === k ? { duration: dur, ease: 'linear' } : { duration: 0.2 }} /></span>)}
         </div>
       </div>
+      {portrait && (
+        <div className="relative min-h-[7.5rem] px-4" data-tutorial-subs>
+          {shot && !ending && <Subtitle key={shot.line} text={caption(shot.line)} secs={dur} timing={timing} below />}
+        </div>
+      )}
+      {portrait && !ending && <p className="px-6 text-center text-[11px] text-white/35">↻ {t('Turn your phone sideways for a bigger picture.')}</p>}
       {!ending && (
         <button type="button" data-skip-tutorial onClick={() => { sfx.click(); finish(); }} className="fixed right-4 top-[max(16px,env(safe-area-inset-top))] z-[91] flex items-center gap-2 rounded-full border border-white/30 bg-black/60 px-4 py-2 text-[14px] font-bold uppercase tracking-wider text-white backdrop-blur hover:bg-white hover:text-black">
-          {t('Skip')} <span aria-hidden>⏭</span>
+          {guest ? t('Skip') : t('Skip & start')} <span aria-hidden>⏭</span>
         </button>
       )}
     </motion.div>
@@ -130,13 +159,13 @@ export function TutorialVideo({ onDone, settings }: { onDone: () => void; settin
 }
 
 /** What the other players see meanwhile. */
-export function TutorialWait() {
+export function TutorialWait({ skipped }: { skipped?: boolean } = {}) {
   return (
     <div data-tutorial-wait className="fixed inset-0 z-[80] flex flex-col items-center justify-center overflow-hidden bg-black px-6 text-center" style={{ background: 'radial-gradient(60% 50% at 50% 40%, #2a0b12, #000 70%)' }}>
       <Embers n={18} color={RED} />
       <motion.div className="title text-glow relative text-[clamp(4.5rem,22vw,10rem)] leading-none tracking-[0.06em] text-white" initial={{ scale: 1.2, opacity: 0, filter: 'blur(10px)' }} animate={{ scale: 1, opacity: 1, filter: 'blur(0px)' }} transition={{ duration: 1.1 }}>MAFIA</motion.div>
       <motion.div className="relative mt-1 h-[3px] w-40 origin-left rounded-full" style={{ background: RED }} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 0.8, duration: 0.6 }} />
-      <p className="relative mt-4 max-w-sm text-[16px] leading-relaxed text-white/80">{t('Watch the tutorial on your host’s screen.')}</p>
+      <p className="relative mt-4 max-w-sm text-[16px] leading-relaxed text-white/80">{skipped ? t('The game starts when the host finishes the tutorial.') : t('Watch the tutorial on your host’s screen.')}</p>
       <div className="relative mt-6 flex gap-1.5">{[0, 1, 2].map((i) => <motion.span key={i} className="h-2 w-2 rounded-full" style={{ background: RED }} animate={{ opacity: [0.2, 1, 0.2], y: [0, -4, 0] }} transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.2 }} />)}</div>
     </div>
   );
@@ -206,7 +235,7 @@ const WORD_SFX: [RegExp, () => void][] = [
 
 /** Subtitles that follow the narrator: one sentence at a time, the words lighting up as they are spoken
  *  (read from the recording), the key words in colour. Without a recording they keep a steady pace. */
-function Subtitle({ text, secs, timing }: { text: string; secs: number; timing: { at: number; times: number[] } | null }) {
+function Subtitle({ text, secs, timing, below }: { text: string; secs: number; timing: { at: number; times: number[] } | null; below?: boolean }) {
   const words = text.split(' ');
   const [mounted] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
@@ -226,9 +255,9 @@ function Subtitle({ text, secs, timing }: { text: string; secs: number; timing: 
   if (t < (times[0] ?? 0) - 0.05) return null;
   const from = starts[si], to = starts[si + 1] ?? words.length;
   return (
-    <div className="pointer-events-none absolute inset-x-[8%] bottom-[8%] flex justify-center text-center" style={{ fontSize: cq(1.95), lineHeight: 1.45 }}>
+    <div className={`pointer-events-none flex justify-center text-center ${below ? '' : 'absolute inset-x-[8%] bottom-[8%]'}`} style={{ fontSize: below ? 20 : cq(1.95), lineHeight: 1.45 }}>
       <AnimatePresence mode="wait">
-        <motion.span key={si} className="rounded-[0.6cqw] px-[1.2cqw] py-[0.35cqw] [box-decoration-break:clone]" style={{ background: 'rgba(0,0,0,0.6)' }} initial={{ opacity: 0, y: '0.3em' }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: '-0.3em' }} transition={{ duration: 0.18 }}>
+        <motion.span key={si} className={below ? '' : 'rounded-[0.6cqw] px-[1.2cqw] py-[0.35cqw] [box-decoration-break:clone]'} style={{ background: below ? 'transparent' : 'rgba(0,0,0,0.6)' }} initial={{ opacity: 0, y: '0.3em' }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: '-0.3em' }} transition={{ duration: 0.18 }}>
           {words.slice(from, to).map((w, j) => {
             const i = from + j;
             const said = (times[i] ?? 0) <= t + 0.02;
