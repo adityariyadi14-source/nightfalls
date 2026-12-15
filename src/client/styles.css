@@ -741,3 +741,21 @@ html.calm .dc-hover { animation: none; }
 .dc-moonglow { animation: dc-moonglow 7s ease-in-out infinite; will-change: transform, opacity; }
 @keyframes dc-moonglow { 0%, 100% { opacity: 0.75; transform: scale(1); } 50% { opacity: 1; transform: scale(1.03); } }
 html.calm .dc-moonglow { animation: none; }
+
+/* ---------------------------------------------------------- lite mode (lib/perf.ts)
+   The Battery saver the player turned on: nothing moves on its own. Every CSS animation jumps to where it ends,
+   transitions are instant, and the costly glass blur behind panels goes (it is redone on every scroll).
+   Particles that only make sense in motion (snow, embers, bubbles, hearts, rain, dust) are not drawn at all. */
+html.lite *, html.lite *::before, html.lite *::after {
+  animation-duration: 0.001ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+  will-change: auto !important;
+}
+html.lite [class*="backdrop-blur"], html.lite [style*="backdrop-filter"] { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html.lite .xmas-flake, html.lite .skin-snow, html.lite .skin-heart, html.lite .skin-feather, html.lite .skin-bubble,
+html.lite .skin-ember, html.lite .cons-rise, html.lite .dust, html.lite .nf-rain, html.lite .luna-ember,
+html.lite .home-shoot, html.lite .nf-shine, html.lite .shimmer, html.lite .skin-sheen { display: none !important; }

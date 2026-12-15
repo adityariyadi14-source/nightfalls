@@ -104,7 +104,8 @@ export interface Prefs {
   deepcover?: { daily: Record<string, { depth: number; picks: (string | null)[]; tiers: number[]; typed?: (string | null)[]; placed?: { rank: number | null; total: number } }>; best: number; ascent?: Record<string, number> };
   /** reduce motion: looping effects stop (unset = follow the phone's own setting) */
   calm?: boolean;
-  /** battery saver: small skins hold still, menus sleep when untouched (default: on for touch screens) */
+  /** battery saver. Unset: touch screens get the gentle saver (small skins still, menus sleep). true (the player's own
+   *  switch): the full lite mode on top, where nothing moves on its own (lib/perf.ts, lib/motion.ts) */
   saver?: boolean;
   /** show the FPS meter */
   fps?: boolean;

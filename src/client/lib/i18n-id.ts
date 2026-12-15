@@ -3796,7 +3796,7 @@ export const ID: Record<string, string> = {
   "Next: Lv {n}": "Berikutnya: Lv {n}",
   "{n} XP to the next level": "{n} XP lagi ke level berikutnya",
   "Battery saver": "Mode hemat",
-  "Small skins hold still and menus rest when untouched. Cooler, smoother phone.": "Skin kecil diam dan menu istirahat saat tidak disentuh. HP lebih adem dan lancar.",
+  "Lite mode: borders and skins hold still, wishes show their result at once, no moving backgrounds or blur. Smoother on slower phones.": "Mode ringan: border dan skin diam, gacha langsung tampil hasilnya, tanpa latar bergerak dan blur. Lebih lancar di HP yang gampang lag.",
   "Show FPS": "Tampilkan FPS",
   "Skip & start": "Lewati & mulai",
   "Turn your phone sideways for a bigger picture.": "Miringkan HP untuk gambar yang lebih besar.",

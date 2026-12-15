@@ -9,7 +9,6 @@ import { navigate } from '../lib/router';
 import { sfx, setVolume } from '../lib/audio';
 import { t } from '../lib/i18n';
 import { setPrefs, usePrefs } from '../lib/prefs';
-import { saverOn } from '../lib/perf';
 import { claimable } from '../lib/progress';
 import { wallet, myFrame } from '../lib/cosmetics';
 import { GAME_VERSION, VERSION_LABEL } from '../../shared/protocol';
@@ -87,7 +86,7 @@ export function AppMenu({ open, onClose }: { open: boolean; onClose: () => void 
                 </div>
                 <Row title={t('Haptics')} subtitle={t('Vibrate on taps (phones that support it)')} chevron={false}><Toggle label={t('Haptics')} on={prefs.haptics !== false} onChange={(v) => setPrefs({ haptics: v })} /></Row>
                 <Row title={t('Reduce motion')} chevron={false}><Toggle label={t('Reduce motion')} on={!!prefs.calm} onChange={(v) => setPrefs({ calm: v })} /></Row>
-                <Row title={t('Battery saver')} subtitle={t('Small skins hold still and menus rest when untouched. Cooler, smoother phone.')} chevron={false}><Toggle label={t('Battery saver')} on={saverOn()} onChange={(v) => setPrefs({ saver: v })} /></Row>
+                <Row title={t('Battery saver')} subtitle={t('Lite mode: borders and skins hold still, wishes show their result at once, no moving backgrounds or blur. Smoother on slower phones.')} chevron={false}><Toggle label={t('Battery saver')} on={prefs.saver === true} onChange={(v) => setPrefs({ saver: v ? true : undefined })} /></Row>
                 <Row title={t('Show FPS')} chevron={false}><Toggle label={t('Show FPS')} on={!!prefs.fps} onChange={(v) => setPrefs({ fps: v })} /></Row>
               </Group>
 

@@ -11,9 +11,11 @@
  * as SMIL. On top of that, anything scrolled out of sight rests until it comes back. */
 
 import { getPrefs, onPrefs } from './prefs';
+import { liteOn } from './motion';
 import { parseHash } from './router';
 import { coverActive } from './cover';
 import { holdFrames } from './raf';
+import { MotionGlobalConfig } from 'framer-motion';
 
 const SMIL = 'animate,animateTransform,animateMotion,set';
 type Anim = SVGAnimationElement & { endElement?: () => void };
@@ -144,6 +146,7 @@ function convert(a: Anim): Animation | null {
 
 function convertSvg(svg: SVGSVGElement) {
   if (svg.closest('.fx-still')) return; // Still keeps these paused on purpose
+  if (lite) return; // lite mode freezes them instead (freezeAll)
   const list = anims.get(svg) ?? [];
   let left = 0;
   for (const el of svg.querySelectorAll<Anim>(SMIL)) {
@@ -176,9 +179,51 @@ function scan() {
     if (hasSmil || svg.querySelector('[class*="skin-"],[class*="cons-"],[class*="luna-"],[class*="xmas-"],[style*="animation"]') || /skin-|cons-|luna-/.test(svg.getAttribute('class') ?? '')) { watched.add(svg); io.observe(svg); }
   }
   if (io) for (const el of document.querySelectorAll('[data-anim]')) if (!watched.has(el)) { watched.add(el); io.observe(el); }
-  // battery saver: small skins (thumbnails, lists, the little avatars) hold still
-  if (saver) for (const el of document.querySelectorAll('[data-skin]')) restSkin(el, Number(el.getAttribute('data-skin')) < SMALL && !el.closest('[data-live]'));
+  // battery saver: small skins (thumbnails, lists, the little avatars) hold still; in lite mode every one does
+  if (saver) for (const el of document.querySelectorAll('[data-skin]')) restSkin(el, lite || (Number(el.getAttribute('data-skin')) < SMALL && !el.closest('[data-live]')));
   else for (const el of document.querySelectorAll('[data-rest]')) restSkin(el, false);
+  if (lite) freezeAll();
+}
+
+/* ------------------------------------------------------------ lite mode
+ * The Battery saver the player turned on themselves (prefs.saver === true): everything holds still.
+ *  - html.lite (styles.css): CSS animations jump to their end, transitions are instant, no backdrop blur
+ *  - framer-motion skips every animation to its last frame (MotionGlobalConfig.skipAnimations)
+ *  - every SVG drawing (skins, frames, borders) and every looping Web Animation stops on a good frame
+ *  - effects that check isCalm()/useCalm() (lib/motion.ts) stay off: the intro, fireworks, the rain, snow...
+ * Gameplay, timers and messages are untouched, so a lite player plays with everyone else as before. */
+let lite = false;
+const frozenSvg = new Set<SVGSVGElement>();
+const frozenAnims = new Set<Animation>();
+function freezeAll() {
+  for (const svg of document.querySelectorAll('svg')) {
+    if (svg.ownerSVGElement || frozenSvg.has(svg) || !svg.querySelector(SMIL)) continue;
+    try { svg.pauseAnimations(); svg.setCurrentTime(0.9); frozenSvg.add(svg); } catch { /* not animated */ }
+  }
+  for (const a of document.getAnimations()) {
+    // CSS loops already end at once under html.lite (one short iteration), so only scripted loops are left here
+    if (a.playState !== 'running') continue;
+    if (a.effect?.getComputedTiming().iterations !== Infinity) continue;
+    try { a.currentTime = 900; a.pause(); frozenAnims.add(a); } catch { /* finished or gone */ }
+  }
+}
+function thawAll() {
+  for (const svg of frozenSvg) {
+    try { if (svg.isConnected && !svg.closest('.fx-still,[data-rest]') && !svg.hasAttribute('data-off')) svg.unpauseAnimations(); } catch { /* gone */ }
+  }
+  frozenSvg.clear();
+  for (const a of frozenAnims) {
+    try { if (!((a.effect as KeyframeEffect | null)?.target as Element | null)?.closest('[data-off],[data-rest]')) a.play(); } catch { /* gone */ }
+  }
+  frozenAnims.clear();
+}
+function applyLite() {
+  const on = liteOn();
+  if (on === lite) return;
+  lite = on;
+  document.documentElement.classList.toggle('lite', on);
+  MotionGlobalConfig.skipAnimations = on;
+  if (!on) thawAll();
 }
 
 /* ------------------------------------------------------------ battery saver
@@ -248,7 +293,9 @@ function tick() {
 }
 function applySaver() {
   const on = saverOn();
-  if (on === saver) return;
+  const was = lite;
+  applyLite();
+  if (on === saver && was === lite) return;
   saver = on;
   document.documentElement.classList.toggle('saver', on);
   if (!on) wake();

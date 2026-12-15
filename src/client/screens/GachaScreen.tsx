@@ -26,6 +26,7 @@ import type { Banner, BannerId, FateKind, FrameDef, PullResult, Rarity, Slot, Wi
 import { AccountChip } from './AccountScreen';
 import { claimable } from '../lib/progress';
 import { useLook } from '../lib/look';
+import { useLite } from '../lib/motion';
 import { Group, IOS, IosButton, IosPage, NavBar, Row, Segmented, SPRING } from '../components/ios';
 import { Still } from '../components/Still';
 import { CardPack, CocoonHatch } from '../components/WishOpeners';
@@ -398,7 +399,51 @@ const CAMERA: Record<WishStage, { animate: TargetAndTransition; transition: Tran
  *  3. the star climbs tier by tier, flashing each tier's colour, until it reaches the best one pulled,
  *  4. the rarity is named, then each item is shown on its own, and a ten-pull ends on a summary.
  */
-function WishCinematic({ results, onClose, kind = 'enhanced' }: { results: PullResult[]; onClose: () => void; kind?: FateKind }) {
+/** The wish: the full show, or in lite mode (Battery saver on) the results at once. */
+function WishCinematic(props: { results: PullResult[]; onClose: () => void; kind?: FateKind }) {
+  return useLite() ? <WishSimple results={props.results} onClose={props.onClose} /> : <WishShow {...props} />;
+}
+
+/** Lite mode's wish: no stars, comets or openers, just what came out, best first, and OK. */
+function WishSimple({ results, onClose }: { results: PullResult[]; onClose: () => void }) {
+  const coverRef = useRef<HTMLDivElement>(null);
+  useCover(coverRef, 0);
+  const order = useMemo(() => [...results].sort((a, b) => rank(b.frame.rarity) - rank(a.frame.rarity)), [results]);
+  const best = order[0].frame.rarity;
+  const one = order.length === 1;
+  useEffect(() => { sfx.wishItem(rank(best)); }, []);
+  return (
+    <div ref={coverRef} className="fixed inset-0 z-[70] overflow-y-auto bg-[#07060b] text-white" style={{ background: `radial-gradient(70% 45% at 50% 25%, ${tierColor(best)}26, #07060b 75%)` }}>
+      <div className="flex min-h-full flex-col items-center justify-center px-3 py-8 text-center">
+        <div className="font-['Anton'] text-[clamp(2rem,9vw,3.4rem)] uppercase leading-none"><RarityName r={best} /></div>
+        <div className="mt-1 text-[18px] tracking-[0.3em]" style={{ color: tierColor(best) }}>{'★'.repeat(rank(best) + 2)}</div>
+        <div className={one ? 'mt-6 flex justify-center' : 'mt-6 grid w-full max-w-3xl grid-cols-5 gap-2'}>
+          {order.map((r, k) => {
+            const c = tierColor(r.frame.rarity);
+            return (
+              <div key={k} data-wish-result className={`flex flex-col items-center rounded-[8px] border pb-1.5 pt-3 ${one ? 'w-60 px-3 pb-4' : ''}`} style={{ borderColor: c, background: `linear-gradient(180deg, ${c}2e, #0b0810 70%)` }}>
+                <Preview frame={r.frame} size={one ? 150 : 40} />
+                <div className={`${one ? 'mt-3 text-[16px]' : 'mt-2 text-[9px]'} leading-none`} style={{ color: c }}>{'★'.repeat(rank(r.frame.rarity) + 2)}</div>
+                <div className={`mt-1 w-full truncate px-1 ${one ? "font-['Anton'] text-[24px] uppercase" : 'text-[10px] text-white/85'}`}>{t(r.frame.name)}</div>
+                {one && <div className="mt-1 text-[11px] uppercase tracking-[0.2em] text-white/70"><RarityName r={r.frame.rarity} /> · {t(ITEM_LABEL[slotOf(r.frame)])}</div>}
+                <div className={one ? 'mt-3 text-[13px]' : 'mt-0.5 text-[10px]'}>
+                  {r.stella ? <span className="font-bold text-[#ffe08a]">✦ {t('+1 Stella')}</span>
+                    : r.duplicate ? <span className="inline-flex items-center gap-0.5 text-[#7fe3ff]"><ShardIcon size={one ? 14 : 11} />{one ? ` ${t('Duplicate → +{n} shards', { n: r.refund })}` : `+${r.refund}`}</span>
+                    : <span className="font-bold uppercase text-[#ff6b5e]">{t('New!')}</span>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        {order.some((r) => r.lost) && <div className="mt-4 max-w-sm text-[12px] uppercase tracking-[0.2em] text-[#ffb3c0]">{t('Lost the 50/50. Your next Mythical here is guaranteed to be a featured one.')}</div>}
+        {order.some((r) => r.stella) && <div className="mt-3 max-w-xs text-[12px] text-white/70">{t('Open the Closet and tap ✦ to light the next star of this constellation.')}</div>}
+        <button type="button" onClick={() => { sfx.click(); onClose(); }} className="mt-6 rounded-[10px] bg-[#efe9df] px-8 py-2.5 font-['Anton'] text-[18px] uppercase text-[#1c1816]">{t('OK')}</button>
+      </div>
+    </div>
+  );
+}
+
+function WishShow({ results, onClose, kind = 'enhanced' }: { results: PullResult[]; onClose: () => void; kind?: FateKind }) {
   const coverRef = useRef<HTMLDivElement>(null);
   useCover(coverRef);
   const best = results.reduce<Rarity>((b, r) => (rank(r.frame.rarity) > rank(b) ? r.frame.rarity : b), 'common');

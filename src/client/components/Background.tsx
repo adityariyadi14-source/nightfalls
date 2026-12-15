@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { applyTheme } from '../lib/themes';
 import { usePrefs } from '../lib/prefs';
+import { useCalm } from '../lib/motion';
 
 /** Faint falling glyphs, like a feed being decrypted. Paused when reduced motion is requested. */
 function Rain() {
@@ -48,6 +49,7 @@ function Rain() {
 
 export function Background({ theme, day, inGame, rain, uc }: { theme?: string; day?: boolean; inGame?: boolean; rain?: boolean; uc?: boolean }) {
   const prefs = usePrefs();
+  const calm = useCalm();
   const id = uc ? 'undercover' : theme ?? prefs.theme;
   useEffect(() => applyTheme(id), [id]);
   if (uc) {
@@ -66,7 +68,7 @@ export function Background({ theme, day, inGame, rain, uc }: { theme?: string; d
       <div className={`scene ${day ? 'day' : ''} ${inGame ? 'in-game' : ''}`} aria-hidden>
         <div className="grid" />
         <div className="fog" />
-        {rain && <Rain />}
+        {rain && !calm && <Rain />}
         <div className="vignette" />
       </div>
       <div className="crt" aria-hidden>

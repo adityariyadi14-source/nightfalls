@@ -8,8 +8,7 @@ import { navigate } from '../lib/router';
 import { setVolume, sfx, syncMusic } from '../lib/audio';
 import { t } from '../lib/i18n';
 import { toast } from '../lib/toast';
-import { isCalm } from '../lib/motion';
-import { saverOn } from '../lib/perf';
+import { calmChosen } from '../lib/motion';
 import { preloadCloud, useCloud } from '../lib/cloud';
 import { frameById, RARITY, syncProfile, wallet, wornTag } from '../lib/cosmetics';
 import { fileToSource, isPixelPhoto, renderPhoto } from '../lib/photo';
@@ -220,8 +219,8 @@ export function ProfileClassic({ wide }: { wide?: boolean } = {}) {
               <Switch on={prefs.music} onChange={(v) => { setPrefs({ music: v }); syncMusic(); }} label="Ambient music" />
               {voiceAvailable() && <Switch on={prefs.voice !== false} onChange={(v) => setPrefs({ voice: v })} label="Voices" hint="The Mafia narrator and Luna speak" />}
               <Switch on={prefs.haptics !== false} onChange={(v) => setPrefs({ haptics: v })} label="Vibration" hint="Buzz on taps and big moments (Android phones)" />
-              <Switch on={isCalm()} onChange={(v) => setPrefs({ calm: v })} label="Reduce motion" hint="Stops looping effects and shaking. Easier on the eyes." />
-              <Switch on={saverOn()} onChange={(v) => setPrefs({ saver: v })} label="Battery saver" hint="Small skins hold still and menus rest when untouched. Cooler, smoother phone." />
+              <Switch on={calmChosen()} onChange={(v) => setPrefs({ calm: v })} label="Reduce motion" hint="Stops looping effects and shaking. Easier on the eyes." />
+              <Switch on={prefs.saver === true} onChange={(v) => setPrefs({ saver: v ? true : undefined })} label="Battery saver" hint="Lite mode: borders and skins hold still, wishes show their result at once, no moving backgrounds or blur. Smoother on slower phones." />
               <Switch on={!!prefs.fps} onChange={(v) => setPrefs({ fps: v })} label="Show FPS" />
             </div>
             <div className="mt-2">
