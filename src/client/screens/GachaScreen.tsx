@@ -9,7 +9,7 @@ import { MiniCard, MiniPolaroid } from '../components/Skins';
 import { MiniDoc } from '../components/DocSkins';
 import { MiniMoth } from '../components/Luna';
 import { Icon } from '../components/Icon';
-import { setPrefs, usePrefs } from '../lib/prefs';
+import { setPrefs, usePrefs, getPrefs } from '../lib/prefs';
 import { navigate } from '../lib/router';
 import { sfx } from '../lib/audio';
 import { t } from '../lib/i18n';
@@ -30,6 +30,7 @@ import { useLite } from '../lib/motion';
 import { Group, IOS, IosButton, IosPage, NavBar, Row, Segmented, SPRING } from '../components/ios';
 import { Still } from '../components/Still';
 import { CardPack, CocoonHatch } from '../components/WishOpeners';
+import { PhotoBooth } from '../components/PhotoBooth';
 
 const ORDER: Rarity[] = RARITY_ORDER;
 const KIND_COLOR: Record<FateKind, string> = { enhanced: '#d9c6ff', standard: '#a8d4ff', moon: '#c6d6ff', lup: '#ffc27a', dusk: '#c9a8ff', ink: '#7fe0cf', lamp: '#ffd27a', luna: '#cfe3ff' };
@@ -452,7 +453,7 @@ function WishShow({ results, onClose, kind = 'enhanced' }: { results: PullResult
   const order = useMemo(() => [...results].sort((a, b) => rank(a.frame.rarity) - rank(b.frame.rarity)), [results]);
   const [stage, setStage] = useState<WishStage>('summon');
   // Mafia cards open from a pack, Luna skins rise with the moon; everything else gets the star show
-  const opener = results.every((r) => slotOf(r.frame) === 'card') ? 'pack' : results.every((r) => slotOf(r.frame) === 'moth') ? 'moon' : null;
+  const opener = results.every((r) => slotOf(r.frame) === 'card') ? 'pack' : results.every((r) => slotOf(r.frame) === 'moth') ? 'moon' : results.every((r) => slotOf(r.frame) === 'frame') ? 'booth' : null;
   const [opening, setOpening] = useState(!!opener);
   const hint = rank(best) >= 2 ? tierColor(best) : '#ffffff'; // the lead comet already glows a little in the best colour
   const [tier, setTier] = useState<Rarity>('common');
@@ -520,7 +521,19 @@ function WishShow({ results, onClose, kind = 'enhanced' }: { results: PullResult
     <motion.div ref={coverRef} data-live className="fixed inset-0 z-[70] overflow-hidden bg-black text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={next}>
       {opening && (
         <div className="absolute inset-0 z-10">
-          {opener === 'pack' ? <CardPack color={tierColor(best)} rare={rank(best) >= 3} onDone={onClose}
+          {opener === 'booth' ? <PhotoBooth onDone={onClose}
+            photos={order.map((r, k) => ({
+              key: k,
+              rank: rank(r.frame.rarity),
+              mythic: r.frame.rarity === 'mythical',
+              color: tierColor(r.frame.rarity),
+              name: t(r.frame.name),
+              face: (s: number) => <span className="relative flex items-center justify-center" style={{ width: s, height: s }}><Avatar index={getPrefs().avatar} photo={getPrefs().photo} frame={r.frame.id} size={s} ring={false} round={r.frame.round} /></span>,
+              badge: r.stella ? <span className="text-[13px] font-bold text-[#ffe08a]">✦ {t('+1 Stella')}</span>
+                : r.duplicate ? <span className="inline-flex items-center gap-2 rounded-full border border-[#7fe3ff]/50 bg-[#7fe3ff]/10 px-3 py-1 text-[13px]"><ShardIcon /> {t('Duplicate → +{n} shards', { n: r.refund })}</span>
+                : <span className="rounded-full bg-[#d01f1f] px-3 py-1 text-[12px] font-bold uppercase tracking-wider">{t('New!')}</span>
+            }))} />
+          : opener === 'pack' ? <CardPack color={tierColor(best)} rare={rank(best) >= 3} onDone={onClose}
             mythicFx={<>
               <MythicBurst quiet limited={results.some((r) => r.frame.rarity === 'mythical' && r.frame.pool === 'limited')} />
               <Embers />

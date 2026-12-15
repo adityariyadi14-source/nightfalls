@@ -3820,4 +3820,11 @@ export const ID: Record<string, string> = {
   "Frames of the polar night: two Mythicals (Aurora veil, Polar star), three Legendaries (Snow fox, Ice crown, Frost fern) and five Epics. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.": "Bingkai malam kutub: dua Mythical (Tirai Aurora, Bintang Kutub), tiga Legendary (Rubah Salju, Mahkota Es, Pakis Embun Beku) dan lima Epic. Setiap Mythical 50/50; Legendary dan Epic unggulan punya rate-up 50%.",
   "This phone was struggling, so the Battery saver is on: lighter effects, no music. You can turn it off in Settings.": "HP ini terlihat kewalahan, jadi Mode Hemat dinyalakan: efek lebih ringan, tanpa musik. Bisa dimatikan di Pengaturan.",
   "This room runs on the Nightfalls server: anyone, the host too, can lock their phone or step away for a moment. If the connection drops, the game reconnects automatically.": "Room ini berjalan di server Nightfalls: siapa pun, termasuk host, boleh mengunci layar atau keluar sebentar. Kalau koneksi putus, game menyambung lagi otomatis.",
+  "Photos": "Foto",
+  "pose": "pose",
+  "poses": "pose",
+  "Tap to step in": "Ketuk untuk masuk",
+  "The machine is stuck…": "Mesinnya macet…",
+  "Smile!": "Senyum!",
+  "Tap a photo to see it big": "Ketuk foto untuk melihatnya besar",
 };
