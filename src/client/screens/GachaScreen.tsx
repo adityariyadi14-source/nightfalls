@@ -839,6 +839,8 @@ function ShopStrip({ text, end }: { text: string; end?: number }) {
 
 /* ------------------------------------------------------------ the daily roulette */
 const SLICE_WORD: Record<string, string> = { c150: 'Stardust', c300: 'Stardust', c1000: 'Stardust', sh90: 'shards', std: 'Standard Fate', enh: 'Enhanced Fate', xp: 'XP card', coin: 'Stardust card' };
+/** the short word under a slice's number, so it fits inside the slice */
+const SLICE_SHORT: Record<string, string> = { c150: 'Stardust', c300: 'Stardust', c1000: 'Stardust', sh90: 'shards', std: 'Standard', enh: 'Enhanced', xp: 'card', coin: 'Stardust' };
 function Roulette() {
   usePrefs();
   const calm = useCalm() || useSaverLevel() >= 3;
@@ -861,23 +863,28 @@ function Roulette() {
   const r = 46;
   return (
     <div data-roulette className="mt-3 flex flex-col items-center gap-4 rounded-[18px] bg-black/30 px-3 py-5 md:flex-row md:items-center md:justify-center md:gap-10 md:py-8">
-      <div className="relative" style={{ width: 'min(78vw, 300px)', aspectRatio: '1' }}>
+      <div className="relative w-full max-w-[300px]" style={{ aspectRatio: '1' }}>
+        {/* the wheel turns inside a round clip, so its turned corners never push the page sideways */}
+        <div className="absolute inset-0 overflow-hidden rounded-full">
         <svg viewBox="-50 -50 100 100" className="h-full w-full" style={{ transform: `rotate(${turn}deg)`, transition: calm ? 'none' : 'transform 4.2s cubic-bezier(0.12, 0.7, 0.12, 1)' }}>
           {WHEEL.map((s, i) => {
             const a0 = (i * 45 - 90) * Math.PI / 180, a1 = ((i + 1) * 45 - 90) * Math.PI / 180;
             return (
               <g key={s.id}>
                 <path d={`M0 0 L${r * Math.cos(a0)} ${r * Math.sin(a0)} A${r} ${r} 0 0 1 ${r * Math.cos(a1)} ${r * Math.sin(a1)} Z`} fill={s.color} stroke="rgba(255,255,255,0.85)" strokeWidth="0.8" />
-                <g transform={`rotate(${i * 45 + 22.5})`}>
-                  <text y="-31" textAnchor="middle" fontSize="8.5" fontWeight="900" fill="#fff" style={{ paintOrder: 'stroke', stroke: 'rgba(0,0,0,0.35)', strokeWidth: 1.2 }}>{s.label}</text>
-                  <text y="-23.5" textAnchor="middle" fontSize="3.6" fontWeight="700" fill="#fff" opacity="0.9">{t(SLICE_WORD[s.id])}</text>
-                </g>
+                {/* a label that would rest upside down (the bottom half, where the wheel stops) is turned round to read upright */}
+                {(() => { const mid = i * 45 + 22.5, at = (((mid + turn) % 360) + 360) % 360, flip = at > 90 && at < 270; return (
+                <g transform={`rotate(${mid}) translate(0 -27)${flip ? ' rotate(180)' : ''}`}>
+                  <text y={flip ? 12.5 : -4} textAnchor="middle" fontSize="8.5" fontWeight="900" fill="#fff" style={{ paintOrder: 'stroke', stroke: 'rgba(0,0,0,0.35)', strokeWidth: 1.2 }}>{s.label}</text>
+                  <text y={flip ? 0 : 3.5} textAnchor="middle" fontSize="3.3" fontWeight="700" fill="#fff" opacity="0.92">{t(SLICE_SHORT[s.id])}</text>
+                </g>); })()}
               </g>
             );
           })}
           {Array.from({ length: 16 }, (_, k) => <circle key={k} cx={48 * Math.cos(k * Math.PI / 8)} cy={48 * Math.sin(k * Math.PI / 8)} r="1.3" fill={k % 2 ? '#fff' : '#ffe08a'} />)}
           <circle r="48" fill="none" stroke="#ffe08a" strokeWidth="2.2" />
         </svg>
+        </div>
         <span className="absolute left-1/2 top-[-4px] h-0 w-0 -translate-x-1/2 border-x-[12px] border-t-[22px] border-x-transparent border-t-[#ff2d55]" style={{ filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.5))' }} />
         <button type="button" data-spin onClick={go} disabled={used || rolling} className="absolute left-1/2 top-1/2 flex h-[30%] w-[30%] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-4 border-[#ffe08a] text-[13px] font-black uppercase leading-tight text-white sm:text-[15px]" style={{ background: used || rolling ? '#3a2a5a' : 'radial-gradient(circle at 40% 35%, #ff6a8a, #d81a4a)', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>
           {rolling ? '…' : used ? t('Done') : t('Spin')}
@@ -997,7 +1004,7 @@ function ShopMall() {
         </div>
         <div className="flex flex-col gap-3 p-2.5 sm:p-3 md:flex-row md:p-4">
           {/* categories */}
-          <nav className="flex shrink-0 gap-2 overflow-x-auto rounded-[16px] bg-[#14102a]/85 p-2 [scrollbar-width:none] md:w-[176px] md:flex-col md:overflow-visible lg:w-[200px]">
+          <nav className="flex shrink-0 gap-2 overflow-x-auto rounded-[16px] bg-[#14102a]/85 p-2 [scrollbar-width:none] md:w-[176px] md:flex-col md:self-start md:overflow-visible lg:w-[200px]">
             {CATS.map((c) => (
               <button key={c.id} type="button" data-mall-cat={c.id} onClick={() => { sfx.select(); setCat(c.id); setSub(0); }}
                 className="relative flex shrink-0 items-center gap-2 rounded-[12px] px-3 py-2.5 text-left text-[13px] font-bold text-white/85 transition lg:text-[15px]" style={cat === c.id ? { background: '#24183e', boxShadow: '0 0 0 2px #ff5fa8, 0 0 14px rgba(255,95,168,0.45)' } : { background: 'rgba(255,255,255,0.04)' }}>

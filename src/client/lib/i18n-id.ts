@@ -4216,4 +4216,5 @@ export const ID: Record<string, string> = {
   "Stardust card on: 2× Stardust for your next {n} games": "Kartu Stardust aktif: 2× Stardust untuk {n} game berikutnya",
   "2× XP for your next {n} games": "2× XP untuk {n} game berikutnya",
   "2× Stardust for your next {n} games": "2× Stardust untuk {n} game berikutnya",
+  "card": "kartu",
 };
