@@ -130,8 +130,10 @@ function Sticker({ st, tier, w }: { st: (typeof STICKERS)[number]; tier: number;
 }
 
 /** The booth as a box in 3D: front (marquee, curtain, coin slot, photo slot), back, both sides and the roof. */
-function Booth3D({ w, jam, stickers, paid, strips }: { w: number; jam: boolean; stickers: number; paid: boolean; strips: number[] | null }) {
+function Booth3D({ w, jam, stickers, paid, strips, coin }: { w: number; jam: boolean; stickers: number; paid: boolean; strips: number[] | null; coin: 'off' | 'wait' | 'go' }) {
   const { h, d, mh } = boothSize(w);
+  const cAt = panelPoint(w, SLOT_COIN), oAt = panelPoint(w, SLOT_OUT);
+  const ws = Math.round(w * 0.17), sq = ws - 6; // a strip's width, and a photo on it
   const side = (shade: number) => `linear-gradient(180deg, rgba(0,0,0,${shade}), rgba(0,0,0,${shade + 0.15})), linear-gradient(180deg, #5a0e1c, #2a060d)`;
   const mine = STICKERS.filter((x) => x.tier <= stickers);
   return (
@@ -150,20 +152,8 @@ function Booth3D({ w, jam, stickers, paid, strips }: { w: number; jam: boolean; 
               {/* the coin slot: green once paid */}
               <div className="absolute left-1/2 rounded-full" style={{ top: `${SLOT_COIN * 100}%`, width: 8, height: 26, marginLeft: -4, marginTop: -13, background: '#000', boxShadow: paid ? `inset 0 0 0 2px #3dff8a, 0 0 12px #3dff8a` : `inset 0 0 0 2px ${GOLDLINE}`, transition: 'box-shadow 0.3s' }} />
               <motion.span className="absolute left-1/2 h-3 w-3 rounded-full" style={{ top: `${SLOT_LAMP * 100}%`, marginLeft: -6, background: jam ? '#ff2a3a' : paid ? '#3dff8a' : '#4a0d15', boxShadow: jam || paid ? `0 0 8px ${jam ? '#ff2a3a' : '#3dff8a'}` : 'none' }} animate={jam ? { opacity: [1, 0.2, 1] } : { opacity: 1 }} transition={jam ? { duration: 0.35, repeat: Infinity } : undefined} />
-              {/* the photo slot, and the strips sliding out of it */}
-              <div className="absolute left-[15%] right-[15%] rounded-full bg-black" style={{ top: `${SLOT_OUT * 100}%`, height: 7, marginTop: -3, boxShadow: `inset 0 0 0 2px ${GOLDLINE}`, zIndex: 2 }} />
-              {strips && (
-                <div className="absolute bottom-0 left-[18%] right-[18%] overflow-hidden" style={{ top: `${SLOT_OUT * 100}%` }}>
-                  {strips.map((len, k) => (
-                    <motion.div key={k} className="absolute left-[24%] right-[24%] top-0 flex flex-col gap-[3px] p-[3px]" style={{ background: CREAM, boxShadow: '0 4px 8px rgba(0,0,0,0.5)', willChange: 'transform' }}
-                      initial={{ y: '-101%' }}
-                      animate={{ y: ['-101%', '-74%', '-74%', '-46%', '-46%', '-18%', '-18%', '0%', '0%', '160%'] }}
-                      transition={{ delay: 0.5 + k * EJECT, duration: EJECT, times: [0, 0.14, 0.22, 0.36, 0.44, 0.58, 0.66, 0.78, 0.86, 1], ease: 'easeInOut' }}>
-                      {Array.from({ length: len }, (_, j) => <span key={j} className="block aspect-[1/1.05] w-full" style={{ background: '#cfc4ae' }} />)}
-                    </motion.div>
-                  ))}
-                </div>
-              )}
+              {/* the photo slot: a dark mouth in a gold bezel */}
+              <div className="absolute left-[14%] right-[14%]" style={{ top: `${SLOT_OUT * 100}%`, height: 12, marginTop: -6, borderRadius: 4, background: 'linear-gradient(180deg, #000 0%, #000 55%, #2b1a10 100%)', boxShadow: `0 0 0 3px ${GOLDLINE}, 0 3px 6px rgba(0,0,0,0.6), inset 0 4px 6px rgba(0,0,0,0.9)` }} />
             </div>
             {jam && [0, 1, 2, 3].map((k) => (
               <motion.span key={k} className="absolute rounded-full" style={{ left: `${58 + k * 8}%`, bottom: '6%', width: 26 + k * 6, height: 26 + k * 6, background: 'radial-gradient(circle, rgba(200,200,210,0.55), transparent 70%)' }}
@@ -191,6 +181,36 @@ function Booth3D({ w, jam, stickers, paid, strips }: { w: number; jam: boolean; 
       ), `s${sgn}`))}
       {/* the roof */}
       {face({ width: w, height: d, marginLeft: -w / 2, marginTop: -d / 2, transform: `rotateX(90deg) translateZ(${h / 2}px)` }, <div className="h-full w-full" style={{ background: '#3a0812', border: `3px solid ${GOLDLINE}` }} />, 'roof')}
+      {/* the strips: each one comes out of the photo slot, curling out towards you, step by step, then drops */}
+      {strips && strips.map((len, k) => {
+        const H = Math.round(len * sq * 1.05 + (len - 1) * 3 + 6);
+        return (
+          <motion.div key={`strip${k}`} className="absolute left-1/2 top-1/2 overflow-hidden" style={{ width: ws, marginLeft: oAt.x - ws / 2, marginTop: oAt.y, transformOrigin: '50% 0%', willChange: 'transform, height' }}
+            initial={{ height: 0, z: d / 2 + 2, rotateX: 10, y: 0, opacity: 1 }}
+            animate={{ height: [0, H * 0.28, H * 0.28, H * 0.55, H * 0.55, H * 0.8, H * 0.8, H, H, H], rotateX: [10, 12, 12, 15, 15, 18, 18, 22, 22, 70], y: [0, 0, 0, 0, 0, 0, 0, 0, 0, 90], opacity: [1, 1, 1, 1, 1, 1, 1, 1, 1, 0] }}
+            transition={{ delay: 0.5 + k * EJECT, duration: EJECT, times: [0, 0.14, 0.22, 0.36, 0.44, 0.58, 0.66, 0.78, 0.86, 1], ease: 'easeInOut' }}>
+            {/* anchored at its bottom, so its far end comes out of the slot first */}
+            <div className="absolute inset-x-0 bottom-0 flex flex-col gap-[3px] p-[3px]" style={{ height: H, background: `linear-gradient(180deg, rgba(0,0,0,0.35), transparent 18%), ${CREAM}` }}>
+              {Array.from({ length: len }, (_, j) => <span key={j} className="block w-full" style={{ height: sq * 1.05, background: '#cfc4ae' }} />)}
+            </div>
+          </motion.div>
+        );
+      })}
+      {/* the coin: a real disc with an edge; it waits in front of the slot, then turns edge-on and goes in */}
+      {coin !== 'off' && (
+        <motion.div data-booth-coin className="absolute left-1/2 top-1/2" style={{ width: COIN, height: COIN, marginLeft: -COIN / 2, marginTop: -COIN / 2, transformStyle: 'preserve-3d' }}
+          initial={{ x: cAt.x, y: cAt.y + 14, z: d / 2 + 120, rotateY: 0, opacity: 0 }}
+          animate={coin === 'go'
+            ? { x: cAt.x, y: [cAt.y + 14, cAt.y + 6, cAt.y, cAt.y], z: [d / 2 + 120, d / 2 + 46, d / 2 + 14, d / 2 - 30], rotateY: [0, 60, 90, 90], opacity: [1, 1, 1, 0] }
+            : { x: cAt.x, y: [cAt.y + 14, cAt.y + 8, cAt.y + 14], z: d / 2 + 120, rotateY: [0, 25, 0], opacity: 1 }}
+          transition={coin === 'go' ? { duration: 1.1, times: [0, 0.5, 0.75, 1], ease: 'easeInOut' } : { y: { duration: 1.6, repeat: Infinity, ease: 'easeInOut' }, rotateY: { duration: 3, repeat: Infinity, ease: 'easeInOut' }, opacity: { delay: 0.6, duration: 0.4 } }}>
+          {[-2, -1, 0, 1, 2].map((zz) => (
+            <div key={zz} className="absolute inset-0 flex items-center justify-center rounded-full font-['Anton'] leading-none" style={{ transform: `translateZ(${zz}px)${zz < 0 ? ' rotateY(180deg)' : ''}`, fontSize: COIN * 0.5, color: '#7a5200',
+              background: Math.abs(zz) === 2 ? 'radial-gradient(circle at 35% 30%, #fff6c8, #f2c443 45%, #b8861e 80%)' : '#a8761a',
+              boxShadow: Math.abs(zz) === 2 ? 'inset 0 0 0 2px #d9a72e, inset 0 0 0 3px #fff1b0' : 'none' }}>{Math.abs(zz) === 2 ? 'N' : ''}</div>
+          ))}
+        </motion.div>
+      )}
       {/* its shadow on the floor */}
       <div className="absolute left-1/2 top-1/2" style={{ width: w * 1.3, height: d * 1.1, marginLeft: -w * 0.65, marginTop: -d * 0.55, transform: `rotateX(90deg) translateZ(${-h / 2 - 2}px)`, background: 'radial-gradient(closest-side, rgba(0,0,0,0.7), transparent)' }} />
     </div>
@@ -198,6 +218,7 @@ function Booth3D({ w, jam, stickers, paid, strips }: { w: number; jam: boolean; 
 }
 /** where things sit on the booth's front panel (fractions of the panel below the marquee) */
 const EJECT = 2.1; // s per strip coming out
+const COIN = 22; // the coin's size on the booth (the slot is 26 tall)
 const SLOT_COIN = 0.2, SLOT_LAMP = 0.32, SLOT_OUT = 0.42;
 const boothSize = (w: number) => ({ h: Math.round(w * 1.5), d: Math.round(w * 0.62), mh: Math.round(w * 0.34) });
 /** a point on the right-hand panel, from the booth's middle */
@@ -392,7 +413,7 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
 
   const insertCoin = () => {
     setCoinGo(true); sfx.whoosh();
-    later(800, () => { sfx.coin(); setPaid(true); });
+    later(950, () => { sfx.coin(); setPaid(true); });
     later(1100, () => sfx.chip());
     later(1900, () => setPhase('shoot'));
   };
@@ -415,7 +436,9 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
 
   const outside = phase === 'door' || phase === 'turn' || phase === 'coin' || phase === 'jam' || phase === 'eject';
   const coinAt = panelPoint(boothW, SLOT_COIN), outAt = panelPoint(boothW, SLOT_OUT);
-  const ZC = 2.4, ZO = 1.9;
+  const ZC = 2.4, ZO = 1.7;
+  const boothH = boothSize(boothW).h;
+  const pivot = phase === 'coin' ? { ...coinAt, z: boothSize(boothW).d / 2 } : phase === 'eject' ? { ...outAt, z: boothSize(boothW).d / 2 } : { x: 0, y: 0, z: 0 };
   const onFocus = focus >= 0 && focus < n ? photos[focus] : null;
   return (
     <div data-photo-booth className="absolute inset-0 overflow-hidden" style={{ background: 'radial-gradient(70% 50% at 50% 35%, #2a1418, #0a0506 75%)' }} onClick={advance}>
@@ -424,29 +447,16 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
         {outside && (
           <motion.div key="booth" className="absolute inset-0 flex items-center justify-center" style={{ perspective: 1100 }}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.3 } }}>
-            <motion.div style={{ transformStyle: 'preserve-3d' }}
-              initial={{ rotateY: 200, rotateX: -10, y: 30, scale: 0.85 }}
+            <motion.div style={{ transformStyle: 'preserve-3d', transformOrigin: `${boothW / 2 + pivot.x}px ${boothH / 2 + pivot.y}px ${pivot.z}px`, willChange: 'transform' }}
+              initial={phase === 'door' ? { rotateY: 200, rotateX: -10, y: 30, scale: 0.85 } : false}
               animate={phase === 'door' ? { rotateY: 200, rotateX: -10, x: 0, y: 30, scale: 0.85 }
-                : phase === 'coin' ? { rotateY: 0, rotateX: 0, x: -coinAt.x * ZC, y: -coinAt.y * ZC, scale: ZC }
-                : phase === 'eject' ? { rotateY: -6, rotateX: -4, x: -outAt.x * ZO, y: -(outAt.y + boothW * 0.28) * ZO, scale: ZO }
+                : phase === 'coin' ? { rotateY: -24, rotateX: -8, x: -coinAt.x, y: -coinAt.y - vh * 0.04, scale: ZC }
+                : phase === 'eject' ? { rotateY: -24, rotateX: -10, x: -outAt.x, y: -outAt.y - vh * 0.2, scale: ZO }
                 : phase === 'jam' ? { rotateY: 0, rotateX: -4, y: 0, scale: 1, x: [0, -6, 7, -5, 6, -3, 0] }
                 : { rotateY: 0, rotateX: -6, x: 0, y: 0, scale: 1 }}
               transition={phase === 'turn' ? { duration: 2.3, ease: [0.25, 0.1, 0.1, 1] } : phase === 'coin' || phase === 'eject' ? { duration: 0.9, ease: [0.45, 0, 0.25, 1] } : phase === 'jam' ? { x: { duration: 0.6, repeat: 3 } } : { duration: 0.5 }}>
-              <Booth3D w={boothW} jam={phase === 'jam'} stickers={stickers} paid={paid} strips={phase === 'eject' ? strips.map((st) => st.length) : null} />
+              <Booth3D w={boothW} jam={phase === 'jam'} stickers={stickers} paid={paid} strips={phase === 'eject' ? strips.map((st) => st.length) : null} coin={phase !== 'coin' ? 'off' : coinGo ? 'go' : 'wait'} />
             </motion.div>
-            {/* the coin: it spins in and drops into the slot edge-on */}
-            {phase === 'coin' && (
-              <motion.div data-booth-coin className="absolute left-1/2 top-1/2 flex items-center justify-center overflow-hidden rounded-full font-['Anton'] text-[24px] text-[#7a5200]"
-                style={{ width: 56, height: 56, marginLeft: -28, marginTop: -28, background: 'radial-gradient(circle at 35% 30%, #fff6c8, #f2c443 45%, #b8861e 80%)', boxShadow: 'inset 0 0 0 4px #d9a72e, inset 0 0 0 6px #fff1b0, 0 6px 14px rgba(0,0,0,0.5)', willChange: 'transform' }}
-                initial={{ y: vh * 0.36, scale: 1.2, opacity: 0 }}
-                animate={coinGo
-                  ? { y: [vh * 0.36, -24, 0, -6], rotateY: [0, 50, 90, 90], scale: [1.5, 1.1, 0.95, 0.9], opacity: [1, 1, 1, 0] }
-                  : { y: [vh * 0.36, vh * 0.36 - 10, vh * 0.36], rotateY: 0, scale: 1.5, opacity: 1 }}
-                transition={coinGo ? { duration: 1.0, times: [0, 0.55, 0.82, 1], ease: 'easeInOut' } : { y: { duration: 1.4, repeat: Infinity, ease: 'easeInOut', delay: 0.9 }, opacity: { delay: 0.5, duration: 0.4 }, scale: { delay: 0.5, duration: 0.5 } }}>
-                N
-                {!coinGo && <motion.span className="pointer-events-none absolute inset-0 rounded-full" style={{ background: 'linear-gradient(110deg, transparent 35%, rgba(255,255,255,0.8) 50%, transparent 65%)' }} animate={{ x: [-40, 40] }} transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 0.6 }} />}
-              </motion.div>
-            )}
             <div className="pointer-events-none absolute inset-x-0 bottom-[9%] text-center text-[13px] uppercase tracking-[0.3em] text-white/75">
               {phase === 'jam' ? t('The machine is stuck…') : phase === 'coin' ? (paid ? t('Paid ✓') : coinGo ? '' : t('Tap the coin to pay')) : phase === 'eject' ? t('Printing…') : ''}
             </div>
