@@ -6,7 +6,8 @@ import { toast } from './toast';
 import { t } from './i18n';
 import type { GameInfo } from './progress';
 
-export type Rarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythical';
+/** 'special': an event frame that is never sold or wished for again once its moment has passed */
+export type Rarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythical' | 'special';
 
 export interface FrameDef {
   id: string;
@@ -19,7 +20,7 @@ export interface FrameDef {
   /** a small ornament on top (emoji or text) */
   crown?: string;
   /** Mythicals are drawn as full illustrations instead of a ring */
-  art?: 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles' | 'sun' | 'xcane' | 'xdeer' | 'xglobe' | 'xginger' | 'xsanta' | 'aurora' | 'polarstar' | 'snowfox' | 'icecrown' | 'frostfern' | 'glacier' | 'snowdrift' | 'pinefrost' | 'midnight' | 'mintaurora';
+  art?: 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles' | 'sun' | 'xcane' | 'xdeer' | 'xglobe' | 'xginger' | 'xsanta' | 'aurora' | 'polarstar' | 'snowfox' | 'icecrown' | 'frostfern' | 'glacier' | 'snowdrift' | 'pinefrost' | 'midnight' | 'mintaurora' | 'nyfireworks' | 'nymidnight' | 'nytoast';
   /** the photo inside is cut round to match a round frame */
   round?: boolean;
   /** which banner a Mythical belongs to */
@@ -90,11 +91,14 @@ export const RARITY: Record<Rarity, { name: string; color: string; weight: numbe
   rare: { name: 'Rare', color: '#4aa3f0', weight: 28, refund: 15, upgrade: 45 },
   epic: { name: 'Epic', color: '#a45cff', weight: 10, refund: 40, upgrade: 90 },
   legendary: { name: 'Legendary', color: '#f2b134', weight: 2, refund: 100, upgrade: 180 },
-  mythical: { name: 'Mythical', color: '#3fe6d0', weight: 0, refund: 250, upgrade: 360 }
+  mythical: { name: 'Mythical', color: '#3fe6d0', weight: 0, refund: 250, upgrade: 360 },
+  special: { name: 'Special', color: '#ff5f8a', weight: 0, refund: 250, upgrade: 360 }
 };
 /** Mythical is drawn as a teal-to-violet gradient wherever it appears. */
 export const MYTHIC_GRADIENT = 'linear-gradient(135deg, #3fe6d0 0%, #4aa3f0 45%, #8a4dff 100%)';
-export const RARITY_ORDER: Rarity[] = ['common', 'rare', 'epic', 'legendary', 'mythical'];
+/** Special (once-only event frames): rose and gold. */
+export const SPECIAL_GRADIENT = 'linear-gradient(135deg, #ffd36b 0%, #ff5f8a 50%, #ffb347 100%)';
+export const RARITY_ORDER: Rarity[] = ['common', 'rare', 'epic', 'legendary', 'mythical', 'special'];
 
 // ------------------------------------------------------------------ banners
 export type BannerId = 'standard' | 'limited' | 'moon' | 'lup' | 'xmas' | 'charm' | 'dusk' | 'ink' | 'lamp' | 'luna' | 'vigil' | 'oath' | 'dream' | 'sweet' | 'sticker' | 'aurora';
@@ -310,6 +314,10 @@ export const FRAMES: FrameDef[] = [
   { id: 'evt-snowglobe', name: 'Snow globe', rarity: 'legendary', pool: 'event', ring: {}, art: 'xglobe', round: true },
   { id: 'evt-gingerbread', name: 'Gingerbread house', rarity: 'legendary', pool: 'event', ring: {}, art: 'xginger', round: true },
   { id: 'evt-santa', name: 'Santa’s night', rarity: 'mythical', pool: 'event', ring: {}, art: 'xsanta', round: true },
+  // New Year 2027: never in a banner. The Mythical is in the year-end exchange; the two Specials come once and never again
+  { id: 'ny-fireworks', name: 'Midnight Fireworks', rarity: 'mythical', pool: 'event', ring: {}, art: 'nyfireworks', round: true },
+  { id: 'ny-midnight', name: 'Stroke of Midnight', rarity: 'special', pool: 'event', ring: {}, art: 'nymidnight', round: true },
+  { id: 'ny-toast', name: 'Champagne Toast', rarity: 'special', pool: 'event', ring: {}, art: 'nytoast', round: true },
   { id: 'aurora-veil', name: 'Aurora veil', rarity: 'mythical', ring: {}, art: 'aurora', pool: 'limited', round: true },
   { id: 'aurora-star', name: 'Polar star', rarity: 'mythical', ring: {}, art: 'polarstar', pool: 'limited', round: true },
   { id: 'aurora-fox', name: 'Snow fox', rarity: 'legendary', ring: {}, art: 'snowfox', pool: 'limited', round: true },

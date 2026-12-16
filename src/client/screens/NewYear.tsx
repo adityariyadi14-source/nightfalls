@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { navigate } from '../lib/router';
 import { setPrefs, usePrefs } from '../lib/prefs';
-import { EXCHANGE, MIDNIGHT, NY_GIFT, NY_YEAR, claimGift, exBought, exchange, exchangeOn, giftReady, nyOn, nyState, nyStruck, useNy, yearRecap, type YearRecap } from '../lib/newyear';
+import { EXCHANGE, EVE_FRAME, MIDNIGHT, NY_GIFT, NY_GIFT_FRAME, NY_YEAR, claimEve, eveOn, eveReady, ownsFrame, claimGift, exBought, exchange, exchangeOn, giftReady, nyOn, nyState, nyStruck, useNy, yearRecap, type YearRecap } from '../lib/newyear';
 import { useXmas } from '../lib/xmas';
-import { itemById, RARITY, myFrame } from '../lib/cosmetics';
+import { itemById, RARITY, SPECIAL_GRADIENT, myFrame } from '../lib/cosmetics';
 import { Avatar } from '../components/Avatar';
 import { Fireworks } from '../components/Fireworks';
 import { sfx } from '../lib/audio';
@@ -63,15 +63,30 @@ export function NewYear() {
           )}
         </div>
 
+        {/* New Year's Eve: a Special frame for whoever is here on the last night of the year */}
+        {eveOn(now) && (
+          <section data-ny-eve className="mt-8 flex items-center gap-2 rounded-[18px] border p-3 pr-4" style={{ borderColor: '#ff5f8a88', background: 'linear-gradient(120deg, rgba(255,95,138,0.18), rgba(255,211,107,0.12))' }}>
+            <span className="relative mx-7 my-7 flex h-[64px] w-[64px] shrink-0 items-center justify-center"><Avatar index={prefs.avatar} photo={prefs.photo} frame={EVE_FRAME} size={64} ring={false} /></span>
+            <div className="min-w-0 flex-1">
+              <div className="text-[10px] font-bold uppercase tracking-[0.25em]" style={{ background: SPECIAL_GRADIENT, WebkitBackgroundClip: 'text', color: 'transparent' }}>{t('Special · tonight only')}</div>
+              <div className="title text-[1.3rem] leading-tight">{t(itemById(EVE_FRAME)!.name)}</div>
+              <div className="text-[12px] text-white/70">{t('For everyone here on the last night of {y}. It will never come back.', { y: NY_YEAR - 1 })}</div>
+              <button type="button" data-ny-eve-claim disabled={!eveReady(now)} onClick={() => { if (claimEve()) { sfx.success(); setBurst((b) => b + 1); toast(t('Special frame received: {item}', { item: t(itemById(EVE_FRAME)!.name) }), 'success'); } }} className="mt-2 rounded-full px-4 py-1.5 text-[13px] font-bold text-[#2a0a14] disabled:opacity-45" style={{ background: SPECIAL_GRADIENT }}>{eveReady(now) ? t('Claim') : t('Claimed')}</button>
+            </div>
+          </section>
+        )}
+
         {/* the New Year gift */}
         {struck && (
-          <section className="mt-8 flex items-center gap-4 rounded-[18px] border p-4" style={{ borderColor: `${GOLD}66`, background: 'linear-gradient(120deg, rgba(255,210,74,0.18), rgba(255,138,58,0.1))' }}>
-            <motion.span className="text-[44px]" animate={{ rotate: [-6, 6, -6] }} transition={{ duration: 2.4, repeat: Infinity }}>🎁</motion.span>
+          <section className="mt-8 flex items-center gap-2 rounded-[18px] border p-3 pr-4" style={{ borderColor: `${GOLD}66`, background: 'linear-gradient(120deg, rgba(255,210,74,0.18), rgba(255,138,58,0.1))' }}>
+            <span className="relative mx-5 my-5 flex h-[56px] w-[56px] shrink-0 items-center justify-center"><Avatar index={prefs.avatar} photo={prefs.photo} frame={NY_GIFT_FRAME} size={56} ring={false} /></span>
             <div className="min-w-0 flex-1">
-              <div className="title text-[1.4rem]" style={{ color: GOLD }}>{t('New Year gift')}</div>
+              <div className="title text-[1.4rem]" style={{ color: GOLD }}>🎁 {t('New Year gift')}</div>
               <div className="text-[13px] text-white/75">🌟 {NY_GIFT.coins?.toLocaleString('id-ID')} · ✦ {NY_GIFT.enh} {t('Enhanced Night’s Fate')}</div>
+              <div className="text-[12px]"><span style={{ background: SPECIAL_GRADIENT, WebkitBackgroundClip: 'text', color: 'transparent', fontWeight: 700 }}>{t('Special')}</span> <span className="text-white/75">· {t(itemById(NY_GIFT_FRAME)!.name)} · {t('only this week, never again')}</span></div>
+              <button type="button" data-ny-gift disabled={!giftReady()} onClick={() => { if (claimGift()) { sfx.success(); setBurst((b) => b + 1); toast(t('Happy New Year! Gift received.'), 'success'); } }} className="mt-2 rounded-full px-4 py-1.5 text-[14px] font-bold text-[#2a1a04] disabled:opacity-45" style={{ background: GOLD }}>{giftReady() ? t('Open') : t('Opened')}</button>
             </div>
-            <button type="button" data-ny-gift disabled={!giftReady()} onClick={() => { if (claimGift()) { sfx.success(); setBurst((b) => b + 1); toast(t('Happy New Year! Gift received.'), 'success'); } }} className="shrink-0 rounded-full px-4 py-2 text-[14px] font-bold text-[#2a1a04] disabled:opacity-45" style={{ background: GOLD }}>{giftReady() ? t('Open') : t('Opened')}</button>
+
           </section>
         )}
 
@@ -90,18 +105,21 @@ export function NewYear() {
               <h2 className="title text-[1.4rem]" style={{ color: GOLD }}>{t('Year-end exchange')}</h2>
               <span className="rounded-full border border-[#ffd98a]/50 bg-black/40 px-3 py-1 text-[14px] font-bold tabular-nums" data-candy>🍪 {x.candy}</span>
             </div>
-            <p className="mt-1 text-[12px] text-white/65">{t('Leftover gingerbread turn into Stardust and Fates until 7 January.')}</p>
+            <p className="mt-1 text-[12px] text-white/65">{t('Leftover gingerbread turn into Stardust, Fates and the Midnight Fireworks frame until 7 January.')}</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-3">
               {EXCHANGE.map((it) => {
                 const left2 = it.limit ? it.limit - exBought(it.id) : null;
                 return (
                   <div key={it.id} data-ex={it.id} className="flex items-center gap-3 rounded-[12px] border border-white/10 bg-black/40 p-2.5 sm:flex-col sm:text-center">
-                    <span className="text-[26px]">{it.reward.enh ? '✦' : it.reward.std ? '✧' : '🌟'}</span>
+                    {it.item
+                      ? <span className="relative mx-4 my-4 flex h-[40px] w-[40px] shrink-0 items-center justify-center sm:mx-auto sm:my-6"><Avatar index={prefs.avatar} photo={prefs.photo} frame={it.item} size={40} ring={false} /></span>
+                      : <span className="text-[26px]">{it.reward.enh ? '✦' : it.reward.std ? '✧' : '🌟'}</span>}
                     <div className="min-w-0 flex-1">
+                      {it.item && <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: RARITY.mythical.color }}>{t('Mythical')}</div>}
                       <div className="text-[14px] font-bold">{t(it.name)}</div>
-                      <div className="text-[11px] text-white/55">{left2 !== null ? t('{n} left', { n: left2 }) : t('No limit')}</div>
+                      <div className="text-[11px] text-white/55">{it.item ? (ownsFrame(it.item) ? t('Owned') : t('Only in this exchange')) : left2 !== null ? t('{n} left', { n: left2 }) : t('No limit')}</div>
                     </div>
-                    <button type="button" disabled={left2 === 0} onClick={() => { const e = exchange(it); if (e) { sfx.error(); toast(t(e), 'warn'); } else { sfx.coin(); toast(t('Bought: {item}', { item: t(it.name) }), 'success'); } }} className="shrink-0 rounded-full bg-[#d0142c] px-3 py-1.5 text-[13px] font-bold disabled:opacity-40 sm:w-full">🍪 {it.price}</button>
+                    <button type="button" disabled={left2 === 0 || (!!it.item && ownsFrame(it.item))} onClick={() => { const e = exchange(it); if (e) { sfx.error(); toast(t(e), 'warn'); } else { sfx.coin(); toast(t('Bought: {item}', { item: t(it.name) }), 'success'); } }} className="shrink-0 rounded-full bg-[#d0142c] px-3 py-1.5 text-[13px] font-bold disabled:opacity-40 sm:w-full">🍪 {it.price}</button>
                   </div>
                 );
               })}

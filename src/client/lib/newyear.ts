@@ -20,23 +20,46 @@ export const nyStruck = (now = Date.now()) => now >= MIDNIGHT();
 /** The year-end exchange is open from Boxing Day until the event ends. */
 export const exchangeOn = (now = Date.now()) => now >= at(NY_YEAR - 1, 11, 26) && now < at(NY_YEAR, 0, 8);
 
-export interface NyState { gift?: boolean; bought?: string[]; seenFireworks?: boolean }
+export interface NyState { gift?: boolean; bought?: string[]; seenFireworks?: boolean; eve?: boolean }
 export const nyState = (): NyState => ({ bought: [], ...(getPrefs().ny ?? {}) });
 export function useNy() { usePrefs(); return nyState(); }
 
-/** The New Year gift, once, from midnight to the end of the event. */
+/** Puts a frame in the player's collection (once). */
+function giveFrame(id: string) {
+  const owned = getPrefs().owned ?? [];
+  if (!owned.includes(id)) setPrefs({ owned: [...owned, id] });
+}
+export const ownsFrame = (id: string) => (getPrefs().owned ?? []).includes(id);
+
+/** The New Year gift, once, from midnight to the end of the event: coins, Fates and the Special frame
+ *  Champagne Toast, which is never given again. */
 export const NY_GIFT: Reward = { coins: 2027, enh: 2 };
+export const NY_GIFT_FRAME = 'ny-toast';
 export const giftReady = () => nyOn() && nyStruck() && !nyState().gift;
 export function claimGift(): boolean {
   if (!giftReady()) return false;
   setPrefs({ ny: { ...nyState(), gift: true } });
   grant(NY_GIFT);
+  giveFrame(NY_GIFT_FRAME);
+  return true;
+}
+
+/** New Year's Eve itself (31 December, until midnight): whoever is here gets the Special frame Stroke of Midnight.
+ *  Only on that day, never again. */
+export const EVE_FRAME = 'ny-midnight';
+export const eveOn = (now = Date.now()) => now >= at(NY_YEAR - 1, 11, 31) && now < MIDNIGHT();
+export const eveReady = (now = Date.now()) => eveOn(now) && !ownsFrame(EVE_FRAME);
+export function claimEve(): boolean {
+  if (!eveReady()) return false;
+  setPrefs({ ny: { ...nyState(), eve: true } });
+  giveFrame(EVE_FRAME);
   return true;
 }
 
 /** Leftover candy canes buy coins and Fates. */
-export interface ExItem { id: string; name: string; price: number; reward: Reward; limit?: number }
+export interface ExItem { id: string; name: string; price: number; reward: Reward; limit?: number; item?: string }
 export const EXCHANGE: ExItem[] = [
+  { id: 'ex-fireworks', name: 'Midnight Fireworks', price: 250, reward: {}, limit: 1, item: 'ny-fireworks' },
   { id: 'ex-coins', name: '150 Stardust', price: 10, reward: { coins: 150 } },
   { id: 'ex-std', name: 'Night’s Fate', price: 20, reward: { std: 1 }, limit: 10 },
   { id: 'ex-enh', name: 'Enhanced Night’s Fate', price: 40, reward: { enh: 1 }, limit: 5 }
@@ -47,8 +70,10 @@ export function exchange(it: ExItem): string | null {
   const x = xmasState();
   if (x.candy < it.price) return 'Not enough gingerbread.';
   if (it.limit && exBought(it.id) >= it.limit) return 'Sold out for you.';
+  if (it.item && ownsFrame(it.item)) return 'You already have it.';
   setPrefs({ xmas: { ...x, candy: x.candy - it.price }, ny: { ...nyState(), bought: [...(nyState().bought ?? []), it.id] } });
   grant(it.reward);
+  if (it.item) giveFrame(it.item);
   return null;
 }
 

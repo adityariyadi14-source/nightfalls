@@ -72,7 +72,7 @@ export interface Prefs {
   /** a daily reminder from the installed app (this device only) */
   reminders?: boolean;
   /** New Year 2027: the gift taken, what the exchange sold, whether the fireworks played */
-  ny?: { gift?: boolean; bought?: string[]; seenFireworks?: boolean };
+  ny?: { gift?: boolean; bought?: string[]; seenFireworks?: boolean; eve?: boolean };
   achClaimed?: string[];
   cons?: Record<string, number>;
   shards?: number;

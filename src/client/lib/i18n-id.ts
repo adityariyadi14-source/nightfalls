@@ -3877,4 +3877,13 @@ export const ID: Record<string, string> = {
   "Lost 50/50": "Kalah 50/50",
   "The last {n} wishes are kept.": "{n} wish terakhir disimpan.",
   "History": "Riwayat",
+  "Leftover gingerbread turn into Stardust, Fates and the Midnight Fireworks frame until 7 January.": "Sisa gingerbread bisa ditukar jadi Stardust, Fate, dan bingkai Kembang Api Tengah Malam sampai 7 Januari.",
+  "Special · tonight only": "Spesial · hanya malam ini",
+  "For everyone here on the last night of {y}. It will never come back.": "Untuk semua yang hadir di malam terakhir {y}. Bingkai ini tidak akan pernah kembali.",
+  "Special frame received: {item}": "Bingkai spesial didapat: {item}",
+  "only this week, never again": "hanya minggu ini, tidak akan kembali",
+  "Only in this exchange": "Hanya di penukaran ini",
+  "Midnight Fireworks": "Kembang Api Tengah Malam",
+  "Stroke of Midnight": "Dentang Tengah Malam",
+  "Champagne Toast": "Bersulang Sampanye",
 };

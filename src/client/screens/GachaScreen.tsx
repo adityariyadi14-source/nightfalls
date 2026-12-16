@@ -15,7 +15,7 @@ import { sfx } from '../lib/audio';
 import { t } from '../lib/i18n';
 import { toast } from '../lib/toast';
 import {
-  BANNERS, WISH_GAMES, bannerOpen, canPick, bannerExtras, pityRule, wishHistory, WISH_LOG_MAX, buyFates, fateFor, fateName, fatesOf, MAX_CONS, STD_FATE_NAME, claimDaily, MYTHIC_GRADIENT, MYTHIC_PITY, MYTHIC_SOFT, RARITY_ORDER, equip, exchangeShards, FATE_NAME, FATE_PRICE, FIRST_TEN_PRICE, FRAMES, frameById, itemById, slotOf, SLOTS, wornIn, MAX_LEVEL, pull, PITY,
+  BANNERS, WISH_GAMES, bannerOpen, canPick, bannerExtras, pityRule, wishHistory, WISH_LOG_MAX, buyFates, fateFor, fateName, fatesOf, MAX_CONS, STD_FATE_NAME, claimDaily, MYTHIC_GRADIENT, SPECIAL_GRADIENT, MYTHIC_PITY, MYTHIC_SOFT, RARITY_ORDER, equip, exchangeShards, FATE_NAME, FATE_PRICE, FIRST_TEN_PRICE, FRAMES, frameById, itemById, slotOf, SLOTS, wornIn, MAX_LEVEL, pull, PITY,
   RARITY, SHARDS_PER_FATE, TEN_FATE_PRICE, upgradeCost, upgradeFrame, wallet, constellate, consOf,
   bannerMythicals,
   setMythicTarget,
@@ -744,8 +744,8 @@ function WishShow({ results, onClose, kind = 'enhanced' }: { results: PullResult
 
 /** A rarity's name in its colour (Mythical in its gradient). */
 function RarityName({ r }: { r: Rarity }) {
-  return r === 'mythical'
-    ? <span style={{ background: MYTHIC_GRADIENT, WebkitBackgroundClip: 'text', color: 'transparent' }}>{t(RARITY[r].name)}</span>
+  return r === 'mythical' || r === 'special'
+    ? <span style={{ background: r === 'special' ? SPECIAL_GRADIENT : MYTHIC_GRADIENT, WebkitBackgroundClip: 'text', color: 'transparent' }}>{t(RARITY[r].name)}</span>
     : <span style={{ color: tierColor(r) }}>{t(RARITY[r].name)}</span>;
 }
 
@@ -1123,7 +1123,7 @@ function BannerInfo({ banner, onClose }: { banner: Banner; onClose: () => void }
           {/* the rates and the rules */}
           <div>
             <div className="mt-4 space-y-1.5 text-[13px] sm:mt-3">
-              {[...RARITY_ORDER].reverse().filter((r) => r !== 'mythical' || banner.mythical > 0).map((r) => (
+              {[...RARITY_ORDER].reverse().filter((r) => r !== 'special' && (r !== 'mythical' || banner.mythical > 0)).map((r) => (
                 <div key={r} className="flex justify-between border-b border-white/10 pb-1.5"><RarityName r={r} /><span>{r === 'mythical' ? `${String(banner.mythical).replace('.', ',')}%` : `${RARITY[r].weight}%`}</span></div>
               ))}
             </div>
