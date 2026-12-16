@@ -180,14 +180,14 @@ export function buyDeal(id: string, now = new Date()): BuyResult {
 // ---------------------------------------------------------------- the daily roulette
 export interface Slice { id: string; label: string; prize: Prize; weight: number; color: string }
 export const WHEEL: Slice[] = [
-  { id: 'c150', label: '150', prize: { coins: 150 }, weight: 28, color: '#6a3cff' },
-  { id: 'sh90', label: '90', prize: { shards: 90 }, weight: 18, color: '#2a8ad8' },
-  { id: 'std', label: '1', prize: { fates: { standard: 1 } }, weight: 14, color: '#d8622e' },
-  { id: 'xp', label: 'XP', prize: { xpCard: 1 }, weight: 8, color: '#2ab88a' },
-  { id: 'c300', label: '300', prize: { coins: 300 }, weight: 16, color: '#b03ad8' },
-  { id: 'enh', label: '1', prize: { fates: { enhanced: 1 } }, weight: 6, color: '#d83a7a' },
-  { id: 'coin', label: '2×', prize: { coinCard: 1 }, weight: 7, color: '#d8a02a' },
-  { id: 'ms50', label: '50', prize: { ms: 50 }, weight: 3, color: '#3a6aff' }
+  { id: 'c150', label: '150', prize: { coins: 150 }, weight: 28, color: '#25232c' },
+  { id: 'sh90', label: '90', prize: { shards: 90 }, weight: 18, color: '#1c2836' },
+  { id: 'std', label: '1', prize: { fates: { standard: 1 } }, weight: 14, color: '#25232c' },
+  { id: 'xp', label: 'XP', prize: { xpCard: 1 }, weight: 8, color: '#1b2d27' },
+  { id: 'c300', label: '300', prize: { coins: 300 }, weight: 16, color: '#25232c' },
+  { id: 'enh', label: '1', prize: { fates: { enhanced: 1 } }, weight: 6, color: '#2a2136' },
+  { id: 'coin', label: '2×', prize: { coinCard: 1 }, weight: 7, color: '#25232c' },
+  { id: 'ms50', label: '50', prize: { ms: 50 }, weight: 3, color: '#e8c27a' }
 ];
 export const spunToday = (now = new Date()) => count(`spin:${dayKey(now)}`) > 0;
 /** Spin once (free, once a day). Returns the slice it landed on, or null if today's spin is used. */

@@ -4232,4 +4232,5 @@ export const ID: Record<string, string> = {
   "Moonstone is the premium currency. Spend it for Fates, shards and Stardust at a much better rate.": "Moonstone itu mata uang premium. Tukar ke Fate, shard dan Stardust dengan harga jauh lebih murah.",
   "The first buy of each pack doubles it, every buy after that adds 20%. Buying is not open yet: for now you get Moonstone from achievements, level rewards, events and the roulette jackpot.": "Pembelian pertama tiap paket dapat dua kali lipat, pembelian berikutnya bonus 20%. Top up belum dibuka: untuk sekarang Moonstone didapat dari pencapaian, hadiah level, event dan jackpot roulette.",
   "One free spin every day. Land on Stardust, shards, a Fate or a boost card. The 50 Moonstone jackpot is the rarest.": "Satu putaran gratis tiap hari. Bisa dapat Stardust, shard, Fate atau kartu bonus. Jackpot 50 Moonstone paling langka.",
+  "Night market": "Pasar Malam",
 };

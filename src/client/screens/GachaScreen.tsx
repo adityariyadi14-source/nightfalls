@@ -759,43 +759,59 @@ function RarityName({ r }: { r: Rarity }) {
 const ITEM_LABEL: Record<Slot, string> = { frame: 'Avatar frame', card: 'Mafia card', polaroid: 'Undercover photo', dossier: 'Cold Case folder', sketchbook: 'Sketch Artist paper', casefile: 'Case of the Day notebook', moth: 'Luna skin' };
 
 // ------------------------------------------------------------------ screen
-/* ------------------------------------------------------------ the Shop, laid out like a mall
- * Categories down the left (a row of chips on a phone), tabs along the top, and a grid of item cards: the art on a
- * warm or violet tile, the name and a short line under it, the price on a pill. Tap a card to buy.
- * It grows with the screen: two cards a row on a phone, three on a big phone, four on a tablet, five on a laptop. */
+/* ------------------------------------------------------------ the Shop, a night market
+ * Dark like the rest of the app: charcoal cards with a hairline edge, the art on a soft glow in its own colour,
+ * one warm gold accent for prices, timers and the chosen tab, and red only for discounts.
+ * Categories down the left (a row of chips on a phone), tabs along the top, a grid of cards that grows with the
+ * screen: two a row on a phone, three on a big phone, four on a tablet, five on a laptop. */
 type MallCat = 'hot' | 'deals' | 'moon' | 'fates' | 'star' | 'trade' | 'boost' | 'wheel' | 'rewards';
 type MallItem = { key: string; name: string; art: ReactNode; price: ReactNode; tone: 'warm' | 'violet' | 'ice' | 'rose' | 'gold' | 'green'; badge?: string; sub?: string; count?: number; disabled?: boolean; soldOut?: string; onBuy: () => void };
-const TONE: Record<MallItem['tone'], [string, string, string]> = {
-  warm: ['#ffb14a', '#e8622e', '#3a1406'],
-  violet: ['#c46bff', '#6a2ad8', '#1a0838'],
-  ice: ['#6ad0ff', '#2a6ad8', '#06163a'],
-  rose: ['#ff8ab8', '#d83a7a', '#3a0618'],
-  gold: ['#ffe08a', '#d89a1a', '#3a2406'],
-  green: ['#7affc8', '#1aa878', '#062a1e']
-};
+/** each kind of item glows in one colour behind its art; the card itself stays dark */
+const TONE: Record<MallItem['tone'], string> = { warm: '#f0a35e', violet: '#9d8cff', ice: '#7cc4ff', rose: '#ff7f8f', gold: '#e8c27a', green: '#5fd4a0' };
+const GOLD = '#e8c27a';
+const SHOP_BG = '#0e0d12';
+const SHOP_CARD = '#17161d';
+const SHOP_LINE = 'rgba(255,255,255,0.07)';
 const SHOP_GAME_KINDS = ['moon', 'lup', 'dusk', 'ink', 'lamp', 'luna'] as const;
 const KIND_FOR: Record<FateKind, string> = { enhanced: 'Limited banners', standard: 'Standard banner', moon: 'Mafia cards', lup: 'Undercover photos', dusk: 'Cold Case folders', ink: 'Sketch papers', lamp: 'Case notebooks', luna: 'Luna skins' };
 const num = (n: number) => n.toLocaleString('id-ID');
 
+/** the shop's category icons: thin line drawings, like the rest of the app's icons */
+const CAT_PATH: Record<MallCat, string> = {
+  hot: 'M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.4 1.2-3.9 2.3-5 .3 1.6 1 2.6 2 3 0-3 .2-5.5.7-8z',
+  deals: 'M3.5 12.5 11 5h8v8l-7.5 7.5z M15.5 8.5h.01',
+  moon: 'M12 2.5 19.5 7v10L12 21.5 4.5 17V7z M14 8.5a3.8 3.8 0 1 0 0 7 3 3 0 1 1 0-7z',
+  fates: 'M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z',
+  star: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z',
+  trade: 'M12 3 18 9 12 21 6 9z M6 9h12',
+  boost: 'M13 2 4 14h7l-1 8 9-12h-7z',
+  wheel: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 3v18 M3 12h18 M5.6 5.6l12.8 12.8 M18.4 5.6 5.6 18.4',
+  rewards: 'M4 10h16v10H4z M3 7h18v3H3z M12 7v13 M12 7c-1.5-3.5-5.5-3.5-4.5-.5 M12 7c1.5-3.5 5.5-3.5 4.5-.5'
+};
+function CatIcon({ id, size = 17 }: { id: MallCat; size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0"><path d={CAT_PATH[id]} /></svg>;
+}
+
 function MallCard({ it, k }: { it: MallItem; k: number }) {
-  const [hi, mid, low] = TONE[it.tone];
+  const glow = TONE[it.tone];
   const off = it.disabled || !!it.soldOut;
+  const sale = it.badge?.startsWith('−');
   return (
-    <motion.button type="button" data-mall-item={it.key} data-buy={it.key} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(0.03 * k, 0.3), ...SPRING }} whileTap={off ? undefined : { scale: 0.95 }} disabled={off}
-      onClick={it.onBuy} className="group flex min-w-0 flex-col overflow-hidden rounded-[16px] text-left lg:rounded-[18px]" style={{ boxShadow: `0 6px 18px rgba(0,0,0,0.35), 0 0 0 1px ${hi}55`, opacity: off ? 0.62 : 1 }}>
-      {/* the art */}
-      <span className="relative flex aspect-[1/0.82] w-full items-center justify-center overflow-hidden" style={{ background: `repeating-radial-gradient(circle at 50% 46%, transparent 0 18px, rgba(255,255,255,0.07) 18px 20px), radial-gradient(circle at 50% 44%, ${hi}, ${mid} 62%, ${low})` }}>
-        {it.badge && <span className="absolute left-2 top-2 z-[1] max-w-[70%] truncate rounded-full bg-[#ff2d55] px-2 py-[1px] text-[10px] font-black uppercase tracking-wide text-white shadow sm:text-[11px]">{it.badge}</span>}
-        {it.count !== undefined && it.count > 1 && <span className="absolute right-2 top-2 z-[1] rounded-full bg-black/45 px-2 py-[1px] text-[12px] font-black text-white sm:text-[13px]">×{it.count}</span>}
-        <span className="scale-[0.86] transition-transform duration-300 group-hover:scale-100 min-[420px]:scale-100 lg:scale-110 lg:group-hover:scale-[1.18]" style={{ filter: 'drop-shadow(0 6px 10px rgba(0,0,0,0.45))' }}>{it.art}</span>
-        {it.soldOut && <span className="absolute inset-x-0 bottom-0 bg-black/60 py-1 text-center text-[11px] font-black uppercase tracking-wide text-white">{it.soldOut}</span>}
+    <motion.button type="button" data-mall-item={it.key} data-buy={it.key} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(0.025 * k, 0.25), ...SPRING }} whileTap={off ? undefined : { scale: 0.96 }} disabled={off}
+      onClick={it.onBuy} className="group flex min-w-0 flex-col overflow-hidden rounded-[16px] border text-left transition-colors duration-200 hover:border-white/20" style={{ background: SHOP_CARD, borderColor: SHOP_LINE, opacity: off ? 0.55 : 1 }}>
+      {/* the art on its glow */}
+      <span className="relative flex aspect-[1/0.78] w-full items-center justify-center overflow-hidden" style={{ background: `radial-gradient(58% 58% at 50% 46%, ${glow}38, ${glow}0d 60%, transparent 75%)` }}>
+        {it.badge && <span className="absolute left-2 top-2 z-[1] max-w-[72%] truncate rounded-[6px] px-1.5 py-[2px] text-[10px] font-bold tracking-wide sm:text-[11px]" style={sale ? { background: '#ff453a', color: '#fff' } : { background: 'rgba(232,194,122,0.16)', color: GOLD, boxShadow: 'inset 0 0 0 1px rgba(232,194,122,0.35)' }}>{it.badge}</span>}
+        {it.count !== undefined && it.count > 1 && <span className="absolute right-2 top-2 z-[1] rounded-[6px] bg-white/10 px-1.5 py-[2px] text-[11px] font-semibold tabular-nums text-white/85 sm:text-[12px]">×{it.count}</span>}
+        <span className="scale-[0.82] transition-transform duration-300 group-hover:scale-90 min-[420px]:scale-[0.92] min-[420px]:group-hover:scale-100 lg:scale-100 lg:group-hover:scale-[1.07]" style={{ filter: 'drop-shadow(0 8px 14px rgba(0,0,0,0.5))' }}>{it.art}</span>
+        {it.soldOut && <span className="absolute inset-x-0 bottom-0 bg-black/65 py-1 text-center text-[11px] font-semibold tracking-wide text-white/85 backdrop-blur-sm">{it.soldOut}</span>}
       </span>
-      {/* the name and one line */}
-      <span className="flex min-h-[46px] flex-col justify-center px-2 py-1.5 text-center sm:min-h-[52px] sm:px-2.5" style={{ background: `linear-gradient(180deg, ${mid}, ${low})` }}>
-        <span className="line-clamp-2 text-[12.5px] font-black leading-tight text-white sm:text-[14px] lg:text-[15px]" style={{ textShadow: '0 1px 0 #000, 0 0 6px rgba(0,0,0,0.5)' }}>{it.name}</span>
-        {it.sub && <span className="mt-0.5 truncate text-[10.5px] font-semibold text-white/80 sm:text-[11.5px]">{it.sub}</span>}
+      {/* the name, one line, the price */}
+      <span className="flex flex-1 flex-col gap-0.5 px-2.5 pb-2.5 pt-2 sm:px-3">
+        <span className="line-clamp-2 text-[13px] font-semibold leading-snug text-white sm:text-[14px]">{it.name}</span>
+        {it.sub && <span className="truncate text-[11px] text-white/45 sm:text-[12px]">{it.sub}</span>}
+        <span className="mt-auto flex items-center gap-1.5 pt-2 text-[14px] font-bold tabular-nums sm:text-[15px]" style={{ color: GOLD }}>{it.price}</span>
       </span>
-      <span className="flex h-9 w-full items-center justify-center gap-1.5 border-t border-dotted border-black/25 text-[14px] font-black tabular-nums text-[#2a1a10] sm:h-10 sm:text-[16px]" style={{ background: 'linear-gradient(180deg, #ffffff, #dcdce6)' }}>{it.price}</span>
     </motion.button>
   );
 }
@@ -822,10 +838,10 @@ function DealArt({ d }: { d: Deal }) {
 function MiniWheel({ size = 64 }: { size?: number }) {
   return (
     <svg viewBox="-50 -50 100 100" width={size} height={size} aria-hidden>
-      {WHEEL.map((s, i) => { const a0 = (i * 45 - 90) * Math.PI / 180, a1 = ((i + 1) * 45 - 90) * Math.PI / 180; return <path key={s.id} d={`M0 0 L${46 * Math.cos(a0)} ${46 * Math.sin(a0)} A46 46 0 0 1 ${46 * Math.cos(a1)} ${46 * Math.sin(a1)} Z`} fill={s.color} stroke="#fff" strokeWidth="1.5" />; })}
-      <circle r="47" fill="none" stroke="#ffe08a" strokeWidth="3" />
-      <circle r="9" fill="#fff" stroke="#ffe08a" strokeWidth="3" />
-      <path d="M0 -50 L-6 -38 L6 -38 Z" fill="#ff2d55" />
+      {WHEEL.map((s, i) => { const a0 = (i * 45 - 90) * Math.PI / 180, a1 = ((i + 1) * 45 - 90) * Math.PI / 180; return <path key={s.id} d={`M0 0 L${46 * Math.cos(a0)} ${46 * Math.sin(a0)} A46 46 0 0 1 ${46 * Math.cos(a1)} ${46 * Math.sin(a1)} Z`} fill={s.color} stroke="rgba(232,194,122,0.5)" strokeWidth="1" />; })}
+      <circle r="47" fill="none" stroke={GOLD} strokeWidth="2.5" />
+      <circle r="10" fill={GOLD} />
+      <path d="M0 -50 L-6 -38 L6 -38 Z" fill={GOLD} />
     </svg>
   );
 }
@@ -833,9 +849,9 @@ function MiniWheel({ size = 64 }: { size?: number }) {
 /** a strip above a grid: what the limits are and when they come back */
 function ShopStrip({ text, end }: { text: string; end?: number }) {
   return (
-    <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[12px] bg-black/35 px-3 py-2 text-[11.5px] text-white/85 sm:text-[13px]">
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[12px] border px-3 py-2 text-[12px] text-white/60 sm:text-[13px]" style={{ borderColor: SHOP_LINE, background: 'rgba(255,255,255,0.025)' }}>
       <span>{text}</span>
-      {end && <span className="flex items-center gap-1.5 font-semibold text-[#ffe08a]">{t('Resets in')} <EndsIn end={end} /></span>}
+      {end && <span className="flex items-center gap-1.5 font-semibold tabular-nums" style={{ color: GOLD }}>{t('Resets in')} <EndsIn end={end} /></span>}
     </div>
   );
 }
@@ -865,7 +881,7 @@ function Roulette() {
   };
   const r = 46;
   return (
-    <div data-roulette className="mt-3 flex flex-col items-center gap-4 rounded-[18px] bg-black/30 px-3 py-5 md:flex-row md:items-center md:justify-center md:gap-10 md:py-8">
+    <div data-roulette className="mt-3 flex flex-col items-center gap-5 rounded-[18px] border px-3 py-6 md:flex-row md:items-center md:justify-center md:gap-12 md:py-9" style={{ borderColor: SHOP_LINE, background: `radial-gradient(60% 70% at 35% 50%, rgba(232,194,122,0.08), transparent 70%)` }}>
       <div className="relative w-full max-w-[300px]" style={{ aspectRatio: '1' }}>
         {/* the wheel turns inside a round clip, so its turned corners never push the page sideways */}
         <div className="absolute inset-0 overflow-hidden rounded-full">
@@ -874,35 +890,35 @@ function Roulette() {
             const a0 = (i * 45 - 90) * Math.PI / 180, a1 = ((i + 1) * 45 - 90) * Math.PI / 180;
             return (
               <g key={s.id}>
-                <path d={`M0 0 L${r * Math.cos(a0)} ${r * Math.sin(a0)} A${r} ${r} 0 0 1 ${r * Math.cos(a1)} ${r * Math.sin(a1)} Z`} fill={s.color} stroke="rgba(255,255,255,0.85)" strokeWidth="0.8" />
+                <path d={`M0 0 L${r * Math.cos(a0)} ${r * Math.sin(a0)} A${r} ${r} 0 0 1 ${r * Math.cos(a1)} ${r * Math.sin(a1)} Z`} fill={s.color} stroke="rgba(232,194,122,0.45)" strokeWidth="0.5" />
                 {/* a label that would rest upside down (the bottom half, where the wheel stops) is turned round to read upright */}
                 {(() => { const mid = i * 45 + 22.5, at = (((mid + turn) % 360) + 360) % 360, flip = at > 90 && at < 270; return (
                 <g transform={`rotate(${mid}) translate(0 -27)${flip ? ' rotate(180)' : ''}`}>
-                  <text y={flip ? 12.5 : -4} textAnchor="middle" fontSize="8.5" fontWeight="900" fill="#fff" style={{ paintOrder: 'stroke', stroke: 'rgba(0,0,0,0.35)', strokeWidth: 1.2 }}>{s.label}</text>
-                  <text y={flip ? 0 : 3.5} textAnchor="middle" fontSize="3.3" fontWeight="700" fill="#fff" opacity="0.92">{t(SLICE_SHORT[s.id])}</text>
+                  <text y={flip ? 12.5 : -4} textAnchor="middle" fontSize="8.5" fontWeight="800" fill={s.id === 'ms50' ? '#1c1408' : '#fff'}>{s.label}</text>
+                  <text y={flip ? 0 : 3.5} textAnchor="middle" fontSize="3.3" fontWeight="600" fill={s.id === 'ms50' ? '#1c1408' : GOLD} opacity="0.9">{t(SLICE_SHORT[s.id])}</text>
                 </g>); })()}
               </g>
             );
           })}
-          {Array.from({ length: 16 }, (_, k) => <circle key={k} cx={48 * Math.cos(k * Math.PI / 8)} cy={48 * Math.sin(k * Math.PI / 8)} r="1.3" fill={k % 2 ? '#fff' : '#ffe08a'} />)}
-          <circle r="48" fill="none" stroke="#ffe08a" strokeWidth="2.2" />
+          {Array.from({ length: 16 }, (_, k) => <circle key={k} cx={48 * Math.cos(k * Math.PI / 8)} cy={48 * Math.sin(k * Math.PI / 8)} r="0.9" fill={GOLD} opacity={k % 2 ? 0.5 : 1} />)}
+          <circle r="48" fill="none" stroke={GOLD} strokeWidth="1.6" />
         </svg>
         </div>
-        <span className="absolute left-1/2 top-[-4px] h-0 w-0 -translate-x-1/2 border-x-[12px] border-t-[22px] border-x-transparent border-t-[#ff2d55]" style={{ filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.5))' }} />
-        <button type="button" data-spin onClick={go} disabled={used || rolling} className="absolute left-1/2 top-1/2 flex h-[30%] w-[30%] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-4 border-[#ffe08a] text-[13px] font-black uppercase leading-tight text-white sm:text-[15px]" style={{ background: used || rolling ? '#3a2a5a' : 'radial-gradient(circle at 40% 35%, #ff6a8a, #d81a4a)', boxShadow: '0 4px 14px rgba(0,0,0,0.5)' }}>
+        <span className="absolute left-1/2 top-[-4px] h-0 w-0 -translate-x-1/2 border-x-[10px] border-t-[18px] border-x-transparent border-t-[#e8c27a]" style={{ filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.5))' }} />
+        <button type="button" data-spin onClick={go} disabled={used || rolling} className="absolute left-1/2 top-1/2 flex h-[28%] w-[28%] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full text-[13px] font-bold uppercase leading-tight tracking-wide sm:text-[15px]" style={used || rolling ? { background: '#26252c', color: 'rgba(235,235,245,0.55)', boxShadow: `inset 0 0 0 1.5px ${SHOP_LINE}, 0 4px 14px rgba(0,0,0,0.5)` } : { background: `linear-gradient(180deg, #f3d79c, #c99a4e)`, color: '#1c1408', boxShadow: '0 4px 16px rgba(232,194,122,0.35)' }}>
           {rolling ? '…' : used ? t('Done') : t('Spin')}
           {!used && !rolling && <span className="text-[9px] font-bold normal-case opacity-90 sm:text-[10px]">{t('Free')}</span>}
         </button>
       </div>
       <div className="max-w-[20rem] text-center md:text-left">
-        <div className="text-[20px] font-black italic text-white sm:text-[24px]">{t('Daily Roulette')}</div>
-        <p className="mt-1 text-[13px] text-white/80 sm:text-[14px]">{t('One free spin every day. Land on Stardust, shards, a Fate or a boost card. The 50 Moonstone jackpot is the rarest.')}</p>
+        <div className="text-[20px] font-bold tracking-tight text-white sm:text-[24px]" style={{ fontFamily: IOS.display }}>{t('Daily Roulette')}</div>
+        <p className="mt-1.5 text-[13px] leading-relaxed text-white/55 sm:text-[14px]">{t('One free spin every day. Land on Stardust, shards, a Fate or a boost card. The 50 Moonstone jackpot is the rarest.')}</p>
         {won !== null && (
-          <motion.div data-roulette-won initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={SPRING} className="mt-3 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-[15px] font-black text-[#2a1a10]">
-            🎉 {t('You won')} {WHEEL[won].label} {t(SLICE_WORD[WHEEL[won].id])}
+          <motion.div data-roulette-won initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={SPRING} className="mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-[14px] font-semibold" style={{ background: 'rgba(232,194,122,0.14)', color: GOLD, boxShadow: 'inset 0 0 0 1px rgba(232,194,122,0.35)' }}>
+            {t('You won')} {WHEEL[won].label} {t(SLICE_WORD[WHEEL[won].id])}
           </motion.div>
         )}
-        {used && won === null && <div className="mt-3 flex items-center justify-center gap-1.5 text-[13px] font-semibold text-[#ffe08a] md:justify-start">{t('Next spin in')} <EndsIn end={dayEnds()} /></div>}
+        {used && won === null && <div className="mt-3 flex items-center justify-center gap-1.5 text-[13px] font-semibold tabular-nums md:justify-start" style={{ color: GOLD }}>{t('Next spin in')} <EndsIn end={dayEnds()} /></div>}
       </div>
     </div>
   );
@@ -918,7 +934,7 @@ function ShopMall() {
   const buy = (n: 1 | 10, kind: FateKind) => () => {
     if (buyFates(n, kind)) { sfx.coin(); toast(t('+{n} {item}', { n, item: t(fateName(kind)) }), 'success'); } else poor('coins');
   };
-  const coin = (n: number, old?: number) => <><CoinIcon size={16} />{num(n)}{old && <span className="ml-1 text-[11px] font-semibold text-black/40 line-through">{num(old)}</span>}</>;
+  const coin = (n: number, old?: number) => <><CoinIcon size={16} />{num(n)}{old && <span className="ml-1 text-[11px] font-medium text-white/30 line-through">{num(old)}</span>}</>;
   const shard = (n: number) => <><ShardIcon size={15} />{num(n)}</>;
   const moon = (n: number) => <><MoonstoneIcon size={16} />{num(n)}</>;
   const fateItem = (kind: FateKind, n: 1 | 10, tone: MallItem['tone']): MallItem => {
@@ -968,7 +984,7 @@ function ShopMall() {
   };
   const spun = spunToday();
   const wheelItem: MallItem = { key: 'wheel', name: t('Daily Roulette'), art: <MiniWheel />, tone: 'violet', badge: spun ? undefined : t('Free'), sub: spun ? t('Come back tomorrow') : t('One free spin today'), price: <>{t(spun ? 'Look' : 'Spin')} ›</>, onBuy: () => { sfx.click(); setCat('wheel'); setSub(0); } };
-  const rewardsItem: MallItem = { key: 'rewards', name: t('Rewards'), art: <span className="text-[56px] leading-none">🎁</span>, tone: 'rose', badge: claimable() > 0 ? String(claimable()) : undefined, sub: t('Streak, missions, achievements'), price: <>{t('Open')} ›</>, onBuy: () => { sfx.click(); navigate('/rewards'); } };
+  const rewardsItem: MallItem = { key: 'rewards', name: t('Rewards'), art: <span style={{ color: GOLD }}><CatIcon id="rewards" size={56} /></span>, tone: 'gold', badge: claimable() > 0 ? String(claimable()) : undefined, sub: t('Streak, missions, achievements'), price: <>{t('Open')} ›</>, onBuy: () => { sfx.click(); navigate('/rewards'); } };
   const moonArt = (m: MoonItem) => m.icon === 'shards' ? <ShardIcon size={56} /> : m.icon === 'coins' ? <StardustIcon size={58} /> : m.icon === 'cards' ? <span className="flex items-center"><BoostArt kind="xp" size={50} /><span className="-ml-3 rotate-6"><BoostArt kind="coin" size={50} /></span></span> : <FateIcon size={m.count ? 66 : 56} kind={m.icon} />;
   const moonItem = (m: MoonItem): MallItem => ({
     key: m.id, name: t(m.name), art: moonArt(m), tone: 'ice', count: m.count, price: moon(m.cost), disabled: w.moonstones < m.cost, sub: t('Paid with Moonstone'),
@@ -1015,55 +1031,65 @@ function ShopMall() {
   const cur = CATS.find((c) => c.id === cat)!;
   const tab = cur.tabs[Math.min(sub, cur.tabs.length - 1)];
   return (
-    <div data-shop-mall className="mt-3 overflow-hidden rounded-[24px] p-[2px]" style={{ background: 'linear-gradient(135deg, #ff6ab8, #8a4aff 45%, #3a8aff)' }}>
-      <div className="overflow-hidden rounded-[22px]" style={{ background: 'linear-gradient(160deg, #6a3cff 0%, #4a2ad0 40%, #2a5ad8 100%)' }}>
-        {/* the bar: name and purse */}
-        <div className="flex flex-wrap items-center gap-2 bg-black/55 px-3 py-2.5 sm:px-4 sm:py-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-[18px] sm:h-11 sm:w-11 sm:text-[22px]">🛒</span>
-          <span className="text-[20px] font-black italic tracking-wide text-white sm:text-[26px]">{t('Shop')}</span>
-          <span className="ml-auto flex items-center gap-1.5 rounded-full border border-white/20 bg-black/40 px-3 py-1 text-[14px] font-black tabular-nums text-white sm:text-[17px]"><CoinIcon size={16} />{num(w.coins)}</span>
-          <span className="flex items-center gap-1.5 rounded-full border border-white/20 bg-black/40 px-3 py-1 text-[14px] font-black tabular-nums text-white sm:text-[17px]"><ShardIcon size={14} />{num(w.shards)}</span>
-          <button type="button" data-moon-purse onClick={() => { sfx.select(); setCat('moon'); setSub(0); }} className="flex items-center gap-1.5 rounded-full border border-[#9fd8ff]/50 bg-black/40 px-3 py-1 text-[14px] font-black tabular-nums text-white sm:text-[17px]"><MoonstoneIcon size={16} />{num(w.moonstones)}</button>
-        </div>
-        <div className="flex flex-col gap-3 p-2.5 sm:p-3 md:flex-row md:p-4">
-          {/* categories */}
-          <nav className="flex shrink-0 gap-2 overflow-x-auto rounded-[16px] bg-[#14102a]/85 p-2 [scrollbar-width:none] md:w-[176px] md:flex-col md:self-start md:overflow-visible lg:w-[200px]">
-            {CATS.map((c) => (
+    <div data-shop-mall className="mt-3 overflow-hidden rounded-[22px] border" style={{ background: SHOP_BG, borderColor: SHOP_LINE }}>
+      {/* the bar: name and purse */}
+      <div className="flex flex-wrap items-center gap-2 border-b px-3 py-3 sm:px-5 sm:py-4" style={{ borderColor: SHOP_LINE, background: 'linear-gradient(180deg, rgba(232,194,122,0.07), transparent)' }}>
+        <span className="mr-auto flex flex-col leading-tight">
+          <span className="text-[22px] font-bold tracking-tight text-white sm:text-[26px]" style={{ fontFamily: IOS.display }}>{t('Shop')}</span>
+          <span className="text-[11px] font-medium uppercase tracking-[0.14em] sm:text-[12px]" style={{ color: GOLD }}>{t('Night market')}</span>
+        </span>
+        {([[<CoinIcon key="c" size={15} />, w.coins], [<ShardIcon key="s" size={13} />, w.shards]] as [ReactNode, number][]).map(([ic, n], i) => (
+          <span key={i} className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold tabular-nums text-white sm:text-[15px]" style={{ background: IOS.fill2 }}>{ic}{num(n)}</span>
+        ))}
+        <button type="button" data-moon-purse onClick={() => { sfx.select(); setCat('moon'); setSub(0); }} className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold tabular-nums text-white sm:text-[15px]" style={{ background: 'rgba(124,196,255,0.12)', boxShadow: 'inset 0 0 0 1px rgba(124,196,255,0.3)' }}><MoonstoneIcon size={15} />{num(w.moonstones)}<span className="ml-0.5 text-[13px] leading-none text-[#9fd8ff]">+</span></button>
+      </div>
+      <div className="flex flex-col gap-3 p-3 md:flex-row md:gap-5 md:p-5">
+        {/* categories */}
+        <nav className="-mx-3 flex shrink-0 gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] md:mx-0 md:w-[184px] md:flex-col md:self-start md:overflow-visible md:px-0 lg:w-[200px]">
+          {CATS.map((c) => {
+            const on = cat === c.id;
+            return (
               <button key={c.id} type="button" data-mall-cat={c.id} onClick={() => { sfx.select(); setCat(c.id); setSub(0); }}
-                className="relative flex shrink-0 items-center gap-2 rounded-[12px] px-3 py-2.5 text-left text-[13px] font-bold text-white/85 transition lg:text-[15px]" style={cat === c.id ? { background: '#24183e', boxShadow: '0 0 0 2px #ff5fa8, 0 0 14px rgba(255,95,168,0.45)' } : { background: 'rgba(255,255,255,0.04)' }}>
-                <span className="text-[16px] lg:text-[18px]">{c.icon}</span><span className="whitespace-nowrap">{t(c.label)}</span>
-                {c.id === 'rewards' && claimable() > 0 && <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-[#ff2d55] px-1 text-[11px] text-white">{claimable()}</span>}
-                {c.dot && <span className="ml-auto h-2.5 w-2.5 rounded-full bg-[#ff2d55]" />}
+                className="relative flex shrink-0 items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-[13px] font-medium transition-colors md:py-2.5 lg:text-[14px]" style={on ? { background: 'rgba(232,194,122,0.12)', color: GOLD } : { background: 'rgba(255,255,255,0.035)', color: 'rgba(235,235,245,0.7)' }}>
+                {on && <span className="absolute inset-y-2 left-0 hidden w-[3px] rounded-full md:block" style={{ background: GOLD }} />}
+                <CatIcon id={c.id} /><span className="whitespace-nowrap">{t(c.label)}</span>
+                {c.id === 'rewards' && claimable() > 0 && <span className="ml-auto flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#ff453a] px-1 text-[11px] font-semibold text-white">{claimable()}</span>}
+                {c.dot && <span className="ml-auto h-2 w-2 rounded-full bg-[#ff453a]" />}
               </button>
-            ))}
-          </nav>
-          <div className="min-w-0 flex-1">
-            {/* tabs */}
-            <div className="flex gap-1 overflow-x-auto rounded-full bg-black/45 p-1 [scrollbar-width:none]">
-              {cur.tabs.map((tb, k) => (
-                <button key={tb.label} type="button" data-mall-tab={k} onClick={() => { sfx.click(); setSub(k); }} className="relative shrink-0 rounded-full px-4 py-1.5 text-[14px] font-black italic text-white lg:text-[16px]">
-                  {tab === tb && <motion.span layoutId="mall-tab" className="absolute inset-0 rounded-full" style={{ background: 'linear-gradient(90deg, #ff5fa8, #ff8ac8)', boxShadow: '0 0 12px rgba(255,95,168,0.55)' }} />}
-                  <span className="relative">{t(tb.label)}</span>
-                </button>
-              ))}
-            </div>
-            {tab.strip}
-            {/* the goods */}
-            <AnimatePresence mode="wait">
-              <motion.div key={`${cat}-${sub}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
-                {tab.body ?? (
-                  <div className="mt-3 grid grid-cols-2 gap-2.5 min-[520px]:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5">
-                    {tab.items!.map((it, k) => <MallCard key={it.key} it={it} k={k} />)}
-                  </div>
-                )}
-              </motion.div>
-            </AnimatePresence>
+            );
+          })}
+        </nav>
+        <div className="min-w-0 flex-1">
+          {/* the category's name and its tabs */}
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <h3 className="text-[18px] font-bold tracking-tight text-white sm:text-[20px]" style={{ fontFamily: IOS.display }}>{t(cur.label)}</h3>
+            {cur.tabs.length > 1 && (
+              <div className="flex gap-0.5 rounded-[9px] p-0.5" style={{ background: IOS.fill2 }}>
+                {cur.tabs.map((tb, k) => (
+                  <button key={tb.label} type="button" data-mall-tab={k} onClick={() => { sfx.click(); setSub(k); }} className="relative shrink-0 rounded-[7px] px-3 py-1 text-[13px] font-semibold text-white/85 lg:text-[14px]">
+                    {tab === tb && <motion.span layoutId="mall-tab" transition={SPRING} className="absolute inset-0 rounded-[7px]" style={{ background: '#3a3a40', boxShadow: '0 1px 3px rgba(0,0,0,0.4)' }} />}
+                    <span className="relative">{t(tb.label)}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
+          {tab.strip}
+          {/* the goods */}
+          <AnimatePresence mode="wait">
+            <motion.div key={`${cat}-${sub}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
+              {tab.body ?? (
+                <div className="mt-3 grid grid-cols-2 gap-2.5 min-[520px]:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5">
+                  {tab.items!.map((it, k) => <MallCard key={it.key} it={it} k={k} />)}
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
         </div>
-        <div className="flex flex-col gap-1 bg-black/45 px-4 py-2.5 text-[11px] text-white/70 sm:flex-row sm:items-center sm:justify-between sm:text-[12.5px]">
-          <span>{t('Earn Stardust: +20 for every game you finish, +40 more when you win, and a daily bonus.')}</span>
-          <span className="shrink-0 font-bold">{t('Duplicates turn into shards.')}</span>
-        </div>
+      </div>
+      <div className="flex flex-col gap-1 border-t px-4 py-3 text-[11px] text-white/40 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:text-[12px]" style={{ borderColor: SHOP_LINE }}>
+        <span>{t('Earn Stardust: +20 for every game you finish, +40 more when you win, and a daily bonus.')}</span>
+        <span className="shrink-0">{t('Duplicates turn into shards.')}</span>
       </div>
     </div>
   );
