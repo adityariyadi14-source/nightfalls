@@ -1,13 +1,18 @@
 import { useEffect, useRef } from 'react';
 import { useCalm } from '../lib/motion';
 
-/* Fireworks on a canvas: rockets climb with a spark trail, burst into a shower of colour that falls and fades,
- * some crackle into a second burst. `rate` is rockets per second; `burst` fires a volley straight away. */
+/* Fireworks on a canvas: a rocket climbs slowly on a thin spark trail, opens into a wide shower that hangs,
+ * drifts down and fades, and a few leave a glitter of falling sparks. Everything runs on real time, so a
+ * 120 Hz phone shows the same calm show as a 60 Hz one. `rate` is rockets per second (each launch waits for
+ * its own gap, so they never come in clumps); `burst` fires a few one after another, half a second apart. */
 
-const COLORS = ['#ff4d5a', '#ffd24a', '#4dd68a', '#5ab4ff', '#ff8af0', '#ffffff', '#ff9a3a', '#b48cff'];
-interface Part { x: number; y: number; vx: number; vy: number; life: number; max: number; c: string; r: number; rocket?: boolean; crackle?: boolean; ty?: number }
+const COLORS = ['#ff6b78', '#ffd24a', '#6fe0a0', '#7cc4ff', '#ff9cf2', '#fff4d6', '#ffae5a', '#c4a4ff'];
+interface Part { x: number; y: number; vx: number; vy: number; life: number; max: number; c: string; r: number; rocket?: boolean; glitter?: boolean; ty?: number; trail?: number }
 
-export function Fireworks({ rate = 1.2, burst = 0, z = 70, className = 'fixed inset-0' }: { rate?: number; burst?: number; z?: number; className?: string }) {
+/** at most this many showers in the sky at once */
+const MAX_AIR = 4;
+
+export function Fireworks({ rate = 0.7, burst = 0, z = 70, className = 'fixed inset-0' }: { rate?: number; burst?: number; z?: number; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const calm = useCalm();
   useEffect(() => {
@@ -21,52 +26,75 @@ export function Fireworks({ rate = 1.2, burst = 0, z = 70, className = 'fixed in
     size();
     window.addEventListener('resize', size);
     const parts: Part[] = [];
+    let air = 0;
+    const pick = () => COLORS[Math.floor(Math.random() * COLORS.length)];
     const launch = () => {
-      const x = W * (0.15 + Math.random() * 0.7);
-      parts.push({ x, y: H + 10, vx: (Math.random() - 0.5) * 1.2, vy: -(H * 0.012 + 6 + Math.random() * 3), life: 0, max: 200, c: COLORS[Math.floor(Math.random() * COLORS.length)], r: 2.2, rocket: true, ty: H * (0.15 + Math.random() * 0.3) });
+      if (air >= MAX_AIR || W === 0) return;
+      air++;
+      const x = W * (0.18 + Math.random() * 0.64);
+      const ty = H * (0.14 + Math.random() * 0.28);
+      // just enough speed to reach the top, about 1.4 s of climbing
+      const vy = -Math.sqrt(2 * 0.045 * (H + 10 - ty));
+      parts.push({ x, y: H + 10, vx: (Math.random() - 0.5) * 0.5, vy, life: 0, max: 400, c: pick(), r: 1.8, rocket: true, ty });
     };
-    const explode = (p: Part, n = 70, crackle = true) => {
-      const c2 = Math.random() < 0.35 ? COLORS[Math.floor(Math.random() * COLORS.length)] : p.c;
-      const ring = Math.random() < 0.3;
+    const explode = (p: Part) => {
+      const n = 46 + Math.floor(Math.random() * 18);
+      const two = Math.random() < 0.4 ? pick() : p.c;
+      const ring = Math.random() < 0.25;
+      const willow = !ring && Math.random() < 0.3;
       for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2 + Math.random() * 0.1;
-        const sp = ring ? 4.2 : 1 + Math.random() * 4.4;
-        parts.push({ x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: 55 + Math.random() * 35, c: i % 2 ? p.c : c2, r: 1.6 + Math.random() * 1.2, crackle: crackle && Math.random() < 0.12 });
+        const a = (i / n) * Math.PI * 2 + Math.random() * 0.08;
+        const sp = ring ? 2.1 : 0.5 + Math.random() * 2.1;
+        parts.push({
+          x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0,
+          max: willow ? 150 + Math.random() * 40 : 100 + Math.random() * 50,
+          c: willow ? '#ffd98a' : i % 2 ? p.c : two, r: 1.5 + Math.random() * 0.9, glitter: willow || Math.random() < 0.08
+        });
       }
+      // a soft flash where it opened
+      parts.push({ x: p.x, y: p.y, vx: 0, vy: 0, life: 0, max: 14, c: '#fff6e0', r: 18 });
     };
-    for (let i = 0; i < burst; i++) setTimeout(launch, i * 180);
-    let acc = 0, last = performance.now(), raf = 0;
+    const timers: number[] = [];
+    for (let i = 0; i < burst; i++) timers.push(window.setTimeout(launch, 250 + i * 520));
+    // each launch waits a gap around 1/rate, with a little play so they never line up
+    let nextAt = performance.now() + (burst ? burst * 520 + 400 : 300);
+    const gap = () => (1000 / Math.max(0.05, rate)) * (0.7 + Math.random() * 0.6);
+    let last = performance.now(), raf = 0;
     const tick = (now: number) => {
       const dt = Math.min(50, now - last); last = now;
-      acc += (dt / 1000) * rate;
-      while (acc >= 1) { launch(); acc -= 1; }
-      if (Math.random() < (dt / 1000) * rate - Math.floor((dt / 1000) * rate)) launch();
+      const f = dt / 16.667;
+      if (rate > 0 && now >= nextAt) { launch(); nextAt = now + gap(); }
       g.globalCompositeOperation = 'destination-out';
-      g.fillStyle = 'rgba(0,0,0,0.22)';
+      g.fillStyle = `rgba(0,0,0,${Math.min(0.5, 0.1 * f)})`;
       g.fillRect(0, 0, W, H);
       g.globalCompositeOperation = 'lighter';
       for (let i = parts.length - 1; i >= 0; i--) {
         const p = parts[i];
-        p.life++;
+        p.life += f;
         if (p.rocket) {
-          p.x += p.vx; p.y += p.vy; p.vy += 0.12;
+          p.x += p.vx * f; p.y += p.vy * f; p.vy += 0.045 * f;
           g.fillStyle = '#fff3c4'; g.beginPath(); g.arc(p.x, p.y, p.r, 0, Math.PI * 2); g.fill();
-          if (Math.random() < 0.6) parts.push({ x: p.x, y: p.y, vx: (Math.random() - 0.5) * 0.6, vy: 1 + Math.random(), life: 0, max: 18, c: '#ffb84a', r: 1.1 });
-          if (p.y <= (p.ty ?? 0) || p.vy >= 0) { parts.splice(i, 1); explode(p); }
+          p.trail = (p.trail ?? 0) + f;
+          if (p.trail > 1.5) { p.trail = 0; parts.push({ x: p.x, y: p.y, vx: (Math.random() - 0.5) * 0.3, vy: 0.4 + Math.random() * 0.4, life: 0, max: 26, c: '#ffb84a', r: 1 }); }
+          if (p.y <= (p.ty ?? 0) || p.vy >= 0) { parts.splice(i, 1); air = Math.max(0, air - 1); explode(p); }
           continue;
         }
-        p.x += p.vx; p.y += p.vy; p.vx *= 0.975; p.vy = p.vy * 0.975 + 0.06;
+        const drag = Math.pow(0.982, f);
+        p.vx *= drag; p.vy = p.vy * drag + 0.018 * f;
+        p.x += p.vx * f; p.y += p.vy * f;
         const k = 1 - p.life / p.max;
-        if (k <= 0) { if (p.crackle) explode({ ...p, c: '#fff6d0' }, 8, false); parts.splice(i, 1); continue; }
-        g.globalAlpha = Math.max(0, k);
+        if (k <= 0) { parts.splice(i, 1); continue; }
+        // glitter twinkles as it falls
+        const tw = p.glitter && k < 0.6 ? (Math.random() < 0.5 ? 0.25 : 1) : 1;
+        g.globalAlpha = Math.max(0, Math.min(1, k * 1.4)) * tw * (p.r > 10 ? 0.35 : 1);
         g.fillStyle = p.c;
-        g.beginPath(); g.arc(p.x, p.y, p.r * (0.6 + k * 0.6), 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(p.x, p.y, p.r > 10 ? p.r * (1 - k * 0.3) : p.r * (0.5 + k * 0.6), 0, Math.PI * 2); g.fill();
         g.globalAlpha = 1;
       }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', size); };
+    return () => { cancelAnimationFrame(raf); timers.forEach(clearTimeout); window.removeEventListener('resize', size); };
   }, [calm, rate, burst]);
   if (calm) return null;
   return <canvas ref={ref} aria-hidden className={`pointer-events-none ${className}`} style={{ zIndex: z, width: '100%', height: '100%' }} />;
