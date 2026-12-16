@@ -127,7 +127,7 @@ export default function App() {
           {route.name === 'admin' && <AdminScreen />}
           {route.name === 'shop' && <GachaScreen tab="shop" />}
           {route.name === 'account' && <ProfileScreen />}
-          {route.name === 'rewards' && <RewardsScreen />}
+          {route.name === 'rewards' && <RewardsScreen key={route.tab ?? 'daily'} start={route.tab} />}
           {route.name === 'christmas' && <XmasEvent />}
           {route.name === 'newyear' && <NewYear />}
           {route.name === 'lantern' && <LanternEvent />}

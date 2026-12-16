@@ -10,7 +10,7 @@ import { FlexPicker, openProfile } from '../components/PlayerProfile';
 import { IOS } from '../components/ios';
 import { FRAMES, countedOwned, isEventTier, itemById, myFrame, RARITY, slotOf, wallet, type Slot } from '../lib/cosmetics';
 import { myFlex, useSocial, type FlexItem } from '../lib/social';
-import { ACHIEVEMENTS, achState, stats } from '../lib/progress';
+import { ACHIEVEMENTS, XP_EACH, achState, nextLevelMilestone, playerLevel, playerXp, stats } from '../lib/progress';
 import { usePrefs, type Prefs } from '../lib/prefs';
 import { navigate } from '../lib/router';
 import { sfx } from '../lib/audio';
@@ -43,26 +43,15 @@ function useSize() {
   return s;
 }
 
-/** The player's level: grows with games, wins, achievements and the collection. */
-export const XP_EACH = { game: 10, win: 6, ach: 25, skin: 3 };
-/** XP needed to reach a level: 12·(L−1)². */
-export const xpFor = (lv: number) => 12 * (lv - 1) * (lv - 1);
-export function playerXp(p: Prefs) {
-  const s = stats();
-  const ach = ACHIEVEMENTS.filter((a) => (p.achClaimed ?? []).includes(a.id)).length;
-  const skins = wallet().owned.length;
-  const parts = { game: s.games * XP_EACH.game, win: s.wins * XP_EACH.win, ach: ach * XP_EACH.ach, skin: skins * XP_EACH.skin };
-  const xp = parts.game + parts.win + parts.ach + parts.skin;
-  const level = Math.min(99, Math.floor(Math.sqrt(xp / 12)) + 1);
-  return { xp, level, from: xpFor(level), to: level >= 99 ? xpFor(99) : xpFor(level + 1), parts };
-}
-export function playerLevel(p: Prefs) { return playerXp(p).level; }
+// the level lives in progress.ts now (milestones pay out from it); kept here for older imports
+export { XP_EACH, playerLevel, playerXp, xpFor } from '../lib/progress';
 
 /** The XP bar under the name; a tap tells where XP comes from. */
 function XpBar({ p, accent }: { p: Prefs; accent: string }) {
   const [open, setOpen] = useState(false);
   const x = playerXp(p);
   const max = x.level >= 99;
+  const nextMile = nextLevelMilestone();
   const k = max ? 1 : (x.xp - x.from) / (x.to - x.from);
   const rows: [string, string, number][] = [
     [t('Finished game'), `+${XP_EACH.game}`, x.parts.game],
@@ -87,6 +76,7 @@ function XpBar({ p, accent }: { p: Prefs; accent: string }) {
             <div key={l} className="flex justify-between gap-3 py-0.5"><span>{l} <b className="text-white">{each}</b></span><span className="tabular-nums text-white/55">{fmtN(got)} XP</span></div>
           ))}
           {!max && <div className="mt-1.5 border-t border-white/10 pt-1.5 text-white/60">{t('{n} XP to the next level', { n: fmtN(x.to - x.xp) })}</div>}
+          {nextMile && <button type="button" data-next-milestone onClick={() => { sfx.click(); navigate('/rewards/milestones'); }} className="mt-1 block w-full text-left text-white/60">{t('Next level reward at Lv {n}', { n: nextMile.level })} <span style={{ color: accent }}>→</span></button>}
         </div>
       )}
     </div>

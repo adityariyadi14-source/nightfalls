@@ -76,6 +76,10 @@ export interface Prefs {
   /** New Year 2027: the gift taken, what the exchange sold, whether the fireworks played */
   ny?: { gift?: boolean; bought?: string[]; seenFireworks?: boolean; eve?: boolean };
   achClaimed?: string[];
+  /** level milestones and complete collections already claimed ('lv10', 'set-carnival') */
+  mileClaimed?: string[];
+  /** this week's challenge: counters since Monday, what was claimed, the all-three bonus */
+  weekly?: { week: string; counts: Record<string, number>; claimed: string[]; bonus: boolean };
   cons?: Record<string, number>;
   shards?: number;
   levels?: Record<string, number>;

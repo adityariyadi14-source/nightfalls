@@ -30,7 +30,7 @@ export type Route =
   | { name: 'admin' }
   | { name: 'shop' }
   | { name: 'account' }
-  | { name: 'rewards' }
+  | { name: 'rewards'; tab?: 'daily' | 'weekly' | 'milestones' | 'ach' }
   | { name: 'christmas' }
   | { name: 'newyear' }
   | { name: 'lantern' }
@@ -79,6 +79,8 @@ export function parseHash(h: string): Route {
     case 'shop': return { name: 'shop' };
     case 'account': return { name: 'account' };
     case 'rewards': return { name: 'rewards' };
+    case 'rewards-weekly': return { name: 'rewards', tab: 'weekly' };
+    case 'rewards-milestones': return { name: 'rewards', tab: 'milestones' };
     case 'christmas': case 'natal': return { name: 'christmas' };
     case 'newyear': case 'tahunbaru': return { name: 'newyear' };
     case 'lantern': case 'imlek': case 'lampion': return { name: 'lantern' };
