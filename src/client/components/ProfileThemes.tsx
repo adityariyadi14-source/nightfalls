@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { useSaverLevel } from '../lib/motion';
 
 /* ============================================================ profile themes
  * The Mythical frames of the three-week banners (Aurora, Abyss, Eclipse Masquerade), Galaxy Rift, Silent Night and
@@ -12,7 +13,9 @@ import type { CSSProperties, ReactNode } from 'react';
  *   C4  the frame's own pattern, more ornaments
  *   C5  a turning edge of light and particles inside the card
  *   C6  the theme spills over the whole profile, not just the card
- * Each frame has its own colours, ornament, pattern and particles. */
+ * Each frame has its own colours, ornament, pattern and particles.
+ * Battery saver: from Balanced up nothing moves, but the lights stay (glow, a still shine, particles resting in place);
+ * from High up only the ornaments are left, standing still, with no glow and no particles. */
 
 type Fx = 'snow' | 'stars' | 'bubbles' | 'plankton' | 'embers' | 'confetti' | 'cosmos' | 'lanterns';
 interface Theme {
@@ -200,7 +203,7 @@ export function themeOf(tag?: string): { theme: Theme; cons: number } | null {
 /* ---------------------------------------------------------------- particles */
 const SPOTS = Array.from({ length: 22 }, (_, i) => ({ x: (i * 41.3 + 7) % 100, y: (i * 67.1 + 13) % 100, d: 4 + ((i * 7) % 6), dl: -((i * 13) % 9), s: 0.7 + ((i * 3) % 5) / 6 }));
 const CONFETTI = ['#ffd98a', '#ff8ac8', '#b48cff', '#7cc4ff', '#fff4d6'];
-function Particles({ fx, a, b, n, h }: { fx: Fx; a: string; b: string; n: number; h: number }) {
+function Particles({ fx, a, b, n, h, still }: { fx: Fx; a: string; b: string; n: number; h: number; still?: boolean }) {
   const rise = fx === 'bubbles' || fx === 'embers' || fx === 'plankton' || fx === 'lanterns';
   const fall = fx === 'snow' || fx === 'confetti';
   return (
@@ -211,7 +214,8 @@ function Particles({ fx, a, b, n, h }: { fx: Fx; a: string; b: string; n: number
           left: `${s.x}%`, width: size, height: fx === 'confetti' ? size * 0.5 : fx === 'lanterns' ? size * 1.25 : size,
           ['--h' as string]: `${h}px`, animationDuration: `${s.d + (rise || fall ? 3 : 0)}s`, animationDelay: `${s.dl}s`
         };
-        if (rise) Object.assign(st, { bottom: -10 });
+        if (still) Object.assign(st, { top: `${s.y}%`, opacity: 0.75, animation: 'none' });
+        else if (rise) Object.assign(st, { bottom: -10 });
         else if (fall) Object.assign(st, { top: -10 });
         else Object.assign(st, { top: `${s.y}%` });
         const col = fx === 'confetti' ? CONFETTI[i % 5] : i % 3 ? a : b;
@@ -220,7 +224,7 @@ function Particles({ fx, a, b, n, h }: { fx: Fx; a: string; b: string; n: number
           : fx === 'confetti' ? { background: col, borderRadius: 1 }
           : fx === 'lanterns' ? { background: `radial-gradient(circle at 50% 40%, #fff3c4, ${col} 55%, #9a2a0a)`, borderRadius: '45%', boxShadow: `0 0 10px ${col}, 0 0 22px ${col}88` }
           : { background: col, borderRadius: '50%', boxShadow: `0 0 ${fx === 'snow' ? 3 : 8}px ${col}` };
-        return <span key={i} className={`absolute ${rise ? 'pt-rise' : fall ? (fx === 'confetti' ? 'pt-fall-spin' : 'pt-fall') : 'pt-twinkle'}`} style={{ ...st, ...look }} />;
+        return <span key={i} className={`absolute ${still ? '' : rise ? 'pt-rise' : fall ? (fx === 'confetti' ? 'pt-fall-spin' : 'pt-fall') : 'pt-twinkle'}`} style={{ ...st, ...look }} />;
       })}
     </div>
   );
@@ -234,6 +238,9 @@ const ORN = [
 
 /** A box dressed by the worn frame. With no themed frame it is a plain box with `plain` as its look. */
 export function ThemedCard({ frame, className = '', plain, children, data }: { frame?: string; className?: string; plain?: CSSProperties; children: ReactNode; data?: string }) {
+  const lv = useSaverLevel();
+  const still = lv >= 3; // Balanced: nothing moves, the lights stay
+  const bare = lv >= 4; // High and Max: only the ornaments, standing still
   const th = themeOf(frame);
   if (!th) return <div data-themed-card={data} className={`relative overflow-hidden ${className}`} style={plain}>{children}</div>;
   const { theme: T, cons: c } = th;
@@ -242,12 +249,12 @@ export function ThemedCard({ frame, className = '', plain, children, data }: { f
     : `radial-gradient(70% 140% at 0% 50%, ${T.a}22, transparent 60%), linear-gradient(135deg, rgba(30,24,48,0.94), rgba(10,8,18,0.94))`;
   const orn = ORN.slice(0, c >= 4 ? 6 : 3);
   return (
-    <div data-themed-card={data} data-theme={T.id} data-cons={c} className={`relative isolate overflow-hidden ${className}`}
-      style={{ border: c >= 5 ? 'none' : `1px solid ${T.a}${c >= 3 ? 'cc' : '88'}`, background: bg, boxShadow: c >= 3 ? `0 0 24px ${T.a}44, inset 0 0 30px ${T.a}1a` : undefined }}>
-      {/* C5: a turning edge of light */}
-      {c >= 5 && (
+    <div data-themed-card={data} data-theme={T.id} data-cons={c} data-still={still ? (bare ? 'bare' : 'lit') : undefined} className={`relative isolate overflow-hidden ${className}`}
+      style={{ border: c >= 5 && !bare ? 'none' : `1px solid ${T.a}${c >= 3 ? 'cc' : '88'}`, background: bg, boxShadow: c >= 3 && !bare ? `0 0 24px ${T.a}44, inset 0 0 30px ${T.a}1a` : undefined }}>
+      {/* C5: a turning edge of light (held still from Balanced, gone from High) */}
+      {c >= 5 && !bare && (
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]">
-          <div className="pt-spin absolute left-1/2 top-1/2 aspect-square w-[160%] -translate-x-1/2 -translate-y-1/2" style={{ background: `conic-gradient(from 0deg, ${T.a}, transparent 20%, ${T.b} 50%, transparent 70%, ${T.a})` }} />
+          <div className={`${still ? '' : 'pt-spin'} absolute left-1/2 top-1/2 aspect-square w-[160%] -translate-x-1/2 -translate-y-1/2`} style={{ background: `conic-gradient(from 0deg, ${T.a}, transparent 20%, ${T.b} 50%, transparent 70%, ${T.a})` }} />
           <div className="absolute inset-[1.5px] rounded-[inherit]" style={{ background: bg }} />
         </div>
       )}
@@ -255,15 +262,17 @@ export function ThemedCard({ frame, className = '', plain, children, data }: { f
       {c >= 4 && <div aria-hidden className="pointer-events-none absolute inset-0 -z-[5] opacity-60" style={{ background: T.pattern(T.a, T.b) }} />}
       {/* the ornaments; from C2 they move */}
       {orn.map((o, i) => (
-        <svg key={i} aria-hidden viewBox="-10 -10 20 20" width={o.s} height={o.s} className={`pointer-events-none absolute -z-[1] ${c >= 2 ? (i % 2 ? 'pt-float' : 'pt-twinkle') : ''}`}
-          style={{ left: o.x, top: o.y, transform: `translate(-50%,-50%) rotate(${o.r}deg)`, opacity: c >= 1 ? 0.9 : 0.6, filter: c >= 3 ? `drop-shadow(0 0 4px ${T.a})` : undefined, animationDelay: `${-i * 0.7}s` }}>
+        <svg key={i} aria-hidden viewBox="-10 -10 20 20" width={o.s} height={o.s} className={`pointer-events-none absolute -z-[1] ${c >= 2 && !still ? (i % 2 ? 'pt-float' : 'pt-twinkle') : ''}`}
+          style={{ left: o.x, top: o.y, transform: `translate(-50%,-50%) rotate(${o.r}deg)`, opacity: c >= 1 ? 0.9 : 0.6, filter: c >= 3 && !bare ? `drop-shadow(0 0 4px ${T.a})` : undefined, animationDelay: `${-i * 0.7}s` }}>
           {T.glyph(i % 3 === 2 ? T.b : T.a)}
         </svg>
       ))}
       {/* C5: particles in the card */}
-      {c >= 5 && <div className="-z-[1]"><Particles fx={T.fx} a={T.a} b={T.b} n={12} h={220} /></div>}
-      {/* C3: a shine sweeps across */}
-      {c >= 3 && <div aria-hidden className="pt-sheen pointer-events-none absolute inset-0 z-[1]" />}
+      {c >= 5 && !bare && <div className="-z-[1]"><Particles fx={T.fx} a={T.a} b={T.b} n={12} h={220} still={still} /></div>}
+      {/* C3: a shine sweeps across; from Balanced it rests in place */}
+      {c >= 3 && !bare && (still
+        ? <div aria-hidden className="pointer-events-none absolute inset-0 z-[1]" style={{ background: 'linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.1) 46%, transparent 62%)', mixBlendMode: 'screen' }} />
+        : <div aria-hidden className="pt-sheen pointer-events-none absolute inset-0 z-[1]" />)}
       {children}
     </div>
   );
@@ -271,14 +280,15 @@ export function ThemedCard({ frame, className = '', plain, children, data }: { f
 
 /** At C6 the theme spills over the whole profile. Put it behind the profile's content. */
 export function ThemeAura({ frame, fixed }: { frame?: string; fixed?: boolean }) {
+  const lv = useSaverLevel();
   const th = themeOf(frame);
   if (!th || th.cons < 6) return null;
   const T = th.theme;
   return (
-    <div aria-hidden data-theme-aura={T.id} className={`pointer-events-none ${fixed ? 'fixed' : 'absolute'} inset-0 z-0 overflow-hidden`}>
+    <div aria-hidden data-theme-aura={T.id} className={`pointer-events-none ${fixed ? 'fixed' : 'absolute'} inset-0 z-0 overflow-hidden ${lv >= 4 ? 'pt-still pt-bare' : lv >= 3 ? 'pt-still' : ''}`}>
       <div className="absolute inset-0" style={{ background: `radial-gradient(60% 50% at 80% 10%, ${T.a}30, transparent 70%), radial-gradient(60% 50% at 10% 90%, ${T.b}2a, transparent 70%)` }} />
       {T.hero(T.a, T.b)}
-      <Particles fx={T.fx} a={T.a} b={T.b} n={22} h={typeof window !== 'undefined' ? window.innerHeight + 40 : 900} />
+      {lv < 4 && <Particles fx={T.fx} a={T.a} b={T.b} n={22} h={typeof window !== 'undefined' ? window.innerHeight + 40 : 900} still={lv >= 3} />}
     </div>
   );
 }
