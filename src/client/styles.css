@@ -825,3 +825,13 @@ html.saver .glitch, html.saver .shimmer { animation: none; }
 @keyframes nf-mote { 0% { opacity: 0; transform: translate3d(0, 0, 0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate3d(8px, -42vh, 0); } }
 html.lite .nf-rot30, html.lite .nf-rot60, html.lite .nf-rot90, html.lite .nf-rot80r, html.lite .nf-mote { animation: none; }
 html.lite .nf-mote { opacity: 0.6; }
+
+/* Gold and Mythic medals on the profile */
+.nf-medal-glint { animation: nf-medal-glint 4.5s ease-in-out infinite; }
+@keyframes nf-medal-glint { 0%, 55% { transform: translateX(0) rotate(20deg); } 85%, 100% { transform: translateX(110px) rotate(20deg); } }
+.nf-pill-glint { left: -40%; animation: nf-pill-glint 3.6s ease-in-out infinite; }
+@keyframes nf-pill-glint { 0%, 50% { transform: translateX(0); } 90%, 100% { transform: translateX(450%); } }
+.nf-medal-spark { animation: ds-twinkle 2.8s ease-in-out infinite; }
+html.lite .nf-medal-glint, html.lite .nf-pill-glint, html.lite .nf-medal-spark { animation: none; }
+html.lite .nf-medal-glint, html.lite .nf-pill-glint { opacity: 0; }
+html.saver .nf-medal-glint { animation: none; opacity: 0; }

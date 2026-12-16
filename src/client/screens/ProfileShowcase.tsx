@@ -115,25 +115,75 @@ const TIERS = [
 const tierOf = (v: number, steps: number[]) => Math.min(4, Math.max(v > 0 ? 1 : 0, steps.filter((s) => v >= s).length));
 const TIER_NAME = ['', 'Bronze', 'Silver', 'Gold', 'Mythic'];
 
+/* Gold and Mythic medals are dressed up: a slow fan of light behind them, a glint that sweeps across, laurel wings
+ * (gold) or crystal wings and a crown gem (Mythic), a holographic face for Mythic, and sparkles round it.
+ * Only transforms and opacity move; the battery saver's Max holds them still. */
+const HOLO_STOPS = ['#ffb3ec', '#c79bff', '#7fb8ff', '#7affd4', '#ffd36b'];
 function Medal({ icon, tier, size = 58, glow }: { icon: string; tier: number; size?: number; glow?: boolean }) {
   const c = TIERS[Math.max(0, Math.min(4, tier))];
   const id = `md${tier}`;
+  const myth = tier >= 4, gold = tier === 3;
+  const fancy = myth || gold;
+  const shield = 'M30 2 54 14v22c0 13-11 22-24 27C17 58 6 49 6 36V14z';
   return (
     <div className="relative" style={{ width: size, height: size * 1.08 }}>
-      {glow && <div className="absolute inset-0 rounded-full blur-xl" style={{ background: `${c.a}55` }} />}
-      <svg viewBox="0 0 60 65" width={size} height={size * 1.08} className="relative">
+      {/* a fan of light turning slowly behind a Gold or Mythic medal */}
+      {fancy && (
+        <div className="nf-rot30 pointer-events-none absolute left-1/2 top-1/2" style={{ width: size * 2, height: size * 2, marginLeft: -size, marginTop: -size * 1.04, opacity: myth ? 0.85 : 0.7,
+          background: myth ? 'repeating-conic-gradient(rgba(255,170,230,0.55) 0deg 6deg, transparent 6deg 18deg, rgba(140,210,255,0.45) 18deg 24deg, transparent 24deg 36deg)' : 'repeating-conic-gradient(rgba(255,214,120,0.6) 0deg 6deg, transparent 6deg 20deg)',
+          WebkitMaskImage: 'radial-gradient(closest-side, #000 25%, transparent 70%)', maskImage: 'radial-gradient(closest-side, #000 25%, transparent 70%)' }} />
+      )}
+      {glow && <div className="absolute inset-0 rounded-full blur-xl" style={{ background: myth ? 'radial-gradient(circle, rgba(255,150,230,0.6), rgba(120,170,255,0.3) 60%, transparent)' : `${c.a}55` }} />}
+      <svg viewBox="-6 -4 72 72" width={size} height={size * 1.08} className="relative overflow-visible">
         <defs>
-          <linearGradient id={`${id}g`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={c.a} /><stop offset="1" stopColor={c.b} /></linearGradient>
+          <linearGradient id={`${id}g`} x1="0" y1="0" x2="0" y2="1">
+            {myth ? HOLO_STOPS.map((col, k) => <stop key={k} offset={k / (HOLO_STOPS.length - 1)} stopColor={col} />)
+              : gold ? <><stop offset="0" stopColor="#fff3c4" /><stop offset="0.35" stopColor="#ffd25a" /><stop offset="0.7" stopColor="#c98a1e" /><stop offset="1" stopColor="#7a4a08" /></>
+              : <><stop offset="0" stopColor={c.a} /><stop offset="1" stopColor={c.b} /></>}
+          </linearGradient>
+          <linearGradient id={`${id}rim`} x1="0" y1="0" x2="1" y2="1">
+            {myth ? <><stop offset="0" stopColor="#ffffff" /><stop offset="0.5" stopColor="#ffd6f6" /><stop offset="1" stopColor="#b8e2ff" /></>
+              : <><stop offset="0" stopColor="#fffbe6" /><stop offset="0.5" stopColor="#ffe08a" /><stop offset="1" stopColor="#b8801c" /></>}
+          </linearGradient>
           <linearGradient id={`${id}s`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.55" /><stop offset="0.5" stopColor="#fff" stopOpacity="0" /></linearGradient>
+          <clipPath id={`${id}clip`}><path d={shield} /></clipPath>
         </defs>
-        {/* wings for the higher tiers */}
-        {tier >= 3 && <path d="M8 26 0 18l3 16 7 6M52 26l8-8-3 16-7 6" fill={`url(#${id}g)`} opacity="0.85" />}
-        <path d="M30 2 54 14v22c0 13-11 22-24 27C17 58 6 49 6 36V14z" fill={`url(#${id}g)`} stroke={c.ring} strokeWidth="2" />
-        <path d="M30 8 48 17.5v18c0 10-8.5 17.5-18 21.5-9.5-4-18-11.5-18-21.5v-18z" fill="rgba(0,0,0,0.28)" />
+        {/* laurel wings (gold), crystal wings (Mythic) */}
+        {gold && <path d="M8 26 0 18l3 16 7 6M52 26l8-8-3 16-7 6" fill={`url(#${id}g)`} opacity="0.9" />}
+        {gold && [0, 1, 2].map((k) => <g key={k}><ellipse cx={4 - k * 0.5} cy={28 + k * 8} rx="4" ry="2" transform={`rotate(-40 ${4 - k * 0.5} ${28 + k * 8})`} fill="#e8b33a" /><ellipse cx={56 + k * 0.5} cy={28 + k * 8} rx="4" ry="2" transform={`rotate(40 ${56 + k * 0.5} ${28 + k * 8})`} fill="#e8b33a" /></g>)}
+        {myth && <path d="M8 22-5 10l3 20 10 10M52 22l13-12-3 20-10 10" fill={`url(#${id}g)`} opacity="0.95" stroke="#fff" strokeOpacity="0.7" strokeWidth="0.8" />}
+        {myth && <path d="M8 30-3 26l4 12 8 4M52 30l11-4-4 12-8 4" fill={`url(#${id}g)`} opacity="0.7" />}
+        <path d={shield} fill={`url(#${id}g)`} stroke={fancy ? `url(#${id}rim)` : c.ring} strokeWidth={fancy ? 2.6 : 2} />
+        <path d="M30 8 48 17.5v18c0 10-8.5 17.5-18 21.5-9.5-4-18-11.5-18-21.5v-18z" fill={myth ? 'rgba(40,10,70,0.35)' : 'rgba(0,0,0,0.28)'} />
         <path d="M30 2 54 14v10C40 20 20 20 6 24V14z" fill={`url(#${id}s)`} />
-        {tier >= 4 && <path d="M30 0l2 4-2 2-2-2z" fill="#fff" />}
+        {/* a glint sweeping across the face */}
+        {fancy && (
+          <g clipPath={`url(#${id}clip)`}>
+            <rect className="nf-medal-glint" x="-30" y="-10" width="14" height="90" fill="#fff" opacity="0.55" transform="rotate(20 30 30)" />
+          </g>
+        )}
+        {/* a crown gem on top of a Mythic, a star on a Gold */}
+        {myth && <><path d="M22 3l4-7 4 5 4-5 4 7z" fill="url(#md4rim)" stroke="#fff" strokeWidth="0.6" /><circle cx="30" cy="-1.5" r="2" fill="#ff8fd8" stroke="#fff" strokeWidth="0.6" /></>}
+        {gold && <path d="M30-3l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="#fff3c4" stroke="#b8801c" strokeWidth="0.5" />}
       </svg>
-      <div className="absolute inset-x-0 flex justify-center" style={{ top: size * 0.3, color: tier ? '#fff' : 'rgba(255,255,255,0.35)' }}><Icon name={icon} size={size * 0.38} /></div>
+      <div className="absolute inset-x-0 flex justify-center" style={{ top: size * 0.3, color: tier ? '#fff' : 'rgba(255,255,255,0.35)', filter: fancy ? `drop-shadow(0 0 4px ${myth ? '#ff9be6' : '#ffcf5a'})` : undefined }}><Icon name={icon} size={size * 0.38} /></div>
+      {/* sparkles round it */}
+      {fancy && [[-8, 18, 0], [size - 4, 10, 0.7], [size - 2, size * 0.8, 1.4], [-6, size * 0.75, 2.1]].map(([x, y, d], k) => (
+        <span key={k} className="nf-medal-spark pointer-events-none absolute text-[10px] leading-none" style={{ left: x, top: y, color: myth ? HOLO_STOPS[k % HOLO_STOPS.length] : '#ffe9a8', textShadow: `0 0 6px ${myth ? '#ff9be6' : '#ffcf5a'}`, animationDelay: `${d}s` }}>✦</span>
+      ))}
+    </div>
+  );
+}
+/** the tier under a medal: a plain pill, or gold leaf / a holographic one for Gold and Mythic */
+function TierPill({ tier }: { tier: number }) {
+  const tr = Math.min(4, tier);
+  if (!tier) return <div className="mt-0.5 rounded-full px-1.5 text-[9px] font-bold uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.3)' }}>{t('Locked')}</div>;
+  if (tr < 3) return <div className="mt-0.5 rounded-full px-1.5 text-[9px] font-bold uppercase tracking-wider" style={{ color: TIERS[tr].a, background: `${TIERS[tr].a}1f` }}>{t(TIER_NAME[tr])}</div>;
+  const myth = tr === 4;
+  return (
+    <div className="relative mt-0.5 overflow-hidden rounded-full px-2 py-[1px] text-[9px] font-extrabold uppercase tracking-[0.18em]" style={{ color: '#1a0f22', background: myth ? 'linear-gradient(90deg, #ffb3ec, #c79bff, #7fb8ff, #7affd4)' : 'linear-gradient(180deg, #fff3c4, #ffd25a 55%, #c98a1e)', boxShadow: myth ? '0 0 10px rgba(255,155,230,0.6)' : '0 0 10px rgba(255,200,80,0.55)' }}>
+      {myth ? '✦ ' : '◆ '}{t(TIER_NAME[tr])}{myth ? ' ✦' : ' ◆'}
+      <span className="nf-pill-glint pointer-events-none absolute inset-y-0 w-1/3" style={{ background: 'linear-gradient(100deg, transparent, rgba(255,255,255,0.75), transparent)' }} />
     </div>
   );
 }
@@ -346,7 +396,7 @@ function ProfileTab({ accent, display, onPick, onEdit }: { accent: string; displ
             <Medal icon={m.icon} tier={m.tier} glow={m.tier >= 3} size={big ? 60 : 48} />
             <div className="mt-1 text-[15px] font-bold tabular-nums text-white">{m.value}</div>
             <div className="line-clamp-1 text-[11px] text-white/60">{m.label}</div>
-            <div className="mt-0.5 rounded-full px-1.5 text-[9px] font-bold uppercase tracking-wider" style={{ color: m.tier ? TIERS[Math.min(4, m.tier)].a : 'rgba(255,255,255,0.3)', background: m.tier ? `${TIERS[Math.min(4, m.tier)].a}1f` : 'transparent' }}>{m.tier ? t(TIER_NAME[Math.min(4, m.tier)]) : t('Locked')}</div>
+            <TierPill tier={m.tier} />
           </motion.div>
         ))}
       </div>
