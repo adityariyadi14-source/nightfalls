@@ -25,7 +25,7 @@ export interface FrameDef {
   /** a small ornament on top (emoji or text) */
   crown?: string;
   /** Mythicals are drawn as full illustrations instead of a ring */
-  art?: 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles' | 'sun' | 'xcane' | 'xdeer' | 'xglobe' | 'xginger' | 'xsanta' | 'aurora' | 'polarstar' | 'snowfox' | 'icecrown' | 'frostfern' | 'glacier' | 'snowdrift' | 'pinefrost' | 'midnight' | 'mintaurora' | 'nyfireworks' | 'nymidnight' | 'nytoast' | 'nebulabloom' | 'clockmoon' | 'cometcrown' | 'comettail' | 'starfall' | 'moonlace' | 'starlitdots' | 'moonstone' | 'smokering';
+  art?: 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles' | 'sun' | 'xcane' | 'xdeer' | 'xglobe' | 'xginger' | 'xsanta' | 'aurora' | 'polarstar' | 'snowfox' | 'icecrown' | 'frostfern' | 'glacier' | 'snowdrift' | 'pinefrost' | 'midnight' | 'mintaurora' | 'nyfireworks' | 'nymidnight' | 'nytoast' | 'nebulabloom' | 'clockmoon' | 'cometcrown' | 'comettail' | 'starfall' | 'moonlace' | 'starlitdots' | 'moonstone' | 'smokering' | 'jellyqueen' | 'angler' | 'biolum' | 'sunkenpearl' | 'kraken' | 'bubblering' | 'coral' | 'deepblue' | 'blackswan' | 'koipond' | 'sakurastorm' | 'velvetrose' | 'goldfeather' | 'jadevine' | 'ivyvine' | 'pearlstring' | 'oceanwave';
   /** the photo inside is cut round to match a round frame */
   round?: boolean;
   /** which banner a Mythical belongs to */
@@ -113,7 +113,7 @@ export const RARITY_GRADIENT: Partial<Record<Rarity, string>> = { mythical: MYTH
 export const RARITY_ORDER: Rarity[] = ['common', 'rare', 'epic', 'legendary', 'mythical', 'special', 'eternal', 'celestial'];
 
 // ------------------------------------------------------------------ banners
-export type BannerId = 'standard' | 'limited' | 'observatory' | 'moon' | 'lup' | 'xmas' | 'charm' | 'dusk' | 'ink' | 'lamp' | 'luna' | 'vigil' | 'oath' | 'dream' | 'sweet' | 'sticker' | 'aurora';
+export type BannerId = 'standard' | 'limited' | 'observatory' | 'abyss' | 'swan' | 'moon' | 'lup' | 'xmas' | 'charm' | 'dusk' | 'ink' | 'lamp' | 'luna' | 'vigil' | 'oath' | 'dream' | 'sweet' | 'sticker' | 'aurora';
 export interface Banner {
   id: BannerId;
   /** what it drops: avatar frames, Mafia role cards, or Undercover polaroids */
@@ -164,9 +164,15 @@ export const VIGIL_ENDS = Date.UTC(2026, 11, 31, 17, 0, 0);
 const WIB = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d) - 7 * 3600000;
 export const OBSERVATORY_STARTS = WIB(2027, 1, 1);
 export const OBSERVATORY_ENDS = WIB(2027, 1, 15);
+export const SWAN_STARTS = WIB(2027, 1, 15);
+export const SWAN_ENDS = WIB(2027, 1, 29);
+export const ABYSS_STARTS = WIB(2027, 1, 15);
+export const ABYSS_ENDS = WIB(2027, 2, 5);
 export const BANNERS: Banner[] = [
   { id: 'xmas', slot: 'frame', name: 'Silent Night', mythical: 0.2, endsAt: XMAS_ENDS, slots: ['frame', 'card', 'polaroid', 'dossier', 'sketchbook', 'casefile', 'moth'], featured: ['xmas-wreath', 'card-xmas', 'pol-xmas', 'cc-xmas', 'sk-xmas', 'cf-xmas', 'moth-xmas'], blurb: 'The Christmas set: a Mythical wreath frame and a Legendary skin for every game, from the Mafia card to Luna. Every Mythical is a 50/50.' },
   { id: 'charm', slot: 'frame', name: 'Ribbon & Lace', mythical: 0.2, endsAt: CHARM_ENDS, featured: ['charm-kitten', 'charm-lace', 'charm-bunny', 'charm-gingham', 'charm-clover', 'charm-berry', 'charm-bakery', 'charm-citrus'], blurb: 'Cute frames with a round photo: two Mythicals (Sunny kitten, Black lace) and six Legendaries. Every Mythical is a 50/50.' },
+  { id: 'abyss', slot: 'frame', name: 'Abyss', mythical: 0.2, startsAt: ABYSS_STARTS, endsAt: ABYSS_ENDS, track: 'triweek', featured: ['abyss-jelly', 'abyss-angler', 'abyss-biolum', 'abyss-pearl', 'abyss-kraken', 'abyss-bubbles', 'abyss-coral', 'abyss-blue'], blurb: 'The deep sea, glowing in the dark: two Mythicals (Jellyfish Queen, Anglerfish) and three Legendaries. Pick the Mythical you want; win the 50/50 and it is yours.' },
+  { id: 'swan', slot: 'frame', name: 'Swan Lake Garden', mythical: 0.2, startsAt: SWAN_STARTS, endsAt: SWAN_ENDS, track: 'fortnight', featured: ['swan-black', 'swan-koi', 'swan-sakura', 'swan-rose', 'swan-feather', 'swan-jade', 'swan-ivy', 'swan-pearls', 'swan-wave'], blurb: 'A garden lake at dusk: three Mythicals (Black Swan, Koi Pond, Sakura Storm) and three Legendaries. Win the 50/50 and one of the three comes at random.' },
   { id: 'observatory', slot: 'frame', name: 'Starlit Observatory', mythical: 0.2, startsAt: OBSERVATORY_STARTS, endsAt: OBSERVATORY_ENDS, track: 'fortnight', featured: ['obs-nebula', 'obs-clockmoon', 'obs-cometcrown', 'obs-comettail', 'obs-starfall', 'obs-moonlace', 'obs-dots', 'obs-moonstone', 'obs-smoke'], blurb: 'A night at the observatory: three Mythicals (Nebula Bloom, Clockwork Moon, Comet Crown) and three Legendaries. Win the 50/50 and one of the three comes at random.' },
   { id: 'aurora', slot: 'frame', name: 'Aurora', mythical: 0.2, endsAt: AURORA_ENDS, track: 'triweek', featured: ['aurora-veil', 'aurora-star', 'aurora-fox', 'aurora-crown', 'aurora-fern', 'aurora-glacier', 'aurora-drift', 'aurora-pine', 'aurora-night', 'aurora-mint'], blurb: 'Frames of the polar night: two Mythicals (Aurora veil, Polar star), three Legendaries (Snow fox, Ice crown, Frost fern) and five Epics. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
   { id: 'limited', slot: 'frame', name: 'Galaxy Rift', mythical: 0.2, endsAt: LIMITED_ENDS, featured: ['galaxy', 'eclipse'] },
@@ -187,7 +193,7 @@ export const BANNERS: Banner[] = [
 /** The WISH screen groups banners by game: pick a game, then its Standard or Limited banner. */
 export type WishGame = 'profile' | 'mafia' | 'uc' | 'cc' | 'sk' | 'cases' | 'dc';
 export const WISH_GAMES: { id: WishGame; name: string; icon: string; banners: BannerId[] }[] = [
-  { id: 'profile', name: 'Profile frames', icon: '🪞', banners: ['standard', 'observatory', 'aurora', 'charm', 'xmas', 'limited'] },
+  { id: 'profile', name: 'Profile frames', icon: '🪞', banners: ['standard', 'observatory', 'swan', 'abyss', 'aurora', 'charm', 'xmas', 'limited'] },
   { id: 'mafia', name: 'Mafia', icon: '🔪', banners: ['moon', 'oath', 'sweet', 'xmas'] },
   { id: 'uc', name: 'Undercover', icon: '🕵️', banners: ['lup', 'sticker', 'xmas'] },
   { id: 'cc', name: 'Cold Case', icon: '🗂️', banners: ['dusk', 'xmas'] },
@@ -232,7 +238,7 @@ export const MOON_NAME = 'Shards of Moon';
 export const LUP_NAME = 'Shards of Lup';
 /** Shards of Dusk (Cold Case), Ink (Sketch Artist) and Lamp (Case of the Day) work the same way for their games. */
 export const fateName = (k: FateKind) => (k === 'enhanced' ? FATE_NAME : k === 'moon' ? MOON_NAME : k === 'lup' ? LUP_NAME : k === 'dusk' ? 'Shards of Dusk' : k === 'ink' ? 'Shards of Ink' : k === 'lamp' ? 'Shards of Lamp' : k === 'luna' ? 'Shards of Luna' : STD_FATE_NAME);
-export const fateFor = (bannerId: BannerId): FateKind => (bannerId === 'limited' || bannerId === 'observatory' || bannerId === 'xmas' || bannerId === 'charm' || bannerId === 'aurora' ? 'enhanced' : bannerId === 'moon' || bannerId === 'lup' || bannerId === 'dusk' || bannerId === 'ink' || bannerId === 'lamp' || bannerId === 'luna' ? bannerId : bannerId === 'vigil' || bannerId === 'dream' ? 'luna' : bannerId === 'oath' || bannerId === 'sweet' ? 'moon' : bannerId === 'sticker' ? 'lup' : 'standard');
+export const fateFor = (bannerId: BannerId): FateKind => (bannerId === 'limited' || bannerId === 'observatory' || bannerId === 'abyss' || bannerId === 'swan' || bannerId === 'xmas' || bannerId === 'charm' || bannerId === 'aurora' ? 'enhanced' : bannerId === 'moon' || bannerId === 'lup' || bannerId === 'dusk' || bannerId === 'ink' || bannerId === 'lamp' || bannerId === 'luna' ? bannerId : bannerId === 'vigil' || bannerId === 'dream' ? 'luna' : bannerId === 'oath' || bannerId === 'sweet' ? 'moon' : bannerId === 'sticker' ? 'lup' : 'standard');
 /** the shard kinds that come from playing one game */
 export const GAME_KINDS: FateKind[] = ['moon', 'lup', 'dusk', 'ink', 'lamp', 'luna'];
 const FATE_FIELD: Record<FateKind, 'fates' | 'stdFates' | 'moonShards' | 'lupShards' | 'duskShards' | 'inkShards' | 'lampShards' | 'lunaShards'> = { enhanced: 'fates', standard: 'stdFates', moon: 'moonShards', lup: 'lupShards', dusk: 'duskShards', ink: 'inkShards', lamp: 'lampShards', luna: 'lunaShards' };
@@ -341,6 +347,25 @@ export const FRAMES: FrameDef[] = [
   { id: 'obs-dots', name: 'Starlit Dots', rarity: 'epic', ring: {}, art: 'starlitdots', pool: 'limited', round: true },
   { id: 'obs-moonstone', name: 'Moonstone', rarity: 'epic', ring: {}, art: 'moonstone', pool: 'limited', round: true },
   { id: 'obs-smoke', name: 'Smoke Ring', rarity: 'epic', ring: {}, art: 'smokering', pool: 'limited', round: true },
+  // Abyss (21-day banner, 15 January – 5 February 2027)
+  { id: 'abyss-jelly', name: 'Jellyfish Queen', rarity: 'mythical', ring: {}, art: 'jellyqueen', pool: 'limited', round: true },
+  { id: 'abyss-angler', name: 'Anglerfish', rarity: 'mythical', ring: {}, art: 'angler', pool: 'limited', round: true },
+  { id: 'abyss-biolum', name: 'Bioluminescent', rarity: 'legendary', ring: {}, art: 'biolum', pool: 'limited', round: true },
+  { id: 'abyss-pearl', name: 'Sunken Pearl', rarity: 'legendary', ring: {}, art: 'sunkenpearl', pool: 'limited', round: true },
+  { id: 'abyss-kraken', name: 'Kraken Arm', rarity: 'legendary', ring: {}, art: 'kraken', pool: 'limited', round: true },
+  { id: 'abyss-bubbles', name: 'Bubble Ring', rarity: 'epic', ring: {}, art: 'bubblering', pool: 'limited', round: true },
+  { id: 'abyss-coral', name: 'Coral', rarity: 'epic', ring: {}, art: 'coral', pool: 'limited', round: true },
+  { id: 'abyss-blue', name: 'Deep Blue', rarity: 'epic', ring: {}, art: 'deepblue', pool: 'limited', round: true },
+  // Swan Lake Garden (2-week banner, 15–29 January 2027)
+  { id: 'swan-black', name: 'Black Swan', rarity: 'mythical', ring: {}, art: 'blackswan', pool: 'limited', round: true },
+  { id: 'swan-koi', name: 'Koi Pond', rarity: 'mythical', ring: {}, art: 'koipond', pool: 'limited', round: true },
+  { id: 'swan-sakura', name: 'Sakura Storm', rarity: 'mythical', ring: {}, art: 'sakurastorm', pool: 'limited', round: true },
+  { id: 'swan-rose', name: 'Velvet Rose', rarity: 'legendary', ring: {}, art: 'velvetrose', pool: 'limited', round: true },
+  { id: 'swan-feather', name: 'Golden Feather', rarity: 'legendary', ring: {}, art: 'goldfeather', pool: 'limited', round: true },
+  { id: 'swan-jade', name: 'Jade Vine', rarity: 'legendary', ring: {}, art: 'jadevine', pool: 'limited', round: true },
+  { id: 'swan-ivy', name: 'Ivy Vine', rarity: 'epic', ring: {}, art: 'ivyvine', pool: 'limited', round: true },
+  { id: 'swan-pearls', name: 'Pearl String', rarity: 'epic', ring: {}, art: 'pearlstring', pool: 'limited', round: true },
+  { id: 'swan-wave', name: 'Ocean Wave', rarity: 'epic', ring: {}, art: 'oceanwave', pool: 'limited', round: true },
   // New Year 2027: never in a banner. The Eternal one is in the year-end exchange; the two Specials come once and never again
   { id: 'ny-fireworks', name: 'Midnight Fireworks', rarity: 'eternal', pool: 'event', ring: {}, art: 'nyfireworks', round: true },
   { id: 'ny-midnight', name: 'Stroke of Midnight', rarity: 'special', pool: 'event', ring: {}, art: 'nymidnight', round: true },

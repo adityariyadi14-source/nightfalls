@@ -264,3 +264,32 @@ describe('Starlit Observatory, the first 2-week banner', () => {
     } finally { vi.useRealTimers(); }
   });
 });
+
+describe('Abyss (21 days) and Swan Lake Garden (2 weeks), from 15 January', () => {
+  it('open on schedule: Swan until 29 January, Abyss until 5 February', async () => {
+    const { BANNERS, bannerOpen } = await import('./cosmetics');
+    const at = (s: string) => Date.parse(s);
+    const swan = BANNERS.find((x) => x.id === 'swan')!, abyss = BANNERS.find((x) => x.id === 'abyss')!, obs = BANNERS.find((x) => x.id === 'observatory')!;
+    expect(bannerOpen(swan, at('2027-01-14T23:59:00+07:00'))).toBe(false);
+    expect(bannerOpen(obs, at('2027-01-14T23:59:00+07:00'))).toBe(true);
+    expect(bannerOpen(swan, at('2027-01-15T00:00:00+07:00'))).toBe(true);
+    expect(bannerOpen(abyss, at('2027-01-15T00:00:00+07:00'))).toBe(true);
+    expect(bannerOpen(swan, at('2027-01-29T00:00:00+07:00'))).toBe(false);
+    expect(bannerOpen(abyss, at('2027-02-04T23:59:00+07:00'))).toBe(true);
+    expect(bannerOpen(abyss, at('2027-02-05T00:00:00+07:00'))).toBe(false);
+  });
+  it('Abyss gives the picked Mythical on a won 50/50; Swan gives any of its three', async () => {
+    const { vi } = await import('vitest');
+    vi.useFakeTimers({ now: Date.parse('2027-01-20T12:00:00+07:00'), toFake: ['Date'] });
+    try {
+      let seed = 3;
+      const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      setPrefs({ fates: 1000000, owned: [], pity: 0, mythicPity: 0, mythicGuaranteed: false, mythicTargets: { abyss: 'abyss-angler', swan: 'swan-koi' } } as any);
+      const a = Array.from({ length: 300 }, () => pull(10, 'abyss', rng)!).flat().filter((r) => r.frame.rarity === 'mythical' && !r.lost);
+      expect(a.length).toBeGreaterThan(0);
+      expect(a.every((r) => r.frame.id === 'abyss-angler')).toBe(true);
+      const s = new Set(Array.from({ length: 400 }, () => pull(10, 'swan', rng)!).flat().filter((r) => r.frame.rarity === 'mythical' && !r.lost).map((r) => r.frame.id));
+      expect([...s].sort()).toEqual(['swan-black', 'swan-koi', 'swan-sakura']);
+    } finally { vi.useRealTimers(); }
+  });
+});

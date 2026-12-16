@@ -2,6 +2,8 @@ import { useEffect, useId, useMemo, useRef } from 'react';
 import { CandyCane, FrostlightWreath, Gingerbread, Reindeer, Santa, SnowGlobe } from './XmasFrames';
 import { AuroraVeil, FrostFern, Glacier, IceCrown, MidnightSky, MintAurora, PineFrost, PolarStar, Snowdrift, SnowFox } from './AuroraFrames';
 import { ClockworkMoon, CometCrown, CometTail, Moonstone, MoonlitLace, NebulaBloom, SmokeRing, StarfallRing, StarlitDots } from './ObservatoryFrames';
+import { Anglerfish, Bioluminescent, BubbleRing, Coral, DeepBlue, JellyfishQueen, KrakenArm, SunkenPearl } from './AbyssFrames';
+import { BlackSwan, GoldenFeather, IvyVine, JadeVine, KoiPond, OceanWave, PearlString, SakuraStorm, VelvetRose } from './SwanFrames';
 import { ChampagneToast, MidnightFireworks, StrokeOfMidnight } from './NewYearFrames';
 import { Bakery, BerryRibbon, BunnyLace, Citrus, CreamScallop, Gingham, Kitten, KittyCloud, Lace, LuckyClover, PearlBlossom, Sprinkles } from './CuteFrames';
 
@@ -11,7 +13,7 @@ import { Bakery, BerryRibbon, BunnyLace, Citrus, CreamScallop, Gingham, Kitten, 
  * The avatar square sits at 0..100 in a -45..145 view box.
  */
 
-type Kind = 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles' | 'sun' | 'xcane' | 'xdeer' | 'xglobe' | 'xginger' | 'xsanta' | 'aurora' | 'polarstar' | 'snowfox' | 'icecrown' | 'frostfern' | 'glacier' | 'snowdrift' | 'pinefrost' | 'midnight' | 'mintaurora' | 'nyfireworks' | 'nymidnight' | 'nytoast' | 'nebulabloom' | 'clockmoon' | 'cometcrown' | 'comettail' | 'starfall' | 'moonlace' | 'starlitdots' | 'moonstone' | 'smokering';
+type Kind = 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles' | 'sun' | 'xcane' | 'xdeer' | 'xglobe' | 'xginger' | 'xsanta' | 'aurora' | 'polarstar' | 'snowfox' | 'icecrown' | 'frostfern' | 'glacier' | 'snowdrift' | 'pinefrost' | 'midnight' | 'mintaurora' | 'nyfireworks' | 'nymidnight' | 'nytoast' | 'nebulabloom' | 'clockmoon' | 'cometcrown' | 'comettail' | 'starfall' | 'moonlace' | 'starlitdots' | 'moonstone' | 'smokering' | 'jellyqueen' | 'angler' | 'biolum' | 'sunkenpearl' | 'kraken' | 'bubblering' | 'coral' | 'deepblue' | 'blackswan' | 'koipond' | 'sakurastorm' | 'velvetrose' | 'goldfeather' | 'jadevine' | 'ivyvine' | 'pearlstring' | 'oceanwave';
 
 function seeded(seed: number) {
   let h = seed >>> 0;
@@ -341,6 +343,23 @@ export function MythicArt({ kind, size, still }: { kind: Kind; size: number; sti
       {kind === 'starlitdots' && <StarlitDots id={id} small={small} />}
       {kind === 'moonstone' && <Moonstone id={id} small={small} />}
       {kind === 'smokering' && <SmokeRing id={id} small={small} />}
+      {kind === 'jellyqueen' && <JellyfishQueen id={id} small={small} />}
+      {kind === 'angler' && <Anglerfish id={id} small={small} />}
+      {kind === 'biolum' && <Bioluminescent id={id} small={small} />}
+      {kind === 'sunkenpearl' && <SunkenPearl id={id} small={small} />}
+      {kind === 'kraken' && <KrakenArm id={id} small={small} />}
+      {kind === 'bubblering' && <BubbleRing id={id} small={small} />}
+      {kind === 'coral' && <Coral id={id} small={small} />}
+      {kind === 'deepblue' && <DeepBlue id={id} small={small} />}
+      {kind === 'blackswan' && <BlackSwan id={id} small={small} />}
+      {kind === 'koipond' && <KoiPond id={id} small={small} />}
+      {kind === 'sakurastorm' && <SakuraStorm id={id} small={small} />}
+      {kind === 'velvetrose' && <VelvetRose id={id} small={small} />}
+      {kind === 'goldfeather' && <GoldenFeather id={id} small={small} />}
+      {kind === 'jadevine' && <JadeVine id={id} small={small} />}
+      {kind === 'ivyvine' && <IvyVine id={id} small={small} />}
+      {kind === 'pearlstring' && <PearlString id={id} small={small} />}
+      {kind === 'oceanwave' && <OceanWave id={id} small={small} />}
     </svg>
   );
 }
