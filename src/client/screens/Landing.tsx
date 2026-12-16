@@ -48,12 +48,14 @@ export function Landing() {
           <h1 data-home-title style={{ opacity: revealed ? 1 : 0 }} className="title text-glow text-[clamp(3rem,12vw,6.5rem)] leading-[0.85]">Nightfalls</h1>
           <p className="mt-2 text-[12px] uppercase tracking-[0.3em] text-muted">{t('Choose your game')}</p>
           {xmasOn() && (
-            <motion.button type="button" data-xmas-entry onClick={() => { sfx.click(); navigate('/christmas'); }} className="relative mx-auto mt-3 flex items-center gap-2 border-2 px-4 py-2 text-[13px] font-bold uppercase tracking-[0.2em]" style={{ borderColor: '#ffd98a', color: '#ffd98a', background: 'linear-gradient(90deg, rgba(208,20,44,0.5), rgba(31,122,58,0.5))' }} animate={{ boxShadow: ['0 0 0px #ffd98a', '0 0 18px #ffd98a', '0 0 0px #ffd98a'] }} transition={{ duration: 2, repeat: Infinity }}>
+            <motion.button type="button" data-xmas-entry onClick={() => { sfx.click(); navigate('/christmas'); }} className="relative mx-auto mt-3 flex items-center gap-2 border-2 px-4 py-2 text-[13px] font-bold uppercase tracking-[0.2em]" style={{ borderColor: '#ffd98a', color: '#ffd98a', background: 'linear-gradient(90deg, rgba(208,20,44,0.5), rgba(31,122,58,0.5))' }} >
+              <span aria-hidden className="nf-pulse pointer-events-none absolute inset-0" style={{ boxShadow: '0 0 18px #ffd98a' }} />
               🎄 {t('Christmas event')}{adventClaimable() && <span className="ml-1 h-2 w-2 rounded-full bg-[#ff3b4e]" />}
             </motion.button>
           )}
           {(nyOn() || exchangeOn()) && (
-            <motion.button type="button" data-ny-entry onClick={() => { sfx.click(); navigate('/newyear'); }} className="relative mx-auto mt-3 flex items-center gap-2 border-2 px-4 py-2 text-[13px] font-bold uppercase tracking-[0.2em]" style={{ borderColor: '#b48cff', color: '#ffe6a8', background: 'linear-gradient(90deg, rgba(58,42,122,0.7), rgba(255,138,58,0.4))' }} animate={{ boxShadow: ['0 0 0px #b48cff', '0 0 18px #b48cff', '0 0 0px #b48cff'] }} transition={{ duration: 2.4, repeat: Infinity }}>
+            <motion.button type="button" data-ny-entry onClick={() => { sfx.click(); navigate('/newyear'); }} className="relative mx-auto mt-3 flex items-center gap-2 border-2 px-4 py-2 text-[13px] font-bold uppercase tracking-[0.2em]" style={{ borderColor: '#b48cff', color: '#ffe6a8', background: 'linear-gradient(90deg, rgba(58,42,122,0.7), rgba(255,138,58,0.4))' }} >
+              <span aria-hidden className="nf-pulse pointer-events-none absolute inset-0" style={{ boxShadow: '0 0 18px #b48cff' }} />
               🎆 {nyOn() ? t('New Year {y}', { y: NY_YEAR }) : t('Year-end exchange')}{giftReady() && <span className="ml-1 h-2 w-2 rounded-full bg-[#ff3b4e]" />}
             </motion.button>
           )}
@@ -254,7 +256,7 @@ export function Landing() {
             style={{ background: 'radial-gradient(45% 80% at 82% 10%, rgba(245,194,107,0.35), transparent 70%), linear-gradient(180deg, #2a1d0c, #0d0804)', fontFamily: "'Special Elite', 'Courier New', monospace" }}
           >
             <div className="pointer-events-none absolute right-8 top-6 hidden flex-col items-center sm:flex">
-              <motion.div className="h-6 w-3 rounded-[50%_50%_45%_45%]" style={{ background: 'radial-gradient(circle at 50% 70%, #fff6d0, #ffc24a 55%, #ff7a1a)', boxShadow: '0 0 30px 10px rgba(255,190,90,0.45)' }} animate={{ scaleY: [1, 1.15, 0.95, 1], rotate: [0, 3, -2, 0] }} transition={{ repeat: Infinity, duration: 1.8 }} />
+              <div className="nf-flame h-6 w-3 rounded-[50%_50%_45%_45%]" style={{ background: 'radial-gradient(circle at 50% 70%, #fff6d0, #ffc24a 55%, #ff7a1a)', boxShadow: '0 0 30px 10px rgba(255,190,90,0.45)' }} />
               <div className="h-16 w-5 rounded-[3px]" style={{ background: 'linear-gradient(90deg, #e9dcc0, #fff8e6 45%, #cbbd9f)' }} />
             </div>
             <div className="relative max-w-md">

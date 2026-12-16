@@ -659,7 +659,7 @@ html.calm .home-cloud, html.calm .home-shoot, html.calm .home-float { animation:
 @keyframes nf-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 
 /* Christmas: snow and fairy lights, on the compositor */
-.xmas-flake { position: absolute; top: -3%; border-radius: 9999px; background: #fff; filter: blur(0.4px); will-change: transform; animation: xmas-fall 10s linear infinite; }
+.xmas-flake { position: absolute; top: -3%; border-radius: 9999px; background: radial-gradient(circle, #fff 45%, rgba(255,255,255,0.4) 75%, transparent); will-change: transform; animation: xmas-fall 10s linear infinite; }
 @keyframes xmas-fall { 0% { transform: translate3d(0, 0, 0); } 33% { transform: translate3d(var(--sway, 20px), 36vh, 0); } 66% { transform: translate3d(calc(var(--sway, 20px) * -0.5), 72vh, 0); } 100% { transform: translate3d(0, 108vh, 0); } }
 .xmas-bulb { animation: xmas-blink 2s ease-in-out infinite; }
 @keyframes xmas-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.32; } }
@@ -770,3 +770,32 @@ html.lite .home-shoot, html.lite .nf-shine, html.lite .shimmer, html.lite .skin-
 
 /* battery saver from Medium up: no blur */
 html.noblur [class*="backdrop-blur"], html.noblur [style*="backdrop-filter"] { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+/* loops that used to be drawn by framer-motion every frame, now on the compositor */
+.nf-pulse { opacity: 0; animation: nf-pulse 2.2s ease-in-out infinite; }
+@keyframes nf-pulse { 50% { opacity: 1; } }
+.nf-flame { transform-origin: 50% 100%; animation: nf-flame 1.8s ease-in-out infinite; }
+@keyframes nf-flame { 33% { transform: scaleY(1.15) rotate(3deg); } 66% { transform: scaleY(0.95) rotate(-2deg); } }
+.nf-bob7 { animation: nf-bob7 3.5s ease-in-out infinite; }
+@keyframes nf-bob7 { 50% { transform: translateY(-7px); } }
+html.lite .nf-pulse, html.lite .nf-flame, html.lite .nf-bob7 { animation: none; }
+
+/* skin effects (DocSkins): CSS on the compositor instead of framer-motion every frame; the box is a size
+   container so a fall can use cqh, the box's own height */
+.ds-box { container-type: size; }
+.ds-fall { animation: ds-fall 8s linear infinite; }
+@keyframes ds-fall { from { transform: translate3d(0, -10cqh, 0) rotate(0deg); } 33% { transform: translate3d(6px, 30cqh, 0) rotate(60deg); } 66% { transform: translate3d(-5px, 70cqh, 0) rotate(120deg); } to { transform: translate3d(0, 110cqh, 0) rotate(180deg); } }
+.ds-spin { animation-name: ds-fall-spin; }
+@keyframes ds-fall-spin { from { transform: translate3d(0, -6cqh, 0) rotate(0deg); } 33% { transform: translate3d(8px, 30cqh, 0) rotate(120deg); } 66% { transform: translate3d(-6px, 68cqh, 0) rotate(240deg); } to { transform: translate3d(0, 106cqh, 0) rotate(360deg); } }
+.ds-rain { animation: ds-rain 1s linear infinite; }
+@keyframes ds-rain { from { transform: translate3d(0, -16cqh, 0) rotate(12deg); } to { transform: translate3d(0, 112cqh, 0) rotate(12deg); } }
+.ds-slide { animation: ds-slide 12s linear infinite; }
+@keyframes ds-slide { from { transform: translateY(-100%); } to { transform: translateY(120%); } }
+.ds-glow { animation: ds-glow 3.2s ease-in-out infinite; }
+@keyframes ds-glow { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+.ds-sheen { animation: ds-sheen 6.6s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+@keyframes ds-sheen { 0% { transform: translateX(-100%); } 39%, 100% { transform: translateX(100%); } }
+.ds-blink { animation: ds-blink 1.8s ease-in-out infinite; }
+@keyframes ds-blink { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+.ds-twinkle { animation: ds-twinkle 2.4s ease-in-out infinite; }
+@keyframes ds-twinkle { 0%, 100% { opacity: 0; transform: scale(0.6); } 50% { opacity: 1; transform: scale(1.1); } }

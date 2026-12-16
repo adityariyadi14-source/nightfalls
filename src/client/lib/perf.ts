@@ -14,7 +14,7 @@ import { getPrefs, onPrefs } from './prefs';
 import { liteOn, saverLevel } from './motion';
 import { parseHash } from './router';
 import { coverActive } from './cover';
-import { holdFrames } from './raf';
+import { capFrames, holdFrames } from './raf';
 import { MotionGlobalConfig } from 'framer-motion';
 import { syncMusic } from './audio';
 import { setPrefs } from './prefs';
@@ -239,16 +239,21 @@ function applyLite() {
 const LAG_FPS = 45;
 const LAG_SECONDS = 20;
 let lagBad = 0, lagSeen = 0;
+let lagLoop = false;
+const lagWanted = () => { const p = getPrefs(); return p.saverLevel === undefined && p.saver === undefined && p.autoLite === undefined && coarse(); };
+/** It samples only while someone is touching the screen (it stops itself a moment after the last touch and
+ *  starts again on the next one): a frame loop running forever would itself keep the phone warm. */
 function watchLag() {
+  if (lagLoop || !lagWanted()) return;
+  lagLoop = true;
   let frames = 0, from = performance.now();
   const loop = (ts: number) => {
-    const p = getPrefs();
-    if (p.saverLevel !== undefined || p.saver !== undefined || p.autoLite !== undefined || !coarse()) return; // the player chose (or turned it off after it came on), or it is already on
+    if (!lagWanted() || Date.now() - lastInput > 1200) { lagLoop = false; return; } // the player chose, or nobody is touching
     frames++;
     if (ts - from >= 1000) {
       const fps = (frames * 1000) / (ts - from);
       // count only seconds when someone is using it, with the page up and nothing loading
-      if (Date.now() - lastInput < 4000 && !sleeping && document.visibilityState === 'visible' && performance.now() > 12000) {
+      if (!sleeping && document.visibilityState === 'visible' && performance.now() > 12000) {
         lagSeen++;
         if (fps < LAG_FPS) lagBad++;
         if (lagSeen >= LAG_SECONDS) {
@@ -321,6 +326,8 @@ function sleep() {
 }
 function wake() {
   lastInput = Date.now();
+  capFrames(0);
+  if (!lagLoop) watchLag();
   if (!sleeping) return;
   sleeping = false;
   document.documentElement.classList.remove('nf-idle');
@@ -329,7 +336,12 @@ function wake() {
   slept.clear();
   for (const svg of sleptSvg.splice(0)) { try { if (svg.isConnected) svg.unpauseAnimations(); } catch { /* gone */ } }
 }
+/** frames a second for JS-driven loops once nobody has touched the screen for a moment (full-screen moments
+ *  such as a wish keep every frame) */
+const IDLE_FPS = [0, 0, 30, 30, 24, 24];
 function tick() {
+  if (!sleeping && Date.now() - lastInput > 1500 && !coverActive()) capFrames(IDLE_FPS[saverLevel()]);
+  else if (coverActive()) capFrames(0);
   if (sleeping || !saver || document.hidden) return;
   if (Date.now() - lastInput > IDLE_MS[saverLevel()] && !coverActive() && sleepyRoute()) sleep();
 }

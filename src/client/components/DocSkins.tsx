@@ -16,7 +16,7 @@ export function DocFx({ fx, accent, dense = 1 }: { fx?: DocFxKind; accent: strin
   const calm = useCalm();
   if (!fx || calm) return null;
   if (fx === 'sheen' || fx === 'snow' || fx === 'pulse' || fx === 'stars') return <SkinFx fx={fx} color={accent} />;
-  const box = 'pointer-events-none absolute inset-0 overflow-hidden';
+  const box = 'ds-box pointer-events-none absolute inset-0 overflow-hidden';
   if (fx === 'radar') return (
     <span className={box}>
       {/* a radar sweep turning across the folder, with blips lighting up as it passes */}
@@ -32,9 +32,9 @@ export function DocFx({ fx, accent, dense = 1 }: { fx?: DocFxKind; accent: strin
   if (fx === 'cipher') return (
     <span className={box} style={{ fontFamily: 'JetBrains Mono, monospace' }}>
       {Array.from({ length: Math.round(9 * dense) }, (_, k) => (
-        <motion.span key={k} className="absolute top-0 flex flex-col text-[10px] leading-[12px]" style={{ left: `${(k * 37 + 4) % 96}%`, color: accent, opacity: 0.22, textShadow: `0 0 4px ${accent}` }} initial={{ y: '-100%' }} animate={{ y: ['-100%', '120%'] }} transition={{ repeat: Infinity, duration: 11 + (k % 4) * 2, delay: -(k * 1.7), ease: 'linear' }}>
+        <span key={k} className="ds-slide absolute top-0 flex flex-col text-[10px] leading-[12px]" style={{ left: `${(k * 37 + 4) % 96}%`, color: accent, opacity: 0.22, textShadow: `0 0 4px ${accent}` , animationDuration: `${11 + (k % 4) * 2}s`, animationDelay: `${-(k * 1.7)}s` }}>
           {Array.from({ length: 10 }, (_, j) => <span key={j}>{CIPHER[(k * 7 + j * 3) % CIPHER.length]}</span>)}
-        </motion.span>
+        </span>
       ))}
       <motion.span className="absolute inset-0" style={{ background: `linear-gradient(105deg, transparent 35%, ${accent}33 50%, transparent 65%)` }} initial={{ x: '-100%' }} animate={{ x: ['-100%', '100%'] }} transition={{ repeat: Infinity, duration: 3, repeatDelay: 6, ease: [0.4, 0, 0.2, 1] }} />
     </span>
@@ -55,7 +55,7 @@ export function DocFx({ fx, accent, dense = 1 }: { fx?: DocFxKind; accent: strin
   if (fx === 'gold') return (
     <span className={box}>
       {Array.from({ length: Math.round(14 * dense) }, (_, k) => (
-        <motion.span key={k} className="absolute h-[6px] w-[4px]" style={{ left: `${(k * 23 + 3) % 98}%`, background: 'linear-gradient(135deg, #fff1b8, #d9a21b 60%, #8a5a10)', borderRadius: 1 }} initial={{ top: '-5%' }} animate={{ top: ['-5%', '105%'], rotate: [0, 180, 360], x: [0, 8, -6, 0] }} transition={{ repeat: Infinity, duration: 9 + (k % 5), delay: -(k * 1.1), ease: 'linear' }} />
+        <span key={k} className="ds-fall ds-spin absolute top-0 h-[6px] w-[4px]" style={{ left: `${(k * 23 + 3) % 98}%`, background: 'linear-gradient(135deg, #fff1b8, #d9a21b 60%, #8a5a10)', borderRadius: 1 , animationDuration: `${9 + (k % 5)}s`, animationDelay: `${-(k * 1.1)}s` }} />
       ))}
       <motion.span className="absolute inset-0" style={{ boxShadow: 'inset 0 0 0 3px rgba(217,162,27,0.7), inset 0 0 22px rgba(217,162,27,0.45)' }} animate={{ opacity: [0.6, 0.9, 0.6] }} transition={{ repeat: Infinity, duration: 5, ease: 'easeInOut' }} />
     </span>
@@ -76,16 +76,16 @@ export function DocFx({ fx, accent, dense = 1 }: { fx?: DocFxKind; accent: strin
   if (fx === 'xmas') return (
     <span className={box}>
       {/* a warm glow, a sheen now and then, falling snow crystals, lights along the top, holly and a drift of snow */}
-      <motion.span className="absolute inset-0" style={{ boxShadow: `inset 0 0 0 2px ${accent}aa, inset 0 0 26px ${accent}55` }} animate={{ opacity: [0.55, 1, 0.55] }} transition={{ repeat: Infinity, duration: 3.2, ease: 'easeInOut' }} />
-      <motion.span className="absolute inset-0" style={{ background: 'linear-gradient(105deg, transparent 38%, rgba(255,240,200,0.35) 50%, transparent 62%)' }} initial={{ x: '-100%' }} animate={{ x: ['-100%', '100%'] }} transition={{ repeat: Infinity, duration: 2.6, repeatDelay: 4, ease: [0.4, 0, 0.2, 1] }} />
+      <span className="ds-glow absolute inset-0" style={{ boxShadow: `inset 0 0 0 2px ${accent}aa, inset 0 0 26px ${accent}55` }} />
+      <span className="ds-sheen absolute inset-0" style={{ background: 'linear-gradient(105deg, transparent 38%, rgba(255,240,200,0.35) 50%, transparent 62%)' }} />
       {Array.from({ length: Math.round(12 * dense) + 4 }, (_, k) => (
-        <motion.span key={k} className="absolute leading-none text-white" style={{ left: `${(k * 29 + 5) % 96}%`, fontSize: 7 + (k % 3) * 3, opacity: 0.85, textShadow: '0 0 4px rgba(200,230,255,0.9)' }} initial={{ top: '-8%' }} animate={{ top: ['-8%', '108%'], x: [0, 6, -5, 0], rotate: [0, 180] }} transition={{ repeat: Infinity, duration: 6 + (k % 5), delay: -(k * 0.9), ease: 'linear' }}>❄</motion.span>
+        <span key={k} className="ds-fall absolute top-0 leading-none text-white" style={{ left: `${(k * 29 + 5) % 96}%`, fontSize: 7 + (k % 3) * 3, opacity: 0.85, textShadow: '0 0 4px rgba(200,230,255,0.9)', animationDuration: `${6 + (k % 5)}s`, animationDelay: `${-(k * 0.9)}s` }}>❄</span>
       ))}
       <svg viewBox="0 0 100 14" preserveAspectRatio="none" className="absolute inset-x-0 top-0 h-[12%] max-h-6 w-full">
         <path d="M0 2 Q12.5 10 25 4 T50 4 T75 4 T100 4" fill="none" stroke="#1d3a24" strokeWidth="0.7" vectorEffect="non-scaling-stroke" />
       </svg>
       {Array.from({ length: 8 }, (_, k) => (
-        <motion.span key={`b${k}`} className="absolute h-[6px] w-[5px] rounded-b-full" style={{ left: `${6 + k * 12.4}%`, top: `${k % 2 ? 6 : 3}%`, maxHeight: 8, background: ['#ff4d5a', '#ffd24a', '#4dd68a', '#5ab4ff'][k % 4], boxShadow: `0 0 8px 2px ${['#ff4d5a', '#ffd24a', '#4dd68a', '#5ab4ff'][k % 4]}` }} animate={{ opacity: [0.35, 1, 0.35] }} transition={{ repeat: Infinity, duration: 1.8, delay: k * 0.22 }} />
+        <span key={`b${k}`} className="ds-blink absolute h-[6px] w-[5px] rounded-b-full" style={{ left: `${6 + k * 12.4}%`, top: `${k % 2 ? 6 : 3}%`, maxHeight: 8, background: ['#ff4d5a', '#ffd24a', '#4dd68a', '#5ab4ff'][k % 4], boxShadow: `0 0 8px 2px ${['#ff4d5a', '#ffd24a', '#4dd68a', '#5ab4ff'][k % 4]}` , animationDelay: `${k * 0.22}s` }} />
       ))}
       <svg viewBox="0 0 26 22" className="absolute right-[3%] top-[9%] w-[22%] max-w-[46px]" aria-hidden>
         <path d="M13 12 C8 4 2 6 1 9 C4 9 4 12 2 14 C6 15 10 14 13 12 Z" fill="#1f7a3a" stroke="#0d4a21" strokeWidth="0.8" />
@@ -96,14 +96,14 @@ export function DocFx({ fx, accent, dense = 1 }: { fx?: DocFxKind; accent: strin
         <path d="M0 12 L0 7 Q6 1 13 6 Q19 2 27 6 Q35 0 44 5 Q52 1 60 6 Q68 0 77 5 Q85 2 92 6 Q97 3 100 6 L100 12 Z" fill="#ffffff" opacity="0.95" />
       </svg>
       {[[18, 30], [72, 58], [40, 76], [86, 34]].map(([x, y], k) => (
-        <motion.span key={`s${k}`} className="absolute text-[11px] leading-none" style={{ left: `${x}%`, top: `${y}%`, color: '#ffe9a8', textShadow: '0 0 6px #ffd24a' }} animate={{ opacity: [0, 1, 0], scale: [0.6, 1.1, 0.6] }} transition={{ repeat: Infinity, duration: 2.4, delay: k * 0.6 }}>✦</motion.span>
+        <span key={`s${k}`} className="ds-twinkle absolute text-[11px] leading-none" style={{ left: `${x}%`, top: `${y}%`, color: '#ffe9a8', textShadow: '0 0 6px #ffd24a', animationDelay: `${k * 0.6}s` }}>✦</span>
       ))}
     </span>
   );
   if (fx === 'rain') return (
     <span className={box}>
       {Array.from({ length: Math.round(22 * dense) }, (_, k) => (
-        <motion.span key={k} className="absolute w-px" style={{ left: `${(k * 17 + 3) % 99}%`, height: 14 + (k % 4) * 6, background: 'linear-gradient(180deg, transparent, rgba(200,220,255,0.55))', rotate: 12 }} initial={{ top: '-15%' }} animate={{ top: ['-15%', '110%'] }} transition={{ repeat: Infinity, duration: 0.9 + (k % 5) * 0.15, delay: -(k * 0.13), ease: 'linear' }} />
+        <span key={k} className="ds-rain absolute top-0 w-px" style={{ left: `${(k * 17 + 3) % 99}%`, height: 14 + (k % 4) * 6, background: 'linear-gradient(180deg, transparent, rgba(200,220,255,0.55))', animationDuration: `${0.9 + (k % 5) * 0.15}s`, animationDelay: `${-(k * 0.13)}s` }} />
       ))}
       {/* the street lamp outside flickers */}
       <motion.span className="absolute right-[-10%] top-[-20%] h-[60%] w-[60%] rounded-full" style={{ background: `radial-gradient(circle, ${accent}55, transparent 70%)` }} animate={{ opacity: [0.85, 0.65, 0.85] }} transition={{ repeat: Infinity, duration: 7, ease: 'easeInOut' }} />

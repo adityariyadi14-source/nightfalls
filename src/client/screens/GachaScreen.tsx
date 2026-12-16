@@ -137,7 +137,7 @@ function Preview({ frame, level = 1, size = 72 }: { frame?: FrameDef; level?: nu
   if (frame?.doc) return <div className="flex items-center justify-center" style={{ width: size, height: size }}><MiniDoc def={frame} size={size} /></div>;
   if (frame && slotOf(frame) === 'polaroid') return <div className="flex items-center justify-center" style={{ width: size, height: size }}><MiniPolaroid def={frame} size={size} /></div>;
   return (
-    <div className="relative" style={{ width: size, height: size }}>
+    <div data-skin={size} className="relative" style={{ width: size, height: size }}>
       <Avatar index={prefs.avatar} photo={prefs.photo} size={size} ring={false} round={frame?.round} />
       {frame && <FrameRing def={frame} size={size} level={level} cons={consOf(frame.id)} />}
     </div>
@@ -1060,7 +1060,7 @@ function BannerHeroes({ banner, heroes, classic }: { banner: Banner; heroes: Fra
           const on = pick === h.id;
           const Tag = heroes.length > 1 ? motion.button : motion.div;
           return (
-            <Tag key={h.id} {...(heroes.length > 1 ? { type: 'button' as const, 'data-target': h.id, onClick: () => { sfx.select(); setMythicTarget(banner.id, h.id); } } : {})} className={`relative flex flex-col items-center ${h.art ? 'pt-9' : 'pt-6'} ${heroes.length > 1 && pick && !on ? 'opacity-55' : ''}`} animate={{ y: [0, -7, 0] }} transition={{ repeat: Infinity, duration: 3.5, delay: k * 0.6, ease: 'easeInOut' }}>
+            <Tag key={h.id} {...(heroes.length > 1 ? { type: 'button' as const, 'data-target': h.id, onClick: () => { sfx.select(); setMythicTarget(banner.id, h.id); } } : {})} className={`nf-bob7 relative flex flex-col items-center ${h.art ? 'pt-9' : 'pt-6'} ${heroes.length > 1 && pick && !on ? 'opacity-55' : ''}`} style={{ animationDelay: `${k * 0.6}s` }}>
               <Preview frame={h} size={size} />
               <span className={`${h.art ? 'mt-10' : 'mt-3'} text-[10px] font-bold uppercase tracking-wider`}><RarityName r={h.rarity} /></span>
               <span className={`max-w-[6.5rem] truncate text-white ${classic ? "font-['Anton'] text-[13px] uppercase" : 'text-[14px] font-semibold'}`}>{t(h.name)}</span>
