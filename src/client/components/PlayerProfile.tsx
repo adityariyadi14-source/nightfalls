@@ -31,7 +31,7 @@ const useOpen = () => useSyncExternalStore((f) => { subs.add(f); return () => su
 
 /** "Following" as in people you follow (the plain key is the Tracker's "Membuntuti") */
 const FOLLOWING = () => (getPrefs().lang === 'id' ? 'Mengikuti' : 'Following');
-const RCOL: Record<string, string> = { mythical: '#ff8a9a', legendary: '#ffc94a', epic: '#c77dff', rare: '#5ab0ff', common: '#c9c3b8' };
+const RCOL: Record<string, string> = { special: '#ff5f8a', eternal: '#ffd98a', celestial: '#b8c8ff', mythical: '#ff8a9a', legendary: '#ffc94a', epic: '#c77dff', rare: '#5ab0ff', common: '#c9c3b8' };
 
 /** One skin someone shows off, with its name and constellation. */
 export function FlexThumb({ item, avatar, photo, size = 64 }: { item: FlexItem; avatar: number; photo?: string; size?: number }) {

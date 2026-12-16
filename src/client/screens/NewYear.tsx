@@ -4,7 +4,7 @@ import { navigate } from '../lib/router';
 import { setPrefs, usePrefs } from '../lib/prefs';
 import { EXCHANGE, EVE_FRAME, MIDNIGHT, NY_GIFT, NY_GIFT_FRAME, NY_YEAR, claimEve, eveOn, eveReady, ownsFrame, claimGift, exBought, exchange, exchangeOn, giftReady, nyOn, nyState, nyStruck, useNy, yearRecap, type YearRecap } from '../lib/newyear';
 import { useXmas } from '../lib/xmas';
-import { itemById, RARITY, SPECIAL_GRADIENT, myFrame } from '../lib/cosmetics';
+import { itemById, RARITY, RARITY_GRADIENT, SPECIAL_GRADIENT, myFrame } from '../lib/cosmetics';
 import { Avatar } from '../components/Avatar';
 import { Fireworks } from '../components/Fireworks';
 import { sfx } from '../lib/audio';
@@ -115,7 +115,7 @@ export function NewYear() {
                       ? <span className="relative mx-4 my-4 flex h-[40px] w-[40px] shrink-0 items-center justify-center sm:mx-auto sm:my-6"><Avatar index={prefs.avatar} photo={prefs.photo} frame={it.item} size={40} ring={false} /></span>
                       : <span className="text-[26px]">{it.reward.enh ? '✦' : it.reward.std ? '✧' : '🌟'}</span>}
                     <div className="min-w-0 flex-1">
-                      {it.item && <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: RARITY.mythical.color }}>{t('Mythical')}</div>}
+                      {it.item && <div className="text-[10px] font-bold uppercase tracking-wider" style={{ background: RARITY_GRADIENT[itemById(it.item)!.rarity], WebkitBackgroundClip: 'text', color: 'transparent' }}>{t(RARITY[itemById(it.item)!.rarity].name)}</div>}
                       <div className="text-[14px] font-bold">{t(it.name)}</div>
                       <div className="text-[11px] text-white/55">{it.item ? (ownsFrame(it.item) ? t('Owned') : t('Only in this exchange')) : left2 !== null ? t('{n} left', { n: left2 }) : t('No limit')}</div>
                     </div>

@@ -7,7 +7,7 @@ import { setPrefs, usePrefs } from '../lib/prefs';
 import { AdventOpen } from '../components/AdventOpen';
 import { SleighRun } from '../components/SleighRun';
 import { ADVENT, LIST_BONUS, RUNS_PER_DAY, RUN_CAP, santaList, claimJob, jobDone, listTicked, runsLeft, PRESENTS_PER_DAY, presentsLeft, XMAS_SHOP, XMAS_CONS_MAX, adventToday, boughtCount, buyXmas, buyXmasCons, claimAdvent, useXmas, xmasConsPrice, xmasOn, type ShopItem, type XmasReward } from '../lib/xmas';
-import { BANNERS, XMAS_ENDS, bannerOpen, consOf, itemById, openWishOn, wallet } from '../lib/cosmetics';
+import { BANNERS, CELESTIAL_GRADIENT, XMAS_ENDS, bannerOpen, consOf, itemById, openWishOn, wallet } from '../lib/cosmetics';
 import { MiniCard, MiniPolaroid } from '../components/Skins';
 import { MiniDoc } from '../components/DocSkins';
 import { MiniMoth } from '../components/Luna';
@@ -28,7 +28,7 @@ import { t } from '../lib/i18n';
 const RED = '#d0142c', GREEN = '#1f7a3a', GOLD = '#ffd98a';
 /** the Legendary half of the Silent Night set, one per game */
 const SN_SET: [string, string][] = [['card-xmas', 'Mafia card'], ['pol-xmas', 'Undercover photo'], ['cc-xmas', 'Cold Case folder'], ['sk-xmas', 'Sketch Artist paper'], ['cf-xmas', 'Case of the Day notebook'], ['moth-xmas', 'Luna']];
-const RARITY_COL: Record<string, string> = { epic: '#c77dff', legendary: '#ffc94a', mythical: '#ff8a9a', rare: '#5ab0ff', common: '#cccccc' };
+const RARITY_COL: Record<string, string> = { special: '#ff5f8a', eternal: '#ffd98a', celestial: '#b8c8ff', epic: '#c77dff', legendary: '#ffc94a', mythical: '#ff8a9a', rare: '#5ab0ff', common: '#cccccc' };
 
 function RewardBits({ r }: { r: XmasReward }) {
   return (
@@ -89,7 +89,7 @@ function ShopFrame({ it, avatar, photo, candy }: { it: ShopItem; avatar: number;
     <div data-shop={it.id} className="flex flex-col items-center overflow-hidden rounded-[16px] border p-3 text-center" style={{ borderColor: `${col}66`, background: `radial-gradient(90% 60% at 50% 30%, ${col}26, rgba(0,0,0,0.5))` }}>
       <span className="relative my-8 flex h-[70px] w-[70px] items-center justify-center"><Still><Avatar index={avatar} photo={photo} frame={`${it.item}${lit ? `#${lit}` : ''}`} size={70} ring={false} /></Still></span>
       <div className="text-[15px] font-bold leading-tight">{t(it.name)}</div>
-      <div className="mt-0.5 text-[10px] font-bold uppercase tracking-wider" style={{ color: col }}>{t(def?.rarity === 'legendary' ? 'Legendary · event only' : 'Epic · event only')}</div>
+      <div className="mt-0.5 text-[10px] font-bold uppercase tracking-wider" style={{ color: col }}>{t(def?.rarity === 'eternal' ? 'Eternal · event only' : def?.rarity === 'celestial' ? 'Celestial · event only' : 'Special · event only')}</div>
       {/* the constellation: six stars, lit ones in gold */}
       {has && <div className="mt-2 flex gap-1">{Array.from({ length: XMAS_CONS_MAX }, (_, k) => <span key={k} className="rounded-full px-1 text-[9px] font-bold" style={{ background: k < lit ? GOLD : 'rgba(255,255,255,0.1)', color: k < lit ? '#3a2400' : 'rgba(255,255,255,0.45)' }}>C{k + 1}</span>)}</div>}
       <button type="button" data-shop-buy={it.id} disabled={has && lit >= XMAS_CONS_MAX} onClick={act} className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-full px-3 py-2 text-[13px] font-bold disabled:opacity-50" style={{ background: has ? (lit >= XMAS_CONS_MAX ? 'rgba(255,255,255,0.1)' : `linear-gradient(90deg, #b8860b, ${GOLD})`) : RED, color: has && lit < XMAS_CONS_MAX ? '#2a1a04' : '#fff', opacity: candy < price && !(has && lit >= XMAS_CONS_MAX) ? 0.7 : 1 }}>
@@ -168,7 +168,7 @@ export function XmasEvent() {
             <div className="mt-4 flex items-center gap-4 rounded-[16px] p-3 sm:mt-0 sm:flex-col sm:justify-center sm:text-center" style={{ background: 'radial-gradient(80% 90% at 50% 40%, rgba(255,216,107,0.22), rgba(0,0,0,0.35))', boxShadow: 'inset 0 0 0 1px rgba(255,138,154,0.4)' }} data-santa-showcase>
               <span className="relative mx-6 my-6 flex h-[72px] w-[72px] shrink-0 items-center justify-center"><Avatar index={prefs.avatar} photo={prefs.photo} frame="evt-santa" size={72} ring={false} /></span>
               <div className="min-w-0">
-                <div className="text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: '#ff8a9a' }}>{t('Mythical · door 25')}</div>
+                <div className="text-[10px] font-bold uppercase tracking-[0.2em]" style={{ background: CELESTIAL_GRADIENT, WebkitBackgroundClip: 'text', color: 'transparent' }}>{t('Celestial · door 25')}</div>
                 <div className="title text-[1.4rem] leading-tight" style={{ color: GOLD }}>{t('Santa’s night')}</div>
                 <div className="mt-1 text-[12px] leading-snug text-white/70">{t('Open every door you can to reach Christmas Day. Santa’s own frame waits behind the last one.')}</div>
               </div>

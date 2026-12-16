@@ -1,5 +1,5 @@
 import { getPrefs, setPrefs } from './prefs';
-import { FRAMES, wallet } from './cosmetics';
+import { FRAMES, countedOwned, wallet } from './cosmetics';
 
 /* Everything that pays out for playing: a 7-day login streak, three daily missions, and achievements.
    Stats are counted once per finished game (the game id guards against double counting). */
@@ -186,7 +186,8 @@ export function claimAllMissionsBonus(): Reward | null {
 // ------------------------------------------------------------ achievements
 export interface Achievement { id: string; name: string; text: string; icon: string; goal: number; value: () => number; reward: Reward }
 
-const ownedOf = (rarity: string) => wallet().owned.filter((id) => FRAMES.find((f) => f.id === id)?.rarity === rarity).length;
+// event skins (Special, Eternal, Celestial) are not counted in achievements
+const ownedOf = (rarity: string) => countedOwned().filter((id) => FRAMES.find((f) => f.id === id)?.rarity === rarity).length;
 
 export const ACHIEVEMENTS: Achievement[] = [
   { id: 'first', name: 'First case', text: 'Finish your first game', icon: 'flag', goal: 1, value: () => stats().games, reward: { coins: 100 } },
@@ -203,7 +204,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'online10', name: 'Night owl', text: 'Finish 10 games in online rooms', icon: 'globe', goal: 10, value: () => stats().onlineGames, reward: { coins: 300 } },
   { id: 'streak7', name: 'Devoted', text: 'Claim the login bonus 7 days in a row', icon: 'sun', goal: 7, value: () => stats().bestStreak, reward: { std: 1 } },
   { id: 'wishes50', name: 'Stargazer', text: 'Make 50 wishes', icon: 'moon', goal: 50, value: () => wallet().pulls, reward: { coins: 300 } },
-  { id: 'frames10', name: 'Collector', text: 'Own 10 frames', icon: 'photo', goal: 10, value: () => wallet().owned.length, reward: { coins: 300 } },
+  { id: 'frames10', name: 'Collector', text: 'Own 10 frames', icon: 'photo', goal: 10, value: () => countedOwned().length, reward: { coins: 300 } },
   { id: 'legend', name: 'Legend', text: 'Get a Legendary frame', icon: 'crown', goal: 1, value: () => ownedOf('legendary'), reward: { coins: 200 } },
   { id: 'myth', name: 'Myth', text: 'Get a Mythical frame', icon: 'bolt', goal: 1, value: () => ownedOf('mythical'), reward: { coins: 500 } },
   // more games
@@ -230,8 +231,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   // collecting
   { id: 'wishes200', name: 'Wish upon a star', text: 'Make 200 wishes', icon: 'moon', goal: 200, value: () => wallet().pulls, reward: { coins: 600, enh: 1 } },
   { id: 'wishes500', name: 'Starfall', text: 'Make 500 wishes', icon: 'bolt', goal: 500, value: () => wallet().pulls, reward: { coins: 1000, enh: 2 } },
-  { id: 'items30', name: 'Wardrobe', text: 'Own 30 skins', icon: 'photo', goal: 30, value: () => wallet().owned.length, reward: { coins: 500 } },
-  { id: 'items60', name: 'Museum', text: 'Own 60 skins', icon: 'photo', goal: 60, value: () => wallet().owned.length, reward: { coins: 1000, std: 2 } },
+  { id: 'items30', name: 'Wardrobe', text: 'Own 30 skins', icon: 'photo', goal: 30, value: () => countedOwned().length, reward: { coins: 500 } },
+  { id: 'items60', name: 'Museum', text: 'Own 60 skins', icon: 'photo', goal: 60, value: () => countedOwned().length, reward: { coins: 1000, std: 2 } },
   { id: 'legend5', name: 'Legendary hoard', text: 'Own 5 Legendary skins', icon: 'crown', goal: 5, value: () => ownedOf('legendary'), reward: { coins: 600 } },
   { id: 'myth3', name: 'Living myth', text: 'Own 3 Mythical skins', icon: 'bolt', goal: 3, value: () => ownedOf('mythical'), reward: { coins: 1000, enh: 1 } },
   { id: 'cons1', name: 'First star', text: 'Light a constellation on any skin', icon: 'moon', goal: 1, value: () => Math.max(0, ...Object.values(getPrefs().cons ?? {})), reward: { coins: 300 } },

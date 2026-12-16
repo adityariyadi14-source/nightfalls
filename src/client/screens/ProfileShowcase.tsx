@@ -8,7 +8,7 @@ import { MiniMoth } from '../components/Luna';
 import { Still } from '../components/Still';
 import { FlexPicker, openProfile } from '../components/PlayerProfile';
 import { IOS } from '../components/ios';
-import { FRAMES, itemById, myFrame, RARITY, slotOf, wallet, type Slot } from '../lib/cosmetics';
+import { FRAMES, countedOwned, isEventTier, itemById, myFrame, RARITY, slotOf, wallet, type Slot } from '../lib/cosmetics';
 import { myFlex, useSocial, type FlexItem } from '../lib/social';
 import { ACHIEVEMENTS, achState, stats } from '../lib/progress';
 import { usePrefs, type Prefs } from '../lib/prefs';
@@ -95,11 +95,11 @@ function XpBar({ p, accent }: { p: Prefs; accent: string }) {
 const fmtN = (n: number) => n.toLocaleString('id-ID');
 /** A title from the collection: what the rarest skins say about you. */
 function collectorTitle() {
-  const owned = wallet().owned;
+  const owned = countedOwned();
   const count = (r: string) => owned.filter((id) => itemById(id)?.rarity === r).length;
   const m = count('mythical'), l = count('legendary');
   const name = m >= 6 ? 'Mythic curator' : m >= 3 ? 'Expert collector' : m >= 1 ? 'Collector' : l >= 1 ? 'Rising collector' : 'Newcomer';
-  const share = owned.length / FRAMES.length;
+  const share = owned.length / FRAMES.filter((f) => !isEventTier(f.rarity)).length;
   return `${t(name)} ${share >= 0.66 ? 'III' : share >= 0.33 ? 'II' : 'I'}`;
 }
 

@@ -26,7 +26,7 @@ export function myFlex(): FlexItem[] {
   const p = getPrefs();
   const owned = wallet().owned;
   const picked = (social().flex ?? []).filter((id) => owned.includes(id));
-  const ids = picked.length ? picked : FRAMES.filter((f) => owned.includes(f.id) && (f.rarity === 'special' || f.rarity === 'mythical' || f.rarity === 'legendary'))
+  const ids = picked.length ? picked : FRAMES.filter((f) => owned.includes(f.id) && (f.rarity === 'special' || f.rarity === 'eternal' || f.rarity === 'celestial' || f.rarity === 'mythical' || f.rarity === 'legendary'))
     .sort((a, b) => RARITY_ORDER.indexOf(b.rarity) - RARITY_ORDER.indexOf(a.rarity) || (p.cons?.[b.id] ?? 0) - (p.cons?.[a.id] ?? 0)).slice(0, 3).map((f) => f.id);
   return ids.slice(0, FLEX_MAX).map((id) => ({ id, cons: p.cons?.[id] ?? 0, level: slotOf(itemById(id)!) === 'frame' ? p.levels?.[id] ?? 1 : 1 }));
 }

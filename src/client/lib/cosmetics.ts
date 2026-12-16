@@ -6,8 +6,13 @@ import { toast } from './toast';
 import { t } from './i18n';
 import type { GameInfo } from './progress';
 
-/** 'special': an event frame that is never sold or wished for again once its moment has passed */
-export type Rarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythical' | 'special';
+/** Event tiers, for skins from an event (its shop, calendar or gift), never from a wish, never back once it ends,
+ *  and not counted in achievements: 'special' (in place of Epic), 'eternal' (Legendary), 'celestial' (Mythical). */
+export type Rarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythical' | 'special' | 'eternal' | 'celestial';
+export const EVENT_TIERS: Rarity[] = ['special', 'eternal', 'celestial'];
+export const isEventTier = (r?: Rarity) => !!r && EVENT_TIERS.includes(r);
+/** The skins achievements and collection medals count: everything but the event tiers. */
+export const countedOwned = () => wallet().owned.filter((id) => !isEventTier(itemById(id)?.rarity));
 
 export interface FrameDef {
   id: string;
@@ -92,13 +97,20 @@ export const RARITY: Record<Rarity, { name: string; color: string; weight: numbe
   epic: { name: 'Epic', color: '#a45cff', weight: 10, refund: 40, upgrade: 90 },
   legendary: { name: 'Legendary', color: '#f2b134', weight: 2, refund: 100, upgrade: 180 },
   mythical: { name: 'Mythical', color: '#3fe6d0', weight: 0, refund: 250, upgrade: 360 },
-  special: { name: 'Special', color: '#ff5f8a', weight: 0, refund: 250, upgrade: 360 }
+  special: { name: 'Special', color: '#ff5f8a', weight: 0, refund: 40, upgrade: 90 },
+  eternal: { name: 'Eternal', color: '#ffd98a', weight: 0, refund: 100, upgrade: 180 },
+  celestial: { name: 'Celestial', color: '#b8c8ff', weight: 0, refund: 250, upgrade: 360 }
 };
 /** Mythical is drawn as a teal-to-violet gradient wherever it appears. */
 export const MYTHIC_GRADIENT = 'linear-gradient(135deg, #3fe6d0 0%, #4aa3f0 45%, #8a4dff 100%)';
 /** Special (once-only event frames): rose and gold. */
 export const SPECIAL_GRADIENT = 'linear-gradient(135deg, #ffd36b 0%, #ff5f8a 50%, #ffb347 100%)';
-export const RARITY_ORDER: Rarity[] = ['common', 'rare', 'epic', 'legendary', 'mythical', 'special'];
+/** Eternal: white gold. Celestial: starlight, white through ice blue to lilac and rose. */
+export const ETERNAL_GRADIENT = 'linear-gradient(135deg, #fff6d8 0%, #f2c14e 40%, #ffffff 60%, #e8a93a 100%)';
+export const CELESTIAL_GRADIENT = 'linear-gradient(135deg, #ffffff 0%, #9fd8ff 30%, #c6a8ff 62%, #ffd1f0 100%)';
+/** The gradient a rarity's name is written in, if it has one. */
+export const RARITY_GRADIENT: Partial<Record<Rarity, string>> = { mythical: MYTHIC_GRADIENT, special: SPECIAL_GRADIENT, eternal: ETERNAL_GRADIENT, celestial: CELESTIAL_GRADIENT };
+export const RARITY_ORDER: Rarity[] = ['common', 'rare', 'epic', 'legendary', 'mythical', 'special', 'eternal', 'celestial'];
 
 // ------------------------------------------------------------------ banners
 export type BannerId = 'standard' | 'limited' | 'observatory' | 'moon' | 'lup' | 'xmas' | 'charm' | 'dusk' | 'ink' | 'lamp' | 'luna' | 'vigil' | 'oath' | 'dream' | 'sweet' | 'sticker' | 'aurora';
@@ -314,11 +326,11 @@ export const FRAMES: FrameDef[] = [
   { id: 'pol-summer', slot: 'polaroid', name: 'Beach day', rarity: 'legendary', pool: 'limited', ring: {}, pol: { paper: 'radial-gradient(circle at 20% 15%, rgba(255,255,255,0.65), transparent 40%), radial-gradient(1.2px 1.2px at 30% 70%, rgba(120,70,20,0.35) 99%, transparent), radial-gradient(1.2px 1.2px at 70% 40%, rgba(120,70,20,0.35) 99%, transparent), linear-gradient(180deg, #f8e3b4, #e9c47f)', ink: '#7a3d0e', pin: '#ff8a3c', extra: 'summer', fx: 'sheen' } },
   // Ribbon & Lace (limited): the photo turns round to fit
   // Christmas event: never from WISH, only from the advent calendar and the Christmas shop
-  { id: 'evt-candycane', name: 'Peppermint twist', rarity: 'epic', pool: 'event', ring: {}, art: 'xcane', round: true },
-  { id: 'evt-reindeer', name: 'Rudolph’s harness', rarity: 'epic', pool: 'event', ring: {}, art: 'xdeer', round: true },
-  { id: 'evt-snowglobe', name: 'Snow globe', rarity: 'legendary', pool: 'event', ring: {}, art: 'xglobe', round: true },
-  { id: 'evt-gingerbread', name: 'Gingerbread house', rarity: 'legendary', pool: 'event', ring: {}, art: 'xginger', round: true },
-  { id: 'evt-santa', name: 'Santa’s night', rarity: 'mythical', pool: 'event', ring: {}, art: 'xsanta', round: true },
+  { id: 'evt-candycane', name: 'Peppermint twist', rarity: 'special', pool: 'event', ring: {}, art: 'xcane', round: true },
+  { id: 'evt-reindeer', name: 'Rudolph’s harness', rarity: 'special', pool: 'event', ring: {}, art: 'xdeer', round: true },
+  { id: 'evt-snowglobe', name: 'Snow globe', rarity: 'eternal', pool: 'event', ring: {}, art: 'xglobe', round: true },
+  { id: 'evt-gingerbread', name: 'Gingerbread house', rarity: 'eternal', pool: 'event', ring: {}, art: 'xginger', round: true },
+  { id: 'evt-santa', name: 'Santa’s night', rarity: 'celestial', pool: 'event', ring: {}, art: 'xsanta', round: true },
   // Starlit Observatory (2-week banner, 1–15 January 2027)
   { id: 'obs-nebula', name: 'Nebula Bloom', rarity: 'mythical', ring: {}, art: 'nebulabloom', pool: 'limited', round: true },
   { id: 'obs-clockmoon', name: 'Clockwork Moon', rarity: 'mythical', ring: {}, art: 'clockmoon', pool: 'limited', round: true },
@@ -329,8 +341,8 @@ export const FRAMES: FrameDef[] = [
   { id: 'obs-dots', name: 'Starlit Dots', rarity: 'epic', ring: {}, art: 'starlitdots', pool: 'limited', round: true },
   { id: 'obs-moonstone', name: 'Moonstone', rarity: 'epic', ring: {}, art: 'moonstone', pool: 'limited', round: true },
   { id: 'obs-smoke', name: 'Smoke Ring', rarity: 'epic', ring: {}, art: 'smokering', pool: 'limited', round: true },
-  // New Year 2027: never in a banner. The Mythical is in the year-end exchange; the two Specials come once and never again
-  { id: 'ny-fireworks', name: 'Midnight Fireworks', rarity: 'mythical', pool: 'event', ring: {}, art: 'nyfireworks', round: true },
+  // New Year 2027: never in a banner. The Eternal one is in the year-end exchange; the two Specials come once and never again
+  { id: 'ny-fireworks', name: 'Midnight Fireworks', rarity: 'eternal', pool: 'event', ring: {}, art: 'nyfireworks', round: true },
   { id: 'ny-midnight', name: 'Stroke of Midnight', rarity: 'special', pool: 'event', ring: {}, art: 'nymidnight', round: true },
   { id: 'ny-toast', name: 'Champagne Toast', rarity: 'special', pool: 'event', ring: {}, art: 'nytoast', round: true },
   { id: 'aurora-veil', name: 'Aurora veil', rarity: 'mythical', ring: {}, art: 'aurora', pool: 'limited', round: true },

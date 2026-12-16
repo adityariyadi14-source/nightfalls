@@ -61,7 +61,9 @@ ElevenLabs voice fallback. It deploys itself from GitHub on every push (Cloudfla
 - WISH frame rotation (`lib/cosmetics.ts` BANNERS): limited frame banners have `startsAt`/`endsAt` (midnight Jakarta, `WIB()`)
   and a `track`: `fortnight` (2-week, three Mythicals, no pick: a won 50/50 is one of them at random) or `triweek` (21-day,
   1–2 grander Mythicals, the player picks). Details show only the Mythicals and Legendaries and count the rest. Every pull is
-  logged in `prefs.wishLog` (wish history, synced). Rarity `special` = once-only event frames (never in a banner, never back).
+  logged in `prefs.wishLog` (wish history, synced). Event tiers for skins from an event's shop, calendar or gift (never from a wish, never back, not counted in
+  achievements, `countedOwned()`): `special` in place of Epic, `eternal` for Legendary, `celestial` for Mythical. Use them for
+  the Lantern Festival shop too; its wish banner keeps the normal rarities.
   Frame art lives in `components/*Frames.tsx`, drawn by `MythicArt.tsx`.
 - Minigames (`components/Minigames.tsx`) should stay easy; every task offers "skip" after 20 s (`TaskShell`).
 - Voice lines are fixed (`src/shared/voice.ts`); recordings on the site come first, then the Worker.

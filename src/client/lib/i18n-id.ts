@@ -3897,4 +3897,10 @@ export const ID: Record<string, string> = {
   "Starlit Dots": "Titik Bintang",
   "Moonstone": "Batu Bulan",
   "Smoke Ring": "Cincin Asap",
+  "Eternal": "Eternal",
+  "Celestial": "Celestial",
+  "Eternal · event only": "Eternal · khusus event",
+  "Celestial · event only": "Celestial · khusus event",
+  "Special · event only": "Spesial · khusus event",
+  "Celestial · door 25": "Celestial · pintu 25",
 };

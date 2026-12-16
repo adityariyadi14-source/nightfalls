@@ -8,7 +8,7 @@ import { navigate } from '../lib/router';
 import { t } from '../lib/i18n';
 import { getPrefs, usePrefs } from '../lib/prefs';
 import { stats } from '../lib/progress';
-import { wallet, FRAMES, myFrame } from '../lib/cosmetics';
+import { wallet, FRAMES, myFrame, countedOwned, isEventTier } from '../lib/cosmetics';
 import { toast } from '../lib/toast';
 import { sfx } from '../lib/audio';
 import { useLook } from '../lib/look';
@@ -43,7 +43,7 @@ export function numbers() {
     games: s.games, wins: s.wins, rate: s.games ? Math.round((s.wins / s.games) * 100) : 0, online: s.onlineGames,
     mafia: s.mafiaGames, uc: s.ucGames, streak, dcBest: dc?.best ?? 0, dcDays: days.length, eclipses,
     caseStars, caseDays,
-    owned: wallet().owned.length, of: FRAMES.length
+    owned: countedOwned().length, of: FRAMES.filter((f) => !isEventTier(f.rarity)).length
   };
 }
 
