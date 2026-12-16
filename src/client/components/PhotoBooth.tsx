@@ -121,9 +121,9 @@ function Sticker({ st, tier, w }: { st: (typeof STICKERS)[number]; tier: number;
   const size = Math.round(w * 0.15 * st.s);
   const holo = tier === 4;
   return (
-    <span className={`absolute inline-flex items-center justify-center font-['Anton'] leading-none ${holo ? 'booth-holo' : ''}`}
+    <span className={`absolute inline-flex items-center justify-center font-['Anton'] leading-none`}
       style={{ left: st.x, top: st.y, minWidth: size, height: size, padding: st.round ? 0 : '0 6px', rotate: `${st.r}deg`, borderRadius: st.round ? 999 : 6, border: '3px solid #fff', fontSize: size * 0.55, color: holo ? '#fff' : '#5a3a00',
-        background: holo ? undefined : 'linear-gradient(135deg, #fff2b8, #e0b13e 45%, #ffe08a 60%, #b8861e)', boxShadow: '0 3px 6px rgba(0,0,0,0.45)', textShadow: holo ? '0 1px 2px rgba(0,0,0,0.5)' : 'none' }}>
+        background: holo ? 'conic-gradient(from 30deg, #ff8fb1, #ffd36b, #7fffd4, #7fb8ff, #c79bff, #ff8fb1)' : 'linear-gradient(135deg, #fff2b8, #e0b13e 45%, #ffe08a 60%, #b8861e)', boxShadow: '0 3px 6px rgba(0,0,0,0.45)', textShadow: holo ? '0 1px 2px rgba(0,0,0,0.5)' : 'none' }}>
       {st.c}
     </span>
   );
@@ -155,8 +155,10 @@ function Booth3D({ w, jam, stickers, paid, strips }: { w: number; jam: boolean; 
               {strips && (
                 <div className="absolute bottom-0 left-[18%] right-[18%] overflow-hidden" style={{ top: `${SLOT_OUT * 100}%` }}>
                   {strips.map((len, k) => (
-                    <motion.div key={k} className="absolute inset-x-0 top-0 flex flex-col gap-[3px] p-[3px]" style={{ background: CREAM, x: (k - (strips.length - 1) / 2) * 3, boxShadow: '0 4px 8px rgba(0,0,0,0.5)' }}
-                      initial={{ y: '-101%' }} animate={{ y: '0%', rotate: (k % 2 ? 1.5 : -1.5) }} transition={{ delay: 0.5 + k * 0.75, duration: 0.9, ease: [0.3, 0, 0.3, 1] }}>
+                    <motion.div key={k} className="absolute left-[24%] right-[24%] top-0 flex flex-col gap-[3px] p-[3px]" style={{ background: CREAM, boxShadow: '0 4px 8px rgba(0,0,0,0.5)', willChange: 'transform' }}
+                      initial={{ y: '-101%' }}
+                      animate={{ y: ['-101%', '-74%', '-74%', '-46%', '-46%', '-18%', '-18%', '0%', '0%', '160%'] }}
+                      transition={{ delay: 0.5 + k * EJECT, duration: EJECT, times: [0, 0.14, 0.22, 0.36, 0.44, 0.58, 0.66, 0.78, 0.86, 1], ease: 'easeInOut' }}>
                       {Array.from({ length: len }, (_, j) => <span key={j} className="block aspect-[1/1.05] w-full" style={{ background: '#cfc4ae' }} />)}
                     </motion.div>
                   ))}
@@ -195,6 +197,7 @@ function Booth3D({ w, jam, stickers, paid, strips }: { w: number; jam: boolean; 
   );
 }
 /** where things sit on the booth's front panel (fractions of the panel below the marquee) */
+const EJECT = 2.1; // s per strip coming out
 const SLOT_COIN = 0.2, SLOT_LAMP = 0.32, SLOT_OUT = 0.42;
 const boothSize = (w: number) => ({ h: Math.round(w * 1.5), d: Math.round(w * 0.62), mh: Math.round(w * 0.34) });
 /** a point on the right-hand panel, from the booth's middle */
@@ -276,6 +279,7 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
   const [phase, setPhase] = useState<Phase>('door');
   const [doorOpen, setDoorOpen] = useState(false);
   const [paid, setPaid] = useState(false);
+  const [coinGo, setCoinGo] = useState(false);
   const [count, setCount] = useState(3);
   const [flash, setFlash] = useState(false);
   const [focus, setFocus] = useState(-1); // the photo the camera is on (-1: the strips coming out; n: all of them)
@@ -288,7 +292,7 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
 
   const vw = typeof window !== 'undefined' ? window.innerWidth : 400;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
-  const boothW = Math.min(280, vw * 0.62, vh * 0.38);
+  const boothW = Math.min(280, vw * 0.62, vh * 0.368);
   const camW = Math.min(300, vw * 0.7);
   const stickers = best >= 3 ? best : 0;
 
@@ -308,7 +312,7 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
       return out;
     };
     let bestL: { strips: number[][]; w: number; h: number; fit: number } | null = null;
-    for (const len of n <= 4 ? [n] : [4, 3, 2]) {
+    for (const len of [Math.min(5, n)]) {
       const st = deal(len);
       const w = st.length * stripW + (st.length - 1) * GAPX + 60;
       const h = TOP + Math.max(...st.map((x, s) => x.length * rowH + DROP[s % DROP.length])) + PAD + 70;
@@ -357,9 +361,7 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
     if (phase === 'turn') { sfx.whoosh(); later(2500, () => setPhase('coin')); }
     if (phase === 'coin') {
       // the camera moves in on the slot, a coin spins in and drops: the slot lights up green
-      later(1750, () => { sfx.coin(); setPaid(true); });
-      later(2050, () => sfx.chip());
-      later(2700, () => setPhase('shoot'));
+      // the camera moves in on the slot; the coin waits in front of it for your tap
     }
     if (phase === 'shoot') {
       // the camera turns round to face you, then 3·2·1, one flash, one heavy clack
@@ -375,23 +377,30 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
     }
     if (phase === 'eject') {
       // the strips slide out of the photo slot, one after another
-      strips.forEach((_, k) => later(900 + k * 750, () => sfx.tape()));
-      later(900 + strips.length * 750 + 900, () => setPhase('print'));
+      strips.forEach((_, k) => { [0, 0.3, 0.6, 0.9].forEach((q) => later((0.5 + k * EJECT + q * EJECT * 0.85) * 1000, () => sfx.tape())); later((0.5 + (k + 0.9) * EJECT) * 1000, () => sfx.paper()); });
+      later((0.5 + strips.length * EJECT) * 1000 + 150, () => setPhase('print'));
     }
     if (phase === 'print') {
       // the strips lie on the table, the camera moves onto the first photo, and waits for your tap
       setFocus(-1); setShown(0);
       sfx.paper();
-      readyAt.current = Date.now() + 1300;
-      later(1100, () => setFocus(0));
+      readyAt.current = Date.now() + 1900;
+      strips.forEach((_, k) => later(450 + k * 250, () => sfx.paper()));
+      later(1500, () => setFocus(0));
     }
   }, [phase]);
 
+  const insertCoin = () => {
+    setCoinGo(true); sfx.whoosh();
+    later(800, () => { sfx.coin(); setPaid(true); });
+    later(1100, () => sfx.chip());
+    later(1900, () => setPhase('shoot'));
+  };
   /** a tap moves the show on; on the strips, every tap develops one photo */
   const advance = () => {
     if (big) return;
     if (phase === 'door' || phase === 'turn') { setDoorOpen(true); setPhase('coin'); return; }
-    if (phase === 'coin') { setPaid(true); setPhase('shoot'); return; }
+    if (phase === 'coin') { if (!coinGo) insertCoin(); return; }
     if (phase === 'shoot') { setFlash(false); setPhase(afterShot()); return; }
     if (phase === 'jam') { setPhase('eject'); return; }
     if (phase === 'eject') { setPhase('print'); return; }
@@ -427,14 +436,19 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
             </motion.div>
             {/* the coin: it spins in and drops into the slot edge-on */}
             {phase === 'coin' && (
-              <motion.div className="pointer-events-none absolute left-1/2 top-1/2 flex items-center justify-center rounded-full font-['Anton'] text-[24px] text-[#7a5200]"
-                style={{ width: 56, height: 56, marginLeft: -28, marginTop: -28, background: 'radial-gradient(circle at 35% 30%, #fff6c8, #f2c443 45%, #b8861e 80%)', boxShadow: 'inset 0 0 0 4px #d9a72e, inset 0 0 0 6px #fff1b0, 0 6px 14px rgba(0,0,0,0.5)' }}
-                initial={{ x: vw * 0.3, y: vh * 0.32, rotateY: 0, opacity: 0 }}
-                animate={{ x: [vw * 0.3, 10, 0, 0], y: [vh * 0.32, -40, 0, 10], rotateY: [0, 540, 720 + 90, 720 + 90], opacity: [1, 1, 1, 0] }}
-                transition={{ delay: 0.8, duration: 1.2, times: [0, 0.62, 0.85, 1], ease: 'easeInOut' }}>N</motion.div>
+              <motion.div data-booth-coin className="absolute left-1/2 top-1/2 flex items-center justify-center overflow-hidden rounded-full font-['Anton'] text-[24px] text-[#7a5200]"
+                style={{ width: 56, height: 56, marginLeft: -28, marginTop: -28, background: 'radial-gradient(circle at 35% 30%, #fff6c8, #f2c443 45%, #b8861e 80%)', boxShadow: 'inset 0 0 0 4px #d9a72e, inset 0 0 0 6px #fff1b0, 0 6px 14px rgba(0,0,0,0.5)', willChange: 'transform' }}
+                initial={{ y: vh * 0.36, scale: 1.2, opacity: 0 }}
+                animate={coinGo
+                  ? { y: [vh * 0.36, -24, 0, -6], rotateY: [0, 50, 90, 90], scale: [1.5, 1.1, 0.95, 0.9], opacity: [1, 1, 1, 0] }
+                  : { y: [vh * 0.36, vh * 0.36 - 10, vh * 0.36], rotateY: 0, scale: 1.5, opacity: 1 }}
+                transition={coinGo ? { duration: 1.0, times: [0, 0.55, 0.82, 1], ease: 'easeInOut' } : { y: { duration: 1.4, repeat: Infinity, ease: 'easeInOut', delay: 0.9 }, opacity: { delay: 0.5, duration: 0.4 }, scale: { delay: 0.5, duration: 0.5 } }}>
+                N
+                {!coinGo && <motion.span className="pointer-events-none absolute inset-0 rounded-full" style={{ background: 'linear-gradient(110deg, transparent 35%, rgba(255,255,255,0.8) 50%, transparent 65%)' }} animate={{ x: [-40, 40] }} transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 0.6 }} />}
+              </motion.div>
             )}
             <div className="pointer-events-none absolute inset-x-0 bottom-[9%] text-center text-[13px] uppercase tracking-[0.3em] text-white/75">
-              {phase === 'jam' ? t('The machine is stuck…') : phase === 'coin' ? (paid ? t('Paid ✓') : t('Insert coin')) : phase === 'eject' ? t('Printing…') : ''}
+              {phase === 'jam' ? t('The machine is stuck…') : phase === 'coin' ? (paid ? t('Paid ✓') : coinGo ? '' : t('Tap the coin to pay')) : phase === 'eject' ? t('Printing…') : ''}
             </div>
             {phase === 'door' && <Doors open={doorOpen} />}
           </motion.div>
@@ -466,12 +480,12 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
       {/* the strips, close up: the camera tours them photo by photo, then pulls back */}
       {(phase === 'print' || phase === 'done') && (
         <motion.div className="absolute left-0 top-0" style={{ width: worldW, height: worldH, transformOrigin: '0 0', willChange: 'transform' }}
-          initial={{ x: cam.x, y: cam.y - 60, scale: cam.scale * 0.9, opacity: 0 }}
+          initial={{ x: cam.x, y: cam.y, scale: cam.scale, opacity: 1 }}
           animate={{ x: cam.x, y: cam.y, scale: cam.scale, opacity: 1 }}
           transition={instant ? { duration: 0.5 } : { duration: focus === n ? 0.9 : 0.55, ease: [0.45, 0, 0.25, 1] }}>
           {strips.map((st, s) => (
             <motion.div key={s} data-booth-strip className="absolute flex flex-col p-[10px]" style={{ left: stripX(s), top: TOP + DROP[s % DROP.length], width: stripW, gap: GAPY, background: CREAM, boxShadow: '0 22px 40px -16px #000, 0 2px 0 rgba(0,0,0,0.25)', transformOrigin: '0 0', rotate: TILTS[s % TILTS.length] }}
-              initial={{ y: -500, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: s * 0.2, type: 'spring', stiffness: 70, damping: 15 }}>
+              initial={{ y: -(worldH + 300) }} animate={{ y: 0 }} transition={{ delay: s * 0.25, type: 'spring', stiffness: 90, damping: 16, mass: 0.9 }}>
               {st.map((i) => (
                 <div key={photos[i].key} className="flex flex-col items-center">
                   <Photo p={photos[i]} w={CELL} wait={shown <= i} at={shown === i + 1 && focus === i ? 0.05 : 0} instant={instant} onOpen={phase === 'done' ? () => { sfx.select(); setBig(photos[i]); } : undefined} />
