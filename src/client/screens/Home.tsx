@@ -2,6 +2,7 @@ import { CityScape } from '../components/CityScape';
 import { StardustIcon } from '../components/Stardust';
 import { NY_YEAR, exchangeOn, nyOn, nyStruck } from '../lib/newyear';
 import { XmasLights } from '../components/XmasFx';
+import { LanternString, SkyLanterns } from '../components/LanternFx';
 import { adventClaimable, adventToday, xmasOn } from '../lib/xmas';
 import { daysToImlek, envelopeReady, lanternClaimable, lanternOn, lanternToday } from '../lib/lantern';
 import { motion, useScroll, useTransform } from 'framer-motion';
@@ -182,19 +183,22 @@ export function Home() {
   const dkey = todayKey();
   const dcDay = prefs.deepcover?.daily?.[dkey];
   type TodayItem = { id: string; kicker: string; title: string; sub: string; art: string; bg: string; go: () => void };
+  // the Lantern Festival always comes first in the rail while it runs
   const today_items: TodayItem[] = [
+    ...(lanternOn() ? [{ id: 'lantern', kicker: t('Lantern Festival'), title: lanternClaimable() ? t('Lantern {n} is waiting', { n: lanternToday() }) : envelopeReady() ? t('A red envelope is waiting') : t('Lantern Festival in Nightfalls'), sub: daysToImlek() ? t('{n} days until Imlek', { n: daysToImlek() }) : t('Riddles, red envelopes and the Lantern shop'), art: '🏮', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(255,210,90,0.45), transparent 60%), linear-gradient(150deg, #b00a20, #3a0408)', go: () => navigate('/lantern') }] : []),
     ...(xmasOn() ? [{ id: 'xmas', kicker: t('Christmas event'), title: adventClaimable() ? t('Door {n} is waiting', { n: adventToday() }) : t('Christmas in Nightfalls'), sub: adventToday() ? t('Advent calendar · {n} days to Christmas', { n: 25 - adventToday() }) : t('Present hunt and the Christmas shop'), art: '🎄', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(255,217,138,0.45), transparent 60%), linear-gradient(150deg, #8a1020, #0f3d1d)', go: () => navigate('/christmas') }] : []),
     ...(nyOn() || exchangeOn() ? [{ id: 'ny', kicker: t('New Year'), title: nyStruck() ? t('Happy New Year {y}!', { y: NY_YEAR }) : nyOn() ? t('Countdown to {y}', { y: NY_YEAR }) : t('Year-end exchange'), sub: nyStruck() ? t('Your gift and your year in Nightfalls') : t('Gingerbread into Stardust and Fates · Your year in Nightfalls'), art: '🎆', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(255,210,74,0.4), transparent 60%), linear-gradient(150deg, #3a2a7a, #0a0820)', go: () => navigate('/newyear') }] : []),
     ...(waiting ? [{ id: 'bonus', kicker: t('Daily bonus'), title: t('Catch the fireflies'), sub: t('Day {n} of 7 · extra Stardust', { n: streakState().next }), art: '✨', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(255,214,10,0.45), transparent 60%), linear-gradient(150deg, #3a2a06, #120c02)', go: () => setCatching(true) }] : []),
     { id: 'dc', kicker: 'Deep Cover · ' + t('Daily'), title: dcDay ? `${dcDay.depth.toLocaleString('id-ID')} m` : t('Seven new cases'), sub: dcDay ? (dcDay.placed?.rank ? t('#{rank} of {total} today', { rank: dcDay.placed.rank, total: dcDay.placed.total }) : t('See today’s board')) : t('Fly Luna to the red moon'), art: '🌙', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(143,184,255,0.45), transparent 60%), linear-gradient(150deg, #1b2a55, #070a1a)', go: () => navigate(dcDay ? '/deepcover-board' : '/deepcover-daily') },
     { id: 'cases', kicker: 'Case of the Day', title: t('Today’s case'), sub: t('Read the clues, name the culprit'), art: '🗂️', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(48,209,88,0.38), transparent 60%), linear-gradient(150deg, #173a26, #07120b)', go: () => navigate('/cases') },
-    ...(lanternOn() ? [{ id: 'lantern', kicker: t('Lantern Festival'), title: lanternClaimable() ? t('Lantern {n} is waiting', { n: lanternToday() }) : envelopeReady() ? t('A red envelope is waiting') : t('Lantern Festival in Nightfalls'), sub: daysToImlek() ? t('{n} days until Imlek', { n: daysToImlek() }) : t('Riddles, red envelopes and the Lantern shop'), art: '🏮', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(255,210,90,0.45), transparent 60%), linear-gradient(150deg, #b00a20, #3a0408)', go: () => navigate('/lantern') }] : []),
-    ...events.map((b) => { const ms = (b.endsAt ?? 0) - Date.now(); const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000); return { id: 'ev-' + b.id, kicker: t('Event'), title: t(b.name), sub: t('Limited banner · ends in {d}d {h}h', { d, h }), art: b.id === 'xmas' ? '🎄' : '🌠', bg: b.id === 'xmas' ? 'radial-gradient(90% 90% at 90% 0%, rgba(255,224,138,0.4), transparent 60%), radial-gradient(70% 70% at 10% 100%, rgba(224,27,56,0.4), transparent 65%), linear-gradient(150deg, #0f3d24, #06140c)' : 'radial-gradient(90% 90% at 90% 0%, rgba(191,90,242,0.45), transparent 60%), linear-gradient(150deg, #2a1240, #0c0614)', go: () => { openWishOn(b.id); navigate('/wish'); } }; })
+    ...events.map((b) => { const ms = (b.endsAt ?? 0) - Date.now(); const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000); return { id: 'ev-' + b.id, kicker: t('Event'), title: t(b.name), sub: t('Limited banner · ends in {d}d {h}h', { d, h }), art: b.id === 'xmas' ? '🎄' : b.id === 'lantern' ? '🏮' : '🌠', bg: b.id === 'lantern' ? 'radial-gradient(90% 90% at 90% 0%, rgba(255,210,90,0.4), transparent 60%), linear-gradient(150deg, #7a0a14, #1a0204)' : b.id === 'xmas' ? 'radial-gradient(90% 90% at 90% 0%, rgba(255,224,138,0.4), transparent 60%), radial-gradient(70% 70% at 10% 100%, rgba(224,27,56,0.4), transparent 65%), linear-gradient(150deg, #0f3d24, #06140c)' : 'radial-gradient(90% 90% at 90% 0%, rgba(191,90,242,0.45), transparent 60%), linear-gradient(150deg, #2a1240, #0c0614)', go: () => { openWishOn(b.id); navigate('/wish'); } }; })
   ];
   const today = new Date().toLocaleDateString(prefs.lang === 'id' ? 'id-ID' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' });
   return (
     <div className="relative min-h-full overflow-hidden" style={{ background: 'radial-gradient(90% 50% at 80% -5%, rgba(80,100,170,0.28), transparent 60%), linear-gradient(180deg, #05060c 0%, #000 60%)' }}>
       <XmasLights />
+      <LanternString />
+      <SkyLanterns />
       {/* the sky: stars, a shooting star now and then */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[70vh]">
         {Array.from({ length: 34 }, (_, k) => <span key={k} className="skin-star absolute rounded-full" style={{ left: `${(k * 37.3) % 100}%`, top: `${(k * 19.7) % 60}%`, width: k % 6 ? 1.5 : 2, height: k % 6 ? 1.5 : 2, background: '#fff', opacity: 0.18 + (k % 4) * 0.08, animationDuration: `${5 + (k % 5)}s` }} />)}

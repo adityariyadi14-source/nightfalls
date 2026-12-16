@@ -844,3 +844,10 @@ html.lite .nf-ember { animation: none; }
 .nf-tile-sheen { left: -60%; animation: nf-tile-sheen 5s ease-in-out infinite; }
 @keyframes nf-tile-sheen { 0%, 60% { transform: translateX(0); } 100% { transform: translateX(320%); } }
 html.lite .nf-tile-sheen, html.saver .nf-tile-sheen { animation: none; opacity: 0; }
+
+/* the Lantern Festival on the home screen */
+.lny-sway { animation: lny-sway 3s ease-in-out infinite; }
+@keyframes lny-sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+.lny-rise { animation: lny-rise 30s linear infinite; opacity: 0; }
+@keyframes lny-rise { 0% { transform: translate(0, 10vh); opacity: 0; } 10% { opacity: 0.85; } 50% { transform: translate(var(--sway, 16px), -35vh); } 85% { opacity: 0.6; } 100% { transform: translate(0, -72vh) scale(0.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .lny-sway, .lny-rise { animation: none; } .lny-rise { display: none; } }
