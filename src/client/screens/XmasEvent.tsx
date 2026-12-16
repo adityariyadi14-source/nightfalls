@@ -15,6 +15,7 @@ import { Avatar } from '../components/Avatar';
 import { Still } from '../components/Still';
 import { GingerbreadIcon } from '../components/Gingerbread';
 import { StardustIcon } from '../components/Stardust';
+import { MoonstoneIcon } from '../components/Moonstone';
 import { Snowfall, XmasLights } from '../components/XmasFx';
 import { sfx } from '../lib/audio';
 import { toast } from '../lib/toast';
@@ -35,6 +36,7 @@ function RewardBits({ r }: { r: XmasReward }) {
     <>
       {!!r.coins && <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-[14px] font-bold"><StardustIcon size={15} />{r.coins.toLocaleString('id-ID')}</span>}
       {!!r.candy && <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-[14px] font-bold"><GingerbreadIcon size={16} />{r.candy}</span>}
+      {!!r.ms && <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-[14px] font-bold"><MoonstoneIcon size={15} />{r.ms}</span>}
       {!!r.enh && <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-[14px] font-bold">✦ {r.enh}</span>}
       {!!r.item && <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-[14px] font-bold">🖼️ {t(itemById(r.item)?.name ?? r.item)}</span>}
     </>
@@ -270,7 +272,7 @@ export function XmasEvent() {
               const left = it.limit ? it.limit - boughtCount(it.id) : null;
               return (
                 <div key={it.id} data-shop={it.id} className="flex items-center gap-3 rounded-[12px] border border-white/10 bg-black/40 p-2.5">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center text-[24px]">{it.reward?.enh ? '✦' : <StardustIcon size={26} />}</span>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center text-[24px]">{it.reward?.enh ? '✦' : it.reward?.ms ? <MoonstoneIcon size={26} /> : <StardustIcon size={26} />}</span>
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[14px] font-bold">{t(it.name)}</div>
                     <div className="text-[11px] text-white/60">{left !== null ? t('{n} left', { n: left }) : ''}</div>

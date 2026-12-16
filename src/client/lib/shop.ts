@@ -144,10 +144,10 @@ export function boostXp(gameXp: number) {
 }
 
 // ---------------------------------------------------------------- what a deal or a spin pays
-export interface Prize { coins?: number; shards?: number; fates?: Partial<Record<FateKind, number>>; xpCard?: number; coinCard?: number }
+export interface Prize { coins?: number; shards?: number; ms?: number; fates?: Partial<Record<FateKind, number>>; xpCard?: number; coinCard?: number }
 function grantPrize(p: Prize) {
   const w = wallet();
-  if (p.coins || p.shards) setPrefs({ coins: w.coins + (p.coins ?? 0), shards: w.shards + (p.shards ?? 0) });
+  if (p.coins || p.shards || p.ms) setPrefs({ coins: w.coins + (p.coins ?? 0), shards: w.shards + (p.shards ?? 0), moonstones: w.moonstones + (p.ms ?? 0) });
   for (const [k, n] of Object.entries(p.fates ?? {})) giveFates(k as FateKind, n ?? 0);
   if (p.xpCard) addBoost('xp', BOOST_GAMES * p.xpCard);
   if (p.coinCard) addBoost('coin', BOOST_GAMES * p.coinCard);
@@ -187,7 +187,7 @@ export const WHEEL: Slice[] = [
   { id: 'c300', label: '300', prize: { coins: 300 }, weight: 16, color: '#b03ad8' },
   { id: 'enh', label: '1', prize: { fates: { enhanced: 1 } }, weight: 6, color: '#d83a7a' },
   { id: 'coin', label: '2×', prize: { coinCard: 1 }, weight: 7, color: '#d8a02a' },
-  { id: 'c1000', label: '1000', prize: { coins: 1000 }, weight: 3, color: '#ff2d55' }
+  { id: 'ms50', label: '50', prize: { ms: 50 }, weight: 3, color: '#3a6aff' }
 ];
 export const spunToday = (now = new Date()) => count(`spin:${dayKey(now)}`) > 0;
 /** Spin once (free, once a day). Returns the slice it landed on, or null if today's spin is used. */
@@ -199,4 +199,40 @@ export function spin(now = new Date(), r: () => number = Math.random): number | 
   grantPrize(WHEEL[i].prize);
   bump(`spin:${dayKey(now)}`, now);
   return i;
+}
+
+// ---------------------------------------------------------------- Moonstone, the premium currency
+/** What Moonstone buys. It is the fast way: a Fate for 16, where Stardust takes 160. */
+export interface MoonItem { id: string; name: string; cost: number; prize: Prize; icon: 'enhanced' | 'standard' | 'shards' | 'coins' | 'cards'; count?: number }
+export const MOON_SHOP: MoonItem[] = [
+  { id: 'm-enh1', name: 'Enhanced Night’s Fate', cost: 16, prize: { fates: { enhanced: 1 } }, icon: 'enhanced' },
+  { id: 'm-enh10', name: 'Enhanced Night’s Fate', cost: 160, prize: { fates: { enhanced: 10 } }, icon: 'enhanced', count: 10 },
+  { id: 'm-std10', name: 'Standard Night’s Fate', cost: 140, prize: { fates: { standard: 10 } }, icon: 'standard', count: 10 },
+  { id: 'm-shards', name: '500 shards', cost: 50, prize: { shards: 500 }, icon: 'shards' },
+  { id: 'm-coins', name: '1500 Stardust', cost: 60, prize: { coins: 1500 }, icon: 'coins' },
+  { id: 'm-cards', name: 'XP card + Stardust card', cost: 25, prize: { xpCard: 1, coinCard: 1 }, icon: 'cards' }
+];
+export function buyMoon(id: string): BuyResult {
+  const it = MOON_SHOP.find((m) => m.id === id);
+  if (!it) return 'limit';
+  const w = wallet();
+  if (w.moonstones < it.cost) return 'poor';
+  setPrefs({ moonstones: w.moonstones - it.cost });
+  grantPrize(it.prize);
+  return 'ok';
+}
+/** Top-up packs in rupiah, shown for when paying with real money is set up. Nothing can be bought yet.
+ * The first buy of each pack doubles it (100% bonus); every buy after that adds 20%. */
+export interface MoonPack { ms: number; price: number }
+export const MOON_PACKS: MoonPack[] = [
+  { ms: 160, price: 4990 }, { ms: 320, price: 9990 }, { ms: 640, price: 17990 }, { ms: 1280, price: 34990 },
+  { ms: 2000, price: 54990 }, { ms: 3280, price: 89990 }, { ms: 6400, price: 179990 }
+];
+export const packFirst = (pk: MoonPack) => !(getPrefs().moonPacks ?? []).includes(pk.ms);
+export const packBonus = (pk: MoonPack) => (packFirst(pk) ? pk.ms : Math.round(pk.ms * 0.2));
+/** For the payment step, once there is one: adds the pack and its bonus, and marks the first buy used. */
+export function grantPack(pk: MoonPack) {
+  const bonus = packBonus(pk);
+  setPrefs({ moonstones: wallet().moonstones + pk.ms + bonus, moonPacks: [...new Set([...(getPrefs().moonPacks ?? []), pk.ms])] });
+  return pk.ms + bonus;
 }

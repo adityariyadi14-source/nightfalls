@@ -29,7 +29,8 @@ export interface GameInfo {
   online?: boolean;
 }
 
-export interface Reward { coins?: number; std?: number; enh?: number }
+/** ms is Moonstone, the premium currency */
+export interface Reward { coins?: number; std?: number; enh?: number; ms?: number }
 
 const today = () => {
   const d = new Date();
@@ -94,12 +95,12 @@ export function recordWishes(n: number) {
 
 export function grant(r: Reward) {
   const w = wallet();
-  setPrefs({ coins: w.coins + (r.coins ?? 0), stdFates: w.stdFates + (r.std ?? 0), fates: w.fates + (r.enh ?? 0) });
+  setPrefs({ coins: w.coins + (r.coins ?? 0), stdFates: w.stdFates + (r.std ?? 0), fates: w.fates + (r.enh ?? 0), ...(r.ms ? { moonstones: w.moonstones + r.ms } : {}) });
 }
 
 // ------------------------------------------------------------------ streak
 /** Seven days in a row; miss one and it starts again. Day 7 pays a Fate. */
-export const STREAK: Reward[] = [{ coins: 80 }, { coins: 100 }, { coins: 120 }, { coins: 140 }, { coins: 160 }, { coins: 200 }, { coins: 200, std: 1 }];
+export const STREAK: Reward[] = [{ coins: 80 }, { coins: 100 }, { coins: 120 }, { coins: 140 }, { coins: 160 }, { coins: 200 }, { coins: 200, std: 1, ms: 10 }];
 
 export function streakState() {
   const s = getPrefs().streak ?? { last: '', day: 0 };
@@ -213,7 +214,7 @@ function bumpWeek(keys: string[], n = 1) {
 
 const WEEKLY_POOL: Mission[] = [
   { id: 'w-play15', text: 'Finish 15 games', key: 'play', goal: 15, reward: { coins: 300 } },
-  { id: 'w-play25', text: 'Finish 25 games', key: 'play', goal: 25, reward: { coins: 450, std: 1 } },
+  { id: 'w-play25', text: 'Finish 25 games', key: 'play', goal: 25, reward: { coins: 450, std: 1, ms: 20 } },
   { id: 'w-win8', text: 'Win 8 games', key: 'win', goal: 8, reward: { coins: 350 } },
   { id: 'w-mafia8', text: 'Play 8 games of Mafia', key: 'playMafia', goal: 8, reward: { coins: 250 } },
   { id: 'w-uc8', text: 'Play 8 games of Undercover', key: 'playUc', goal: 8, reward: { coins: 250 } },
@@ -222,7 +223,7 @@ const WEEKLY_POOL: Mission[] = [
   { id: 'w-town4', text: 'Win 4 times with the Town', key: 'winTown', goal: 4, reward: { coins: 300 } },
   { id: 'w-civ4', text: 'Win 4 times as a Civilian in Undercover', key: 'winUcCivilian', goal: 4, reward: { coins: 300 } },
   { id: 'w-wish30', text: 'Make 30 wishes', key: 'wish', goal: 30, reward: { coins: 300 } },
-  { id: 'w-missions9', text: 'Finish 9 daily missions', key: 'mission', goal: 9, reward: { coins: 400 } },
+  { id: 'w-missions9', text: 'Finish 9 daily missions', key: 'mission', goal: 9, reward: { coins: 400, ms: 20 } },
   { id: 'w-login5', text: 'Claim the login bonus on 5 days', key: 'login', goal: 5, reward: { coins: 300 } }
 ];
 export const WEEKLY_BONUS: Reward = { enh: 1 };
@@ -278,9 +279,9 @@ const ownedOf = (rarity: string) => countedOwned().filter((id) => FRAMES.find((f
 export const ACHIEVEMENTS: Achievement[] = [
   { id: 'first', name: 'First case', text: 'Finish your first game', icon: 'flag', goal: 1, value: () => stats().games, reward: { coins: 100 } },
   { id: 'games25', name: 'Regular', text: 'Finish 25 games', icon: 'clock', goal: 25, value: () => stats().games, reward: { coins: 300 } },
-  { id: 'games100', name: 'Veteran', text: 'Finish 100 games', icon: 'crown', goal: 100, value: () => stats().games, reward: { coins: 500, enh: 1 } },
+  { id: 'games100', name: 'Veteran', text: 'Finish 100 games', icon: 'crown', goal: 100, value: () => stats().games, reward: { coins: 500, enh: 1, ms: 50 } },
   { id: 'wins10', name: 'Winner', text: 'Win 10 games', icon: 'check', goal: 10, value: () => stats().wins, reward: { coins: 300 } },
-  { id: 'wins50', name: 'Champion', text: 'Win 50 games', icon: 'crown', goal: 50, value: () => stats().wins, reward: { std: 2 } },
+  { id: 'wins50', name: 'Champion', text: 'Win 50 games', icon: 'crown', goal: 50, value: () => stats().wins, reward: { std: 2, ms: 50 } },
   { id: 'don', name: 'The Don', text: 'Win 5 times on the Mafia team', icon: 'mafia', goal: 5, value: () => stats().mafiaTeamWins, reward: { coins: 300 } },
   { id: 'hero', name: 'Town hero', text: 'Win 10 times with the Town', icon: 'detective', goal: 10, value: () => stats().townWins, reward: { coins: 300 } },
   { id: 'roles10', name: 'Many faces', text: 'Play 10 different Mafia roles', icon: 'eye', goal: 10, value: () => stats().roles.length, reward: { coins: 400 } },
@@ -292,10 +293,10 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'wishes50', name: 'Stargazer', text: 'Make 50 wishes', icon: 'moon', goal: 50, value: () => wallet().pulls, reward: { coins: 300 } },
   { id: 'frames10', name: 'Collector', text: 'Own 10 frames', icon: 'photo', goal: 10, value: () => countedOwned().length, reward: { coins: 300 } },
   { id: 'legend', name: 'Legend', text: 'Get a Legendary frame', icon: 'crown', goal: 1, value: () => ownedOf('legendary'), reward: { coins: 200 } },
-  { id: 'myth', name: 'Myth', text: 'Get a Mythical frame', icon: 'bolt', goal: 1, value: () => ownedOf('mythical'), reward: { coins: 500 } },
+  { id: 'myth', name: 'Myth', text: 'Get a Mythical frame', icon: 'bolt', goal: 1, value: () => ownedOf('mythical'), reward: { coins: 500, ms: 30 } },
   // more games
-  { id: 'games250', name: 'Night after night', text: 'Finish 250 games', icon: 'moon', goal: 250, value: () => stats().games, reward: { coins: 1000, enh: 2 } },
-  { id: 'wins100', name: 'Unstoppable', text: 'Win 100 games', icon: 'crown', goal: 100, value: () => stats().wins, reward: { coins: 800, enh: 1 } },
+  { id: 'games250', name: 'Night after night', text: 'Finish 250 games', icon: 'moon', goal: 250, value: () => stats().games, reward: { coins: 1000, enh: 2, ms: 100 } },
+  { id: 'wins100', name: 'Unstoppable', text: 'Win 100 games', icon: 'crown', goal: 100, value: () => stats().wins, reward: { coins: 800, enh: 1, ms: 80 } },
   { id: 'mafia25', name: 'Made man', text: 'Play 25 games of Mafia', icon: 'godfather', goal: 25, value: () => stats().mafiaGames, reward: { coins: 400 } },
   { id: 'mafia100', name: 'Family business', text: 'Play 100 games of Mafia', icon: 'mafia', goal: 100, value: () => stats().mafiaGames, reward: { coins: 800, std: 2 } },
   { id: 'don20', name: 'The Godfather', text: 'Win 20 times on the Mafia team', icon: 'godfather', goal: 20, value: () => stats().mafiaTeamWins, reward: { coins: 600, enh: 1 } },
@@ -316,7 +317,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'stars18', name: 'Case closed', text: 'Earn 18 stars in the Case of the Day story', icon: 'book', goal: 18, value: () => Object.values(getPrefs().cases?.story ?? {}).reduce((a, n) => a + n, 0), reward: { coins: 600 } },
   // collecting
   { id: 'wishes200', name: 'Wish upon a star', text: 'Make 200 wishes', icon: 'moon', goal: 200, value: () => wallet().pulls, reward: { coins: 600, enh: 1 } },
-  { id: 'wishes500', name: 'Starfall', text: 'Make 500 wishes', icon: 'bolt', goal: 500, value: () => wallet().pulls, reward: { coins: 1000, enh: 2 } },
+  { id: 'wishes500', name: 'Starfall', text: 'Make 500 wishes', icon: 'bolt', goal: 500, value: () => wallet().pulls, reward: { coins: 1000, enh: 2, ms: 60 } },
   { id: 'items30', name: 'Wardrobe', text: 'Own 30 skins', icon: 'photo', goal: 30, value: () => countedOwned().length, reward: { coins: 500 } },
   { id: 'items60', name: 'Museum', text: 'Own 60 skins', icon: 'photo', goal: 60, value: () => countedOwned().length, reward: { coins: 1000, std: 2 } },
   { id: 'legend5', name: 'Legendary hoard', text: 'Own 5 Legendary skins', icon: 'crown', goal: 5, value: () => ownedOf('legendary'), reward: { coins: 600 } },
@@ -367,8 +368,8 @@ export function playerLevel(p: Prefs = getPrefs()) { return playerXp(p).level; }
 export interface LevelMilestone { id: string; level: number; reward: Reward }
 export const LEVEL_MILESTONES: LevelMilestone[] = ([
   [5, { coins: 200 }], [10, { coins: 400, std: 1 }], [15, { coins: 500, std: 1 }], [20, { coins: 600, enh: 1 }],
-  [25, { coins: 800, std: 2 }], [30, { coins: 1000, enh: 1 }], [40, { coins: 1200, enh: 2 }], [50, { coins: 1500, enh: 2 }],
-  [60, { coins: 2000, enh: 2 }], [75, { coins: 2500, enh: 3 }], [99, { coins: 5000, enh: 5 }]
+  [25, { coins: 800, std: 2 }], [30, { coins: 1000, enh: 1 }], [40, { coins: 1200, enh: 2 }], [50, { coins: 1500, enh: 2, ms: 60 }],
+  [60, { coins: 2000, enh: 2 }], [75, { coins: 2500, enh: 3 }], [99, { coins: 5000, enh: 5, ms: 300 }]
 ] as [number, Reward][]).map(([level, reward]) => ({ id: `lv${level}`, level, reward }));
 
 const mileClaimed = () => getPrefs().mileClaimed ?? [];

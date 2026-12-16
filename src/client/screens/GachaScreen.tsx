@@ -29,6 +29,9 @@ import { AccountChip } from './AccountScreen';
 import { claimable } from '../lib/progress';
 import { useLook } from '../lib/look';
 import { saverLevel, useLite, useCalm, useSaverLevel } from '../lib/motion';
+import { MOON_SHOP, MOON_PACKS, buyMoon, packBonus, packFirst } from '../lib/shop';
+import type { MoonItem, MoonPack } from '../lib/shop';
+import { MoonstoneIcon } from '../components/Moonstone';
 import { starLegendaries, starMythicals, starLeft, buyStar, copyState, tradesLeft, tradeForGame, boosts, buyBoost, todaysDeals, dealBought, buyDeal, WHEEL, spunToday, spin, dayEnds, weekEnds, starRound, STAR_LEG_PRICE, STAR_LEG_LIMIT, STAR_MYTH_PRICE, STAR_MYTH_LIMIT, STAR_MYTHS, TRADE_LIMIT, XP_CARD_PRICE, COIN_CARD_PRICE, BOOST_GAMES } from '../lib/shop';
 import type { BuyResult, Deal } from '../lib/shop';
 import { Group, IOS, IosButton, IosPage, NavBar, Row, Segmented, SPRING } from '../components/ios';
@@ -760,7 +763,7 @@ const ITEM_LABEL: Record<Slot, string> = { frame: 'Avatar frame', card: 'Mafia c
  * Categories down the left (a row of chips on a phone), tabs along the top, and a grid of item cards: the art on a
  * warm or violet tile, the name and a short line under it, the price on a pill. Tap a card to buy.
  * It grows with the screen: two cards a row on a phone, three on a big phone, four on a tablet, five on a laptop. */
-type MallCat = 'hot' | 'deals' | 'fates' | 'star' | 'trade' | 'boost' | 'wheel' | 'rewards';
+type MallCat = 'hot' | 'deals' | 'moon' | 'fates' | 'star' | 'trade' | 'boost' | 'wheel' | 'rewards';
 type MallItem = { key: string; name: string; art: ReactNode; price: ReactNode; tone: 'warm' | 'violet' | 'ice' | 'rose' | 'gold' | 'green'; badge?: string; sub?: string; count?: number; disabled?: boolean; soldOut?: string; onBuy: () => void };
 const TONE: Record<MallItem['tone'], [string, string, string]> = {
   warm: ['#ffb14a', '#e8622e', '#3a1406'],
@@ -838,9 +841,9 @@ function ShopStrip({ text, end }: { text: string; end?: number }) {
 }
 
 /* ------------------------------------------------------------ the daily roulette */
-const SLICE_WORD: Record<string, string> = { c150: 'Stardust', c300: 'Stardust', c1000: 'Stardust', sh90: 'shards', std: 'Standard Fate', enh: 'Enhanced Fate', xp: 'XP card', coin: 'Stardust card' };
+const SLICE_WORD: Record<string, string> = { c150: 'Stardust', c300: 'Stardust', ms50: 'Moonstone', sh90: 'shards', std: 'Standard Fate', enh: 'Enhanced Fate', xp: 'XP card', coin: 'Stardust card' };
 /** the short word under a slice's number, so it fits inside the slice */
-const SLICE_SHORT: Record<string, string> = { c150: 'Stardust', c300: 'Stardust', c1000: 'Stardust', sh90: 'shards', std: 'Standard', enh: 'Enhanced', xp: 'card', coin: 'Stardust' };
+const SLICE_SHORT: Record<string, string> = { c150: 'Stardust', c300: 'Stardust', ms50: 'Moonstone', sh90: 'shards', std: 'Standard', enh: 'Enhanced', xp: 'card', coin: 'Stardust' };
 function Roulette() {
   usePrefs();
   const calm = useCalm() || useSaverLevel() >= 3;
@@ -893,7 +896,7 @@ function Roulette() {
       </div>
       <div className="max-w-[20rem] text-center md:text-left">
         <div className="text-[20px] font-black italic text-white sm:text-[24px]">{t('Daily Roulette')}</div>
-        <p className="mt-1 text-[13px] text-white/80 sm:text-[14px]">{t('One free spin every day. Land on Stardust, shards, a Fate or a boost card. The 1000 Stardust jackpot is the rarest.')}</p>
+        <p className="mt-1 text-[13px] text-white/80 sm:text-[14px]">{t('One free spin every day. Land on Stardust, shards, a Fate or a boost card. The 50 Moonstone jackpot is the rarest.')}</p>
         {won !== null && (
           <motion.div data-roulette-won initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={SPRING} className="mt-3 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-[15px] font-black text-[#2a1a10]">
             🎉 {t('You won')} {WHEEL[won].label} {t(SLICE_WORD[WHEEL[won].id])}
@@ -910,13 +913,14 @@ function ShopMall() {
   const w = wallet();
   const [cat, setCat] = useState<MallCat>('hot');
   const [sub, setSub] = useState(0);
-  const poor = (what: 'coins' | 'shards') => { sfx.error(); toast(what === 'coins' ? t('Not enough Stardust. Play a game or claim the daily bonus.') : t('Not enough shards. Duplicates from wishes turn into shards.'), 'warn'); };
-  const after = (r: BuyResult, ok: () => void, what: 'coins' | 'shards') => { if (r === 'ok') ok(); else if (r === 'poor') poor(what); else { sfx.error(); toast(r === 'full' ? t('That one is already at C6.') : t('Sold out for now. It comes back when the timer runs out.'), 'warn'); } };
+  const poor = (what: 'coins' | 'shards' | 'ms') => { sfx.error(); toast(what === 'coins' ? t('Not enough Stardust. Play a game or claim the daily bonus.') : what === 'ms' ? t('Not enough Moonstone. Get it from achievements, level rewards, events and the roulette jackpot.') : t('Not enough shards. Duplicates from wishes turn into shards.'), 'warn'); };
+  const after = (r: BuyResult, ok: () => void, what: 'coins' | 'shards' | 'ms') => { if (r === 'ok') ok(); else if (r === 'poor') poor(what); else { sfx.error(); toast(r === 'full' ? t('That one is already at C6.') : t('Sold out for now. It comes back when the timer runs out.'), 'warn'); } };
   const buy = (n: 1 | 10, kind: FateKind) => () => {
     if (buyFates(n, kind)) { sfx.coin(); toast(t('+{n} {item}', { n, item: t(fateName(kind)) }), 'success'); } else poor('coins');
   };
   const coin = (n: number, old?: number) => <><CoinIcon size={16} />{num(n)}{old && <span className="ml-1 text-[11px] font-semibold text-black/40 line-through">{num(old)}</span>}</>;
   const shard = (n: number) => <><ShardIcon size={15} />{num(n)}</>;
+  const moon = (n: number) => <><MoonstoneIcon size={16} />{num(n)}</>;
   const fateItem = (kind: FateKind, n: 1 | 10, tone: MallItem['tone']): MallItem => {
     const deal = kind === 'standard' && n === 10 && !w.firstTenUsed;
     return {
@@ -965,6 +969,20 @@ function ShopMall() {
   const spun = spunToday();
   const wheelItem: MallItem = { key: 'wheel', name: t('Daily Roulette'), art: <MiniWheel />, tone: 'violet', badge: spun ? undefined : t('Free'), sub: spun ? t('Come back tomorrow') : t('One free spin today'), price: <>{t(spun ? 'Look' : 'Spin')} ›</>, onBuy: () => { sfx.click(); setCat('wheel'); setSub(0); } };
   const rewardsItem: MallItem = { key: 'rewards', name: t('Rewards'), art: <span className="text-[56px] leading-none">🎁</span>, tone: 'rose', badge: claimable() > 0 ? String(claimable()) : undefined, sub: t('Streak, missions, achievements'), price: <>{t('Open')} ›</>, onBuy: () => { sfx.click(); navigate('/rewards'); } };
+  const moonArt = (m: MoonItem) => m.icon === 'shards' ? <ShardIcon size={56} /> : m.icon === 'coins' ? <StardustIcon size={58} /> : m.icon === 'cards' ? <span className="flex items-center"><BoostArt kind="xp" size={50} /><span className="-ml-3 rotate-6"><BoostArt kind="coin" size={50} /></span></span> : <FateIcon size={m.count ? 66 : 56} kind={m.icon} />;
+  const moonItem = (m: MoonItem): MallItem => ({
+    key: m.id, name: t(m.name), art: moonArt(m), tone: 'ice', count: m.count, price: moon(m.cost), disabled: w.moonstones < m.cost, sub: t('Paid with Moonstone'),
+    onBuy: () => after(buyMoon(m.id), () => { sfx.coin(); toast(t('Bought: {name}', { name: m.count ? `${m.count}× ${t(m.name)}` : t(m.name) }), 'success'); }, 'ms')
+  });
+  const packItem = (pk: MoonPack, k: number): MallItem => {
+    const first = packFirst(pk), bonus = packBonus(pk);
+    return {
+      key: `pack-${pk.ms}`, name: `${num(pk.ms)} Moonstone`, tone: 'ice', badge: first ? t('First buy ×2') : `+${num(bonus)} ${t('bonus')}`,
+      sub: `${t('You get')} ${num(pk.ms + bonus)}`, soldOut: t('Coming soon'),
+      art: <span className="flex items-end">{Array.from({ length: Math.min(Math.ceil((k + 1) / 2), 4) }, (_, j) => <span key={j} className={j ? '-ml-4' : ''}><MoonstoneIcon size={56 - j * 6} /></span>)}</span>,
+      price: <>Rp {num(pk.price)}</>, onBuy: () => {}
+    };
+  };
   const deals = todaysDeals();
   const legs = starLegendaries();
   const round = starRound();
@@ -973,6 +991,10 @@ function ShopMall() {
     { id: 'hot', label: 'Hot Picks', icon: '🔥', tabs: [{ label: 'Hot Picks', items: [
       wheelItem, ...deals.slice(0, 2).map(dealItem), ...(!w.firstTenUsed ? [fateItem('standard', 10, 'violet')] : []), fateItem('enhanced', 10, 'violet'), fateItem('enhanced', 1, 'violet'), fateItem('standard', 1, 'warm'), boostItem('coin'), ...starMythicals().slice(0, 1).map(starItem), rewardsItem
     ] }] },
+    { id: 'moon', label: 'Moonstone', icon: '🌙', tabs: [
+      { label: 'Spend', strip: <ShopStrip text={t('Moonstone is the premium currency. Spend it for Fates, shards and Stardust at a much better rate.')} />, items: MOON_SHOP.map(moonItem) },
+      { label: 'Top up', strip: <ShopStrip text={t('The first buy of each pack doubles it, every buy after that adds 20%. Buying is not open yet: for now you get Moonstone from achievements, level rewards, events and the roulette jackpot.')} />, items: MOON_PACKS.map(packItem) }
+    ] },
     { id: 'deals', label: 'Deals!', icon: '🏷️', tabs: [{ label: 'Today’s Deals', strip: <ShopStrip text={t('Three new deals every day, one of each.')} end={dayEnds()} />, items: deals.map(dealItem) }] },
     { id: 'fates', label: 'Fates', icon: '✦', tabs: [
       { label: 'Banner Fates', items: (['enhanced', 'standard'] as const).flatMap((k) => ([1, 10] as const).map((n) => fateItem(k, n, k === 'enhanced' ? 'violet' : 'warm'))) },
@@ -1001,6 +1023,7 @@ function ShopMall() {
           <span className="text-[20px] font-black italic tracking-wide text-white sm:text-[26px]">{t('Shop')}</span>
           <span className="ml-auto flex items-center gap-1.5 rounded-full border border-white/20 bg-black/40 px-3 py-1 text-[14px] font-black tabular-nums text-white sm:text-[17px]"><CoinIcon size={16} />{num(w.coins)}</span>
           <span className="flex items-center gap-1.5 rounded-full border border-white/20 bg-black/40 px-3 py-1 text-[14px] font-black tabular-nums text-white sm:text-[17px]"><ShardIcon size={14} />{num(w.shards)}</span>
+          <button type="button" data-moon-purse onClick={() => { sfx.select(); setCat('moon'); setSub(0); }} className="flex items-center gap-1.5 rounded-full border border-[#9fd8ff]/50 bg-black/40 px-3 py-1 text-[14px] font-black tabular-nums text-white sm:text-[17px]"><MoonstoneIcon size={16} />{num(w.moonstones)}</button>
         </div>
         <div className="flex flex-col gap-3 p-2.5 sm:p-3 md:flex-row md:p-4">
           {/* categories */}

@@ -754,7 +754,7 @@ function stellasLeft(st: Record<string, number>, cons: Record<string, number>): 
 }
 export function wallet() {
   const p = getPrefs();
-  return { stellas: stellasLeft(p.stellas ?? {}, p.cons ?? {}), moon: p.moonShards ?? 0, lup: p.lupShards ?? 0, dusk: p.duskShards ?? 0, ink: p.inkShards ?? 0, lamp: p.lampShards ?? 0, bpity: p.bannerPity ?? {}, coins: p.coins ?? START_COINS, owned: p.owned ?? [], frame: p.frame, pity: p.pity ?? 0, pulls: p.pulls ?? 0, fates: p.fates ?? 0, shards: p.shards ?? 0, levels: p.levels ?? {}, stdFates: p.stdFates ?? 0, cons: p.cons ?? {}, firstTenUsed: !!p.firstTenUsed, mythicPity: p.mythicPity ?? 0, mythicPityStd: p.mythicPityStd ?? 0, guaranteed: !!p.mythicGuaranteed };
+  return { stellas: stellasLeft(p.stellas ?? {}, p.cons ?? {}), moon: p.moonShards ?? 0, lup: p.lupShards ?? 0, dusk: p.duskShards ?? 0, ink: p.inkShards ?? 0, lamp: p.lampShards ?? 0, bpity: p.bannerPity ?? {}, coins: p.coins ?? START_COINS, moonstones: p.moonstones ?? 0, owned: p.owned ?? [], frame: p.frame, pity: p.pity ?? 0, pulls: p.pulls ?? 0, fates: p.fates ?? 0, shards: p.shards ?? 0, levels: p.levels ?? {}, stdFates: p.stdFates ?? 0, cons: p.cons ?? {}, firstTenUsed: !!p.firstTenUsed, mythicPity: p.mythicPity ?? 0, mythicPityStd: p.mythicPityStd ?? 0, guaranteed: !!p.mythicGuaranteed };
 }
 
 /** The worn frame with its level, as it is sent to other players. */

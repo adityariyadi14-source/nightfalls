@@ -1,4 +1,5 @@
 import { RedeemBox } from '../components/RedeemBox';
+import { MoonstoneIcon } from '../components/Moonstone';
 import { StardustIcon } from '../components/Stardust';
 import { useState } from 'react';
 import { LayoutGroup } from 'framer-motion';
@@ -30,6 +31,7 @@ function RewardChips({ r, big }: { r: Reward; big?: boolean }) {
       {r.coins ? <span className="inline-flex items-center gap-1"><Coin size={s} />{r.coins}</span> : null}
       {r.std ? <span className="inline-flex items-center gap-1 text-[#a8d4ff]"><FateIcon size={s + 2} kind="standard" />×{r.std}</span> : null}
       {r.enh ? <span className="inline-flex items-center gap-1 text-[#d9c6ff]"><FateIcon size={s + 2} />×{r.enh}</span> : null}
+      {r.ms ? <span className="inline-flex items-center gap-1 text-[#bfe6ff]"><MoonstoneIcon size={s} />{r.ms}</span> : null}
     </span>
   );
 }

@@ -73,4 +73,19 @@ describe('the Shop extras', () => {
     expect(shop.spin(NEXT_MON, () => 0.999)).toBe(shop.WHEEL.length - 1);
     expect(Object.keys(getPrefs().shopLog ?? {}).every((k) => !k.includes('2026-12-17'))).toBe(true);
   });
+
+  it('Moonstone: a jackpot slice, a shop, and top-up packs that double on the first buy', () => {
+    setPrefs({ moonstones: 40, moonPacks: [] } as any);
+    expect(shop.buyMoon('m-enh1')).toBe('ok');
+    expect(wallet().moonstones).toBe(24);
+    expect(wallet().fates).toBe(1);
+    expect(shop.buyMoon('m-enh10')).toBe('poor');
+    const pk = shop.MOON_PACKS[0];
+    expect(shop.packBonus(pk)).toBe(160);
+    expect(shop.grantPack(pk)).toBe(320);
+    expect(shop.packBonus(pk)).toBe(32);
+    expect(shop.grantPack(pk)).toBe(192);
+    expect(wallet().moonstones).toBe(24 + 320 + 192);
+    expect(shop.WHEEL.find((s) => s.prize.ms)?.prize.ms).toBe(50);
+  });
 });
