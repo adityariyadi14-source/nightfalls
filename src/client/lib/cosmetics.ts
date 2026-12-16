@@ -111,6 +111,10 @@ export interface Banner {
   mythical: number;
   /** last moment the banner can be pulled on (ms since epoch), if limited */
   endsAt?: number;
+  /** first moment it opens: a scheduled banner stays hidden until then */
+  startsAt?: number;
+  /** the frame rotation: a 2-week banner (three Mythicals, no pick) or a 21-day one (one or two, pick yours) */
+  track?: 'fortnight' | 'triweek';
   featured: string[];
 }
 /** Galaxy Rift runs for 24 days: 27 Nov to 21 Dec 2026 (ends at midnight, Jakarta time). */
@@ -119,6 +123,16 @@ export const LIMITED_ENDS = Date.UTC(2026, 11, 14, 17, 0, 0);
 /** Aurora: 15 Dec 2026 to 15 Jan 2027 (ends at midnight, Jakarta time). */
 export const AURORA_ENDS = Date.UTC(2027, 0, 14, 17, 0, 0);
 export const MYTHIC_PITY = 90;
+/** How many pulls the wish history keeps. */
+export const WISH_LOG_MAX = 600;
+export interface WishEntry { at: number; banner: BannerId; id: string; pity: number; lost: boolean }
+/** The wish history, newest first. */
+export function wishHistory(): WishEntry[] {
+  return (getPrefs().wishLog ?? []).map((e) => {
+    const [ts, banner, id, pity, lost] = e.split('|');
+    return { at: parseInt(ts.split('.')[0], 36), banner: banner as BannerId, id, pity: Number(pity) || 0, lost: lost === '1' };
+  }).filter((e) => Number.isFinite(e.at) && !!e.id).reverse();
+}
 /** Every other limited banner runs to the end of December (midnight on New Year's Eve, Jakarta time). */
 /** Blood Oath, the limited Mafia card banner: until 1 January 2027, 00:00 in Jakarta (the end of December) */
 export const OATH_ENDS = Date.UTC(2026, 11, 31, 17, 0, 0);
@@ -133,7 +147,7 @@ export const VIGIL_ENDS = Date.UTC(2026, 11, 31, 17, 0, 0);
 export const BANNERS: Banner[] = [
   { id: 'xmas', slot: 'frame', name: 'Silent Night', mythical: 0.2, endsAt: XMAS_ENDS, slots: ['frame', 'card', 'polaroid', 'dossier', 'sketchbook', 'casefile', 'moth'], featured: ['xmas-wreath', 'card-xmas', 'pol-xmas', 'cc-xmas', 'sk-xmas', 'cf-xmas', 'moth-xmas'], blurb: 'The Christmas set: a Mythical wreath frame and a Legendary skin for every game, from the Mafia card to Luna. Every Mythical is a 50/50.' },
   { id: 'charm', slot: 'frame', name: 'Ribbon & Lace', mythical: 0.2, endsAt: CHARM_ENDS, featured: ['charm-kitten', 'charm-lace', 'charm-bunny', 'charm-gingham', 'charm-clover', 'charm-berry', 'charm-bakery', 'charm-citrus'], blurb: 'Cute frames with a round photo: two Mythicals (Sunny kitten, Black lace) and six Legendaries. Every Mythical is a 50/50.' },
-  { id: 'aurora', slot: 'frame', name: 'Aurora', mythical: 0.2, endsAt: AURORA_ENDS, featured: ['aurora-veil', 'aurora-star', 'aurora-fox', 'aurora-crown', 'aurora-fern', 'aurora-glacier', 'aurora-drift', 'aurora-pine', 'aurora-night', 'aurora-mint'], blurb: 'Frames of the polar night: two Mythicals (Aurora veil, Polar star), three Legendaries (Snow fox, Ice crown, Frost fern) and five Epics. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
+  { id: 'aurora', slot: 'frame', name: 'Aurora', mythical: 0.2, endsAt: AURORA_ENDS, track: 'triweek', featured: ['aurora-veil', 'aurora-star', 'aurora-fox', 'aurora-crown', 'aurora-fern', 'aurora-glacier', 'aurora-drift', 'aurora-pine', 'aurora-night', 'aurora-mint'], blurb: 'Frames of the polar night: two Mythicals (Aurora veil, Polar star), three Legendaries (Snow fox, Ice crown, Frost fern) and five Epics. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
   { id: 'limited', slot: 'frame', name: 'Galaxy Rift', mythical: 0.2, endsAt: LIMITED_ENDS, featured: ['galaxy', 'eclipse'] },
   { id: 'standard', slot: 'frame', name: 'Night’s Fate', mythical: 0.2, featured: ['astrolabe', 'constellation', 'gold', 'blood-moon'] },
   { id: 'moon', slot: 'card', name: 'Moonlit Deck', mythical: 0.2, featured: ['card-math', 'card-time', 'card-absolute', 'card-midnight'] },
@@ -160,7 +174,21 @@ export const WISH_GAMES: { id: WishGame; name: string; icon: string; banners: Ba
   { id: 'cases', name: 'Case of the Day', icon: '🔍', banners: ['lamp', 'xmas'] },
   { id: 'dc', name: 'Deep Cover', icon: '🦋', banners: ['luna', 'dream', 'vigil', 'xmas'] }
 ];
-export const bannerOpen = (b: Banner, now = Date.now()) => !b.endsAt || now < b.endsAt;
+export const bannerOpen = (b: Banner, now = Date.now()) => (!b.startsAt || now >= b.startsAt) && (!b.endsAt || now < b.endsAt);
+/** On a 2-week banner the Mythical is one of its three at random; elsewhere the player may pick theirs. */
+export const canPick = (b: Banner) => b.track !== 'fortnight';
+/** What a banner holds besides the skins it shows: the Legendaries and Epics that can also drop. */
+export function bannerExtras(b: Banner): { legendary: number; epic: number } {
+  const slots = b.slots ?? [b.slot];
+  const drops = (r: Rarity) => FRAMES.filter((f) => f.rarity === r && slots.includes(slotOf(f)) && f.pool !== 'event' && (f.pool !== 'limited' || (!!b.endsAt && b.featured.includes(f.id))));
+  const shownLeg = b.featured.filter((id) => itemById(id)?.rarity === 'legendary').length;
+  return { legendary: Math.max(0, drops('legendary').length - shownLeg), epic: drops('epic').length };
+}
+/** How this banner's pity works, in plain words (shown under the pity bars and in Details). */
+export function pityRule(b: Banner): 'limited' | 'standard' | 'own' {
+  if (b.endsAt) return 'limited';
+  return b.slot === 'frame' ? 'standard' : 'own';
+}
 /** Another screen can open WISH on a given banner (e.g. the Christmas event on Silent Night). */
 const WISH_START = 'nightfall.wish.start';
 export function openWishOn(id: BannerId) { try { sessionStorage.setItem(WISH_START, id); } catch { /* private mode */ } }
@@ -486,7 +514,7 @@ export const FRAMES: FrameDef[] = [
 const consIn = (part: string) => Math.max(0, Math.min(MAX_CONS, Number(part.split('#')[1]) || 0));
 /** A limited banner's featured Mythicals: the ones a player can choose between. */
 export const bannerMythicals = (b: Banner) => (b.endsAt ? b.featured.map((id) => itemById(id)).filter((f): f is FrameDef => !!f && f.rarity === 'mythical') : []);
-export const mythicTarget = (b: Banner) => { const id = getPrefs().mythicTargets?.[b.id]; return bannerMythicals(b).some((f) => f.id === id) ? id : undefined; };
+export const mythicTarget = (b: Banner) => { if (!canPick(b)) return undefined; const id = getPrefs().mythicTargets?.[b.id]; return bannerMythicals(b).some((f) => f.id === id) ? id : undefined; };
 export function setMythicTarget(bannerId: BannerId, id: string) { setPrefs({ mythicTargets: { ...(getPrefs().mythicTargets ?? {}), [bannerId]: id } }); }
 
 /** How a skin's constellation looks: its own colour and a little charm that suits it. */
@@ -733,12 +761,16 @@ export function pull(count: 1 | 10, bannerId: Banner['id'] = 'standard', rng: ()
   const owned = new Set(w.owned);
   let shardTotal = 0;
   const out: PullResult[] = [];
+  const log: string[] = [];
+  const stamp = Date.now().toString(36);
   for (let i = 0; i < count; i++) {
     // a ten-pull always holds at least one Rare or better: the last card is upgraded if needed
     const needRare = count === 10 && i === 9 && out.every((r) => r.frame.rarity === 'common');
     const lucky = !!p.cloudUid && !luckyDone && !!luckyAt && w.pulls + i + 1 >= luckyAt && banner.mythical > 0;
     const rarity = lucky ? 'mythical' : rollRarity(rng, pity, needRare, banner, mpity);
     if (rarity === 'mythical') luckyDone = true; // a Mythical that came by itself counts as the welcome one too
+    // the pity count this one came at (for the wish history)
+    const at = rarity === 'mythical' ? mpity + 1 : rarity === 'legendary' ? pity + 1 : 0;
     pity = rarity === 'legendary' || rarity === 'mythical' ? 0 : pity + 1;
     mpity = rarity === 'mythical' ? 0 : mpity + 1;
     // role cards and polaroids live on the standard banner only
@@ -757,7 +789,7 @@ export function pull(count: 1 | 10, bannerId: Banner['id'] = 'standard', rng: ()
         // won the 50/50 (or it was guaranteed): one of this banner's own
         pool = pool.filter((f) => f.pool === 'limited' && banner.featured.includes(f.id));
         // the player's chosen Mythical, if they picked one on this banner
-        const want = getPrefs().mythicTargets?.[banner.id];
+        const want = canPick(banner) ? getPrefs().mythicTargets?.[banner.id] : undefined;
         if (want && pool.some((f) => f.id === want)) pool = pool.filter((f) => f.id === want);
         guaranteed = false;
       } else {
@@ -781,9 +813,11 @@ export function pull(count: 1 | 10, bannerId: Banner['id'] = 'standard', rng: ()
     shardTotal += refund;
     owned.add(frame.id);
     out.push({ frame, duplicate, refund, lost, stella });
+    log.push(`${stamp}.${i}|${banner.id}|${frame.id}|${at}|${lost ? 1 : 0}`);
   }
   recordWishes(count);
   setPrefs({
+    wishLog: [...(p.wishLog ?? []), ...log].slice(-WISH_LOG_MAX),
     [FATE_FIELD[kind]]: have - count, cons, stellas, shards: w.shards + shardTotal, owned: [...owned], pulls: w.pulls + count, luckyAt, luckyDone,
     ...(own ? { bannerPity: { ...w.bpity, [banner.id]: { leg: pity, myth: mpity } } } : { pity, ...(limited ? { mythicPity: mpity } : { mythicPityStd: mpity }), mythicGuaranteed: guaranteed })
   });

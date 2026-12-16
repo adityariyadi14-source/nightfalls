@@ -15,7 +15,7 @@ import { sfx } from '../lib/audio';
 import { t } from '../lib/i18n';
 import { toast } from '../lib/toast';
 import {
-  BANNERS, WISH_GAMES, bannerOpen, buyFates, fateFor, fateName, fatesOf, MAX_CONS, STD_FATE_NAME, claimDaily, MYTHIC_GRADIENT, MYTHIC_PITY, MYTHIC_SOFT, RARITY_ORDER, equip, exchangeShards, FATE_NAME, FATE_PRICE, FIRST_TEN_PRICE, FRAMES, frameById, itemById, slotOf, SLOTS, wornIn, MAX_LEVEL, pull, PITY,
+  BANNERS, WISH_GAMES, bannerOpen, canPick, bannerExtras, pityRule, wishHistory, WISH_LOG_MAX, buyFates, fateFor, fateName, fatesOf, MAX_CONS, STD_FATE_NAME, claimDaily, MYTHIC_GRADIENT, MYTHIC_PITY, MYTHIC_SOFT, RARITY_ORDER, equip, exchangeShards, FATE_NAME, FATE_PRICE, FIRST_TEN_PRICE, FRAMES, frameById, itemById, slotOf, SLOTS, wornIn, MAX_LEVEL, pull, PITY,
   RARITY, SHARDS_PER_FATE, TEN_FATE_PRICE, upgradeCost, upgradeFrame, wallet, constellate, consOf,
   bannerMythicals,
   setMythicTarget,
@@ -1054,33 +1054,37 @@ const SLOT_BLURB: Record<Slot, string> = {
 /** The banner's Mythicals at the top. With two or more, the player taps the one they want: winning the 50/50 gives that one. */
 function BannerHeroes({ banner, heroes, classic }: { banner: Banner; heroes: FrameDef[]; classic?: boolean }) {
   const prefs = usePrefs();
-  const pick = heroes.length > 1 ? (prefs.mythicTargets?.[banner.id] && heroes.some((f) => f.id === prefs.mythicTargets![banner.id]) ? prefs.mythicTargets[banner.id] : undefined) : undefined;
+  const pickable = heroes.length > 1 && canPick(banner);
+  const pick = pickable ? (prefs.mythicTargets?.[banner.id] && heroes.some((f) => f.id === prefs.mythicTargets![banner.id]) ? prefs.mythicTargets[banner.id] : undefined) : undefined;
   const narrow = typeof window !== 'undefined' && window.innerWidth < 480;
-  const size = heroes.length > 1 ? 70 : narrow && heroes[0]?.art ? 68 : 92;
+  const size = heroes.length > 2 ? 58 : heroes.length > 1 ? 70 : narrow && heroes[0]?.art ? 68 : 92;
   return (
     <div className={`flex flex-col items-center sm:justify-self-center ${narrow && heroes.length === 1 && heroes[0]?.art ? 'pr-4' : ''}`}>
-      <div className={`flex ${heroes.length > 1 ? 'gap-9' : ''}`}>
+      <div className={`flex ${heroes.length > 2 ? 'gap-6' : heroes.length > 1 ? 'gap-9' : ''}`}>
         {heroes.map((h, k) => {
           const on = pick === h.id;
-          const Tag = heroes.length > 1 ? motion.button : motion.div;
+          const Tag = pickable ? motion.button : motion.div;
           return (
-            <Tag key={h.id} {...(heroes.length > 1 ? { type: 'button' as const, 'data-target': h.id, onClick: () => { sfx.select(); setMythicTarget(banner.id, h.id); } } : {})} className={`nf-bob7 relative flex flex-col items-center ${h.art ? 'pt-9' : 'pt-6'} ${heroes.length > 1 && pick && !on ? 'opacity-55' : ''}`} style={{ animationDelay: `${k * 0.6}s` }}>
+            <Tag key={h.id} {...(pickable ? { type: 'button' as const, 'data-target': h.id, onClick: () => { sfx.select(); setMythicTarget(banner.id, h.id); } } : {})} className={`nf-bob7 relative flex flex-col items-center ${h.art ? 'pt-9' : 'pt-6'} ${pickable && pick && !on ? 'opacity-55' : ''}`} style={{ animationDelay: `${k * 0.6}s` }}>
               <Preview frame={h} size={size} />
               <span className={`${h.art ? 'mt-10' : 'mt-3'} text-[10px] font-bold uppercase tracking-wider`}><RarityName r={h.rarity} /></span>
               <span className={`max-w-[6.5rem] truncate text-white ${classic ? "font-['Anton'] text-[13px] uppercase" : 'text-[14px] font-semibold'}`}>{t(h.name)}</span>
-              {heroes.length > 1 && <span className="mt-1 rounded-full px-2 py-0.5 text-[10px] font-bold" style={on ? { background: '#ffd60a', color: '#1c1400' } : { background: 'rgba(0,0,0,0.4)', color: 'rgba(255,255,255,0.75)' }}>{on ? `✓ ${t('Your pick')}` : t('Tap to pick')}</span>}
+              {pickable && <span className="mt-1 rounded-full px-2 py-0.5 text-[10px] font-bold" style={on ? { background: '#ffd60a', color: '#1c1400' } : { background: 'rgba(0,0,0,0.4)', color: 'rgba(255,255,255,0.75)' }}>{on ? `✓ ${t('Your pick')}` : t('Tap to pick')}</span>}
             </Tag>
           );
         })}
       </div>
-      {heroes.length > 1 && <p className="mt-2 max-w-[15rem] text-center text-[10.5px] leading-snug text-white/70">{pick ? t('Win the 50/50 and you get your pick.') : t('Pick the Mythical you want. Until then, a win gives either one.')}</p>}
+      {pickable && <p className="mt-2 max-w-[15rem] text-center text-[10.5px] leading-snug text-white/70">{pick ? t('Win the 50/50 and you get your pick.') : t('Pick the Mythical you want. Until then, a win gives either one.')}</p>}
+      {heroes.length > 1 && !pickable && <p className="mt-2 max-w-[15rem] text-center text-[10.5px] leading-snug text-white/70">{t('Win the 50/50 and you get one of these {n} at random.', { n: heroes.length })}</p>}
     </div>
   );
 }
 
 /** A banner's details: the rates and rules, and every skin in it to look at up close. */
 function BannerInfo({ banner, onClose }: { banner: Banner; onClose: () => void }) {
-  const items = banner.featured.map((id) => itemById(id)).filter((f): f is FrameDef => !!f);
+  // a scheduled frame banner shows its Mythicals and Legendaries; the rest is only counted
+  const items = banner.featured.map((id) => itemById(id)).filter((f): f is FrameDef => !!f && (!banner.track || f.rarity === 'mythical' || f.rarity === 'legendary'));
+  const extra = bannerExtras(banner);
   const [focus, setFocus] = useState<FrameDef | null>(items[0] ?? null);
   const big = typeof window !== 'undefined' && window.innerWidth >= 640 ? 150 : 116;
   return (
@@ -1110,6 +1114,11 @@ function BannerInfo({ banner, onClose }: { banner: Banner; onClose: () => void }
                 </button>
               ))}
             </div>
+            {banner.track && (
+              <p data-extras className="mt-3 rounded-[10px] bg-white/5 px-3 py-2 text-center text-[12px] text-white/75">
+                {t('This banner also holds {l} more Legendaries and {e} Epics.', { l: extra.legendary, e: extra.epic })}
+              </p>
+            )}
           </div>
           {/* the rates and the rules */}
           <div>
@@ -1121,7 +1130,9 @@ function BannerInfo({ banner, onClose }: { banner: Banner; onClose: () => void }
             <ul className="mt-3 space-y-1 text-[12px] text-white/75">
               <li>• {t('Legendary guaranteed within {n} pulls.', { n: PITY })}</li>
               <li>• {t('Mythical guaranteed within {n} pulls. From pull {m} the chance climbs fast, so most land between 70 and 80.', { n: MYTHIC_PITY, m: MYTHIC_SOFT })}</li>
-              {banner.endsAt && <li>• {t('50/50: a Mythical here may be a standard one. If so, the next is guaranteed to be featured.')}</li>}
+              {banner.endsAt && <li>• {canPick(banner) ? t('50/50: a Mythical here may be a standard one. If so, the next is guaranteed to be featured.') : t('50/50: win it and you get one of this banner’s Mythicals at random (no pick here). Lose it and the next one is guaranteed to be featured.')}</li>}
+              <li data-pity-rule>• {t(PITY_TEXT[pityRule(banner)])}</li>
+              {banner.track && <li>• {t(banner.track === 'fortnight' ? 'A 2-week banner: a new one with three new Mythicals every 14 days.' : 'A 21-day banner: the grandest frames, one new banner every 21 days. Pick the Mythical you want.')}</li>}
               <li>• {t('Ten pulls always include a Rare or better.')}</li>
               <li>• {t('Duplicates become shards: trade them for Fates or upgrade your frames.')}</li>
             </ul>
@@ -1132,6 +1143,69 @@ function BannerInfo({ banner, onClose }: { banner: Banner; onClose: () => void }
     </motion.div>
   );
 }
+/** How the pity of each kind of banner works, said plainly. */
+const PITY_TEXT = {
+  limited: 'Pity is shared: every limited banner counts toward the same Mythical pity and the same 50/50 guarantee, and both carry over when a banner ends. The Legendary pity is shared with Night’s Fate too.',
+  standard: 'Night’s Fate keeps its own Mythical pity. Its Legendary pity is shared with the limited banners.',
+  own: 'This banner keeps its own pity. Nothing is shared with other banners.'
+} as const;
+const PITY_SHORT = { limited: 'Shared by every limited banner · carries over', standard: 'Mythical pity: this banner’s own', own: 'This banner’s own pity' } as const;
+/** Small label on a banner tile: Standard, Limited, or which part of the frame rotation it is. */
+const bannerTag = (b: Banner) => (b.track === 'fortnight' ? t('2 weeks') : b.track === 'triweek' ? t('21 days') : b.endsAt ? t('Limited') : t('Standard'));
+
+/** Every wish, newest first: when, where, what came, and at which pity. */
+function WishHistory({ onClose, classic }: { onClose: () => void; classic?: boolean }) {
+  const all = useMemo(() => wishHistory(), []);
+  const [only, setOnly] = useState<'top' | 'all'>('top');
+  const rows = (only === 'top' ? all.filter((e) => { const r = itemById(e.id)?.rarity; return r === 'mythical' || r === 'legendary'; }) : all).slice(0, 300);
+  const count = (r: Rarity) => all.filter((e) => itemById(e.id)?.rarity === r).length;
+  const fmt = (ms: number) => new Date(ms).toLocaleString(getPrefs().lang === 'id' ? 'id-ID' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return (
+    <motion.div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 px-4 py-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+      <motion.div data-wish-history className="flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-[18px] border border-white/15 bg-[#120c1e] text-white" initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} onClick={(e) => e.stopPropagation()}>
+        <div className="p-5 pb-3">
+          <div className={classic ? "font-['Anton'] text-[24px] uppercase" : 'text-[22px] font-bold'}>{t('Wish history')}</div>
+          <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+            {([[t('Wishes'), all.length, '#fff'], [t('Mythical'), count('mythical'), '#3fe6d0'], [t('Legendary'), count('legendary'), RARITY.legendary.color]] as const).map(([k, v, c]) => (
+              <div key={k} className="rounded-[10px] bg-white/5 py-2"><div className="text-[20px] font-bold tabular-nums" style={{ color: c }}>{v}</div><div className="text-[10px] uppercase tracking-wider text-white/55">{k}</div></div>
+            ))}
+          </div>
+          <div className="mt-3 flex gap-2">
+            {(['top', 'all'] as const).map((k) => (
+              <button key={k} type="button" data-history-filter={k} onClick={() => { sfx.select(); setOnly(k); }} className="rounded-full px-3 py-1 text-[12px] font-semibold" style={only === k ? { background: '#fff', color: '#000' } : { background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.75)' }}>{k === 'top' ? t('Legendary and up') : t('Every wish')}</button>
+            ))}
+          </div>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5">
+          {rows.length === 0 && <p className="py-8 text-center text-[13px] text-white/55">{all.length ? t('No Legendary or Mythical yet.') : t('No wishes yet. Your wishes from now on show up here.')}</p>}
+          {rows.map((e, k) => {
+            const f = itemById(e.id);
+            const b = BANNERS.find((x) => x.id === e.banner);
+            if (!f) return null;
+            return (
+              <div key={k} data-history-row className="flex items-center gap-3 border-b border-white/10 py-2">
+                <span className="h-8 w-1 shrink-0 rounded-full" style={{ background: f.rarity === 'mythical' ? MYTHIC_GRADIENT : RARITY[f.rarity].color }} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[14px] font-semibold" style={{ color: f.rarity === 'mythical' ? '#7af0e0' : f.rarity === 'legendary' ? RARITY.legendary.color : undefined }}>{t(f.name)}</span>
+                  <span className="block truncate text-[11px] text-white/50">{b ? t(b.name) : ''} · {fmt(e.at)}</span>
+                </span>
+                <span className="shrink-0 text-right text-[11px] text-white/60">
+                  {e.pity > 0 && <span className="block tabular-nums">{t('Pity {n}', { n: e.pity })}</span>}
+                  {e.lost && <span className="block text-[#ffb3c0]">{t('Lost 50/50')}</span>}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="p-5 pt-3">
+          <p className="mb-2 text-center text-[10.5px] text-white/40">{t('The last {n} wishes are kept.', { n: WISH_LOG_MAX })}</p>
+          <button type="button" onClick={onClose} className="w-full rounded-[10px] bg-[#efe9df] py-2.5 font-['Anton'] text-[16px] uppercase text-[#1c1816]">{t('OK')}</button>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
 const SLOT_NAME: Record<Slot, string> = { frame: 'Profile frame', card: 'Mafia card', polaroid: 'Undercover photo', dossier: 'Cold Case folder', sketchbook: 'Sketch Artist paper', casefile: 'Case of the Day notebook', moth: 'Luna' };
 
 /** The wish tab: pick a banner, look at what it holds, and pull. */
@@ -1142,7 +1216,8 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
   const look = BANNER_LOOK[banner.id];
   const featured = banner.featured.map((id) => itemById(id)!).filter(Boolean);
   const heroes = bannerMythicals(banner).length ? bannerMythicals(banner) : featured.slice(0, 1);
-  const rest = featured.filter((f) => !heroes.includes(f));
+  const rest = featured.filter((f) => !heroes.includes(f) && (!banner.track || f.rarity === 'legendary'));
+  const [history, setHistory] = useState(false);
   return (
     <div className="mt-4">
       {/* first the game... */}
@@ -1160,7 +1235,7 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
       </div>
       {/* ...then its Standard or Limited banner */}
       <div className="mt-1 grid grid-cols-2 gap-2">
-        {WISH_GAMES.find((g) => g.id === game)!.banners.map((id) => BANNERS.find((b) => b.id === id)!).filter((b) => !b.endsAt || bannerOpen(b)).map((b) => {
+        {WISH_GAMES.find((g) => g.id === game)!.banners.map((id) => BANNERS.find((b) => b.id === id)!).filter((b) => bannerOpen(b)).map((b) => {
           const on = b.id === bannerId;
           const f = itemById(b.featured[0]);
           return (
@@ -1169,7 +1244,7 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
               {f && <span className="flex h-12 w-12 shrink-0 items-center justify-center"><Still><Preview frame={f} size={slotOf(f) === 'frame' ? 24 : 34} /></Still></span>}
               <span className="min-w-0">
                 <span className="block truncate text-[15px] font-semibold leading-5 tracking-[-0.01em] text-white">{t(b.name)}</span>
-                <span className="block text-[10px] uppercase tracking-wider" style={{ color: BANNER_LOOK[b.id].glow }}>{b.endsAt ? t('Limited') : t('Standard')}</span>
+                <span className="block text-[10px] uppercase tracking-wider" style={{ color: BANNER_LOOK[b.id].glow }}>{bannerTag(b)}</span>
               </span>
               {on && <motion.span layoutId="banner-dot" className="absolute bottom-0 left-0 h-[3px] w-full" style={{ background: BANNER_LOOK[b.id].glow }} />}
             </motion.button>
@@ -1185,7 +1260,7 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
           <div className="nf-spin pointer-events-none absolute right-[-30%] top-[-30%] h-[130%] w-[130%] sm:right-[-40%]" style={{ background: `repeating-conic-gradient(from 0deg at 50% 50%, ${look.glow}26 0 5deg, transparent 5deg 15deg)`, WebkitMaskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)', maskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)' }} />
           <div className={`relative grid gap-2 p-5 ${heroes.length > 1 ? 'grid-cols-1' : 'grid-cols-[1fr_auto]'} sm:grid-cols-2 sm:items-center`}>
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.3em] text-white/75"><FateIcon size={14} kind={fateFor(bannerId)} /> {banner.endsAt ? t('Limited banner') : t(SLOT_BANNER_LABEL[banner.slot])}</div>
+              <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.3em] text-white/75"><FateIcon size={14} kind={fateFor(bannerId)} /> {banner.track === 'fortnight' ? t('2-week banner') : banner.track === 'triweek' ? t('21-day banner') : banner.endsAt ? t('Limited banner') : t(SLOT_BANNER_LABEL[banner.slot])}</div>
               <div className="mt-1 text-[clamp(1.9rem,8vw,2.8rem)] font-extrabold leading-[1] tracking-[-0.03em] text-white" style={{ fontFamily: IOS.display, textShadow: `0 4px 30px ${look.accent}` }}>{t(banner.name)}</div>
               {!!banner.endsAt && open && (
                 <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/45 px-3 py-1 text-[12px] text-white">
@@ -1208,7 +1283,10 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
                 </div>
               ))}
             </div>
-            <button type="button" onClick={() => { sfx.click(); setInfo(true); }} className="h-8 rounded-full px-3.5 text-[13px] font-semibold text-white" style={{ background: 'rgba(0,0,0,0.35)', backdropFilter: 'blur(20px)' }}>{t('Details')}</button>
+            <div className="flex shrink-0 gap-2">
+              <button type="button" data-history onClick={() => { sfx.click(); setHistory(true); }} className="h-8 rounded-full px-3.5 text-[13px] font-semibold text-white" style={{ background: 'rgba(0,0,0,0.35)', backdropFilter: 'blur(20px)' }}>{t('History')}</button>
+              <button type="button" onClick={() => { sfx.click(); setInfo(true); }} className="h-8 rounded-full px-3.5 text-[13px] font-semibold text-white" style={{ background: 'rgba(0,0,0,0.35)', backdropFilter: 'blur(20px)' }}>{t('Details')}</button>
+            </div>
           </div>
         </motion.div>
       </AnimatePresence>
@@ -1222,6 +1300,7 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
           </div>
         ))}
       </div>
+      <p data-pity-note className="mt-1.5 text-center text-[11px] text-white/45">{t(PITY_SHORT[pityRule(banner)])}</p>
       {banner.endsAt && guaranteed && <div className="mt-2 text-center text-[13px] font-semibold" style={{ color: '#ffd60a' }}>✦ {t('Next Mythical is guaranteed to be featured')}</div>}
 
       {/* pull buttons */}
@@ -1239,6 +1318,7 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
 
       <AnimatePresence>
         {info && <BannerInfo banner={banner} onClose={() => setInfo(false)} />}
+        {history && <WishHistory onClose={() => setHistory(false)} />}
       </AnimatePresence>
     </div>
   );
@@ -1706,7 +1786,8 @@ function WishTabClassic({ game, setGame, bannerId, setBannerId, pity, mpity, gua
   const look = BANNER_LOOK[banner.id];
   const featured = banner.featured.map((id) => itemById(id)!).filter(Boolean);
   const heroes = bannerMythicals(banner).length ? bannerMythicals(banner) : featured.slice(0, 1);
-  const rest = featured.filter((f) => !heroes.includes(f));
+  const rest = featured.filter((f) => !heroes.includes(f) && (!banner.track || f.rarity === 'legendary'));
+  const [history, setHistory] = useState(false);
   return (
     <div className="mt-4">
       {/* first the game... */}
@@ -1725,7 +1806,7 @@ function WishTabClassic({ game, setGame, bannerId, setBannerId, pity, mpity, gua
       </div>
       {/* ...then its Standard or Limited banner */}
       <div className="mt-1 grid grid-cols-2 gap-2">
-        {WISH_GAMES.find((g) => g.id === game)!.banners.map((id) => BANNERS.find((b) => b.id === id)!).filter((b) => !b.endsAt || bannerOpen(b)).map((b) => {
+        {WISH_GAMES.find((g) => g.id === game)!.banners.map((id) => BANNERS.find((b) => b.id === id)!).filter((b) => bannerOpen(b)).map((b) => {
           const on = b.id === bannerId;
           const f = itemById(b.featured[0]);
           return (
@@ -1734,7 +1815,7 @@ function WishTabClassic({ game, setGame, bannerId, setBannerId, pity, mpity, gua
               {f && <span className="flex h-12 w-12 shrink-0 items-center justify-center"><Still><Preview frame={f} size={slotOf(f) === 'frame' ? 24 : 34} /></Still></span>}
               <span className="min-w-0">
                 <span className="block truncate font-['Anton'] text-[14px] uppercase leading-tight text-white">{t(b.name)}</span>
-                <span className="block text-[10px] uppercase tracking-wider" style={{ color: BANNER_LOOK[b.id].glow }}>{b.endsAt ? t('Limited') : t('Standard')}</span>
+                <span className="block text-[10px] uppercase tracking-wider" style={{ color: BANNER_LOOK[b.id].glow }}>{bannerTag(b)}</span>
               </span>
               {on && <motion.span layoutId="banner-dot" className="absolute bottom-0 left-0 h-[3px] w-full" style={{ background: BANNER_LOOK[b.id].glow }} />}
             </motion.button>
@@ -1750,7 +1831,7 @@ function WishTabClassic({ game, setGame, bannerId, setBannerId, pity, mpity, gua
           <div className="nf-spin pointer-events-none absolute right-[-30%] top-[-30%] h-[130%] w-[130%] sm:right-[-40%]" style={{ background: `repeating-conic-gradient(from 0deg at 50% 50%, ${look.glow}26 0 5deg, transparent 5deg 15deg)`, WebkitMaskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)', maskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)' }} />
           <div className={`relative grid gap-2 p-5 ${heroes.length > 1 ? 'grid-cols-1' : 'grid-cols-[1fr_auto]'} sm:grid-cols-2 sm:items-center`}>
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.3em] text-white/75"><FateIcon size={14} kind={fateFor(bannerId)} /> {banner.endsAt ? t('Limited banner') : t(SLOT_BANNER_LABEL[banner.slot])}</div>
+              <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.3em] text-white/75"><FateIcon size={14} kind={fateFor(bannerId)} /> {banner.track === 'fortnight' ? t('2-week banner') : banner.track === 'triweek' ? t('21-day banner') : banner.endsAt ? t('Limited banner') : t(SLOT_BANNER_LABEL[banner.slot])}</div>
               <div className="mt-1 font-['Anton'] text-[clamp(1.9rem,8.5vw,3.2rem)] uppercase leading-[0.9] tracking-wide text-white" style={{ textShadow: `0 0 24px ${look.accent}` }}>{t(banner.name)}</div>
               {!!banner.endsAt && open && (
                 <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/45 px-3 py-1 text-[12px] text-white">
@@ -1773,7 +1854,10 @@ function WishTabClassic({ game, setGame, bannerId, setBannerId, pity, mpity, gua
                 </div>
               ))}
             </div>
-            <button type="button" onClick={() => { sfx.click(); setInfo(true); }} className="rounded-full border border-white/30 bg-black/40 px-3 py-1 text-[11px] uppercase tracking-wider text-white/85">{t('Details')}</button>
+            <div className="flex shrink-0 gap-2">
+              <button type="button" data-history onClick={() => { sfx.click(); setHistory(true); }} className="rounded-full border border-white/30 bg-black/40 px-3 py-1 text-[11px] uppercase tracking-wider text-white/85">{t('History')}</button>
+              <button type="button" onClick={() => { sfx.click(); setInfo(true); }} className="rounded-full border border-white/30 bg-black/40 px-3 py-1 text-[11px] uppercase tracking-wider text-white/85">{t('Details')}</button>
+            </div>
           </div>
         </motion.div>
       </AnimatePresence>
@@ -1782,6 +1866,7 @@ function WishTabClassic({ game, setGame, bannerId, setBannerId, pity, mpity, gua
         <span>{t('Legendary pity')}: {pity}/{PITY}</span>
         <span>{t('Mythical pity')}: {mpity}/{MYTHIC_PITY}{banner.endsAt && guaranteed ? ` · ${t('Guaranteed')}` : ''}</span>
       </div>
+      <p data-pity-note className="mt-1 text-center text-[10.5px] text-white/40">{t(PITY_SHORT[pityRule(banner)])}</p>
 
       {/* pull buttons */}
       <div className="mt-3 grid grid-cols-2 gap-3">
@@ -1798,6 +1883,7 @@ function WishTabClassic({ game, setGame, bannerId, setBannerId, pity, mpity, gua
 
       <AnimatePresence>
         {info && <BannerInfo banner={banner} onClose={() => setInfo(false)} />}
+        {history && <WishHistory onClose={() => setHistory(false)} classic />}
       </AnimatePresence>
     </div>
   );

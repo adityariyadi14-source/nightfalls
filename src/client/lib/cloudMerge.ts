@@ -6,7 +6,7 @@
  * else from whichever side changed it. So a second phone with an old balance can never put spent
  * coins back, and signing in on a new phone can never copy one account's coins into another. */
 
-export const SAVED = ['name', 'avatar', 'photo', 'photoPixel', 'coins', 'owned', 'frame', 'cases', 'stellas', 'cardSkin', 'polaroid', 'moonShards', 'lupShards', 'duskShards', 'inkShards', 'lampShards', 'ccSkin', 'skSkin', 'caseSkin', 'casino', 'deepcover', 'lunaSkin', 'lunaShards', 'bannerPity', 'pity', 'pulls', 'lastDaily', 'paidGames', 'fates', 'shards', 'levels', 'firstTenUsed', 'mythicPity', 'mythicPityStd', 'mythicGuaranteed', 'stdFates', 'cons', 'stats', 'daily', 'streak', 'achClaimed', 'mythicTargets', 'xmas', 'ny', 'friendId', 'friendSecret', 'friends', 'social', 'redeemed', 'luckyAt', 'luckyDone', 'friendRequests', 'sentRequests'] as const;
+export const SAVED = ['name', 'avatar', 'photo', 'photoPixel', 'coins', 'owned', 'frame', 'cases', 'stellas', 'cardSkin', 'polaroid', 'moonShards', 'lupShards', 'duskShards', 'inkShards', 'lampShards', 'ccSkin', 'skSkin', 'caseSkin', 'casino', 'deepcover', 'lunaSkin', 'lunaShards', 'bannerPity', 'pity', 'pulls', 'lastDaily', 'paidGames', 'fates', 'shards', 'levels', 'firstTenUsed', 'mythicPity', 'mythicPityStd', 'mythicGuaranteed', 'stdFates', 'cons', 'stats', 'daily', 'streak', 'achClaimed', 'mythicTargets', 'xmas', 'ny', 'friendId', 'friendSecret', 'friends', 'social', 'redeemed', 'luckyAt', 'luckyDone', 'friendRequests', 'sentRequests', 'wishLog'] as const;
 export type Save = Record<string, unknown>;
 
 /** Counters: the device's change is added to the cloud's value. */
@@ -16,7 +16,7 @@ const NUMBER_MAPS = new Set(['stellas', 'cons', 'levels']);
 /** Maps that only ever go up (constellations, frame stars): never lower than either side. */
 const NEVER_DOWN = new Set(['cons', 'levels']);
 /** Lists that only grow: everything from both sides. */
-const SETS = new Set(['owned', 'achClaimed', 'paidGames', 'redeemed']);
+const SETS = new Set(['owned', 'achClaimed', 'paidGames', 'redeemed', 'wishLog']);
 
 // a number typed into the Firebase console as text ("5000") still counts
 const num = (v: unknown) => { const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v; return typeof n === 'number' && Number.isFinite(n) ? n : 0; };
@@ -55,7 +55,7 @@ export function mergeSave(base: Save, local: Save, cloud: Save): Save {
     } else if (SETS.has(k)) {
       if (l === undefined && c === undefined) continue;
       const list = Array.from(new Set([...((c as unknown[]) ?? []), ...((l as unknown[]) ?? [])]));
-      out[k] = k === 'paidGames' ? list.slice(-60) : list;
+      out[k] = k === 'paidGames' ? list.slice(-60) : k === 'wishLog' ? (list as string[]).sort().slice(-600) : list;
     } else if (k === 'luckyDone') {
       // once the welcome Mythical has come on any device, it never comes again
       if (c || l) out[k] = true;

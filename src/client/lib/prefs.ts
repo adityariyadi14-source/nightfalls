@@ -55,6 +55,8 @@ export interface Prefs {
   bannerPity?: Record<string, { leg: number; myth: number }>;
   /** per limited banner: the featured Mythical the player chose to get when they win the 50/50 */
   mythicTargets?: Record<string, string>;
+  /** the wish history: "time.i|banner|skin|pity|lost", oldest first */
+  wishLog?: string[];
   polaroid?: string;
   pity?: number;
   pulls?: number;

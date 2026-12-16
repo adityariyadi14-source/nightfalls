@@ -195,3 +195,43 @@ describe('Aurora, the limited frame banner that replaced Galaxy Rift', () => {
     expect(got.some((r) => r.frame.id.startsWith('aurora-'))).toBe(false);
   });
 });
+
+describe('the frame rotation: scheduled banners, no pick on 2-week banners, the wish history', () => {
+  it('a scheduled banner opens at its start and closes at its end', async () => {
+    const { bannerOpen } = await import('./cosmetics');
+    const b = { id: 'aurora', slot: 'frame', name: 'x', mythical: 0.2, featured: [], startsAt: 1000, endsAt: 2000 } as any;
+    expect(bannerOpen(b, 999)).toBe(false);
+    expect(bannerOpen(b, 1000)).toBe(true);
+    expect(bannerOpen(b, 1999)).toBe(true);
+    expect(bannerOpen(b, 2000)).toBe(false);
+  });
+  it('a 2-week banner ignores a picked Mythical: a won 50/50 gives either one', async () => {
+    const { BANNERS, canPick } = await import('./cosmetics');
+    const aurora = BANNERS.find((b) => b.id === 'aurora')!;
+    const was = aurora.track;
+    aurora.track = 'fortnight';
+    try {
+      expect(canPick(aurora)).toBe(false);
+      setPrefs({ fates: 1000000, owned: [], pity: 0, mythicPity: 0, mythicGuaranteed: true, mythicTargets: { aurora: 'aurora-veil' }, bannerPity: {} } as any);
+      let seed = 5;
+      const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const ids = new Set<string>();
+      for (let k = 0; k < 400 && ids.size < 2; k++) {
+        setPrefs({ mythicGuaranteed: true } as any);
+        for (const r of pull(10, 'aurora', rng)!) if (r.frame.rarity === 'mythical' && !r.lost) ids.add(r.frame.id);
+      }
+      expect([...ids].sort()).toEqual(['aurora-star', 'aurora-veil']);
+    } finally { aurora.track = was; }
+  });
+  it('every pull is written to the wish history with the pity it came at', async () => {
+    const { wishHistory } = await import('./cosmetics');
+    setPrefs({ fates: 1000, owned: [], pity: 48, mythicPity: 0, mythicGuaranteed: false, wishLog: [] } as any);
+    const got = pull(10, 'aurora', () => 0.99)!;
+    const h = wishHistory();
+    expect(h.length).toBe(10);
+    expect(h[h.length - 1].id).toBe(got[0].frame.id);
+    const leg = h.find((e) => itemById(e.id)?.rarity === 'legendary');
+    expect(leg?.pity).toBe(50);
+    expect(h.every((e) => e.banner === 'aurora')).toBe(true);
+  });
+});
