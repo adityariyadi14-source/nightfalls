@@ -142,7 +142,7 @@ function Medal({ icon, tier, size = 58, glow }: { icon: string; tier: number; si
     : tr === 5 ? [[0, '#ffffff'], [0.5, '#c9f3ff'], [1, '#6fb6ff']] : tr === 4 ? [[0, '#ffffff'], [0.5, '#e6f2ff'], [1, '#9fb2c6']] : [[0, '#fffbe6'], [0.5, '#ffe08a'], [1, '#b8801c']];
   const fancy = tr >= 3;
   const fan = (cols: [string, string], cls: string, op: number) => (
-    <div className={`${cls} pointer-events-none absolute left-1/2 top-1/2`} style={{ width: size * 2.1, height: size * 2.1, marginLeft: -size * 1.05, marginTop: -size * 1.09, opacity: op,
+    <div className={`${cls} pointer-events-none absolute left-1/2 top-1/2`} style={{ width: size * 1.8, height: size * 1.8, marginLeft: -size * 0.9, marginTop: -size * 0.94, opacity: op,
       background: `repeating-conic-gradient(${cols[0]} 0deg 6deg, transparent 6deg 18deg, ${cols[1]} 18deg 23deg, transparent 23deg 36deg)`,
       WebkitMaskImage: 'radial-gradient(closest-side, #000 25%, transparent 70%)', maskImage: 'radial-gradient(closest-side, #000 25%, transparent 70%)' }} />
   );
@@ -151,7 +151,7 @@ function Medal({ icon, tier, size = 58, glow }: { icon: string; tier: number; si
     <div className="relative" style={{ width: size, height: size * 1.08 }}>
       {fx?.rays && fan(fx.rays, 'nf-rot30', 0.85)}
       {fx?.rays2 && fan(fx.rays2, 'nf-rot80r', 0.75)}
-      {(glow || fancy) && <div className="absolute inset-0 rounded-full blur-xl" style={{ background: fx ? `radial-gradient(circle, ${fx.glow}, transparent 70%)` : `${c.a}55` }} />}
+      {(glow || fancy) && <div className="pointer-events-none absolute -inset-[18%] rounded-full blur-lg" style={{ background: `radial-gradient(closest-side, ${fx ? fx.glow : `${c.a}55`}, transparent)` }} />}
       <svg viewBox="-8 -8 76 76" width={size} height={size * 1.08} className="relative overflow-visible">
         <defs>
           <linearGradient id={`${id}g`} x1="0" y1="0" x2="0" y2="1">{stops.map(([o, col], k) => <stop key={k} offset={o} stopColor={col} />)}</linearGradient>
@@ -248,7 +248,9 @@ function Stage({ items, sel, setSel, size, onFlex }: { items: FlexItem[]; sel: n
     <div data-stage className="relative h-full min-h-0 overflow-hidden">
       <div className="absolute inset-y-0 left-0" style={{ right: short ? 56 : 80 }}>
       {/* the spotlight from above */}
-      <div className="nf-glow pointer-events-none absolute left-1/2 top-[-10%] h-[85%] w-[70%] -translate-x-1/2" style={{ background: `linear-gradient(180deg, ${col}55, ${col}10 70%, transparent)`, clipPath: 'polygon(42% 0, 58% 0, 100% 100%, 0 100%)', filter: 'blur(6px)' }} />
+      <div className="nf-glow pointer-events-none absolute left-1/2 top-[-10%] h-[85%] -translate-x-1/2" style={{ width: `min(70%, ${Math.round(size * 4.2)}px)`, filter: 'blur(10px)' }}>
+        <div className="h-full w-full" style={{ background: `linear-gradient(180deg, ${col}55, ${col}10 70%, transparent)`, clipPath: 'polygon(42% 0, 58% 0, 100% 100%, 0 100%)' }} />
+      </div>
       {/* the pedestal */}
       <div className="pointer-events-none absolute left-1/2 -translate-x-1/2" style={{ bottom: short ? '27%' : '17%', width: size * 2.6, height: size * 0.62 }}>
         <div className="absolute inset-0 rounded-[50%]" style={{ background: `radial-gradient(closest-side, ${col}66, ${col}18 60%, transparent)` }} />
@@ -359,7 +361,7 @@ function ProfileTab({ accent, display, onPick, onEdit }: { accent: string; displ
         </div>
       </div>
       {/* the medals */}
-      <div className={`grid grid-cols-3 gap-x-2 rounded-[20px] border border-white/10 bg-black/30 p-3 ${big ? 'gap-y-5 py-5' : 'gap-y-3'}`}>
+      <div data-medals className={`relative isolate grid grid-cols-3 gap-x-2 overflow-hidden rounded-[20px] border border-white/10 bg-black/30 p-3 ${big ? 'gap-y-6 py-6' : 'gap-y-4 py-4'}`}>
         {medals.map((m, k) => (
           <motion.div key={m.label} data-medal className="flex flex-col items-center text-center" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.04 * k }}>
             <Medal icon={m.icon} tier={m.tier} glow={m.tier >= 3} size={big ? 60 : 48} />
@@ -465,7 +467,7 @@ function AchievementsTab() {
   usePrefs();
   const done = ACHIEVEMENTS.filter((a) => achState(a).claimed).length;
   return (
-    <div className="rounded-[18px] border border-white/10 bg-black/30 p-3">
+    <div className="relative isolate overflow-hidden rounded-[18px] border border-white/10 bg-black/30 p-3">
       <div className="flex items-center justify-between"><div className="text-[13px] font-bold text-white">{t('Achievements')} · {done}/{ACHIEVEMENTS.length}</div><button type="button" onClick={() => { sfx.click(); navigate('/rewards'); }} className="text-[13px] font-semibold text-[#ffd98a]">{t('Rewards')} →</button></div>
       <div className="mt-3 grid grid-cols-3 gap-x-2 gap-y-3 lg:grid-cols-4">
         {ACHIEVEMENTS.map((a, k) => {
@@ -498,7 +500,7 @@ export function ProfileShowcase({ onEdit }: { onEdit: () => void }) {
   useEffect(() => { if (sel >= items.length) setSel(0); }, [items.length, sel]);
   const accent = classic ? '#e6b04a' : '#8f9bff';
   const display = classic ? "'Anton', sans-serif" : IOS.display;
-  const stageSize = Math.round(Math.max(64, Math.min(land ? h * (h < 520 ? 0.2 : 0.24) : h * 0.13, land ? w * 0.11 : w * 0.17, 170)));
+  const stageSize = Math.round(Math.max(64, Math.min(land ? h * (h < 520 ? 0.2 : 0.24) : h * 0.13, land ? w * 0.11 : w * 0.17, w >= 1400 && h >= 800 ? 220 : 170)));
   const pick = (id: string) => { const k = items.findIndex((f) => f.id === id); if (k >= 0) setSel(k); };
   const bg = classic
     ? 'radial-gradient(60% 70% at 78% 40%, rgba(230,176,74,0.16), transparent 70%), radial-gradient(120% 90% at 30% 20%, #221712, #090605 80%)'
@@ -532,7 +534,7 @@ export function ProfileShowcase({ onEdit }: { onEdit: () => void }) {
       </nav>
       {/* the pass and the stage */}
       <div className={`relative z-10 flex min-h-0 min-w-0 flex-1 ${land ? 'flex-row' : 'flex-col-reverse'}`}>
-        <div className={`flex min-h-0 flex-col overflow-y-auto p-3 lg:p-5 ${land ? 'w-[52%] max-w-[560px] shrink-0' : 'flex-1'}`} style={{ paddingTop: land ? 'max(12px, env(safe-area-inset-top))' : undefined, paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
+        <div className={`flex min-h-0 flex-col overflow-y-auto p-3 lg:p-5 ${land ? 'w-[52%] max-w-[560px] shrink-0 2xl:max-w-[640px]' : 'flex-1'}`} style={{ paddingTop: land ? 'max(12px, env(safe-area-inset-top))' : undefined, paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
           <div className={`mb-2 text-[11px] font-bold uppercase tracking-[0.3em] text-white/45 ${land ? '' : 'hidden'}`}>Nightfalls · {t('Profile')}</div>
           {panel}
         </div>
