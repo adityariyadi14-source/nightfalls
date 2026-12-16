@@ -3,6 +3,7 @@ import { send } from '../online/socket';
 import { claimStreak, recordGame, recordWishes } from './progress';
 import { candyForGame, snBonus, snCoins } from './xmas';
 import { orangesForGame } from './lantern';
+import { boostCoins } from './shop';
 import { toast } from './toast';
 import { t } from './i18n';
 import type { GameInfo } from './progress';
@@ -753,7 +754,7 @@ function stellasLeft(st: Record<string, number>, cons: Record<string, number>): 
 }
 export function wallet() {
   const p = getPrefs();
-  return { stellas: stellasLeft(p.stellas ?? {}, p.cons ?? {}), moon: p.moonShards ?? 0, lup: p.lupShards ?? 0, dusk: p.duskShards ?? 0, ink: p.inkShards ?? 0, lamp: p.lampShards ?? 0, bpity: p.bannerPity ?? {}, coins: p.coins ?? START_COINS, owned: p.owned ?? [], frame: p.frame, pity: p.pity ?? 0, pulls: p.pulls ?? 0, fates: p.fates ?? 0, shards: p.shards ?? 0, levels: p.levels ?? {}, stdFates: p.stdFates ?? 0, cons: p.cons ?? {}, firstTenUsed: !!p.firstTenUsed, mythicPity: p.mythicPity ?? 0, mythicPityStd: p.mythicPityStd ?? 0, guaranteed: !!p.mythicGuaranteed };
+  return { stellas: stellasLeft(p.stellas ?? {}, p.cons ?? {}), moon: p.moonShards ?? 0, lup: p.lupShards ?? 0, dusk: p.duskShards ?? 0, ink: p.inkShards ?? 0, lamp: p.lampShards ?? 0, bpity: p.bannerPity ?? {}, coins: p.coins ?? START_COINS, moonstones: p.moonstones ?? 0, owned: p.owned ?? [], frame: p.frame, pity: p.pity ?? 0, pulls: p.pulls ?? 0, fates: p.fates ?? 0, shards: p.shards ?? 0, levels: p.levels ?? {}, stdFates: p.stdFates ?? 0, cons: p.cons ?? {}, firstTenUsed: !!p.firstTenUsed, mythicPity: p.mythicPity ?? 0, mythicPityStd: p.mythicPityStd ?? 0, guaranteed: !!p.mythicGuaranteed };
 }
 
 /** The worn frame with its level, as it is sent to other players. */
@@ -860,7 +861,7 @@ export function rewardGame(gameId: string, won: boolean, info?: Omit<GameInfo, '
   if (!gameId || paid.includes(gameId)) return 0;
   const g = info?.game ?? 'mafia';
   // the Christmas event pays candy; a Silent Night skin adds 10% coins and 50% candy
-  const amount = snCoins(g, PLAY_REWARD + (won ? WIN_REWARD : 0));
+  const amount = boostCoins(snCoins(g, PLAY_REWARD + (won ? WIN_REWARD : 0)));
   setPrefs({ coins: wallet().coins + amount, paidGames: [...paid, gameId].slice(-60) });
   candyForGame(g);
   orangesForGame(g);

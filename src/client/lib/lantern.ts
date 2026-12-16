@@ -194,7 +194,8 @@ export const LANTERN_SHOP: LanternShopItem[] = [
   { id: 'lny-firecracker', name: 'Firecracker', price: 240, item: 'lny-firecracker' },
   { id: 'lny-plum', name: 'Plum Blossom', price: 280, item: 'lny-plum' },
   { id: 'fate', name: 'Enhanced Night’s Fate', price: 45, reward: { enh: 1 }, limit: 10 },
-  { id: 'coins', name: '500 Stardust', price: 30, reward: { coins: 500 }, limit: 10 }
+  { id: 'coins', name: '500 Stardust', price: 30, reward: { coins: 500 }, limit: 10 },
+  { id: 'moonstone', name: '20 Moonstone', price: 80, reward: { ms: 20 }, limit: 3 }
 ];
 export function lanternBought(id: string) { return lanternState().bought.filter((b) => b === id).length; }
 export function buyLantern(it: LanternShopItem): string | null {
