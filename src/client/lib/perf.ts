@@ -11,7 +11,7 @@
  * as SMIL. On top of that, anything scrolled out of sight rests until it comes back. */
 
 import { getPrefs, onPrefs } from './prefs';
-import { liteOn } from './motion';
+import { liteOn, saverLevel } from './motion';
 import { parseHash } from './router';
 import { coverActive } from './cover';
 import { holdFrames } from './raf';
@@ -184,7 +184,7 @@ function scan() {
   }
   if (io) for (const el of document.querySelectorAll('[data-anim]')) if (!watched.has(el)) { watched.add(el); io.observe(el); }
   // battery saver: small skins (thumbnails, lists, the little avatars) hold still; in lite mode every one does
-  if (saver) for (const el of document.querySelectorAll('[data-skin]')) restSkin(el, lite || (Number(el.getAttribute('data-skin')) < SMALL && !el.closest('[data-live]')));
+  if (saver) for (const el of document.querySelectorAll('[data-skin]')) restSkin(el, lite || (Number(el.getAttribute('data-skin')) < SMALL[saverLevel()] && !el.closest('[data-live]')));
   else for (const el of document.querySelectorAll('[data-rest]')) restSkin(el, false);
   if (lite) freezeAll();
 }
@@ -243,7 +243,7 @@ function watchLag() {
   let frames = 0, from = performance.now();
   const loop = (ts: number) => {
     const p = getPrefs();
-    if (p.saver !== undefined || p.autoLite !== undefined || !coarse()) return; // the player chose (or turned it off after it came on), or it is already on
+    if (p.saverLevel !== undefined || p.saver !== undefined || p.autoLite !== undefined || !coarse()) return; // the player chose (or turned it off after it came on), or it is already on
     frames++;
     if (ts - from >= 1000) {
       const fps = (frames * 1000) / (ts - from);
@@ -274,11 +274,12 @@ function watchLag() {
  *  - after IDLE_MS without a touch, the menus stop animating altogether, and wake on the next touch.
  *    A still screen costs the phone next to nothing, which is what keeps it cool.
  * Games in progress and full-screen moments (wishes, advent doors, minigames) never sleep. */
-const SMALL = 100;
-const IDLE_MS = 6000;
+/** per saver level: skins drawn smaller than this hold still, and how long menus wait before resting */
+const SMALL = [0, 60, 100, 200, Infinity, Infinity];
+const IDLE_MS = [0, 10000, 6000, 4000, 3000, 3000];
 let saver = false;
 const coarse = () => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
-export const saverOn = () => getPrefs().saver ?? coarse();
+export const saverOn = () => saverLevel() >= 1;
 
 function restSkin(el: Element, rest: boolean) {
   if (rest === el.hasAttribute('data-rest')) return;
@@ -330,13 +331,18 @@ function wake() {
 }
 function tick() {
   if (sleeping || !saver || document.hidden) return;
-  if (Date.now() - lastInput > IDLE_MS && !coverActive() && sleepyRoute()) sleep();
+  if (Date.now() - lastInput > IDLE_MS[saverLevel()] && !coverActive() && sleepyRoute()) sleep();
 }
+let level = -1;
 function applySaver() {
   const on = saverOn();
   const was = lite;
   applyLite();
-  if (on === saver && was === lite) return;
+  const lv = saverLevel();
+  document.documentElement.classList.toggle('noblur', lv >= 3);
+  if (lv !== level && level !== -1) syncMusic(); // background music stops from Medium up
+  if (on === saver && was === lite && lv === level) return;
+  level = lv;
   saver = on;
   document.documentElement.classList.toggle('saver', on);
   if (!on) wake();

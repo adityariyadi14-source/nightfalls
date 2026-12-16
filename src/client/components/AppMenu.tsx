@@ -1,4 +1,4 @@
-import { liteOn } from '../lib/motion';
+import { SaverLevels } from './SaverLevels';
 import { StardustIcon } from './Stardust';
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -87,7 +87,7 @@ export function AppMenu({ open, onClose }: { open: boolean; onClose: () => void 
                 </div>
                 <Row title={t('Haptics')} subtitle={t('Vibrate on taps (phones that support it)')} chevron={false}><Toggle label={t('Haptics')} on={prefs.haptics !== false} onChange={(v) => setPrefs({ haptics: v })} /></Row>
                 <Row title={t('Reduce motion')} chevron={false}><Toggle label={t('Reduce motion')} on={!!prefs.calm} onChange={(v) => setPrefs({ calm: v })} /></Row>
-                <Row title={t('Battery saver')} subtitle={t('Lite mode: borders and skins hold still, wishes show their result at once, no moving backgrounds or blur. Smoother on slower phones.')} chevron={false}><Toggle label={t('Battery saver')} on={liteOn()} onChange={(v) => setPrefs(v ? { saver: true } : { saver: undefined, autoLite: false })} /></Row>
+                <div className="ios-row px-4 py-3" style={{ boxShadow: `inset 0 0.5px 0 ${IOS.sep}` }}><SaverLevels accent="#0a84ff" text="currentColor" sub={IOS.label2} track="rgba(120,120,128,0.16)" /></div>
                 <Row title={t('Show FPS')} chevron={false}><Toggle label={t('Show FPS')} on={!!prefs.fps} onChange={(v) => setPrefs({ fps: v })} /></Row>
               </Group>
 

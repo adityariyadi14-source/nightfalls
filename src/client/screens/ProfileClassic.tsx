@@ -1,4 +1,4 @@
-import { liteOn } from '../lib/motion';
+import { SaverLevels } from '../components/SaverLevels';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MyFlex } from '../components/PlayerProfile';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -221,9 +221,9 @@ export function ProfileClassic({ wide }: { wide?: boolean } = {}) {
               {voiceAvailable() && <Switch on={prefs.voice !== false} onChange={(v) => setPrefs({ voice: v })} label="Voices" hint="The Mafia narrator and Luna speak" />}
               <Switch on={prefs.haptics !== false} onChange={(v) => setPrefs({ haptics: v })} label="Vibration" hint="Buzz on taps and big moments (Android phones)" />
               <Switch on={calmChosen()} onChange={(v) => setPrefs({ calm: v })} label="Reduce motion" hint="Stops looping effects and shaking. Easier on the eyes." />
-              <Switch on={liteOn()} onChange={(v) => setPrefs(v ? { saver: true } : { saver: undefined, autoLite: false })} label="Battery saver" hint="Lite mode: borders and skins hold still, wishes show their result at once, no moving backgrounds or blur. Smoother on slower phones." />
               <Switch on={!!prefs.fps} onChange={(v) => setPrefs({ fps: v })} label="Show FPS" />
             </div>
+            <div className="mt-3"><SaverLevels /></div>
             <div className="mt-2">
               <div className="flex justify-between text-[14px] font-bold text-[#f3ece0]"><span>{t('Volume')}</span><span className="text-[#c9bfae]">{Math.round(prefs.volume * 100)}%</span></div>
               <input type="range" min={0} max={100} value={Math.round(prefs.volume * 100)} onChange={(e) => { const v = Number(e.target.value) / 100; setPrefs({ volume: v }); setVolume(v); }} onPointerUp={() => sfx.notify()} className="mt-2 w-full accent-[#d9a21b]" />

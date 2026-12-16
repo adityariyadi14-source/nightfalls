@@ -767,3 +767,6 @@ html.lite .home-shoot, html.lite .nf-shine, html.lite .shimmer, html.lite .skin-
 @keyframes booth-tremble { 0%,100% { translate: 0 0; } 25% { translate: -1.2px 0.6px; } 50% { translate: 1px -0.8px; } 75% { translate: -0.6px -0.4px; } }
 .booth-rays { animation: booth-rays 9s linear infinite; -webkit-mask-image: radial-gradient(closest-side, #000 25%, transparent 75%); mask-image: radial-gradient(closest-side, #000 25%, transparent 75%); }
 @keyframes booth-rays { to { rotate: 360deg; } }
+
+/* battery saver from Medium up: no blur */
+html.noblur [class*="backdrop-blur"], html.noblur [style*="backdrop-filter"] { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }

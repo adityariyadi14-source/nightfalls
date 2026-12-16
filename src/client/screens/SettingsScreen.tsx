@@ -1,4 +1,5 @@
-import { calmChosen, liteOn } from '../lib/motion';
+import { SaverLevels } from '../components/SaverLevels';
+import { calmChosen } from '../lib/motion';
 import { useState } from 'react';
 import { Avatar, AVATARS } from '../components/Avatar';
 import { Button, Field, Page, Panel, Toggle, TopBar } from '../components/ui';
@@ -34,10 +35,10 @@ export function SettingsScreen() {
             <Toggle checked={prefs.sfx} onChange={(v) => setPrefs({ sfx: v })} label="Sound effects" />
             <Toggle checked={prefs.haptics !== false} onChange={(v) => setPrefs({ haptics: v })} label="Vibration" hint="Buzz on taps and big moments (Android phones)" />
             <Toggle checked={calmChosen()} onChange={(v) => setPrefs({ calm: v })} label="Reduce motion" hint="Stops looping effects and shaking. Easier on the eyes." />
-            <Toggle checked={liteOn()} onChange={(v) => setPrefs(v ? { saver: true } : { saver: undefined, autoLite: false })} label="Battery saver" hint="Lite mode: borders and skins hold still, wishes show their result at once, no moving backgrounds or blur. Smoother on slower phones." />
             <Toggle checked={!!prefs.fps} onChange={(v) => setPrefs({ fps: v })} label="Show FPS" />
             <Toggle checked={prefs.music} onChange={(v) => { setPrefs({ music: v }); syncMusic(); }} label="Ambient music" hint="Procedurally generated" />
           </div>
+          <div className="mt-3"><SaverLevels accent="rgb(var(--c-accent))" text="rgb(var(--c-fg))" sub="rgb(var(--c-muted))" track="rgb(var(--c-fg) / 0.06)" /></div>
           <Field label="Volume" hint={`${Math.round(prefs.volume * 100)}%`}>
             <input type="range" min={0} max={100} value={Math.round(prefs.volume * 100)} onChange={(e) => { const v = Number(e.target.value) / 100; setPrefs({ volume: v }); setVolume(v); }} onMouseUp={() => sfx.notify()} className="mt-2 w-full accent-[rgb(var(--c-accent))]" />
           </Field>

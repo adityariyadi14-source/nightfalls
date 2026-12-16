@@ -107,6 +107,8 @@ export interface Prefs {
   /** battery saver. Unset: touch screens get the gentle saver (small skins still, menus sleep). true (the player's own
    *  switch): the full lite mode on top, where nothing moves on its own (lib/perf.ts, lib/motion.ts) */
   saver?: boolean;
+  /** battery saver level, 0 (off) to 5 (max); unset: from `saver`/`autoLite` (see saverLevel in lib/motion.ts) */
+  saverLevel?: 0 | 1 | 2 | 3 | 4 | 5;
   /** show the FPS meter */
   fps?: boolean;
   /** the full lite mode was switched on automatically because this phone kept dropping frames */

@@ -1,4 +1,4 @@
-import { liteOn } from './motion';
+import { saverLevel } from './motion';
 import { getPrefs } from './prefs';
 
 /**
@@ -579,7 +579,7 @@ export function syncMusic() {
   const c = ensure();
   if (!c || !musicGain) return;
   // no music in lite mode: a dozen oscillators and a reverb running non-stop are what drain a phone most
-  const want = getPrefs().music && musicMood && !liteOn();
+  const want = getPrefs().music && musicMood && saverLevel() < 3;
   if (want) touchSound();
   if (!want) return stopMusic();
   const mood = MOODS[musicMood!];
