@@ -10,7 +10,7 @@ import { FlexPicker, openProfile } from '../components/PlayerProfile';
 import { IOS } from '../components/ios';
 import { FRAMES, countedOwned, isEventTier, itemById, myFrame, RARITY, slotOf, wallet, type Slot } from '../lib/cosmetics';
 import { myFlex, useSocial, type FlexItem } from '../lib/social';
-import { ACHIEVEMENTS, achState, stats } from '../lib/progress';
+import { ACHIEVEMENTS, XP_EACH, achState, nextLevelMilestone, playerLevel, playerXp, stats } from '../lib/progress';
 import { usePrefs, type Prefs } from '../lib/prefs';
 import { navigate } from '../lib/router';
 import { sfx } from '../lib/audio';
@@ -43,26 +43,15 @@ function useSize() {
   return s;
 }
 
-/** The player's level: grows with games, wins, achievements and the collection. */
-export const XP_EACH = { game: 10, win: 6, ach: 25, skin: 3 };
-/** XP needed to reach a level: 12·(L−1)². */
-export const xpFor = (lv: number) => 12 * (lv - 1) * (lv - 1);
-export function playerXp(p: Prefs) {
-  const s = stats();
-  const ach = ACHIEVEMENTS.filter((a) => (p.achClaimed ?? []).includes(a.id)).length;
-  const skins = wallet().owned.length;
-  const parts = { game: s.games * XP_EACH.game, win: s.wins * XP_EACH.win, ach: ach * XP_EACH.ach, skin: skins * XP_EACH.skin };
-  const xp = parts.game + parts.win + parts.ach + parts.skin;
-  const level = Math.min(99, Math.floor(Math.sqrt(xp / 12)) + 1);
-  return { xp, level, from: xpFor(level), to: level >= 99 ? xpFor(99) : xpFor(level + 1), parts };
-}
-export function playerLevel(p: Prefs) { return playerXp(p).level; }
+// the level lives in progress.ts now (milestones pay out from it); kept here for older imports
+export { XP_EACH, playerLevel, playerXp, xpFor } from '../lib/progress';
 
 /** The XP bar under the name; a tap tells where XP comes from. */
 function XpBar({ p, accent }: { p: Prefs; accent: string }) {
   const [open, setOpen] = useState(false);
   const x = playerXp(p);
   const max = x.level >= 99;
+  const nextMile = nextLevelMilestone();
   const k = max ? 1 : (x.xp - x.from) / (x.to - x.from);
   const rows: [string, string, number][] = [
     [t('Finished game'), `+${XP_EACH.game}`, x.parts.game],
@@ -87,6 +76,7 @@ function XpBar({ p, accent }: { p: Prefs; accent: string }) {
             <div key={l} className="flex justify-between gap-3 py-0.5"><span>{l} <b className="text-white">{each}</b></span><span className="tabular-nums text-white/55">{fmtN(got)} XP</span></div>
           ))}
           {!max && <div className="mt-1.5 border-t border-white/10 pt-1.5 text-white/60">{t('{n} XP to the next level', { n: fmtN(x.to - x.xp) })}</div>}
+          {nextMile && <button type="button" data-next-milestone onClick={() => { sfx.click(); navigate('/rewards/milestones'); }} className="mt-1 block w-full text-left text-white/60">{t('Next level reward at Lv {n}', { n: nextMile.level })} <span style={{ color: accent }}>→</span></button>}
         </div>
       )}
     </div>
@@ -152,7 +142,7 @@ function Medal({ icon, tier, size = 58, glow }: { icon: string; tier: number; si
     : tr === 5 ? [[0, '#ffffff'], [0.5, '#c9f3ff'], [1, '#6fb6ff']] : tr === 4 ? [[0, '#ffffff'], [0.5, '#e6f2ff'], [1, '#9fb2c6']] : [[0, '#fffbe6'], [0.5, '#ffe08a'], [1, '#b8801c']];
   const fancy = tr >= 3;
   const fan = (cols: [string, string], cls: string, op: number) => (
-    <div className={`${cls} pointer-events-none absolute left-1/2 top-1/2`} style={{ width: size * 2.1, height: size * 2.1, marginLeft: -size * 1.05, marginTop: -size * 1.09, opacity: op,
+    <div className={`${cls} pointer-events-none absolute left-1/2 top-1/2`} style={{ width: size * 1.8, height: size * 1.8, marginLeft: -size * 0.9, marginTop: -size * 0.94, opacity: op,
       background: `repeating-conic-gradient(${cols[0]} 0deg 6deg, transparent 6deg 18deg, ${cols[1]} 18deg 23deg, transparent 23deg 36deg)`,
       WebkitMaskImage: 'radial-gradient(closest-side, #000 25%, transparent 70%)', maskImage: 'radial-gradient(closest-side, #000 25%, transparent 70%)' }} />
   );
@@ -161,7 +151,7 @@ function Medal({ icon, tier, size = 58, glow }: { icon: string; tier: number; si
     <div className="relative" style={{ width: size, height: size * 1.08 }}>
       {fx?.rays && fan(fx.rays, 'nf-rot30', 0.85)}
       {fx?.rays2 && fan(fx.rays2, 'nf-rot80r', 0.75)}
-      {(glow || fancy) && <div className="absolute inset-0 rounded-full blur-xl" style={{ background: fx ? `radial-gradient(circle, ${fx.glow}, transparent 70%)` : `${c.a}55` }} />}
+      {(glow || fancy) && <div className="pointer-events-none absolute -inset-[18%] rounded-full blur-lg" style={{ background: `radial-gradient(closest-side, ${fx ? fx.glow : `${c.a}55`}, transparent)` }} />}
       <svg viewBox="-8 -8 76 76" width={size} height={size * 1.08} className="relative overflow-visible">
         <defs>
           <linearGradient id={`${id}g`} x1="0" y1="0" x2="0" y2="1">{stops.map(([o, col], k) => <stop key={k} offset={o} stopColor={col} />)}</linearGradient>
@@ -245,20 +235,23 @@ function SkinView({ item, avatar, photo, size, still }: { item: FlexItem; avatar
 }
 
 /* ------------------------------------------------------------ the stage */
-function Stage({ items, sel, setSel, size, onFlex }: { items: FlexItem[]; sel: number; setSel: (n: number) => void; size: number; onFlex: () => void }) {
+function Stage({ items, sel, setSel, size, onFlex, compact }: { items: FlexItem[]; sel: number; setSel: (n: number) => void; size: number; onFlex: () => void; compact?: boolean }) {
   const prefs = usePrefs();
   const calm = useCalm();
   const cur = items[sel];
   const def = cur ? itemById(cur.id) : undefined;
   const col = def ? RCOL[def.rarity] : '#9db8ff';
   const step = (d: number) => { if (items.length < 2) return; sfx.select(); setSel((sel + d + items.length) % items.length); };
-  const short = typeof window !== 'undefined' && window.innerHeight < 520;
+  // a short screen (a phone on its side) or an upright phone: icon-only side buttons, the pedestal higher so the name fits under it
+  const short = !!compact || (typeof window !== 'undefined' && window.innerHeight < 520);
   const side = `flex ${short ? 'w-[44px] py-1.5' : 'w-[64px] py-2'} flex-col items-center gap-1 rounded-[12px] border border-white/10 bg-black/35 text-[10px] font-semibold text-white/85 backdrop-blur-sm transition active:scale-95`;
   return (
     <div data-stage className="relative h-full min-h-0 overflow-hidden">
       <div className="absolute inset-y-0 left-0" style={{ right: short ? 56 : 80 }}>
       {/* the spotlight from above */}
-      <div className="nf-glow pointer-events-none absolute left-1/2 top-[-10%] h-[85%] w-[70%] -translate-x-1/2" style={{ background: `linear-gradient(180deg, ${col}55, ${col}10 70%, transparent)`, clipPath: 'polygon(42% 0, 58% 0, 100% 100%, 0 100%)', filter: 'blur(6px)' }} />
+      <div className="nf-glow pointer-events-none absolute left-1/2 top-[-10%] h-[85%] -translate-x-1/2" style={{ width: `min(70%, ${Math.round(size * 4.2)}px)`, filter: 'blur(10px)' }}>
+        <div className="h-full w-full" style={{ background: `linear-gradient(180deg, ${col}55, ${col}10 70%, transparent)`, clipPath: 'polygon(42% 0, 58% 0, 100% 100%, 0 100%)' }} />
+      </div>
       {/* the pedestal */}
       <div className="pointer-events-none absolute left-1/2 -translate-x-1/2" style={{ bottom: short ? '27%' : '17%', width: size * 2.6, height: size * 0.62 }}>
         <div className="absolute inset-0 rounded-[50%]" style={{ background: `radial-gradient(closest-side, ${col}66, ${col}18 60%, transparent)` }} />
@@ -359,6 +352,7 @@ function ProfileTab({ accent, display, onPick, onEdit }: { accent: string; displ
               {wornDef && <span className="rounded-full px-2 py-0.5" style={{ background: `${tint}26`, color: tint }}>{t(wornDef.name)}</span>}
             </div>
             <XpBar p={prefs} accent={accent} />
+            {!prefs.cloudUid && <button type="button" data-showcase-signin onClick={() => { sfx.click(); onEdit(); }} className="mt-2 text-left text-[11px] text-white/55 underline decoration-white/25 underline-offset-2">{t('Guest · sign in to keep your progress')}</button>}
           </div>
         </div>
         {/* likes, followers and games along the bottom */}
@@ -369,7 +363,7 @@ function ProfileTab({ accent, display, onPick, onEdit }: { accent: string; displ
         </div>
       </div>
       {/* the medals */}
-      <div className={`grid grid-cols-3 gap-x-2 rounded-[20px] border border-white/10 bg-black/30 p-3 ${big ? 'gap-y-5 py-5' : 'gap-y-3'}`}>
+      <div data-medals className={`relative isolate grid grid-cols-3 gap-x-2 overflow-hidden rounded-[20px] border border-white/10 bg-black/30 p-3 ${big ? 'gap-y-6 py-6' : 'gap-y-4 py-4'}`}>
         {medals.map((m, k) => (
           <motion.div key={m.label} data-medal className="flex flex-col items-center text-center" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.04 * k }}>
             <Medal icon={m.icon} tier={m.tier} glow={m.tier >= 3} size={big ? 60 : 48} />
@@ -475,7 +469,7 @@ function AchievementsTab() {
   usePrefs();
   const done = ACHIEVEMENTS.filter((a) => achState(a).claimed).length;
   return (
-    <div className="rounded-[18px] border border-white/10 bg-black/30 p-3">
+    <div className="relative isolate overflow-hidden rounded-[18px] border border-white/10 bg-black/30 p-3">
       <div className="flex items-center justify-between"><div className="text-[13px] font-bold text-white">{t('Achievements')} · {done}/{ACHIEVEMENTS.length}</div><button type="button" onClick={() => { sfx.click(); navigate('/rewards'); }} className="text-[13px] font-semibold text-[#ffd98a]">{t('Rewards')} →</button></div>
       <div className="mt-3 grid grid-cols-3 gap-x-2 gap-y-3 lg:grid-cols-4">
         {ACHIEVEMENTS.map((a, k) => {
@@ -501,6 +495,8 @@ export function ProfileShowcase({ onEdit }: { onEdit: () => void }) {
   const classic = useLook() === 'classic';
   const { w, h } = useSize();
   const land = w > h;
+  /** a phone held upright */
+  const phone = !land && w < 600;
   const [tab, setTab] = useState<Tab>('profile');
   const [sel, setSel] = useState(0);
   const [picking, setPicking] = useState(false);
@@ -508,12 +504,13 @@ export function ProfileShowcase({ onEdit }: { onEdit: () => void }) {
   useEffect(() => { if (sel >= items.length) setSel(0); }, [items.length, sel]);
   const accent = classic ? '#e6b04a' : '#8f9bff';
   const display = classic ? "'Anton', sans-serif" : IOS.display;
-  const stageSize = Math.round(Math.max(64, Math.min(land ? h * (h < 520 ? 0.2 : 0.24) : h * 0.13, land ? w * 0.11 : w * 0.17, 170)));
+  const stageSize = Math.round(phone ? Math.max(64, Math.min(h * 0.12, w * 0.24, 120))
+    : Math.max(64, Math.min(land ? h * (h < 520 ? 0.2 : 0.24) : h * 0.13, land ? w * 0.11 : w * 0.17, w >= 1400 && h >= 800 ? 220 : 170)));
   const pick = (id: string) => { const k = items.findIndex((f) => f.id === id); if (k >= 0) setSel(k); };
   const bg = classic
     ? 'radial-gradient(60% 70% at 78% 40%, rgba(230,176,74,0.16), transparent 70%), radial-gradient(120% 90% at 30% 20%, #221712, #090605 80%)'
     : 'radial-gradient(60% 70% at 78% 40%, rgba(143,155,255,0.2), transparent 70%), radial-gradient(70% 60% at 20% 0%, rgba(191,90,242,0.18), transparent 70%), linear-gradient(180deg, #0b0a1c, #03030a)';
-  const tabBtn = (on: boolean) => `relative flex items-center gap-2 rounded-[12px] px-3 py-2.5 text-left text-[14px] font-semibold transition ${on ? 'text-white' : 'text-white/55 hover:text-white/80'}`;
+  const tabBtn = (on: boolean) => `relative flex items-center gap-2 rounded-[12px] ${phone ? 'px-2.5 py-2 text-[13px]' : 'px-3 py-2.5 text-[14px]'} text-left font-semibold transition ${on ? 'text-white' : 'text-white/55 hover:text-white/80'}`;
   const panel = (
     <AnimatePresence mode="wait">
       <motion.div key={tab} className="flex flex-1 flex-col" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.2 }}>
@@ -538,15 +535,15 @@ export function ProfileShowcase({ onEdit }: { onEdit: () => void }) {
           </button>
         ))}
         <div className={land ? 'flex-1' : 'hidden'} />
-        <button type="button" data-edit-profile onClick={() => { sfx.click(); onEdit(); }} className={`${tabBtn(false)} ${land ? 'mx-2' : 'shrink-0'}`}><Icon name="gear" size={16} />{t('Edit & settings')}</button>
+        <button type="button" data-edit-profile onClick={() => { sfx.click(); onEdit(); }} aria-label={t('Edit & settings')} className={`${tabBtn(false)} ${land ? 'mx-2' : 'shrink-0'}`}><Icon name="gear" size={16} />{!phone && t('Edit & settings')}</button>
       </nav>
       {/* the pass and the stage */}
       <div className={`relative z-10 flex min-h-0 min-w-0 flex-1 ${land ? 'flex-row' : 'flex-col-reverse'}`}>
-        <div className={`flex min-h-0 flex-col overflow-y-auto p-3 lg:p-5 ${land ? 'w-[52%] max-w-[560px] shrink-0' : 'flex-1'}`} style={{ paddingTop: land ? 'max(12px, env(safe-area-inset-top))' : undefined, paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
+        <div className={`flex min-h-0 flex-col overflow-y-auto p-3 lg:p-5 ${land ? 'w-[52%] max-w-[560px] shrink-0 2xl:max-w-[640px]' : 'flex-1'}`} style={{ paddingTop: land ? 'max(12px, env(safe-area-inset-top))' : undefined, paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
           <div className={`mb-2 text-[11px] font-bold uppercase tracking-[0.3em] text-white/45 ${land ? '' : 'hidden'}`}>Nightfalls · {t('Profile')}</div>
           {panel}
         </div>
-        <div className={`min-w-0 ${land ? 'flex-1' : 'h-[40%] shrink-0'}`}><Stage items={items} sel={Math.min(sel, Math.max(0, items.length - 1))} setSel={setSel} size={stageSize} onFlex={() => setPicking(true)} /></div>
+        <div className={`min-w-0 ${land ? 'flex-1' : phone ? 'h-[36%] shrink-0' : 'h-[40%] shrink-0'}`}><Stage items={items} sel={Math.min(sel, Math.max(0, items.length - 1))} setSel={setSel} size={stageSize} onFlex={() => setPicking(true)} compact={phone} /></div>
       </div>
       <AnimatePresence>{picking && <FlexPicker onClose={() => setPicking(false)} />}</AnimatePresence>
     </div>

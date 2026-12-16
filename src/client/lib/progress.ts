@@ -1,5 +1,6 @@
 import { getPrefs, setPrefs } from './prefs';
-import { FRAMES, countedOwned, wallet } from './cosmetics';
+import { BANNERS, FRAMES, bannerOpen, countedOwned, isEventTier, itemById, wallet } from './cosmetics';
+import type { Prefs } from './prefs';
 
 /* Everything that pays out for playing: a 7-day login streak, three daily missions, and achievements.
    Stats are counted once per finished game (the game id guards against double counting). */
@@ -47,11 +48,12 @@ function daily() {
   return { date: d.date, counts: d.counts ?? {}, claimed: d.claimed ?? [], bonus: !!d.bonus };
 }
 
-function bump(keys: string[]) {
+function bump(keys: string[], n = 1) {
   const d = daily();
   const counts = { ...d.counts };
-  for (const k of keys) counts[k] = (counts[k] ?? 0) + 1;
+  for (const k of keys) counts[k] = (counts[k] ?? 0) + n;
   setPrefs({ daily: { ...d, counts } });
+  bumpWeek(keys, n);
 }
 
 /** Called once per finished game (from rewardGame). */
@@ -85,8 +87,7 @@ export function recordGame(info: GameInfo) {
 
 /** Called after every wish. */
 export function recordWishes(n: number) {
-  const d = daily();
-  setPrefs({ daily: { ...d, counts: { ...d.counts, wish: (d.counts.wish ?? 0) + n } } });
+  bump(['wish'], n);
 }
 
 export function grant(r: Reward) {
@@ -114,6 +115,7 @@ export function claimStreak(): Reward | null {
   const r = STREAK[st.next - 1];
   grant(r);
   setPrefs({ streak: { last: today(), day: st.next }, lastDaily: today() });
+  bumpWeek(['login']);
   const s = stats();
   if (st.next > s.bestStreak) setPrefs({ stats: { ...s, bestStreak: st.next } as unknown as Record<string, unknown> });
   return r;
@@ -166,6 +168,7 @@ export function claimMission(m: Mission): Reward | null {
   const d = daily();
   grant(m.reward);
   setPrefs({ daily: { ...d, claimed: [...d.claimed, m.id] } });
+  bumpWeek(['mission']);
   return m.reward;
 }
 
@@ -181,6 +184,87 @@ export function claimAllMissionsBonus(): Reward | null {
   grant(ALL_MISSIONS_BONUS);
   setPrefs({ daily: { ...daily(), bonus: true } });
   return ALL_MISSIONS_BONUS;
+}
+
+// ---------------------------------------------------------- weekly challenge
+/** Three bigger goals a week, counted from Monday 00:00 (the player's own clock) and the same for everyone that week. */
+const dateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** The Monday this week started on. */
+export function weekKey(now = new Date()) {
+  const back = (now.getDay() + 6) % 7;
+  return dateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - back));
+}
+/** Days left this week, today included (7 on a Monday, 1 on a Sunday). */
+export const weekDaysLeft = (now = new Date()) => 7 - ((now.getDay() + 6) % 7);
+
+function weekly() {
+  const w = getPrefs().weekly;
+  if (!w || w.week !== weekKey()) return { week: weekKey(), counts: {} as Record<string, number>, claimed: [] as string[], bonus: false };
+  return { week: w.week, counts: w.counts ?? {}, claimed: w.claimed ?? [], bonus: !!w.bonus };
+}
+function bumpWeek(keys: string[], n = 1) {
+  const w = weekly();
+  const counts = { ...w.counts };
+  for (const k of keys) counts[k] = (counts[k] ?? 0) + n;
+  setPrefs({ weekly: { ...w, counts } });
+}
+
+const WEEKLY_POOL: Mission[] = [
+  { id: 'w-play15', text: 'Finish 15 games', key: 'play', goal: 15, reward: { coins: 300 } },
+  { id: 'w-play25', text: 'Finish 25 games', key: 'play', goal: 25, reward: { coins: 450, std: 1 } },
+  { id: 'w-win8', text: 'Win 8 games', key: 'win', goal: 8, reward: { coins: 350 } },
+  { id: 'w-mafia8', text: 'Play 8 games of Mafia', key: 'playMafia', goal: 8, reward: { coins: 250 } },
+  { id: 'w-uc8', text: 'Play 8 games of Undercover', key: 'playUc', goal: 8, reward: { coins: 250 } },
+  { id: 'w-online5', text: 'Finish 5 games in online rooms', key: 'online', goal: 5, reward: { coins: 300 } },
+  { id: 'w-don3', text: 'Win 3 times on the Mafia team', key: 'winMafiaTeam', goal: 3, reward: { coins: 350 } },
+  { id: 'w-town4', text: 'Win 4 times with the Town', key: 'winTown', goal: 4, reward: { coins: 300 } },
+  { id: 'w-civ4', text: 'Win 4 times as a Civilian in Undercover', key: 'winUcCivilian', goal: 4, reward: { coins: 300 } },
+  { id: 'w-wish30', text: 'Make 30 wishes', key: 'wish', goal: 30, reward: { coins: 300 } },
+  { id: 'w-missions9', text: 'Finish 9 daily missions', key: 'mission', goal: 9, reward: { coins: 400 } },
+  { id: 'w-login5', text: 'Claim the login bonus on 5 days', key: 'login', goal: 5, reward: { coins: 300 } }
+];
+export const WEEKLY_BONUS: Reward = { enh: 1 };
+
+/** This week's three challenges. */
+export function weeksChallenges(now = new Date()): Mission[] {
+  let h = 7;
+  for (const ch of `week:${weekKey(now)}`) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const pool = [...WEEKLY_POOL];
+  const out: Mission[] = [];
+  while (out.length < 3 && pool.length) {
+    h = (Math.imul(h, 1103515245) + 12345) >>> 0;
+    const m = pool.splice(h % pool.length, 1)[0];
+    if (!out.some((o) => o.key === m.key)) out.push(m);
+  }
+  return out;
+}
+
+export function weeklyState(m: Mission) {
+  const w = weekly();
+  const n = Math.min(m.goal, w.counts[m.key] ?? 0);
+  return { n, done: n >= m.goal, claimed: w.claimed.includes(m.id) };
+}
+
+export function claimWeekly(m: Mission): Reward | null {
+  const st = weeklyState(m);
+  if (!st.done || st.claimed) return null;
+  const w = weekly();
+  grant(m.reward);
+  setPrefs({ weekly: { ...w, claimed: [...w.claimed, m.id] } });
+  return m.reward;
+}
+
+export function weeklyBonusState() {
+  const w = weekly();
+  return { ready: weeksChallenges().every((m) => w.claimed.includes(m.id)), claimed: w.bonus };
+}
+
+export function claimWeeklyBonus(): Reward | null {
+  const st = weeklyBonusState();
+  if (!st.ready || st.claimed) return null;
+  grant(WEEKLY_BONUS);
+  setPrefs({ weekly: { ...weekly(), bonus: true } });
+  return WEEKLY_BONUS;
 }
 
 // ------------------------------------------------------------ achievements
@@ -259,12 +343,103 @@ export function claimAchievement(a: Achievement): Reward | null {
   return a.reward;
 }
 
+// ------------------------------------------------------------------ levels
+/** The player's level: grows with games, wins, achievements and the collection. */
+export const XP_EACH = { game: 10, win: 6, ach: 25, skin: 3 };
+/** XP needed to reach a level: 12·(L−1)². */
+export const xpFor = (lv: number) => 12 * (lv - 1) * (lv - 1);
+export const MAX_LEVEL = 99;
+export function playerXp(p: Prefs = getPrefs()) {
+  const s = stats();
+  const ach = ACHIEVEMENTS.filter((a) => (p.achClaimed ?? []).includes(a.id)).length;
+  const skins = wallet().owned.length;
+  const parts = { game: s.games * XP_EACH.game, win: s.wins * XP_EACH.win, ach: ach * XP_EACH.ach, skin: skins * XP_EACH.skin };
+  const xp = parts.game + parts.win + parts.ach + parts.skin;
+  const level = Math.min(MAX_LEVEL, Math.floor(Math.sqrt(xp / 12)) + 1);
+  return { xp, level, from: xpFor(level), to: level >= MAX_LEVEL ? xpFor(MAX_LEVEL) : xpFor(level + 1), parts };
+}
+export function playerLevel(p: Prefs = getPrefs()) { return playerXp(p).level; }
+
+// -------------------------------------------------------------- milestones
+/** A reward for reaching a level, taken once. */
+export interface LevelMilestone { id: string; level: number; reward: Reward }
+export const LEVEL_MILESTONES: LevelMilestone[] = ([
+  [5, { coins: 200 }], [10, { coins: 400, std: 1 }], [15, { coins: 500, std: 1 }], [20, { coins: 600, enh: 1 }],
+  [25, { coins: 800, std: 2 }], [30, { coins: 1000, enh: 1 }], [40, { coins: 1200, enh: 2 }], [50, { coins: 1500, enh: 2 }],
+  [60, { coins: 2000, enh: 2 }], [75, { coins: 2500, enh: 3 }], [99, { coins: 5000, enh: 5 }]
+] as [number, Reward][]).map(([level, reward]) => ({ id: `lv${level}`, level, reward }));
+
+const mileClaimed = () => getPrefs().mileClaimed ?? [];
+
+export function levelMilestoneState(m: LevelMilestone) {
+  const done = playerLevel() >= m.level;
+  return { done, claimed: mileClaimed().includes(m.id) };
+}
+export function claimLevelMilestone(m: LevelMilestone): Reward | null {
+  const st = levelMilestoneState(m);
+  if (!st.done || st.claimed) return null;
+  grant(m.reward);
+  setPrefs({ mileClaimed: [...mileClaimed(), m.id] });
+  return m.reward;
+}
+/** The next level that pays, if any is left. */
+export function nextLevelMilestone(): LevelMilestone | undefined {
+  const lv = playerLevel();
+  return LEVEL_MILESTONES.find((m) => m.level > lv);
+}
+
+/** A whole banner set collected: every featured skin of a banner (event skins never count). The Silent Night set has
+ *  its own achievement, so it is not here. */
+export interface CollectionSet { id: string; banner: string; name: string; items: string[]; reward: Reward }
+export function collectionSets(): CollectionSet[] {
+  return BANNERS.filter((b) => b.id !== 'xmas').map((b) => {
+    const items = b.featured.filter((id) => { const d = itemById(id); return !!d && !isEventTier(d.rarity); });
+    // a limited set pays an Enhanced Fate, a standing one a Standard Fate; bigger sets pay more Stardust
+    const reward: Reward = b.endsAt ? { coins: 100 * items.length, enh: items.length >= 8 ? 2 : 1 } : { coins: 100 * items.length, std: 1 };
+    return { id: `set-${b.id}`, banner: b.id, name: b.name, items, reward };
+  }).filter((s) => s.items.length >= 2);
+}
+export function collectionState(s: CollectionSet) {
+  const owned = wallet().owned;
+  const have = s.items.filter((id) => owned.includes(id)).length;
+  return { have, done: have >= s.items.length, claimed: mileClaimed().includes(s.id) };
+}
+/** Sets worth showing: a banner that has opened, and either still runs or left you something of its set. */
+export function shownCollectionSets(now = Date.now()): CollectionSet[] {
+  return collectionSets().filter((s) => {
+    const b = BANNERS.find((x) => x.id === s.banner)!;
+    if (b.startsAt && now < b.startsAt) return false;
+    return bannerOpen(b, now) || collectionState(s).have > 0;
+  });
+}
+export function claimCollection(s: CollectionSet): Reward | null {
+  const st = collectionState(s);
+  if (!st.done || st.claimed) return null;
+  grant(s.reward);
+  setPrefs({ mileClaimed: [...mileClaimed(), s.id] });
+  return s.reward;
+}
+
+/** Rewards waiting in each tab of the Rewards page. */
+export function claimableBy() {
+  let daily = streakState().claimedToday ? 0 : 1;
+  for (const m of todaysMissions()) { const s = missionState(m); if (s.done && !s.claimed) daily++; }
+  const all = allMissionsState();
+  if (all.ready && !all.claimed) daily++;
+  let week = 0;
+  for (const m of weeksChallenges()) { const s = weeklyState(m); if (s.done && !s.claimed) week++; }
+  const wb = weeklyBonusState();
+  if (wb.ready && !wb.claimed) week++;
+  let mile = 0;
+  for (const m of LEVEL_MILESTONES) { const s = levelMilestoneState(m); if (s.done && !s.claimed) mile++; }
+  for (const c of collectionSets()) { const s = collectionState(c); if (s.done && !s.claimed) mile++; }
+  let ach = 0;
+  for (const a of ACHIEVEMENTS) { const s = achState(a); if (s.done && !s.claimed) ach++; }
+  return { daily, weekly: week, milestones: mile, ach };
+}
+
 /** How many rewards are waiting: drives the red dots. */
 export function claimable(): number {
-  let n = streakState().claimedToday ? 0 : 1;
-  for (const m of todaysMissions()) { const s = missionState(m); if (s.done && !s.claimed) n++; }
-  const all = allMissionsState();
-  if (all.ready && !all.claimed) n++;
-  for (const a of ACHIEVEMENTS) { const s = achState(a); if (s.done && !s.claimed) n++; }
-  return n;
+  const c = claimableBy();
+  return c.daily + c.weekly + c.milestones + c.ach;
 }
