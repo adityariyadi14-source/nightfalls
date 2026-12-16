@@ -68,8 +68,14 @@ try {
   assert(!(await prefs(A)).social?.likers?.includes('friend1abcd'), 'unlike takes the like back');
   // Ava's own profile shows the follower
   await A.goto(BASE + '#profile'); await sleep(2000);
+  // an upright phone opens on the showcase too; Edit opens the full page
+  assert(await A.locator('[data-profile-showcase]').count() === 1, 'a phone opens on the showcase');
+  assert(await A.locator('[data-medal]').count() === 6, 'six medals on the phone too');
+  await A.screenshot({ path: '/tmp/nf-shots/profile-showcase-phone.png' });
+  await A.click('[data-edit-profile]'); await sleep(600);
   await A.locator('[data-my-flex]').scrollIntoViewIfNeeded();
   await A.screenshot({ path: '/tmp/nf-shots/profile-mine.png' });
+  await A.click('[data-back-showcase]'); await sleep(500);
   // on a wide screen the profile is a showcase: menu, pass with medals, and the flex skins on a stage
   await A.setViewportSize({ width: 1280, height: 800 }); await sleep(800);
   assert(await A.locator('[data-profile-showcase]').count() === 1, 'wide screen shows the showcase');

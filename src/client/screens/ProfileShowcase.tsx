@@ -235,14 +235,15 @@ function SkinView({ item, avatar, photo, size, still }: { item: FlexItem; avatar
 }
 
 /* ------------------------------------------------------------ the stage */
-function Stage({ items, sel, setSel, size, onFlex }: { items: FlexItem[]; sel: number; setSel: (n: number) => void; size: number; onFlex: () => void }) {
+function Stage({ items, sel, setSel, size, onFlex, compact }: { items: FlexItem[]; sel: number; setSel: (n: number) => void; size: number; onFlex: () => void; compact?: boolean }) {
   const prefs = usePrefs();
   const calm = useCalm();
   const cur = items[sel];
   const def = cur ? itemById(cur.id) : undefined;
   const col = def ? RCOL[def.rarity] : '#9db8ff';
   const step = (d: number) => { if (items.length < 2) return; sfx.select(); setSel((sel + d + items.length) % items.length); };
-  const short = typeof window !== 'undefined' && window.innerHeight < 520;
+  // a short screen (a phone on its side) or an upright phone: icon-only side buttons, the pedestal higher so the name fits under it
+  const short = !!compact || (typeof window !== 'undefined' && window.innerHeight < 520);
   const side = `flex ${short ? 'w-[44px] py-1.5' : 'w-[64px] py-2'} flex-col items-center gap-1 rounded-[12px] border border-white/10 bg-black/35 text-[10px] font-semibold text-white/85 backdrop-blur-sm transition active:scale-95`;
   return (
     <div data-stage className="relative h-full min-h-0 overflow-hidden">
@@ -351,6 +352,7 @@ function ProfileTab({ accent, display, onPick, onEdit }: { accent: string; displ
               {wornDef && <span className="rounded-full px-2 py-0.5" style={{ background: `${tint}26`, color: tint }}>{t(wornDef.name)}</span>}
             </div>
             <XpBar p={prefs} accent={accent} />
+            {!prefs.cloudUid && <button type="button" data-showcase-signin onClick={() => { sfx.click(); onEdit(); }} className="mt-2 text-left text-[11px] text-white/55 underline decoration-white/25 underline-offset-2">{t('Guest · sign in to keep your progress')}</button>}
           </div>
         </div>
         {/* likes, followers and games along the bottom */}
@@ -493,6 +495,8 @@ export function ProfileShowcase({ onEdit }: { onEdit: () => void }) {
   const classic = useLook() === 'classic';
   const { w, h } = useSize();
   const land = w > h;
+  /** a phone held upright */
+  const phone = !land && w < 600;
   const [tab, setTab] = useState<Tab>('profile');
   const [sel, setSel] = useState(0);
   const [picking, setPicking] = useState(false);
@@ -500,12 +504,13 @@ export function ProfileShowcase({ onEdit }: { onEdit: () => void }) {
   useEffect(() => { if (sel >= items.length) setSel(0); }, [items.length, sel]);
   const accent = classic ? '#e6b04a' : '#8f9bff';
   const display = classic ? "'Anton', sans-serif" : IOS.display;
-  const stageSize = Math.round(Math.max(64, Math.min(land ? h * (h < 520 ? 0.2 : 0.24) : h * 0.13, land ? w * 0.11 : w * 0.17, w >= 1400 && h >= 800 ? 220 : 170)));
+  const stageSize = Math.round(phone ? Math.max(64, Math.min(h * 0.12, w * 0.24, 120))
+    : Math.max(64, Math.min(land ? h * (h < 520 ? 0.2 : 0.24) : h * 0.13, land ? w * 0.11 : w * 0.17, w >= 1400 && h >= 800 ? 220 : 170)));
   const pick = (id: string) => { const k = items.findIndex((f) => f.id === id); if (k >= 0) setSel(k); };
   const bg = classic
     ? 'radial-gradient(60% 70% at 78% 40%, rgba(230,176,74,0.16), transparent 70%), radial-gradient(120% 90% at 30% 20%, #221712, #090605 80%)'
     : 'radial-gradient(60% 70% at 78% 40%, rgba(143,155,255,0.2), transparent 70%), radial-gradient(70% 60% at 20% 0%, rgba(191,90,242,0.18), transparent 70%), linear-gradient(180deg, #0b0a1c, #03030a)';
-  const tabBtn = (on: boolean) => `relative flex items-center gap-2 rounded-[12px] px-3 py-2.5 text-left text-[14px] font-semibold transition ${on ? 'text-white' : 'text-white/55 hover:text-white/80'}`;
+  const tabBtn = (on: boolean) => `relative flex items-center gap-2 rounded-[12px] ${phone ? 'px-2.5 py-2 text-[13px]' : 'px-3 py-2.5 text-[14px]'} text-left font-semibold transition ${on ? 'text-white' : 'text-white/55 hover:text-white/80'}`;
   const panel = (
     <AnimatePresence mode="wait">
       <motion.div key={tab} className="flex flex-1 flex-col" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.2 }}>
@@ -530,7 +535,7 @@ export function ProfileShowcase({ onEdit }: { onEdit: () => void }) {
           </button>
         ))}
         <div className={land ? 'flex-1' : 'hidden'} />
-        <button type="button" data-edit-profile onClick={() => { sfx.click(); onEdit(); }} className={`${tabBtn(false)} ${land ? 'mx-2' : 'shrink-0'}`}><Icon name="gear" size={16} />{t('Edit & settings')}</button>
+        <button type="button" data-edit-profile onClick={() => { sfx.click(); onEdit(); }} aria-label={t('Edit & settings')} className={`${tabBtn(false)} ${land ? 'mx-2' : 'shrink-0'}`}><Icon name="gear" size={16} />{!phone && t('Edit & settings')}</button>
       </nav>
       {/* the pass and the stage */}
       <div className={`relative z-10 flex min-h-0 min-w-0 flex-1 ${land ? 'flex-row' : 'flex-col-reverse'}`}>
@@ -538,7 +543,7 @@ export function ProfileShowcase({ onEdit }: { onEdit: () => void }) {
           <div className={`mb-2 text-[11px] font-bold uppercase tracking-[0.3em] text-white/45 ${land ? '' : 'hidden'}`}>Nightfalls · {t('Profile')}</div>
           {panel}
         </div>
-        <div className={`min-w-0 ${land ? 'flex-1' : 'h-[40%] shrink-0'}`}><Stage items={items} sel={Math.min(sel, Math.max(0, items.length - 1))} setSel={setSel} size={stageSize} onFlex={() => setPicking(true)} /></div>
+        <div className={`min-w-0 ${land ? 'flex-1' : phone ? 'h-[36%] shrink-0' : 'h-[40%] shrink-0'}`}><Stage items={items} sel={Math.min(sel, Math.max(0, items.length - 1))} setSel={setSel} size={stageSize} onFlex={() => setPicking(true)} compact={phone} /></div>
       </div>
       <AnimatePresence>{picking && <FlexPicker onClose={() => setPicking(false)} />}</AnimatePresence>
     </div>

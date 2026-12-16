@@ -114,9 +114,9 @@ export function ProfileScreen() {
   const look = useLook();
   const wide = useWide();
   const [list, setList] = useState(false);
-  if (wide && !list) return <ProfileShowcase onEdit={() => setList(true)} />;
+  // every screen opens on the showcase now, phones held upright too; Edit opens the full page
+  if (!list) return <ProfileShowcase onEdit={() => setList(true)} />;
   const page = look === 'classic' ? <ProfileClassic wide={wide} /> : <ProfileModern wide={wide} />;
-  if (!wide) return page;
   return (
     <>
       {page}

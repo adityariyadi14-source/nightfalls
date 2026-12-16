@@ -49,13 +49,18 @@ async function phone(name) {
   return p;
 }
 const coins = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('nightfall.prefs.v1')).coins ?? 1000);
-async function signIn(p, uid) {
+/** the profile opens on the showcase; the sign-in buttons are on the full page behind Edit */
+async function openFullProfile(p) {
   await p.goto(`http://localhost:${PORT}/#profile`); await sleep(1500);
+  if (await p.locator('[data-profile-showcase]').count()) { await p.click('[data-edit-profile]'); await sleep(600); }
+}
+async function signIn(p, uid) {
+  await openFullProfile(p);
   await p.evaluate((uid) => { window.__fakeNext = { uid, email: uid + '@test', displayName: uid }; }, uid);
   await p.click('button:has-text("Continue with Google")'); await sleep(2500);
   if (process.env.DEBUG) console.log('after sign-in', await p.evaluate(() => JSON.parse(localStorage.getItem('nightfall.prefs.v1')).cloudUid), JSON.stringify(docs));
 }
-async function signOut(p) { await p.goto(`http://localhost:${PORT}/#profile`); await sleep(1200); await p.click('button:has-text("Sign out")'); await sleep(1500); }
+async function signOut(p) { await openFullProfile(p); await p.click('button:has-text("Sign out")'); await sleep(1500); }
 async function buy(p) { await p.goto(`http://localhost:${PORT}/#shop`); await sleep(1500); await p.locator('[data-buy="enhanced-1"]').first().click(); await sleep(2500); }
 
 try {
