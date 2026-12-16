@@ -64,7 +64,7 @@ function Photo({ p, w, at, instant, wait, onOpen }: { p: BoothPhoto; w: number; 
       {r === 4 && <motion.div className="booth-holo pointer-events-none absolute -inset-[5px] rounded-[4px]" initial={{ opacity: 0 }} animate={{ opacity: go ? 1 : 0 }} transition={now ?? { delay: after, duration: 0.6 }} />}
       {/* gold foil edge */}
       {r === 3 && <motion.div className="pointer-events-none absolute -inset-[4px] rounded-[3px]" style={{ background: 'linear-gradient(135deg, #fff2b8, #c99a2e 30%, #ffe08a 50%, #a8761a 70%, #fff2b8)' }} initial={{ opacity: 0 }} animate={{ opacity: go ? 1 : 0 }} transition={now ?? { delay: after, duration: 0.5 }} />}
-      <button type="button" data-booth-photo={r} onClick={(e) => { e.stopPropagation(); onOpen?.(); }} className="relative block h-full w-full overflow-hidden" style={{ background: '#d8cdb8' }}>
+      <button type="button" data-booth-photo={r} onClick={(e) => { if (onOpen) { e.stopPropagation(); onOpen(); } }} className="relative block h-full w-full overflow-hidden" style={{ background: '#d8cdb8' }}>
         <motion.div className="absolute inset-0 flex items-center justify-center" style={{ background: BACKDROP[r] }}
           initial={instant ? false : { opacity: 0, filter: 'sepia(1) brightness(1.6) contrast(0.6)' }}
           animate={go ? { opacity: 1, filter: 'sepia(0) brightness(1) contrast(1)' } : { opacity: 0, filter: 'sepia(1) brightness(1.6) contrast(0.6)' }}
@@ -214,10 +214,18 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
     ? (() => { const c = centre(focus); const z = close * (photos[focus].rank === 4 ? 1.18 : 1); return { x: vw / 2 - c.x * z, y: vh * 0.46 - c.y * z, scale: z }; })()
     : { x: (vw - worldW * fit) / 2, y: Math.max(56, (vh - 110 - worldH * fit) / 2), scale: fit };
 
-  // when each photo starts developing (s after the strips are out) and how long the camera stays on it
-  const STAY = [0.62, 0.8, 1.05, 1.6, 2.2];
-  const times = useMemo(() => { let tt = 1.1; return photos.map((p) => { const at = tt; tt += STAY[p.rank]; return at; }); }, [photos]);
-  const finishAt = times[n - 1] + STAY[photos[n - 1].rank] + 0.4;
+  // how many photos have been developed: one per tap, the camera on each in turn
+  const [shown, setShown] = useState(0);
+  const readyAt = useRef(0); // a tap too soon after the last one is ignored, so one tap never skips two photos
+  /** develop photo i (the camera is already on it, or on its way: `delay` ms) */
+  const develop = (i: number, delay: number) => {
+    const p = photos[i];
+    later(delay, () => setShown(i + 1));
+    later(delay + 550, () => (p.rank >= 1 ? sfx.wishItem(p.rank) : sfx.paper()));
+    if (p.rank === 4) later(delay + 400, () => { sfx.wishMerge(); later(900, () => sfx.wishFanfare(4)); });
+    readyAt.current = Date.now() + delay + [350, 450, 650, 1000, 1500][p.rank];
+  };
+  const overview = () => { setFocus(n); setShown(n); setPhase('done'); best >= 3 ? sfx.wishFanfare(best) : sfx.success(); };
 
   /* ------------------------------------------------ the clock */
   useEffect(() => {
@@ -238,14 +246,11 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
       later(2700, () => setPhase('print'));
     }
     if (phase === 'print') {
-      setFocus(-1);
+      // the strips come out, the camera moves onto the first photo, and waits for your tap
+      setFocus(-1); setShown(0);
       sfx.paper();
-      photos.forEach((p, i) => {
-        later(Math.max(0, times[i] - 0.45) * 1000, () => setFocus(i));
-        later((times[i] + 0.55) * 1000, () => (p.rank >= 1 ? sfx.wishItem(p.rank) : sfx.paper()));
-        if (p.rank === 4) later((times[i] + 0.4) * 1000, () => { sfx.wishMerge(); later(900, () => sfx.wishFanfare(4)); });
-      });
-      later(finishAt * 1000, () => { setFocus(n); setPhase('done'); best >= 3 ? sfx.wishFanfare(best) : sfx.success(); });
+      readyAt.current = Date.now() + 1300;
+      later(1100, () => setFocus(0));
     }
   }, [phase]);
 
@@ -255,7 +260,13 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
     if (phase === 'turn' || phase === 'booth') { setPhase('enter'); return; }
     if (phase === 'enter' || phase === 'shoot') { setFlash(false); setPhase(hasMythic ? 'jam' : 'print'); return; }
     if (phase === 'jam') { setPhase('print'); return; }
-    // the tour plays by itself to the end (Skip, top right, still jumps out)
+    if (phase === 'print') {
+      // each tap develops one photo: the one the camera is on, or it moves on to the next and develops that
+      if (focus < 0 || Date.now() < readyAt.current) return;
+      if (shown <= focus) { develop(focus, 0); return; }
+      if (focus + 1 < n) { setFocus(focus + 1); develop(focus + 1, 450); return; }
+      overview();
+    }
   };
 
   const outside = phase === 'turn' || phase === 'booth' || phase === 'enter' || phase === 'jam';
@@ -308,7 +319,7 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
               initial={{ y: -500, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: s * 0.2, type: 'spring', stiffness: 70, damping: 15 }}>
               {st.map((i) => (
                 <div key={photos[i].key} className="flex flex-col items-center">
-                  <Photo p={photos[i]} w={CELL} at={0.45} wait={focus < i} instant={instant} onOpen={() => { if (phase === 'done') { sfx.select(); setBig(photos[i]); } }} />
+                  <Photo p={photos[i]} w={CELL} wait={shown <= i} at={shown === i + 1 && focus === i ? 0.05 : 0} instant={instant} onOpen={phase === 'done' ? () => { sfx.select(); setBig(photos[i]); } : undefined} />
                   <div className="w-full truncate pt-1 text-center text-[13px] font-semibold leading-tight text-[#2a1a10]" style={{ height: LABEL - 4 }}>{photos[i].name}</div>
                 </div>
               ))}
@@ -318,13 +329,22 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
       )}
       {/* while the camera is on a Legendary or a Mythical: its name, big */}
       <AnimatePresence>
-        {phase === 'print' && onFocus && onFocus.rank >= 3 && (
+        {phase === 'print' && onFocus && onFocus.rank >= 3 && shown > focus && (
           <motion.div key={`name-${focus}`} className="pointer-events-none absolute inset-x-0 bottom-0 pb-[max(28px,env(safe-area-inset-bottom))] pt-16 text-center" style={{ background: 'linear-gradient(transparent, rgba(5,2,3,0.92) 45%)' }} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ delay: 0.9 }}>
             {onFocus.rank === 4 && <div className="font-serif text-[clamp(1rem,4.5vw,1.5rem)] italic tracking-[0.08em] text-[#ffd0d8]">{t('The Absolute Mythical.')}</div>}
             <div className="font-['Anton'] text-[clamp(1.6rem,7vw,2.4rem)] uppercase leading-tight tracking-wide" style={{ color: onFocus.color, textShadow: `0 0 18px ${onFocus.color}88` }}>{onFocus.name}</div>
           </motion.div>
         )}
       </AnimatePresence>
+      {/* tap, photo by photo */}
+      {phase === 'print' && focus >= 0 && !(onFocus && onFocus.rank >= 3 && shown > focus) && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-[max(22px,env(safe-area-inset-bottom))] flex flex-col items-center gap-1 text-center">
+          <motion.div key={shown <= focus ? 'dev' : 'next'} className="rounded-full bg-black/55 px-4 py-1.5 text-[12px] uppercase tracking-[0.25em] text-white/85" initial={{ opacity: 0 }} animate={{ opacity: [0.55, 1, 0.55] }} transition={{ duration: 1.6, repeat: Infinity, delay: 0.4 }}>
+            {shown <= focus ? t('Tap to develop') : focus + 1 < n ? t('Tap for the next photo') : t('Tap to see them all')}
+          </motion.div>
+          <div className="font-mono text-[11px] tracking-[0.2em] text-white/50">{Math.min(shown + (shown <= focus ? 1 : 0), n)} / {n}</div>
+        </div>
+      )}
 
       {phase === 'done' && (
         <div className="pointer-events-none absolute inset-x-0 bottom-[max(18px,env(safe-area-inset-bottom))] flex flex-col items-center">

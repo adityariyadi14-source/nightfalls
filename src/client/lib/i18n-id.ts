@@ -3829,4 +3829,7 @@ export const ID: Record<string, string> = {
   "Tap a photo to see it big": "Ketuk foto untuk melihatnya besar",
   "Snap!": "Cekrek!",
   "4 poses": "4 gaya",
+  "Tap to develop": "Ketuk untuk mencuci foto",
+  "Tap for the next photo": "Ketuk untuk foto berikutnya",
+  "Tap to see them all": "Ketuk untuk lihat semua",
 };
