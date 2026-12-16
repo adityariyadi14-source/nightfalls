@@ -293,3 +293,54 @@ describe('Abyss (21 days) and Swan Lake Garden (2 weeks), from 15 January', () =
     } finally { vi.useRealTimers(); }
   });
 });
+
+describe('Neon Carnival (2 weeks), from 29 January', () => {
+  it('opens as Swan Lake Garden closes and ends on 12 February', async () => {
+    const { BANNERS, bannerOpen } = await import('./cosmetics');
+    const at = (s: string) => Date.parse(s);
+    const carn = BANNERS.find((x) => x.id === 'carnival')!, swan = BANNERS.find((x) => x.id === 'swan')!;
+    expect(bannerOpen(carn, at('2027-01-28T23:59:00+07:00'))).toBe(false);
+    expect(bannerOpen(swan, at('2027-01-28T23:59:00+07:00'))).toBe(true);
+    expect(bannerOpen(carn, at('2027-01-29T00:00:00+07:00'))).toBe(true);
+    expect(bannerOpen(swan, at('2027-01-29T00:00:00+07:00'))).toBe(false);
+    expect(bannerOpen(carn, at('2027-02-11T23:59:00+07:00'))).toBe(true);
+    expect(bannerOpen(carn, at('2027-02-12T00:00:00+07:00'))).toBe(false);
+  });
+  it('a won 50/50 gives one of its three Mythicals at random', async () => {
+    const { vi } = await import('vitest');
+    vi.useFakeTimers({ now: Date.parse('2027-02-01T12:00:00+07:00'), toFake: ['Date'] });
+    try {
+      let seed = 7;
+      const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      setPrefs({ fates: 1000000, owned: [], pity: 0, mythicPity: 0, mythicGuaranteed: false, mythicTargets: { carnival: 'carn-glass' } } as any);
+      const s = new Set(Array.from({ length: 400 }, () => pull(10, 'carnival', rng)!).flat().filter((r) => r.frame.rarity === 'mythical' && !r.lost).map((r) => r.frame.id));
+      expect([...s].sort()).toEqual(['carn-glass', 'carn-midnight', 'carn-thunder']);
+    } finally { vi.useRealTimers(); }
+  });
+});
+
+describe('Eclipse Masquerade (21 days), from 5 February', () => {
+  it('opens as Abyss closes and ends on 26 February', async () => {
+    const { BANNERS, bannerOpen } = await import('./cosmetics');
+    const at = (s: string) => Date.parse(s);
+    const masq = BANNERS.find((x) => x.id === 'masquerade')!, abyss = BANNERS.find((x) => x.id === 'abyss')!;
+    expect(bannerOpen(masq, at('2027-02-04T23:59:00+07:00'))).toBe(false);
+    expect(bannerOpen(abyss, at('2027-02-04T23:59:00+07:00'))).toBe(true);
+    expect(bannerOpen(masq, at('2027-02-05T00:00:00+07:00'))).toBe(true);
+    expect(bannerOpen(abyss, at('2027-02-05T00:00:00+07:00'))).toBe(false);
+    expect(bannerOpen(masq, at('2027-02-25T23:59:00+07:00'))).toBe(true);
+    expect(bannerOpen(masq, at('2027-02-26T00:00:00+07:00'))).toBe(false);
+  });
+  it('gives the picked Mythical on a won 50/50', async () => {
+    const { vi } = await import('vitest');
+    vi.useFakeTimers({ now: Date.parse('2027-02-10T12:00:00+07:00'), toFake: ['Date'] });
+    try {
+      let seed = 11;
+      const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      setPrefs({ fates: 1000000, owned: [], pity: 0, mythicPity: 0, mythicGuaranteed: false, mythicTargets: { masquerade: 'masq-mask' } } as any);
+      const a = Array.from({ length: 300 }, () => pull(10, 'masquerade', rng)!).flat().filter((r) => r.frame.rarity === 'mythical' && !r.lost);
+      expect(a.length).toBeGreaterThan(0);
+      expect(a.every((r) => r.frame.id === 'masq-mask')).toBe(true);
+    } finally { vi.useRealTimers(); }
+  });
+});

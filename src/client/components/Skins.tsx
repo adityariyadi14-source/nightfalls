@@ -784,9 +784,124 @@ function LuxFront({ a, b }: { a: string; b: string }) {
   );
 }
 
+/** Lantern Night: red lanterns strung across a night street, a big one in the middle swaying and glowing,
+ *  sky lanterns rising past a gold full moon, a plum branch and gold sparks drifting up. */
+function LanternScene() {
+  const sky = Array.from({ length: 7 }, (_, k) => ({ x: 10 + ((k * 41) % 120), d: 7 + (k % 3) * 2, b: k * 1.3, s: 0.6 + (k % 3) * 0.2 }));
+  return (
+    <g>
+      <defs>
+        <linearGradient id="ln-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#140418" /><stop offset="0.6" stopColor="#3a0a1c" /><stop offset="1" stopColor="#6a1018" /></linearGradient>
+        <radialGradient id="ln-moon" cx="40%" cy="40%" r="60%"><stop offset="0" stopColor="#fff8dc" /><stop offset="1" stopColor="#ffcf6a" /></radialGradient>
+        <radialGradient id="ln-glow"><stop offset="0" stopColor="#ffb03a" stopOpacity="0.6" /><stop offset="1" stopColor="#ffb03a" stopOpacity="0" /></radialGradient>
+        <linearGradient id="ln-red" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#8a0a18" /><stop offset="0.5" stopColor="#ff3a3a" /><stop offset="1" stopColor="#8a0a18" /></linearGradient>
+      </defs>
+      <rect x="-10" y="-10" width="160" height="190" fill="url(#ln-sky)" />
+      {Array.from({ length: 16 }, (_, k) => <circle key={k} cx={(k * 37 + 5) % 140} cy={(k * 23 + 4) % 60} r={k % 5 ? 0.5 : 1} fill="#fff"><animate attributeName="opacity" values="0.2;1;0.2" dur={`${1.8 + (k % 4) * 0.6}s`} begin={`${k * 0.2}s`} repeatCount="indefinite" /></circle>)}
+      <circle cx="104" cy="32" r="28" fill="url(#ln-glow)" />
+      <circle cx="104" cy="32" r="14" fill="url(#ln-moon)" />
+      {/* sky lanterns rising */}
+      {sky.map((l, k) => (
+        <g key={k}>
+          <animateTransform attributeName="transform" type="translate" values={`${l.x} 150;${l.x + 6} 70;${l.x - 4} -10`} dur={`${l.d}s`} begin={`${-l.b}s`} repeatCount="indefinite" />
+          <g transform={`scale(${l.s})`}>
+            <ellipse cx="0" cy="-6" rx="7" ry="9" fill="#ffb03a" opacity="0.3" />
+            <path d="M-4 0 L-5 -11 Q0 -13 5 -11 L4 0 Z" fill="#ffcf6a" stroke="#d88a1a" strokeWidth="0.4" />
+          </g>
+        </g>
+      ))}
+      {/* roofs at the bottom */}
+      <path d="M-10 140 L20 128 L50 140 L50 180 L-10 180 Z M90 140 L120 126 L150 140 L150 180 L90 180 Z" fill="#1a0408" />
+      <path d="M-14 140 Q20 124 54 140 M86 140 Q120 122 154 140" fill="none" stroke="#3a0a10" strokeWidth="2.4" />
+      <rect x="10" y="146" width="7" height="9" fill="#ffcf6a" opacity="0.8"><animate attributeName="opacity" values="0.6;1;0.6" dur="3s" repeatCount="indefinite" /></rect>
+      <rect x="118" y="146" width="7" height="9" fill="#ffb84a" opacity="0.8"><animate attributeName="opacity" values="1;0.7;1" dur="2.6s" repeatCount="indefinite" /></rect>
+      {/* a string of small lanterns across the street */}
+      <path d="M-10 62 Q70 84 150 58" fill="none" stroke="#2a0a0a" strokeWidth="0.8" />
+      {[10, 30, 50, 90, 110, 130].map((x, k) => { const y = 62 + Math.sin((x / 140) * Math.PI) * 20 - (x > 70 ? 3 : 0); return (
+        <g key={k} transform={`translate(${x} ${y})`}>
+          <g><animateTransform attributeName="transform" type="rotate" values="-8;8;-8" dur={`${2 + (k % 3) * 0.4}s`} repeatCount="indefinite" />
+            <circle cy="7" r="7" fill="#ffb03a" opacity="0.25"><animate attributeName="opacity" values="0.1;0.4;0.1" dur="2.4s" begin={`${k * 0.3}s`} repeatCount="indefinite" /></circle>
+            <ellipse cy="7" rx="4.4" ry="3.8" fill="url(#ln-red)" stroke="#6a0a14" strokeWidth="0.4" />
+            <rect x="-2" y="2.6" width="4" height="1" fill="#ffd25a" /><rect x="-2" y="10.4" width="4" height="1" fill="#ffd25a" />
+            <line x1="0" y1="11.4" x2="0" y2="15" stroke="#ffd25a" strokeWidth="0.6" />
+          </g>
+        </g>
+      ); })}
+      {/* the big lantern in the middle */}
+      <g transform="translate(70 70)">
+        <g><animateTransform attributeName="transform" type="rotate" values="-5;5;-5" dur="3.2s" repeatCount="indefinite" />
+          <line x1="0" y1="0" x2="0" y2="8" stroke="#ffd25a" strokeWidth="0.8" />
+          <circle cy="30" r="30" fill="url(#ln-glow)"><animate attributeName="opacity" values="0.6;1;0.6" dur="2.6s" repeatCount="indefinite" /></circle>
+          <rect x="-9" y="7" width="18" height="4" rx="1" fill="#ffd25a" />
+          <ellipse cy="28" rx="20" ry="17" fill="url(#ln-red)" stroke="#6a0a14" strokeWidth="0.8" />
+          {[-12, -5, 5, 12].map((x) => <path key={x} d={`M${x} 12 Q${x * 1.5} 28 ${x} 44`} fill="none" stroke="#6a0a14" strokeWidth="0.6" opacity="0.7" />)}
+          <path d="M0 18 L8 28 L0 38 L-8 28 Z" fill="#ffd25a" opacity="0.9" />
+          <circle cy="28" r="2.6" fill="#d4142c" />
+          <rect x="-9" y="44" width="18" height="4" rx="1" fill="#ffd25a" />
+          <path d="M0 48 L0 52 M-3 52 L3 52 L4 66 L-4 66 Z" stroke="#ffd25a" strokeWidth="0.8" fill="#d4142c" />
+        </g>
+      </g>
+      {/* a plum branch in the corner */}
+      <path d="M150 100 C130 96 118 86 110 74 M126 92 C124 84 126 78 130 74" fill="none" stroke="#2a1410" strokeWidth="1.6" strokeLinecap="round" />
+      {[[112, 76], [122, 88], [130, 75], [138, 96]].map(([x, y], k) => <g key={k} transform={`translate(${x} ${y})`}>{[0, 72, 144, 216, 288].map((d) => <ellipse key={d} cy="-1.8" rx="1.4" ry="1.9" transform={`rotate(${d})`} fill="#ffc2d4" />)}<circle r="0.8" fill="#ffd25a" /></g>)}
+      {/* gold sparks rising */}
+      {Array.from({ length: 12 }, (_, k) => (
+        <circle key={k} cx={8 + ((k * 31) % 124)} cy={150} r="0.8" fill="#ffd25a">
+          <animate attributeName="cy" values="160;30" dur={`${4 + (k % 4)}s`} begin={`-${k * 0.6}s`} repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0;1;0" dur={`${4 + (k % 4)}s`} begin={`-${k * 0.6}s`} repeatCount="indefinite" />
+        </circle>
+      ))}
+    </g>
+  );
+}
+
+/** Lantern Night on a polaroid: a string of red lanterns along the top, swaying, a red envelope tucked in the
+ *  corner, a gold tassel hanging at the side, a warm glow and gold sparks. */
+function LanternPolaroid() {
+  const lan = [8, 30, 52, 74, 96];
+  return (
+    <>
+      <span className="skin-breathe pointer-events-none absolute inset-0 z-[5]" style={{ boxShadow: 'inset 0 0 14px rgba(255,160,60,0.5), 0 0 16px rgba(255,90,60,0.35)' }} />
+      <svg viewBox="0 0 104 26" className="pointer-events-none absolute -top-[6%] left-[-2%] z-[7] w-[104%] overflow-visible" aria-hidden>
+        <path d="M0 3 Q52 12 104 3" fill="none" stroke="#5a0a10" strokeWidth="0.8" />
+        {lan.map((x, k) => { const y = 3 + Math.sin((x / 104) * Math.PI) * 8; return (
+          <g key={k} transform={`translate(${x} ${y})`}>
+            <g><animateTransform attributeName="transform" type="rotate" values="-9;9;-9" dur={`${2 + (k % 3) * 0.4}s`} repeatCount="indefinite" />
+              <circle cy="7" r="7" fill="#ffb03a" opacity="0.25"><animate attributeName="opacity" values="0.1;0.45;0.1" dur="2.2s" begin={`${k * 0.3}s`} repeatCount="indefinite" /></circle>
+              <rect x="-2.4" y="1.4" width="4.8" height="1.2" fill="#ffd25a" />
+              <ellipse cy="7" rx="5" ry="4.4" fill="#d4142c" stroke="#7a0a14" strokeWidth="0.4" />
+              <ellipse cy="7" rx="2" ry="4.4" fill="none" stroke="#7a0a14" strokeWidth="0.35" />
+              <rect x="-2.4" y="11.2" width="4.8" height="1.2" fill="#ffd25a" />
+              <line x1="0" y1="12.4" x2="0" y2="17" stroke="#ffd25a" strokeWidth="0.7" />
+            </g>
+          </g>
+        ); })}
+      </svg>
+      {/* a red envelope tucked into the bottom right corner */}
+      <svg viewBox="0 0 30 40" className="pointer-events-none absolute -bottom-[8%] -right-[10%] z-[8] w-[26%] overflow-visible" aria-hidden style={{ transform: 'rotate(18deg)', filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.4))' }}>
+        <rect x="2" y="2" width="26" height="36" rx="2" fill="#d4142c" stroke="#7a0a14" strokeWidth="0.8" />
+        <path d="M2 4 L15 14 L28 4" fill="#b00a20" stroke="#7a0a14" strokeWidth="0.6" />
+        <circle cx="15" cy="15" r="4" fill="#ffd25a" stroke="#b8862a" strokeWidth="0.5" />
+        <rect x="13.6" y="13.6" width="2.8" height="2.8" fill="#d4142c" />
+        <path d="M7 28 L23 28 M7 32 L23 32" stroke="#ffd25a" strokeWidth="0.7" opacity="0.7" />
+      </svg>
+      {/* a gold tassel swinging at the left */}
+      <svg viewBox="0 0 20 50" className="pointer-events-none absolute -left-[10%] top-[30%] z-[8] w-[14%] overflow-visible" aria-hidden>
+        <g><animateTransform attributeName="transform" type="rotate" values="-10 10 0;10 10 0;-10 10 0" dur="2.6s" repeatCount="indefinite" />
+          <path d="M10 0 L10 12" stroke="#d4142c" strokeWidth="1.4" />
+          <g transform="translate(10 16) rotate(45)"><rect x="-4" y="-4" width="8" height="8" fill="none" stroke="#d4142c" strokeWidth="1.8" /><rect x="-1.6" y="-1.6" width="3.2" height="3.2" fill="#ffd25a" /></g>
+          <path d="M7 22 L13 22 L14 42 L6 42 Z" fill="#ffd25a" stroke="#b8862a" strokeWidth="0.5" />
+        </g>
+      </svg>
+      <span className="pointer-events-none absolute inset-0 z-[5]"><SkinFx fx="stars" color="#ffd25a" /></span>
+    </>
+  );
+}
+
 /** Card backs drawn as a scene, by their fx: the title at the bottom and the rarity in the corner. */
 const SCENES: Record<string, { title: string; tag: string; cute?: boolean; el: JSX.Element }> = {
   cigar: { title: 'Cigar Lounge', tag: 'Legendary', el: <CigarScene /> },
+  lantern: { title: 'Lantern Night', tag: 'Legendary', el: <LanternScene /> },
   bullets: { title: 'Bullet holes', tag: 'Epic', el: <BulletScene /> },
   fedora: { title: 'Fedora shadow', tag: 'Epic', el: <FedoraScene /> },
   catburglar: { title: 'Cat Burglar', tag: 'Mythical', cute: true, el: <><LuxBack a="#b8a0ff" b="#3a2a6a" /><CatBurglarScene /><LuxFront a="#d0b8ff" b="#5a3a9a" /></> },
@@ -865,6 +980,7 @@ export function PolaroidExtras({ pol }: { pol?: PolSkin }) {
         </>
       )}
       {pol.extra === 'xmas' && <XmasPolaroid />}
+      {pol.extra === 'lantern' && <LanternPolaroid />}
       {pol.extra === 'summer' && (
         <>
           <span className="pointer-events-none absolute -bottom-2 -left-2 z-[6] text-[0px]"><Starfish /></span>

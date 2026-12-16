@@ -67,6 +67,8 @@ export interface Prefs {
   streak?: { last: string; day: number };
   /** the Christmas event: advent doors opened, candy canes, presents found today, shop purchases */
   xmas?: { advent: number[]; candy: number; found: Record<string, number>; bought: string[]; played?: Record<string, number>; runs?: Record<string, number>; list?: Record<string, string[]>; best?: number };
+  /** the Lantern Festival: lanterns lit, mandarin oranges, today's envelope, riddle and wishes, shop purchases */
+  lantern?: { lit: number[]; oranges: number; bought: string[]; played?: Record<string, number>; envelope?: Record<string, number>; riddle?: Record<string, { pick: number; ok: boolean }>; list?: Record<string, string[]> };
   /** snow and lights during the event (on unless turned off) */
   xmasFx?: boolean;
   /** a daily reminder from the installed app (this device only) */

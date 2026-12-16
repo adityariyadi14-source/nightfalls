@@ -33,6 +33,7 @@ export type Route =
   | { name: 'rewards' }
   | { name: 'christmas' }
   | { name: 'newyear' }
+  | { name: 'lantern' }
   | { name: 'friends' };
 
 /**
@@ -80,6 +81,7 @@ export function parseHash(h: string): Route {
     case 'rewards': return { name: 'rewards' };
     case 'christmas': case 'natal': return { name: 'christmas' };
     case 'newyear': case 'tahunbaru': return { name: 'newyear' };
+    case 'lantern': case 'imlek': case 'lampion': return { name: 'lantern' };
     case 'friends': case 'teman': return { name: 'friends' };
     default: return { name: 'landing' };
   }

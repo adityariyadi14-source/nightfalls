@@ -100,6 +100,38 @@ export function DocFx({ fx, accent, dense = 1 }: { fx?: DocFxKind; accent: strin
       ))}
     </span>
   );
+  if (fx === 'lantern') return (
+    <span className={box}>
+      {/* a warm glow, a sheen now and then, red lanterns hanging along the top and swaying, gold sparks rising */}
+      <span className="ds-glow absolute inset-0" style={{ boxShadow: `inset 0 0 0 2px ${accent}aa, inset 0 0 26px rgba(255,140,60,0.45)` }} />
+      <span className="ds-sheen absolute inset-0" style={{ background: 'linear-gradient(105deg, transparent 38%, rgba(255,220,150,0.32) 50%, transparent 62%)' }} />
+      <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
+        {Array.from({ length: Math.round(10 * dense) + 4 }, (_, k) => (
+          <circle key={k} cx={(k * 29 + 5) % 96} cy="100" r={k % 3 ? 0.7 : 1.1} fill="#ffd25a">
+            <animate attributeName="cy" values="105;-5" dur={`${5 + (k % 4)}s`} begin={`${-(k * 0.8)}s`} repeatCount="indefinite" />
+            <animate attributeName="opacity" values="0;1;0" dur={`${5 + (k % 4)}s`} begin={`${-(k * 0.8)}s`} repeatCount="indefinite" />
+          </circle>
+        ))}
+      </svg>
+      <svg viewBox="0 0 100 30" preserveAspectRatio="xMidYMin meet" className="absolute inset-x-0 top-0 w-full max-h-[22%]" aria-hidden>
+        <path d="M0 2 Q50 10 100 2" fill="none" stroke="#5a0a10" strokeWidth="0.6" />
+        {[12, 32, 50, 68, 88].map((x, k) => (
+          <g key={k} transform={`translate(${x} ${2 + Math.sin((x / 100) * Math.PI) * 6})`}>
+            <g><animateTransform attributeName="transform" type="rotate" values="-8;8;-8" dur={`${2.2 + (k % 3) * 0.4}s`} repeatCount="indefinite" />
+              <circle cy="8" r="7" fill="#ffb03a" opacity="0.25" />
+              <rect x="-2.2" y="1.6" width="4.4" height="1.1" fill="#ffd25a" />
+              <ellipse cy="8" rx="4.6" ry="4" fill="#d4142c" stroke="#7a0a14" strokeWidth="0.35" />
+              <rect x="-2.2" y="12" width="4.4" height="1.1" fill="#ffd25a" />
+              <line x1="0" y1="13" x2="0" y2="17" stroke="#ffd25a" strokeWidth="0.6" />
+            </g>
+          </g>
+        ))}
+      </svg>
+      {[[16, 40], [80, 62], [36, 80], [88, 30]].map(([x, y], k) => (
+        <span key={`s${k}`} className="ds-twinkle absolute text-[11px] leading-none" style={{ left: `${x}%`, top: `${y}%`, color: '#ffd25a', textShadow: '0 0 6px #ff9a3a', animationDelay: `${k * 0.6}s` }}>✦</span>
+      ))}
+    </span>
+  );
   if (fx === 'rain') return (
     <span className={box}>
       {Array.from({ length: Math.round(22 * dense) }, (_, k) => (
