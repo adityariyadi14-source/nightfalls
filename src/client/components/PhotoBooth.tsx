@@ -49,7 +49,7 @@ const TINT = ['#ffffff', '#7fb8ff', '#c79bff', '#ffd36b', '#ff8fb1'];
  * popping round it. Legendary: a gold foil edge, a gold sheen, gold dust rising and a little jump.
  * Mythical: a turning holographic edge, a rose glow, sparks and a bigger jump. `instant`: all shown at once.
  */
-function Photo({ p, w, at, instant, wait, tease, flat, onOpen }: { p: BoothPhoto; w: number; at: number; instant?: boolean; wait?: boolean; tease?: boolean; flat?: boolean; onOpen?: () => void }) {
+function Photo({ p, w, at, instant, wait, tease, calling, flat, onOpen }: { p: BoothPhoto; w: number; at: number; instant?: boolean; wait?: boolean; tease?: boolean; calling?: boolean; flat?: boolean; onOpen?: () => void }) {
   const r = p.rank;
   const go = instant || !wait; // the photo stays blank until the camera reaches it
   const dev = DEV[r];
@@ -61,6 +61,20 @@ function Photo({ p, w, at, instant, wait, tease, flat, onOpen }: { p: BoothPhoto
     <motion.div className={`relative ${tease && !go && !flat ? 'booth-tremble' : ''}`} style={{ width: w, height: w * 1.05 }}
       initial={false} animate={r >= 3 && !instant && go ? { scale: [1, r === 4 ? 1.16 : 1.1, 1] } : { scale: 1 }}
       transition={{ delay: after, duration: 0.55, ease: [0.3, 1.6, 0.5, 1] }}>
+      {/* waiting for your tap on a Legendary or Mythical: it already glows in its colour, light leaks out round it */}
+      {r >= 3 && calling && !tease && !go && (
+        <>
+          {!flat && <motion.div className="pointer-events-none absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8 }}>{rays(0.55)}</motion.div>}
+          <motion.div className={`pointer-events-none absolute -inset-[4px] rounded-[3px] ${r === 4 ? 'booth-holo' : ''}`} style={r === 3 ? { background: 'linear-gradient(135deg, #fff2b8, #c99a2e 30%, #ffe08a 50%, #a8761a 70%, #fff2b8)' } : undefined}
+            initial={{ opacity: 0 }} animate={{ opacity: [0.35, 1, 0.35] }} transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }} />
+          <motion.div className="pointer-events-none absolute -inset-[6px] rounded-[4px]" animate={{ boxShadow: [`0 0 10px 2px ${tint}88`, `0 0 30px 8px ${tint}`, `0 0 10px 2px ${tint}88`] }} transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }} />
+          {!flat && Array.from({ length: 8 }, (_, k) => {
+            const ang = (k / 8) * Math.PI * 2 + 0.3;
+            return <motion.span key={`q${k}`} className="pointer-events-none absolute left-1/2 top-1/2 h-[4px] w-[4px] rounded-full" style={{ background: k % 2 ? tint : '#fff', boxShadow: `0 0 8px ${tint}`, marginLeft: -2, marginTop: -2 }}
+              animate={{ x: [Math.cos(ang) * w * 0.95, Math.cos(ang) * w * 0.55], y: [Math.sin(ang) * w * 0.95, Math.sin(ang) * w * 0.55], opacity: [0, 1, 0] }} transition={{ duration: 1.6, repeat: Infinity, delay: k * 0.2, ease: 'easeIn' }} />;
+          })}
+        </>
+      )}
       {/* the teaser: before a Legendary or Mythical develops, light gathers behind it and it shivers */}
       {r >= 3 && tease && !go && (
         <>
@@ -629,8 +643,8 @@ function Booth({ photos, onDone, flat = false }: { photos: BoothPhoto[]; onDone:
               initial={{ y: -(worldH + 300) }} animate={{ y: 0 }} transition={{ delay: s * 0.25, type: 'spring', stiffness: 90, damping: 16, mass: 0.9 }}>
               {st.map((i) => (
                 <div key={photos[i].key} className="flex flex-col items-center">
-                  <Photo p={photos[i]} w={CELL} flat={flat} tease={tease === i} wait={shown <= i} at={shown === i + 1 && focus === i ? 0.05 : 0} instant={instant} onOpen={phase === 'done' ? () => { sfx.select(); setBig(photos[i]); } : undefined} />
-                  <div className="w-full truncate pt-1 text-center text-[13px] font-semibold leading-tight text-[#2a1a10]" style={{ height: LABEL - 4 }}>{photos[i].name}</div>
+                  <Photo p={photos[i]} w={CELL} flat={flat} calling={waitTap === i} tease={tease === i} wait={shown <= i} at={shown === i + 1 && focus === i ? 0.05 : 0} instant={instant} onOpen={phase === 'done' ? () => { sfx.select(); setBig(photos[i]); } : undefined} />
+                  <div className="w-full truncate pt-1 text-center text-[13px] font-semibold leading-tight text-[#2a1a10]" style={{ height: LABEL - 4 }}>{shown > i || phase === 'done' ? photos[i].name : '· · ·'}</div>
                 </div>
               ))}
             </motion.div>

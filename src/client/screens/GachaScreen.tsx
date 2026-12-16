@@ -411,8 +411,9 @@ function WishCinematic(props: { results: PullResult[]; onClose: () => void; kind
 function WishSimple({ results, onClose }: { results: PullResult[]; onClose: () => void }) {
   const coverRef = useRef<HTMLDivElement>(null);
   useCover(coverRef, 0);
-  const order = useMemo(() => [...results].sort((a, b) => rank(b.frame.rarity) - rank(a.frame.rarity)), [results]);
-  const best = order[0].frame.rarity;
+  // in the order they were pulled, not sorted: a Mythical on the 4th pull shows 4th
+  const order = results;
+  const best = results.reduce<Rarity>((b, r) => (rank(r.frame.rarity) > rank(b) ? r.frame.rarity : b), 'common');
   const one = order.length === 1;
   useEffect(() => { sfx.wishItem(rank(best)); }, []);
   return (
@@ -452,7 +453,8 @@ function WishShow({ results, onClose, kind = 'enhanced' }: { results: PullResult
   const best = results.reduce<Rarity>((b, r) => (rank(r.frame.rarity) > rank(b) ? r.frame.rarity : b), 'common');
   const ten = results.length > 1;
   const steps = RARITY_ORDER.slice(1, rank(best) + 1); // tiers to climb through after white
-  const order = useMemo(() => [...results].sort((a, b) => rank(a.frame.rarity) - rank(b.frame.rarity)), [results]);
+  // shown one by one in the order they were pulled, so the good one can come at any point (not saved for last)
+  const order = results;
   const [stage, setStage] = useState<WishStage>('summon');
   // Mafia cards open from a pack, Luna skins rise with the moon; everything else gets the star show
   const opener = results.every((r) => slotOf(r.frame) === 'card') ? 'pack' : results.every((r) => slotOf(r.frame) === 'moth') ? 'moon' : results.every((r) => slotOf(r.frame) === 'frame') ? 'booth' : null;
