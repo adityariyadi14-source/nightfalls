@@ -318,3 +318,29 @@ describe('Neon Carnival (2 weeks), from 29 January', () => {
     } finally { vi.useRealTimers(); }
   });
 });
+
+describe('Eclipse Masquerade (21 days), from 5 February', () => {
+  it('opens as Abyss closes and ends on 26 February', async () => {
+    const { BANNERS, bannerOpen } = await import('./cosmetics');
+    const at = (s: string) => Date.parse(s);
+    const masq = BANNERS.find((x) => x.id === 'masquerade')!, abyss = BANNERS.find((x) => x.id === 'abyss')!;
+    expect(bannerOpen(masq, at('2027-02-04T23:59:00+07:00'))).toBe(false);
+    expect(bannerOpen(abyss, at('2027-02-04T23:59:00+07:00'))).toBe(true);
+    expect(bannerOpen(masq, at('2027-02-05T00:00:00+07:00'))).toBe(true);
+    expect(bannerOpen(abyss, at('2027-02-05T00:00:00+07:00'))).toBe(false);
+    expect(bannerOpen(masq, at('2027-02-25T23:59:00+07:00'))).toBe(true);
+    expect(bannerOpen(masq, at('2027-02-26T00:00:00+07:00'))).toBe(false);
+  });
+  it('gives the picked Mythical on a won 50/50', async () => {
+    const { vi } = await import('vitest');
+    vi.useFakeTimers({ now: Date.parse('2027-02-10T12:00:00+07:00'), toFake: ['Date'] });
+    try {
+      let seed = 11;
+      const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      setPrefs({ fates: 1000000, owned: [], pity: 0, mythicPity: 0, mythicGuaranteed: false, mythicTargets: { masquerade: 'masq-mask' } } as any);
+      const a = Array.from({ length: 300 }, () => pull(10, 'masquerade', rng)!).flat().filter((r) => r.frame.rarity === 'mythical' && !r.lost);
+      expect(a.length).toBeGreaterThan(0);
+      expect(a.every((r) => r.frame.id === 'masq-mask')).toBe(true);
+    } finally { vi.useRealTimers(); }
+  });
+});
