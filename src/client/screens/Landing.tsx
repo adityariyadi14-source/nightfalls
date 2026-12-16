@@ -213,57 +213,10 @@ export function Landing() {
               {['🧍', '🗣️', '🕴️', '🕵️', '👻'].map((e, k) => <span key={e} className="text-[22px]" style={{ opacity: 0.35 + k * 0.16 }}>{e}</span>)}
             </div>
             <div className="relative max-w-md">
-              <div className="text-[12px] uppercase tracking-[0.25em] text-[#5fe0c8]">{t('Game 7')} · {t('Solo')} · {t('Daily')} · {t('New')}</div>
+              <div className="text-[12px] uppercase tracking-[0.25em] text-[#5fe0c8]">{t('Game 6')} · {t('Solo')} · {t('Daily')} · {t('New')}</div>
               <div className="mt-1 font-['Anton'] text-[clamp(2.4rem,8vw,3.4rem)] uppercase leading-none">Deep Cover</div>
               <p className="mt-3 text-[13px] leading-relaxed text-[#e9f1f7]/80">{t('Help Luna the moth fly to the red moon. One answer per case: obvious ones barely lift her, rare ones send her soaring.')}</p>
               <div className="mt-5 inline-flex items-center gap-2 rounded-[8px] px-4 py-2 font-['Anton'] text-[16px] uppercase tracking-[0.15em] text-[#04201b]" style={{ background: 'linear-gradient(180deg, #7ff0dc, #2aa892)' }}>{t('Go undercover')} ↑</div>
-            </div>
-          </motion.button>
-
-          {/* Casino Heist: the Lucky Lamp */}
-          <motion.button
-            type="button"
-            data-game="casino"
-            onClick={() => { sfx.chip(); navigate('/casino'); }}
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.6, type: 'spring', stiffness: 200, damping: 22 }}
-            whileHover={{ y: -4 }}
-            whileTap={{ scale: 0.98 }}
-            className="group relative overflow-hidden rounded-[6px] p-6 text-left text-[#f3ece0] shadow-[0_20px_50px_-20px_rgba(0,0,0,0.9)] md:col-span-2"
-            style={{ background: 'radial-gradient(50% 70% at 85% 0%, rgba(255,90,120,0.3), transparent 70%), radial-gradient(60% 60% at 10% 100%, rgba(232,198,106,0.18), transparent 70%), linear-gradient(180deg, #2a0d14, #10040a)' }}
-          >
-            <div className="pointer-events-none absolute right-5 top-5 hidden gap-1 text-[40px] sm:flex">{['🃏', '🎰', '🎲'].map((e, k) => <span key={e} style={{ transform: `rotate(${(k - 1) * 10}deg)` }}>{e}</span>)}</div>
-            <div className="relative max-w-md">
-              <div className="text-[12px] uppercase tracking-[0.25em] text-[#ff9aa8]">{t('Game 6')} · {t('Solo')} · {t('New')}</div>
-              <div className="mt-1 font-['Anton'] text-[clamp(2.4rem,8vw,3.4rem)] uppercase leading-none" style={{ color: '#ffd9a0', textShadow: '0 0 14px #ff8a3c, 0 0 30px #ff3a52' }}>Casino Heist</div>
-              <p className="mt-3 text-[13px] leading-relaxed text-[#f3ece0]/80">{t("The Mafia's casino: blackjack, roulette, slots and dice with casino chips. Win big and the house starts watching, then crack the vault before the guard comes back.")}</p>
-              <div className="mt-5 inline-flex items-center gap-2 rounded-[8px] px-4 py-2 font-['Anton'] text-[16px] uppercase tracking-[0.15em] text-[#2a1a05]" style={{ background: 'linear-gradient(180deg, #f6dc8e, #c9952c)' }}>{t('Enter the casino')} →</div>
-            </div>
-          </motion.button>
-
-          {/* Alibi: one candle, one liar */}
-          <motion.button
-            type="button"
-            data-game="alibi"
-            onClick={() => { sfx.click(); navigate('/alibi'); }}
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.7, type: 'spring', stiffness: 200, damping: 22 }}
-            whileHover={{ y: -4 }}
-            whileTap={{ scale: 0.98 }}
-            className="group relative overflow-hidden rounded-[6px] p-6 text-left text-[#f3e6c8] shadow-[0_20px_50px_-20px_rgba(0,0,0,0.9)] md:col-span-2"
-            style={{ background: 'radial-gradient(45% 80% at 82% 10%, rgba(245,194,107,0.35), transparent 70%), linear-gradient(180deg, #2a1d0c, #0d0804)', fontFamily: "'Special Elite', 'Courier New', monospace" }}
-          >
-            <div className="pointer-events-none absolute right-8 top-6 hidden flex-col items-center sm:flex">
-              <div className="nf-flame h-6 w-3 rounded-[50%_50%_45%_45%]" style={{ background: 'radial-gradient(circle at 50% 70%, #fff6d0, #ffc24a 55%, #ff7a1a)', boxShadow: '0 0 30px 10px rgba(255,190,90,0.45)' }} />
-              <div className="h-16 w-5 rounded-[3px]" style={{ background: 'linear-gradient(90deg, #e9dcc0, #fff8e6 45%, #cbbd9f)' }} />
-            </div>
-            <div className="relative max-w-md">
-              <div className="text-[12px] uppercase tracking-[0.25em] text-[#f5c26b]">{t('Game 8')} · {t('Party')} · {t('New')}</div>
-              <div className="mt-1 font-['Anton'] text-[clamp(2.4rem,8vw,3.4rem)] uppercase leading-none tracking-wide" style={{ textShadow: '0 0 18px rgba(245,194,107,0.45)' }}>Alibi</div>
-              <p className="mt-3 text-[13px] leading-relaxed text-[#f3e6c8]/80">{t('Everyone read what happened that night, except one. Answer the details together and catch the liar.')}</p>
-              <div className="mt-5 inline-flex items-center gap-2 rounded-[8px] px-4 py-2 font-['Anton'] text-[16px] uppercase tracking-[0.15em] text-[#2a1a05]" style={{ background: 'linear-gradient(180deg, #ffe0a0, #d9a04a)' }}>{t('Play Alibi')} →</div>
             </div>
           </motion.button>
         </div>

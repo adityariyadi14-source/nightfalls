@@ -456,8 +456,7 @@ function RecordTab() {
     [t('Deep Cover best'), `${fmt(n.dcBest)} m`, '#9db8ff'], [t('Daily streak'), `${n.streak} 🔥`, '#ff9f0a'],
     [t('Eclipse answers'), String(n.eclipses), '#ffe7a8'], [t('Deep Cover days'), String(n.dcDays), '#9db8ff'],
     [t('Mafia games'), String(n.mafia), '#ff453a'], [t('Undercover games'), String(n.uc), '#ff9f0a'],
-    [t('Case stars'), `${n.caseStars} ★`, '#30d158'], [t('Daily cases solved'), String(n.caseDays), '#30d158'],
-    [t('Casino best'), fmt(n.casinoBest), '#ff375f'], [t('Vaults cracked'), String(n.heists), '#ff375f']
+    [t('Case stars'), `${n.caseStars} ★`, '#30d158'], [t('Daily cases solved'), String(n.caseDays), '#30d158']
   ];
   return (
     <div className="space-y-3">

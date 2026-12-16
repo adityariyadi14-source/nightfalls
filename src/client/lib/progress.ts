@@ -218,7 +218,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'uc100', name: 'Master of disguise', text: 'Play 100 games of Undercover', icon: 'spy', goal: 100, value: () => stats().ucGames, reward: { coins: 800, std: 2 } },
   { id: 'white3', name: 'Blank stare', text: 'Guess the civilians’ word 3 times as Mr. White', icon: 'key', goal: 3, value: () => stats().mrWhiteGuesses, reward: { coins: 500 } },
   { id: 'online50', name: 'Life of the party', text: 'Finish 50 games in online rooms', icon: 'globe', goal: 50, value: () => stats().onlineGames, reward: { coins: 600, enh: 1 } },
-  // Deep Cover, Case of the Day, the casino
+  // Deep Cover, Case of the Day
   { id: 'dc1k', name: 'Above the rooftops', text: 'Fly Luna 1,000 m in Deep Cover', icon: 'moon', goal: 1000, value: () => getPrefs().deepcover?.best ?? 0, reward: { coins: 300 } },
   { id: 'dc5k', name: 'Into the clouds', text: 'Fly Luna 5,000 m in Deep Cover', icon: 'moon', goal: 5000, value: () => getPrefs().deepcover?.best ?? 0, reward: { coins: 600 } },
   { id: 'dc15k', name: 'Touch the moon', text: 'Fly Luna 15,000 m in Deep Cover', icon: 'moon', goal: 15000, value: () => getPrefs().deepcover?.best ?? 0, reward: { coins: 1000, enh: 1 } },
@@ -227,9 +227,6 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'cases5', name: 'Junior detective', text: 'Solve 5 daily cases in Case of the Day', icon: 'detective', goal: 5, value: () => Object.keys(getPrefs().cases?.daily ?? {}).length, reward: { coins: 300 } },
   { id: 'cases30', name: 'Inspector', text: 'Solve 30 daily cases in Case of the Day', icon: 'detective', goal: 30, value: () => Object.keys(getPrefs().cases?.daily ?? {}).length, reward: { coins: 800, std: 1 } },
   { id: 'stars18', name: 'Case closed', text: 'Earn 18 stars in the Case of the Day story', icon: 'book', goal: 18, value: () => Object.values(getPrefs().cases?.story ?? {}).reduce((a, n) => a + n, 0), reward: { coins: 600 } },
-  { id: 'heist1', name: 'Safecracker', text: 'Crack a vault in Casino Heist', icon: 'lock', goal: 1, value: () => getPrefs().casino?.heists ?? 0, reward: { coins: 300 } },
-  { id: 'heist10', name: 'Ocean’s ten', text: 'Crack 10 vaults in Casino Heist', icon: 'key', goal: 10, value: () => getPrefs().casino?.heists ?? 0, reward: { coins: 800 } },
-  { id: 'chips5k', name: 'High roller', text: 'Reach 5,000 chips in the casino', icon: 'chart', goal: 5000, value: () => getPrefs().casino?.best ?? 0, reward: { coins: 500 } },
   // collecting
   { id: 'wishes200', name: 'Wish upon a star', text: 'Make 200 wishes', icon: 'moon', goal: 200, value: () => wallet().pulls, reward: { coins: 600, enh: 1 } },
   { id: 'wishes500', name: 'Starfall', text: 'Make 500 wishes', icon: 'bolt', goal: 500, value: () => wallet().pulls, reward: { coins: 1000, enh: 2 } },

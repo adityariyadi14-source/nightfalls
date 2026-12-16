@@ -15,7 +15,7 @@ import { t } from '../lib/i18n';
  * Your friend code, your friends (online now, in which room), everyone you played with recently, and a
  * friend's card with their frame on. The invite card pops up wherever you are. */
 
-const GAME_NAME: Record<string, string> = { mafia: 'Mafia', undercover: 'Undercover', coldcase: 'Cold Case', sketch: 'Sketch Artist', deepcover: 'Deep Cover', alibi: 'Alibi' };
+const GAME_NAME: Record<string, string> = { mafia: 'Mafia', undercover: 'Undercover', coldcase: 'Cold Case', sketch: 'Sketch Artist', deepcover: 'Deep Cover' };
 function ago(ms: number) {
   if (!ms) return t('not met yet');
   const m = Math.floor((Date.now() - ms) / 60000);

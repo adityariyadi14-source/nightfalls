@@ -160,7 +160,7 @@ function YearStory({ onClose, name, avatar, photo, frame }: { onClose: () => voi
       <div>
         <Big n={`${y.deepBest.toLocaleString('id-ID')} m`} label={t('Luna’s highest flight')} c="#cfe3ff" />
         <Line>{t('{n} days flown', { n: y.deepDays })}</Line>
-        <Line d={0.9}>🔍 {t('{n} cases solved', { n: y.cases })} · 🎰 {t('{n} heists', { n: y.heists })}</Line>
+        <Line d={0.9}>🔍 {t('{n} cases solved', { n: y.cases })}</Line>
       </div>) },
     { bg: 'radial-gradient(80% 60% at 50% 30%, #1f7a3a, #06140c)', render: (y) => (
       <div>

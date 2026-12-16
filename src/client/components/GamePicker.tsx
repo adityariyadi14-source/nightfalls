@@ -9,7 +9,6 @@ import type { GameType } from '../../shared/protocol';
 export const ROOM_GAMES: { id: GameType; name: string; icon: string; tint: string; who: string; max?: number; min: number }[] = [
   { id: 'mafia', name: 'Mafia', icon: '🎩', tint: '#ff453a', who: 'Secret roles, nights and votes. 4+ players.', min: 4 },
   { id: 'undercover', name: 'Undercover', icon: '👁️', tint: '#ff9f0a', who: 'Secret words: find who has a different one. 3+ players.', min: 3 },
-  { id: 'alibi', name: 'Alibi', icon: '🕯️', tint: '#f5c26b', who: 'One player was not there. Find them. 3–8 players.', min: 3, max: 8 },
   { id: 'coldcase', name: 'Cold Case', icon: '🗂️', tint: '#64d2ff', who: 'Ask anything, they answer yes or no. 2+ players.', min: 2 },
   { id: 'sketch', name: 'Sketch Artist', icon: '✏️', tint: '#ff9f5a', who: 'One draws, the rest race to guess. 2+ players.', min: 2 },
   { id: 'deepcover', name: 'Deep Cover', icon: '🌙', tint: '#9db8ff', who: 'Rare answers fly highest. 2–6 players.', min: 2, max: 6 }

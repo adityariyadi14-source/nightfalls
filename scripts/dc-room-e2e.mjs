@@ -127,13 +127,12 @@ try {
   assert(true, 'play again returns everyone to the lobby');
   // the host switches the room to another game from this lobby, and back to a Mafia-style lobby
   await host.click('#switch-game');
-  await host.click('#pick-alibi');
-  for (const p of pages) await p.waitForFunction(() => document.querySelector('[data-room-code]') && document.body.innerText.includes('Alibi'), null, { timeout: 15000 });
-  assert(true, 'from the Deep Cover lobby the host switches everyone to Alibi');
-  await host.click('#switch-game');
-  await host.click('#pick-mafia');
+  await host.click('#pick-undercover');
+  for (const p of pages) await p.waitForFunction(() => /lobby/i.test(document.body.innerText) && /undercover/i.test(document.body.innerText) && !document.querySelector('#dc-again'), null, { timeout: 15000 });
+  assert(true, 'from the Deep Cover lobby the host switches everyone to Undercover');
+  await host.click('button:has-text("Secret roles, nights and votes")');
   for (const p of pages) await p.waitForSelector('text=Lobby', { timeout: 15000 });
-  assert(true, 'and from Alibi on to Mafia');
+  assert(true, 'and from Undercover on to Mafia');
   // the bug: the host goes away, a player leaves; they must not be pulled back into the room
   await host.context().close();
   await sleep(1500);

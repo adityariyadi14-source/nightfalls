@@ -17,7 +17,6 @@ export type Route =
   | { name: 'coldcase' }
   | { name: 'cases' }
   | { name: 'deepcover'; mode?: 'daily' | 'ascent' | 'board'; n?: number }
-  | { name: 'casino'; table?: 'blackjack' | 'roulette' | 'slots' | 'dice' | 'heist' }
   | { name: 'case'; id: string }
   | { name: 'sketch' }
   | { name: 'sketch-local' }
@@ -29,8 +28,6 @@ export type Route =
   | { name: 'closet' }
   | { name: 'profile' }
   | { name: 'admin' }
-  | { name: 'alibi' }
-  | { name: 'alibi-daily' }
   | { name: 'shop' }
   | { name: 'account' }
   | { name: 'rewards' }
@@ -50,8 +47,6 @@ export function parseHash(h: string): Route {
   if (raw === 'deepcover-board') return { name: 'deepcover', mode: 'board' };
   if (raw === 'deepcover-unlimited' || raw === 'deepcover-ascent-unlimited') return { name: 'deepcover', mode: 'ascent', n: 0 };
   if (/^deepcover-ascent-(7|10|15|20)$/.test(raw)) return { name: 'deepcover', mode: 'ascent', n: Number(raw.slice(17)) };
-  if (raw === 'casino') return { name: 'casino' };
-  if (['casino-blackjack', 'casino-roulette', 'casino-slots', 'casino-dice', 'casino-heist'].includes(raw)) return { name: 'casino', table: raw.slice(7) as 'blackjack' };
   if (raw.startsWith('case-')) return { name: 'case', id: raw.slice(5) };
   switch (raw) {
     case '': return { name: 'landing' };
@@ -80,8 +75,6 @@ export function parseHash(h: string): Route {
     case 'closet': return { name: 'closet' };
     case 'profile': return { name: 'profile' };
     case 'admin': return { name: 'admin' };
-    case 'alibi': return { name: 'alibi' };
-    case 'alibi-daily': return { name: 'alibi-daily' };
     case 'shop': return { name: 'shop' };
     case 'account': return { name: 'account' };
     case 'rewards': return { name: 'rewards' };

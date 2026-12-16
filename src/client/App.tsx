@@ -29,14 +29,6 @@ const CasesHub = lazy(() => load(() => import('./cases/Cases')).then((m) => ({ d
 const DeepCoverHub = lazy(() => load(() => import('./deepcover/DeepCover')).then((m) => ({ default: m.DeepCoverHub })));
 const DeepCoverRun = lazy(() => load(() => import('./deepcover/DeepCover')).then((m) => ({ default: m.DeepCoverRun })));
 const DeepCoverBoard = lazy(() => load(() => import('./deepcover/Board')).then((m) => ({ default: m.DeepCoverBoard })));
-const AlibiDaily = lazy(() => load(() => import('./alibi/Alibi')).then((m) => ({ default: m.AlibiDaily })));
-const AlibiHub = lazy(() => load(() => import('./alibi/Alibi')).then((m) => ({ default: m.AlibiHub })));
-const BlackjackTable = lazy(() => load(() => import('./casino/Casino')).then((m) => ({ default: m.BlackjackTable })));
-const CasinoHub = lazy(() => load(() => import('./casino/Casino')).then((m) => ({ default: m.CasinoHub })));
-const DiceTable = lazy(() => load(() => import('./casino/Casino')).then((m) => ({ default: m.DiceTable })));
-const RouletteTable = lazy(() => load(() => import('./casino/Casino')).then((m) => ({ default: m.RouletteTable })));
-const SlotsTable = lazy(() => load(() => import('./casino/Casino')).then((m) => ({ default: m.SlotsTable })));
-const VaultHeist = lazy(() => load(() => import('./casino/Casino')).then((m) => ({ default: m.VaultHeist })));
 const GachaScreen = lazy(() => load(() => import('./screens/GachaScreen')).then((m) => ({ default: m.GachaScreen })));
 const AdminScreen = lazy(() => load(() => import('./screens/AdminScreen')).then((m) => ({ default: m.AdminScreen })));
 const XmasEvent = lazy(() => load(() => import('./screens/XmasEvent')).then((m) => ({ default: m.XmasEvent })));
@@ -123,12 +115,6 @@ export default function App() {
           {route.name === 'deepcover' && !route.mode && <><DeepCoverHub /><TutorialGate game="deepcover" /><GameIntro game="deepcover" /></>}
           {route.name === 'deepcover' && route.mode === 'board' && <DeepCoverBoard />}
           {route.name === 'deepcover' && route.mode && route.mode !== 'board' && <DeepCoverRun key={`${route.mode}-${route.n ?? ''}`} run={route.mode === 'daily' ? { mode: 'daily' } : { mode: 'ascent', n: (route.n ?? 0) as 7 } } />}
-          {route.name === 'casino' && !route.table && <><CasinoHub /><TutorialGate game="casino" /><GameIntro game="casino" /></>}
-          {route.name === 'casino' && route.table === 'blackjack' && <BlackjackTable />}
-          {route.name === 'casino' && route.table === 'roulette' && <RouletteTable />}
-          {route.name === 'casino' && route.table === 'slots' && <SlotsTable />}
-          {route.name === 'casino' && route.table === 'dice' && <DiceTable />}
-          {route.name === 'casino' && route.table === 'heist' && <VaultHeist />}
           {route.name === 'case' && <CaseRun key={route.id} id={route.id} />}
           {route.name === 'sketch-local' && <SketchLocal />}
           {route.name === 'coldcase-local' && <ColdCaseLocal />}
@@ -138,8 +124,6 @@ export default function App() {
           {route.name === 'closet' && <GachaScreen tab="closet" />}
           {route.name === 'profile' && <ProfileScreen />}
           {route.name === 'admin' && <AdminScreen />}
-          {route.name === 'alibi' && <><AlibiHub /><TutorialGate game="alibi" /><GameIntro game="alibi" /></>}
-          {route.name === 'alibi-daily' && <AlibiDaily />}
           {route.name === 'shop' && <GachaScreen tab="shop" />}
           {route.name === 'account' && <ProfileScreen />}
           {route.name === 'rewards' && <RewardsScreen />}
@@ -151,7 +135,7 @@ export default function App() {
   );
   return (
     <MotionConfig reducedMotion={calm ? 'always' : 'never'}>
-      {!inGame && route.name !== 'landing' && route.name !== 'deepcover' && route.name !== 'local-setup' && route.name !== 'gacha' && route.name !== 'closet' && route.name !== 'profile' && route.name !== 'admin' && route.name !== 'alibi' && route.name !== 'alibi-daily' && route.name !== 'join' && route.name !== 'undercover-join' && route.name !== 'shop' && route.name !== 'account' && route.name !== 'rewards' && route.name !== 'christmas' && route.name !== 'newyear' && route.name !== 'friends' && <Background uc={ucRoute} rain={route.name === 'menu'} />}
+      {!inGame && route.name !== 'landing' && route.name !== 'deepcover' && route.name !== 'local-setup' && route.name !== 'gacha' && route.name !== 'closet' && route.name !== 'profile' && route.name !== 'admin' && route.name !== 'join' && route.name !== 'undercover-join' && route.name !== 'shop' && route.name !== 'account' && route.name !== 'rewards' && route.name !== 'christmas' && route.name !== 'newyear' && route.name !== 'friends' && <Background uc={ucRoute} rain={route.name === 'menu'} />}
       <Toasts />
       <XmasLayer route={route.name} inGame={inGame} />
       <FpsMeter />

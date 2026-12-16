@@ -30,16 +30,15 @@ try {
   assert((await p.locator('[data-intro]').count()) === 1, 'the intro plays on the first visit');
   await p.click('text=Skip');
   await p.waitForSelector('[data-intro]', { state: 'detached' });
-  assert((await p.locator('[data-game]').count()) === 8, 'eight game cards on the home screen');
-  assert((await p.locator('[data-shelf="party"] [data-game]').count()) === 5 && (await p.locator('[data-shelf="solo"] [data-game]').count()) === 3, 'two shelves: five to play together, three on your own');
+  assert((await p.locator('[data-game]').count()) === 6, 'six game cards on the home screen');
+  assert((await p.locator('[data-shelf="party"] [data-game]').count()) === 4 && (await p.locator('[data-shelf="solo"] [data-game]').count()) === 2, 'two shelves: four to play together, two on your own');
   assert((await p.locator('[data-today]').count()) >= 3, 'the Today rail has cards');
-  // two columns on a laptop, the odd last card of a shelf centred
+  // two columns on a laptop
   const shelf = p.locator('[data-shelf="party"] [data-game]');
-  for (const k of [0, 1, 4]) { await shelf.nth(k).scrollIntoViewIfNeeded(); await sleep(900); }
+  for (const k of [0, 1, 3]) { await shelf.nth(k).scrollIntoViewIfNeeded(); await sleep(900); }
   const boxes = await shelf.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ x: Math.round(r.x), w: Math.round(r.width) })));
   assert(boxes[0].x < boxes[1].x, 'two cards per row on a laptop');
-  const last = boxes[4], vw = 1280;
-  assert(Math.abs(last.x + last.w / 2 - vw / 2) < 12, 'the odd last card sits in the middle');
+  assert(boxes[2].x < boxes[3].x, 'the second row also holds two cards');
   // the menu
   await p.click('#app-menu');
   await p.waitForSelector('[data-menu]');

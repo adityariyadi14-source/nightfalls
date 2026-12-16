@@ -193,7 +193,7 @@ export function ProfileClassic({ wide }: { wide?: boolean } = {}) {
               {([
                 ['Games', st.games], ['Wins', st.wins], ['Mafia', st.mafiaGames], ['Undercover', st.ucGames],
                 ['Deep Cover best', `${Math.round(dc?.best ?? 0).toLocaleString('id-ID')} m`], ['Deep Cover days', Object.keys(dc?.daily ?? {}).length],
-                ['Case stars', Object.values(prefs.cases?.story ?? {}).reduce((a, n) => a + n, 0)], ['Casino best', (prefs.casino?.best ?? 0).toLocaleString('id-ID')]
+                ['Case stars', Object.values(prefs.cases?.story ?? {}).reduce((a, n) => a + n, 0)], ['Daily cases solved', Object.keys(prefs.cases?.daily ?? {}).length]
               ] as [string, number | string][]).map(([k, v]) => (
                 <div key={k} className="rounded-[10px] bg-white/5 py-2"><div className="px-1 text-[10px] uppercase tracking-[0.2em] text-[#8c8173]">{k === 'Mafia' || k === 'Undercover' ? k : t(k)}</div><div className="font-['Anton'] text-[22px] text-[#f3ece0]">{v}</div></div>
               ))}

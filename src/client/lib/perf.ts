@@ -305,7 +305,7 @@ function restSkin(el: Element, rest: boolean) {
 }
 
 /** menus and hubs may sleep; a game in progress may not */
-const SLEEPY = new Set(['landing', 'profile', 'account', 'gacha', 'closet', 'shop', 'christmas', 'newyear', 'rewards', 'friends', 'stats', 'settings', 'rules', 'menu', 'undercover', 'coldcase', 'sketch', 'cases', 'alibi', 'deepcover', 'casino']);
+const SLEEPY = new Set(['landing', 'profile', 'account', 'gacha', 'closet', 'shop', 'christmas', 'newyear', 'rewards', 'friends', 'stats', 'settings', 'rules', 'menu', 'undercover', 'coldcase', 'sketch', 'cases', 'deepcover']);
 function sleepyRoute() {
   const r = parseHash(window.location.hash) as { name: string; mode?: string; table?: string };
   return SLEEPY.has(r.name) && !r.mode && !r.table;

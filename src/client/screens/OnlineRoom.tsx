@@ -35,7 +35,6 @@ import type { CcActions } from '../coldcase/ColdCase';
 import { validateCc, CC_MIN_PLAYERS } from '../../coldcase/engine';
 import { SketchGame, SkScene, SkSettingsForm } from '../sketch/Sketch';
 import { DeepCoverRoom } from '../deepcover/DeepCoverRoom';
-import { AlibiRoom } from '../alibi/Alibi';
 import type { SkActions } from '../sketch/Sketch';
 import { validateSk, SK_MIN_PLAYERS } from '../../sketch/engine';
 
@@ -74,7 +73,7 @@ export function OnlineRoom() {
       playAgain: () => send({ t: 'playAgain' }),
       leave: () => {
         send({ t: 'leaveRoom' });
-        navigate(room?.gameType === 'undercover' ? '/undercover' : room?.gameType === 'coldcase' ? '/coldcase' : room?.gameType === 'sketch' ? '/sketch' : room?.gameType === 'deepcover' ? '/deepcover' : room?.gameType === 'alibi' ? '/alibi' : '/menu');
+        navigate(room?.gameType === 'undercover' ? '/undercover' : room?.gameType === 'coldcase' ? '/coldcase' : room?.gameType === 'sketch' ? '/sketch' : room?.gameType === 'deepcover' ? '/deepcover' : '/menu');
       }
     }),
     [room?.hostId, online.guestId, online.clockOffset, room?.gameType]
@@ -93,7 +92,6 @@ export function OnlineRoom() {
   }
 
   if (room.gameType === 'deepcover') return <DeepCoverRoom />;
-  if (room.gameType === 'alibi') return <AlibiRoom />;
   if (room.sk && room.status !== 'lobby') {
     const skActions: SkActions = {
       act: (action) => send({ t: 'sk', action }),
@@ -194,12 +192,12 @@ function Lobby() {
         </div>
       )}
       <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {(['mafia', 'undercover', 'coldcase', 'sketch', 'deepcover', 'alibi'] as const).map((g) => {
+        {(['mafia', 'undercover', 'coldcase', 'sketch', 'deepcover'] as const).map((g) => {
           const on = room.gameType === g;
           return (
             <button key={g} type="button" disabled={!isHost} onClick={() => send({ t: 'setGameType', gameType: g })} className={`p-3 text-left transition ${uc ? `paper ${on ? '!bg-[#e4472f] !text-[#fff6e8]' : ''}` : `border-2 ${on ? 'border-accent bg-accent/10' : 'border-line/60 bg-ink/40'}`} ${isHost ? '' : 'cursor-default'}`}>
-              <div className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-wider"><Icon name={g === 'mafia' ? 'mafia' : g === 'coldcase' ? 'key' : g === 'sketch' ? 'photo' : 'eye'} size={15} /> {g === 'coldcase' ? 'Cold Case' : g === 'sketch' ? 'Sketch Artist' : g === 'deepcover' ? 'Deep Cover' : g === 'alibi' ? 'Alibi' : t(g === 'mafia' ? 'Mafia' : 'Undercover')}{on && <Icon name="check" size={13} className="ml-auto text-accent" />}</div>
-              <div className={`mt-0.5 text-[11px] leading-snug ${uc && on ? 'text-[#fff6e8]/85' : 'text-muted'}`}>{t(g === 'mafia' ? 'Secret roles, nights and votes. 4+ players.' : g === 'coldcase' ? 'Ask anything, they answer yes or no. 2+ players.' : g === 'sketch' ? 'One draws, the rest race to guess. 2+ players.' : g === 'deepcover' ? 'Rare answers fly highest. 2–6 players.' : g === 'alibi' ? 'One player was not there. Find them. 3–8 players.' : 'Secret words: find who has a different one. 3+ players.')}</div>
+              <div className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-wider"><Icon name={g === 'mafia' ? 'mafia' : g === 'coldcase' ? 'key' : g === 'sketch' ? 'photo' : 'eye'} size={15} /> {g === 'coldcase' ? 'Cold Case' : g === 'sketch' ? 'Sketch Artist' : g === 'deepcover' ? 'Deep Cover' : t(g === 'mafia' ? 'Mafia' : 'Undercover')}{on && <Icon name="check" size={13} className="ml-auto text-accent" />}</div>
+              <div className={`mt-0.5 text-[11px] leading-snug ${uc && on ? 'text-[#fff6e8]/85' : 'text-muted'}`}>{t(g === 'mafia' ? 'Secret roles, nights and votes. 4+ players.' : g === 'coldcase' ? 'Ask anything, they answer yes or no. 2+ players.' : g === 'sketch' ? 'One draws, the rest race to guess. 2+ players.' : g === 'deepcover' ? 'Rare answers fly highest. 2–6 players.' : 'Secret words: find who has a different one. 3+ players.')}</div>
             </button>
           );
         })}

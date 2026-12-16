@@ -1,7 +1,6 @@
 # Nightfalls — project notes
 
-A single-page web game collection (Mafia, Undercover, Alibi, Cold Case, Sketch Artist, Deep Cover, Case of the Day,
-Casino Heist) played at **nightfalls.my.id**. The owner speaks Indonesian: reply in Indonesian, keep UI strings in
+A single-page web game collection (Mafia, Undercover, Cold Case, Sketch Artist, Deep Cover, Case of the Day) played at **nightfalls.my.id**. The owner speaks Indonesian: reply in Indonesian, keep UI strings in
 English in code and add the Indonesian text to `src/client/lib/i18n-id.ts`.
 
 ## Repositories
@@ -22,7 +21,7 @@ the code) run the authoritative `Room` (`server/room.ts`); clients connect with 
 fall back to peer-to-peer (PeerJS: the host's browser runs the `Room`, `src/client/online/p2p.ts`), and a code the server
 does not know is tried as a peer room. `server/hub.ts` holds what both share (cleaning input, save/restore, actions).
 The optional Node server (`server/index.ts`) still exists. Engines are pure TypeScript under `src/engine` (Mafia), `src/undercover`,
-`src/alibi`, `src/coldcase`, `src/sketch`, `src/cases`, `src/deepcover`, `src/casino`.
+`src/coldcase`, `src/sketch`, `src/cases`, `src/deepcover`.
 
 ## Commands
 - `npm install` (and `cd worker && npm install` for the Worker)
@@ -31,8 +30,8 @@ The optional Node server (`server/index.ts`) still exists. Engines are pure Type
 - `npm run build:pages` — builds `docs/index.html` (the site); `npm run build:artifact` — the preview build
 - e2e (Playwright, headless Chromium): `node scripts/<name>.mjs` (`e2e` serves `dist/`, so run `npm run build` first; the rest serve `docs/index.html` (and any `docs/nf-*.js`) over http) — `smoke`, `ui-e2e`, `e2e` (Mafia), `practice-e2e`,
   `server-e2e` (rooms on the room server: starts `wrangler dev` itself; the host leaves mid-game and nobody reconnects),
-  `p2p-e2e`, `gm-e2e` (host as game master), `uc-e2e`, `cc-e2e`, `sk-e2e`, `cases-e2e`, `casino-e2e`,
-  `deepcover-e2e`, `dc-room-e2e`, `alibi-e2e`, `cloud-e2e` (two devices on a fake Firebase: account switch, sign-out, spending, console edits), `friends-e2e` (two phones: add friends, presence, invite and join), `social-e2e` (friends through a fake Firebase with the rules acted out: add offline, requests, likes), `spectate-e2e` (a latecomer watches a running Mafia game), `profile-e2e` (tap a player in a room: profile, flex skins, like, follow, (+) friend). Room scripts play peer-to-peer by default; set `ROOM_SERVER=http://127.0.0.1:8790` (with
+  `p2p-e2e`, `gm-e2e` (host as game master), `uc-e2e`, `cc-e2e`, `sk-e2e`, `cases-e2e`,
+  `deepcover-e2e`, `dc-room-e2e`, `cloud-e2e` (two devices on a fake Firebase: account switch, sign-out, spending, console edits), `friends-e2e` (two phones: add friends, presence, invite and join), `social-e2e` (friends through a fake Firebase with the rules acted out: add offline, requests, likes), `spectate-e2e` (a latecomer watches a running Mafia game), `profile-e2e` (tap a player in a room: profile, flex skins, like, follow, (+) friend). Room scripts play peer-to-peer by default; set `ROOM_SERVER=http://127.0.0.1:8790` (with
   `cd worker && npx wrangler dev --local --port 8790` running) to play them on the room server instead. Run them one at a time (fixed ports); a failed run can leave
   `scripts/mock-worker.ts` holding port 9051 (`pkill -f mock-worker.ts`).
 - Bump `GAME_VERSION` in `src/shared/protocol.ts` for every release (host and guests must match). Players see it as `VERSION_LABEL`: 149 shows as 14.9.

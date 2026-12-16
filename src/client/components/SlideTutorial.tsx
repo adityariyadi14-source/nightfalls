@@ -11,7 +11,7 @@ import { getPrefs, setPrefs } from '../lib/prefs';
  * two lines of text, page dots, Back / Next, and Skip in the corner. Shown on a player's first
  * visit to a game, and any time from the menu. */
 
-export type TutGame = 'mafia' | 'coldcase' | 'sketch' | 'cases' | 'deepcover' | 'casino' | 'alibi';
+export type TutGame = 'mafia' | 'coldcase' | 'sketch' | 'cases' | 'deepcover';
 interface Slide { art: ReactNode; title: string; body: string }
 
 /** a soft rounded stage for the pictures */
@@ -40,14 +40,6 @@ export const TUTORIALS: Record<TutGame, { name: string; tint: string; slides: Sl
       { art: <Stage from="rgba(255,69,58,0.3)" to="#1a0606"><div className="flex gap-3">{['🙂', '😰', '🙂'].map((f, k) => <Float key={k} d={k}><div className="flex flex-col items-center gap-1"><span className="text-[36px]">{f}</span><span className="rounded-full px-2 text-[12px] font-bold" style={{ background: k === 1 ? '#ff453a' : 'rgba(255,255,255,0.12)' }}>{k === 1 ? '3' : '0'}</span></div></Float>)}</div></Stage>, title: 'Vote someone out', body: 'Tap the player you suspect. Most votes leaves the game. Town wins when the Mafia is gone; the Mafia wins when it is as big as the town.' },
       { art: <Stage from="rgba(217,162,27,0.35)" to="#1a1206"><Float><div className="flex h-36 w-28 flex-col items-center justify-center gap-2 rounded-[10px] border-2 border-[#d9a21b] bg-[#1f1712] p-2 text-center shadow-xl"><div className="text-[28px]">✦</div><div className="text-[12px] font-bold uppercase tracking-[0.1em] text-[#ffe08a]"><T k="Move card" /></div></div></Float></Stage>, title: 'Task Mode: move cards', body: 'Special roles sometimes draw a move card at night. Keep it, or play it on any night. A short task locks it in; stuck after 20 seconds? Skip it.' },
       { art: <Stage from="rgba(120,200,255,0.3)" to="#05101a"><Float><div className="flex flex-col items-center gap-2"><div className="text-[48px]">📺</div><Bubble tone="rgba(120,200,255,0.2)" color="#cfe9ff"><T k="Game master" /></Bubble></div></Float></Stage>, title: 'Playing in one room?', body: 'The host can run the game without playing: they see everything on one screen, roles covered until tapped. Share it to a TV.' }
-    ]
-  },
-  alibi: {
-    name: 'Alibi', tint: '#f5c26b', slides: [
-      { art: <Stage from="rgba(245,194,107,0.35)" to="#1a1206"><Float><div className="rotate-[-3deg] rounded-[4px] bg-[#f4ecdc] px-4 py-3 text-[13px] leading-5 text-[#2a2016] shadow-xl" style={{ fontFamily: "'Special Elite', monospace", maxWidth: 220 }}>Pukul sembilan malam, listrik villa padam. Tiga lilin di atas piano putih…</div></Float></Stage>, title: 'Everyone reads the night', body: 'A short story full of small details: times, colours, names. Read it carefully.' },
-      { art: <Stage from="rgba(255,90,95,0.35)" to="#1a0606"><Float><div className="rounded-[16px] px-5 py-4 text-center" style={{ background: 'linear-gradient(160deg, #5a1418, #1f0708)' }}><div className="text-[40px]">🕵️</div><div className="text-[13px] font-semibold uppercase tracking-[0.1em] text-[#ff9a9e]">Pelaku</div></div></Float></Stage>, title: 'Except the Culprit', body: 'One player secretly gets only the place. They were never there, and have to fake it.' },
-      { art: <Stage from="rgba(245,194,107,0.3)" to="#1a1206"><div className="grid w-56 gap-2">{['Tiga', 'Lima', 'Dua', 'Tujuh'].map((o, k) => <motion.div key={o} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ ...SPRING, delay: 0.1 * k }} className="flex items-center gap-2 rounded-[12px] px-3 py-2 text-[15px]" style={{ background: k === 0 ? 'rgba(48,209,88,0.2)' : 'rgba(255,255,255,0.08)' }}><span className="font-bold">{'ABCD'[k]}</span>{o}{k === 0 && <span className="ml-auto">👥👥</span>}{k === 2 && <span className="ml-auto">👤</span>}</motion.div>)}</div></Stage>, title: 'Answer in secret, reveal together', body: 'Multiple-choice questions about the details. Everyone’s answer is shown at once. The odd one out stands out.' },
-      { art: <Stage from="rgba(255,90,95,0.3)" to="#1a0606"><Float><div className="text-[60px]">☝️</div></Float></Stage>, title: 'Vote out the liar', body: 'Talk it over and vote. Catch the Culprit and the witnesses win. A tie lets them go.' }
     ]
   },
   coldcase: {
@@ -80,13 +72,6 @@ export const TUTORIALS: Record<TutGame, { name: string; tint: string; slides: Sl
       { art: <Stage from="rgba(157,184,255,0.3)" to="#0a1030"><div className="flex gap-3">{[0, 1, 2].map((k) => <Float key={k} d={k} y={14}><div className="text-[40px]">🦋</div></Float>)}</div></Stage>, title: 'Daily, Ascent, or together', body: 'Seven cases a day, a long Ascent, or a room for up to six where every Luna flies at once.' }
     ]
   },
-  casino: {
-    name: 'Casino Heist', tint: '#ff375f', slides: [
-      { art: <Stage from="rgba(255,55,95,0.35)" to="#2a0a14"><div className="flex gap-2 text-[52px]">{['🃏', '🎰', '🎲'].map((e, k) => <Float key={e} d={k}>{e}</Float>)}</div></Stage>, title: 'Four tables', body: 'Blackjack, roulette, slots and dice, played with casino chips (never your coins).' },
-      { art: <Stage from="rgba(255,159,10,0.3)" to="#2a0a14"><div className="w-48"><div className="mb-1 flex justify-between text-[12px] font-semibold text-white/70"><span>Kecurigaan</span><span>73%</span></div><div className="h-2.5 overflow-hidden rounded-full bg-white/15"><motion.div className="h-full rounded-full" style={{ background: 'linear-gradient(90deg, #ff9f0a, #ff453a)' }} initial={{ width: '10%' }} animate={{ width: '73%' }} transition={{ duration: 1.6 }} /></div></div></Stage>, title: 'The house is watching', body: 'Win big and suspicion climbs. Too much, and you are shown the door.' },
-      { art: <Stage from="rgba(255,214,10,0.3)" to="#2a0a14"><Float><div className="text-[64px]">🔐</div></Float></Stage>, title: 'Crack the vault', body: 'When you are ready, try the heist: beat the lock before the guard comes back.' }
-    ]
-  }
 };
 
 export const tutorialSeen = (g: TutGame) => !!getPrefs().tutSeen?.[g];

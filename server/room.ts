@@ -28,15 +28,13 @@ import type { ChatMessage } from '../src/engine';
 import type { Verdict } from '../src/engine';
 import type { GameSettings, GameState } from '../src/engine';
 import type { NightActionKind } from '../src/engine/game';
-import type { AlAction, CcAction, DcAction, SkAction, GameType, LobbyPlayerInfo, MatchRecord, RoomStatus, RoomView, S2C, UcAction } from '../src/shared/protocol';
+import type { CcAction, DcAction, SkAction, GameType, LobbyPlayerInfo, MatchRecord, RoomStatus, RoomView, S2C, UcAction } from '../src/shared/protocol';
 import { buildCcView, ccAccept, ccAnswer, ccAsk, ccGiveUp, ccGuess, ccNext, ccPass, ccRemovePlayer, ccSet, ccTick, createCcGame, defaultCcSettings, sanitizeCcSettings, validateCc } from '../src/coldcase/engine';
 import type { CcSettings, CcState } from '../src/coldcase/engine';
 import { buildSkView, createSkGame, defaultSkSettings, sanitizeSkSettings, skChoose, skClear, skGuess, skRemovePlayer, skStroke, skTick, skUndo, validateSk } from '../src/sketch/engine';
 import type { SkSettings, SkState } from '../src/sketch/engine';
 import { buildDcView, createDcGame, dcChecking, dcEmote, dcGuess, dcNext, dcRemovePlayer, dcSkin, dcTick, DC_MAX_PLAYERS, defaultDcSettings, sanitizeDcSettings, validateDc } from '../src/deepcover/multi';
 import type { DcSettings, DcState } from '../src/deepcover/multi';
-import { alNext, alPick, alRemovePlayer, alTick, alVote, AL_MAX, buildAlView, createAlGame, defaultAlSettings, sanitizeAlSettings, validateAl } from '../src/alibi/engine';
-import type { AlSettings, AlState } from '../src/alibi/engine';
 import { buildUcView, createUcGame, defaultUcSettings, suggestedCounts, ucPoints, sanitizeUcSettings, ucAck, ucAdvance, ucChat, ucClue, ucGuess, ucRemovePlayer, ucTick, ucVote, validateUc } from '../src/undercover/engine';
 import type { UcSettings, UcState } from '../src/undercover/engine';
 
@@ -148,8 +146,6 @@ export class Room {
   sk: SkState | null = null;
   dcSettings: DcSettings = defaultDcSettings();
   dc: DcState | null = null;
-  alSettings: AlSettings = defaultAlSettings();
-  al: AlState | null = null;
   createdAt = Date.now();
   lastActivity = Date.now();
   private dirty = false;
@@ -191,7 +187,6 @@ export class Room {
     }
     if (this.seats.length >= MAX_ONLINE_PLAYERS) return 'This room is full.';
     if (this.gameType === 'deepcover' && this.seats.length >= DC_MAX_PLAYERS ) return 'This room is full.';
-    if (this.gameType === 'alibi' && this.seats.length >= AL_MAX) return 'This room is full.';
     this.seats.push({ id: c.guestId, name: c.name, avatar: c.avatar, photo: c.photo, frame: c.frame, fid: c.fid, connected: true, socket: c.ws, disconnectedAt: null });
     this.touch();
     this.systemToast(`${c.name} joined the room.`, 'info', c.guestId);
@@ -218,8 +213,6 @@ export class Room {
     if (up) up.connected = true;
     const dp = this.dc?.players.find((p) => p.id === c.guestId);
     if (dp) dp.connected = true;
-    const ap = this.al?.players.find((p) => p.id === c.guestId);
-    if (ap) ap.connected = true;
     this.touch();
     return null;
   }
@@ -238,8 +231,6 @@ export class Room {
     if (up) up.connected = false;
     const dp = this.dc?.players.find((p) => p.id === guestId);
     if (dp) dp.connected = false;
-    const ap = this.al?.players.find((p) => p.id === guestId);
-    if (ap) ap.connected = false;
     this.touch();
   }
 
@@ -264,10 +255,6 @@ export class Room {
       dcRemovePlayer(this.dc, guestId, Date.now());
       if (this.dc.phase === 'gameOver') this.status = 'ended';
     }
-    if (this.al && this.status === 'playing') {
-      alRemovePlayer(this.al, guestId, Date.now());
-      if (this.al.phase === 'gameOver') this.status = 'ended';
-    }
     if (this.cc && this.status === 'playing') {
       ccRemovePlayer(this.cc, guestId, Date.now());
       if (this.cc.phase === 'gameOver') this.status = 'ended';
@@ -279,7 +266,6 @@ export class Room {
       if (this.cc) this.cc.players.forEach((p) => (p.isHost = p.id === this.hostId));
       if (this.sk) this.sk.players.forEach((p) => (p.isHost = p.id === this.hostId));
       if (this.dc) this.dc.players.forEach((p) => (p.isHost = p.id === this.hostId));
-      if (this.al) this.al.players.forEach((p) => (p.isHost = p.id === this.hostId));
     }
     this.systemToast(`${s.name} ${reason === 'kicked' ? 'was removed from' : 'left'} the room.`, 'warn');
     this.touch();
@@ -297,8 +283,7 @@ export class Room {
   setGameType(by: string, type: GameType): string | null {
     if (by !== this.hostId) return 'Only the host can choose the game.';
     if (this.status === 'playing') return 'Cannot switch games mid-game.';
-    if (type !== 'mafia' && type !== 'undercover' && type !== 'coldcase' && type !== 'sketch' && type !== 'deepcover' && type !== 'alibi') return 'Unknown game.';
-    if (type === 'alibi' && this.seats.length > AL_MAX) return `Alibi fits at most ${AL_MAX} players.`;
+    if (type !== 'mafia' && type !== 'undercover' && type !== 'coldcase' && type !== 'sketch' && type !== 'deepcover') return 'Unknown game.';
     if (type === 'deepcover' && this.seats.length > DC_MAX_PLAYERS) return `Deep Cover fits at most ${DC_MAX_PLAYERS} players.`;
     this.gameType = type;
     this.touch();
@@ -320,30 +305,6 @@ export class Room {
     this.skSettings = sanitizeSkSettings(this.skSettings, patch ?? {});
     this.touch();
     return null;
-  }
-
-  updateAlSettings(by: string, patch: Partial<AlSettings>): string | null {
-    if (by !== this.hostId) return 'Only the host can change settings.';
-    if (this.status === 'playing') return 'Cannot change settings mid-game.';
-    this.alSettings = sanitizeAlSettings(this.alSettings, patch ?? {});
-    this.touch();
-    return null;
-  }
-
-  alAction(id: string, action: AlAction): string | null {
-    const g = this.al;
-    if (!g || this.status !== 'playing') return 'No game.';
-    const now = Date.now();
-    let err: string | null = null;
-    switch (action?.a) {
-      case 'pick': err = alPick(g, id, Number(action.option), now); break;
-      case 'vote': err = alVote(g, id, String(action.target ?? ''), now); break;
-      case 'next': err = alNext(g, id, now); break;
-      default: err = 'Unknown action.';
-    }
-    if (g.phase === 'gameOver') this.status = 'ended';
-    if (!err) this.touch();
-    return err;
   }
 
   updateDcSettings(by: string, patch: Partial<DcSettings>): string | null {
@@ -506,16 +467,6 @@ export class Room {
     this.tutorial = false;
     if (this.status === 'playing') return 'Game already running.';
     const players = this.seats.filter((s) => s.connected);
-    if (this.gameType === 'alibi') {
-      const err = validateAl(players.length);
-      if (err) return err;
-      this.seats = players;
-      this.game = null; this.uc = null; this.cc = null; this.sk = null; this.dc = null;
-      this.al = createAlGame(players.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, isHost: s.id === this.hostId, connected: true })), this.alSettings, Date.now());
-      this.status = 'playing';
-      this.touch();
-      return null;
-    }
     if (this.gameType === 'deepcover') {
       const err = validateDc(players.length);
       if (err) return err;
@@ -594,7 +545,6 @@ export class Room {
     this.cc = null;
     this.sk = null;
     this.dc = null;
-    this.al = null;
     this.status = 'lobby';
     this.lobbyChat = [];
     this.seats = this.seats.filter((s) => s.connected);
@@ -704,10 +654,6 @@ export class Room {
       if (skTick(this.sk, now)) this.touch();
       if (this.sk.phase === 'gameOver') this.status = 'ended';
     }
-    if (this.al && this.status === 'playing') {
-      if (alTick(this.al, now)) this.touch();
-      if (this.al.phase === 'gameOver') this.status = 'ended';
-    }
     if (this.dc && this.status === 'playing') {
       if (dcTick(this.dc, now)) this.touch();
       if (this.dc.phase === 'gameOver') this.status = 'ended';
@@ -786,8 +732,6 @@ export class Room {
       sk: this.sk ? buildSkView(this.sk, forId) : null,
       dcSettings: this.dcSettings,
       dc: this.dc ? buildDcView(this.dc, forId) : null,
-      alSettings: this.alSettings,
-      al: this.al ? buildAlView(this.al, forId) : null,
       chat: this.lobbyChat,
       code: this.code,
       isPublic: this.isPublic,
@@ -798,7 +742,7 @@ export class Room {
       settings: this.settings,
       game,
       serverNow: Date.now(),
-      maxPlayers: this.gameType === 'deepcover' ? DC_MAX_PLAYERS : this.gameType === 'alibi' ? AL_MAX : MAX_ONLINE_PLAYERS
+      maxPlayers: this.gameType === 'deepcover' ? DC_MAX_PLAYERS : MAX_ONLINE_PLAYERS
     };
   }
 

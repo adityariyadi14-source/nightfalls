@@ -38,14 +38,12 @@ const G = {
   sketch: <svg viewBox="0 0 32 32" className="h-full w-full"><path {...stroke} d="M21 5.5 26.5 11 12 25.5 5 27l1.5-7L21 5.5Z" /><path {...stroke} d="m18 8.5 5.5 5.5" /></svg>,
   cases: <svg viewBox="0 0 32 32" className="h-full w-full"><path {...stroke} d="M4 9.5C4 8 5 7 6.5 7H12l2.5 3h11c1.4 0 2.5 1.1 2.5 2.5v11c0 1.4-1.1 2.5-2.5 2.5h-19C5 26 4 25 4 23.5v-14Z" /><path {...stroke} d="m12 18 3 3 5.5-6" /></svg>,
   deepcover: <svg viewBox="0 0 32 32" className="h-full w-full"><path {...stroke} d="M22 4.5A11.5 11.5 0 1 0 27.5 22 9 9 0 0 1 22 4.5Z" /><path {...stroke} strokeWidth={1.8} d="M13 19c-2.5-2.5-5.5-2-6 0s3 3 6 0Zm0 0c2.5-2.5 5.5-2 6 0s-3 3-6 0Zm0 0v3" /></svg>,
-  alibi: <svg viewBox="0 0 32 32" className="h-full w-full"><circle {...stroke} cx="16" cy="16" r="11" /><path {...stroke} d="M16 9v7l4.5 3" /><path {...stroke} d="M10 27l-2 3M22 27l2 3" /></svg>,
-  casino: <svg viewBox="0 0 32 32" className="h-full w-full"><circle {...stroke} cx="16" cy="16" r="11" /><circle {...stroke} cx="16" cy="16" r="6" /><path {...stroke} d="M16 5v4M16 23v4M5 16h4M23 16h4M8.2 8.2l2.8 2.8M21 21l2.8 2.8M8.2 23.8 11 21M21 11l2.8-2.8" /></svg>
 };
 
 /** which shelf each game sits on */
-const SHELF: Record<string, 'party' | 'solo'> = { mafia: 'party', undercover: 'party', alibi: 'party', coldcase: 'party', sketch: 'party', deepcover: 'solo', cases: 'solo', casino: 'solo' };
-/** the seven icons, for the intro */
-export const GAME_ICONS = [['#ff453a', 'mafia'], ['#ff9f0a', 'undercover'], ['#8fb8ff', 'deepcover'], ['#64d2ff', 'coldcase'], ['#ff9f5a', 'sketch'], ['#30d158', 'cases'], ['#ff375f', 'casino']] as const;
+const SHELF: Record<string, 'party' | 'solo'> = { mafia: 'party', undercover: 'party', coldcase: 'party', sketch: 'party', deepcover: 'solo', cases: 'solo' };
+/** the six icons, for the intro */
+export const GAME_ICONS = [['#ff453a', 'mafia'], ['#ff9f0a', 'undercover'], ['#8fb8ff', 'deepcover'], ['#64d2ff', 'coldcase'], ['#ff9f5a', 'sketch'], ['#30d158', 'cases']] as const;
 export const GLYPHS = G;
 
 function games(): GameCard[] {
@@ -53,11 +51,9 @@ function games(): GameCard[] {
     { modes: t('Online · one phone · bots'), id: 'mafia', to: '/menu', name: 'Mafia', kicker: t('Party · 4–15 players'), pitch: t('Secret roles. Every night someone dies, every day the town votes. Lie well and survive until morning.'), from: '#3a0b12', to2: '#120507', tint: '#ff453a', glyph: G.mafia },
     { modes: t('Online · one phone'), id: 'undercover', to: '/undercover', name: 'Undercover', kicker: t('Party · 3+ players'), pitch: t('Everyone gets a secret word. One of you got a different one. Give clues, spot the odd one out, vote them away.'), from: '#3b2a12', to2: '#140f08', tint: '#ff9f0a', glyph: G.undercover },
     { modes: t('Daily · Ascent · Rooms'), id: 'deepcover', to: '/deepcover', name: 'Deep Cover', kicker: t('Daily · solo or up to 6'), pitch: t('Help Luna the moth fly to the red moon. Rare answers send her soaring. Now with rooms: fly together.'), from: '#1b2a55', to2: '#070a1a', tint: '#8fb8ff', glyph: G.deepcover, isNew: true },
-    { modes: t('Rooms · Daily Witness'), id: 'alibi', to: '/alibi', name: 'Alibi', kicker: t('Party · 3–8 players'), pitch: t('Everyone read what happened that night, except one. Answer the details together and catch the liar.'), from: '#3a2a10', to2: '#120c05', tint: '#f5c26b', glyph: G.alibi, isNew: true },
     { modes: t('Online · one phone'), id: 'coldcase', to: '/coldcase', name: 'Cold Case', kicker: t('Party · 2+ players'), pitch: t('Someone hides a word. Ask anything; they can only answer yes, no, maybe or don’t know.'), from: '#16324a', to2: '#081019', tint: '#64d2ff', glyph: G.coldcase },
     { modes: t('Online · one phone'), id: 'sketch', to: '/sketch', name: 'Sketch Artist', kicker: t('Party · 2+ players'), pitch: t('One player draws the word, live. Everyone else races to name it. Faster guesses, more points.'), from: '#44230f', to2: '#140a05', tint: '#ff9f5a', glyph: G.sketch },
     { modes: t('Story · daily case'), id: 'cases', to: '/cases', name: 'Case of the Day', kicker: t('Solo · logic'), pitch: t('A detective story in six cases, then a new logic case every day. Read the clues, fill the grid, name the culprit.'), from: '#173a26', to2: '#07120b', tint: '#30d158', glyph: G.cases },
-    { modes: t('Four tables · the vault'), id: 'casino', to: '/casino', name: 'Casino Heist', kicker: t('Solo · chips'), pitch: t('Blackjack, roulette, slots and dice. Win big and the house starts watching, then crack the vault.'), from: '#44112a', to2: '#14050c', tint: '#ff375f', glyph: G.casino }
   ];
 }
 
@@ -184,14 +180,12 @@ export function Home() {
   const coins = wallet().coins;
   const dkey = todayKey();
   const dcDay = prefs.deepcover?.daily?.[dkey];
-  const alDay = prefs.alibi?.daily?.[dkey];
   type TodayItem = { id: string; kicker: string; title: string; sub: string; art: string; bg: string; go: () => void };
   const today_items: TodayItem[] = [
     ...(xmasOn() ? [{ id: 'xmas', kicker: t('Christmas event'), title: adventClaimable() ? t('Door {n} is waiting', { n: adventToday() }) : t('Christmas in Nightfalls'), sub: adventToday() ? t('Advent calendar · {n} days to Christmas', { n: 25 - adventToday() }) : t('Present hunt and the Christmas shop'), art: '🎄', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(255,217,138,0.45), transparent 60%), linear-gradient(150deg, #8a1020, #0f3d1d)', go: () => navigate('/christmas') }] : []),
     ...(nyOn() || exchangeOn() ? [{ id: 'ny', kicker: t('New Year'), title: nyStruck() ? t('Happy New Year {y}!', { y: NY_YEAR }) : nyOn() ? t('Countdown to {y}', { y: NY_YEAR }) : t('Year-end exchange'), sub: nyStruck() ? t('Your gift and your year in Nightfalls') : t('Gingerbread into Stardust and Fates · Your year in Nightfalls'), art: '🎆', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(255,210,74,0.4), transparent 60%), linear-gradient(150deg, #3a2a7a, #0a0820)', go: () => navigate('/newyear') }] : []),
     ...(waiting ? [{ id: 'bonus', kicker: t('Daily bonus'), title: t('Catch the fireflies'), sub: t('Day {n} of 7 · extra Stardust', { n: streakState().next }), art: '✨', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(255,214,10,0.45), transparent 60%), linear-gradient(150deg, #3a2a06, #120c02)', go: () => setCatching(true) }] : []),
     { id: 'dc', kicker: 'Deep Cover · ' + t('Daily'), title: dcDay ? `${dcDay.depth.toLocaleString('id-ID')} m` : t('Seven new cases'), sub: dcDay ? (dcDay.placed?.rank ? t('#{rank} of {total} today', { rank: dcDay.placed.rank, total: dcDay.placed.total }) : t('See today’s board')) : t('Fly Luna to the red moon'), art: '🌙', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(143,184,255,0.45), transparent 60%), linear-gradient(150deg, #1b2a55, #070a1a)', go: () => navigate(dcDay ? '/deepcover-board' : '/deepcover-daily') },
-    { id: 'al', kicker: 'Alibi · ' + t('Daily Witness'), title: alDay ? `${alDay.score}/${alDay.of}` : t('A new night to remember'), sub: alDay ? t('A new night at midnight.') : t('Read it once, answer from memory'), art: '🕯️', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(245,194,107,0.42), transparent 60%), linear-gradient(150deg, #3a2a10, #120c05)', go: () => navigate(alDay ? '/alibi' : '/alibi-daily') },
     { id: 'cases', kicker: 'Case of the Day', title: t('Today’s case'), sub: t('Read the clues, name the culprit'), art: '🗂️', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(48,209,88,0.38), transparent 60%), linear-gradient(150deg, #173a26, #07120b)', go: () => navigate('/cases') },
     ...events.map((b) => { const ms = (b.endsAt ?? 0) - Date.now(); const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000); return { id: 'ev-' + b.id, kicker: t('Event'), title: t(b.name), sub: t('Limited banner · ends in {d}d {h}h', { d, h }), art: b.id === 'xmas' ? '🎄' : '🌠', bg: b.id === 'xmas' ? 'radial-gradient(90% 90% at 90% 0%, rgba(255,224,138,0.4), transparent 60%), radial-gradient(70% 70% at 10% 100%, rgba(224,27,56,0.4), transparent 65%), linear-gradient(150deg, #0f3d24, #06140c)' : 'radial-gradient(90% 90% at 90% 0%, rgba(191,90,242,0.45), transparent 60%), linear-gradient(150deg, #2a1240, #0c0614)', go: () => { openWishOn(b.id); navigate('/wish'); } }; })
   ];
@@ -265,7 +259,7 @@ export function Home() {
         )}
 
         {/* the games, in two shelves; two up on wide screens, an odd last one in the middle */}
-        {revealed && ([['party', t('Play together'), t('One phone or a room code')], ['solo', t('On your own'), t('Daily puzzles and the casino')]] as const).map(([sec, title, sub]) => (
+        {revealed && ([['party', t('Play together'), t('One phone or a room code')], ['solo', t('On your own'), t('Daily puzzles and stories')]] as const).map(([sec, title, sub]) => (
           <section key={sec} data-shelf={sec} className="mt-9">
             <div className="mb-3 flex items-baseline justify-between"><h2 className="text-[22px] font-bold tracking-[-0.02em]" style={{ fontFamily: IOS.display }}>{title}</h2><span className="text-[13px]" style={{ color: IOS.label2 }}>{sub}</span></div>
             <div className="flex flex-wrap justify-center gap-5">

@@ -1,5 +1,5 @@
 /** Bump on every release: host and guests must run the same game rules. */
-export const GAME_VERSION = 226;
+export const GAME_VERSION = 227;
 /** How the version is shown to players: 151 reads as 15.1. */
 export const VERSION_LABEL = `${Math.floor(GAME_VERSION / 10)}.${GAME_VERSION % 10}`;
 
@@ -9,10 +9,8 @@ import type { UcSettings, UcView } from '../undercover/engine';
 import type { CcAnswer, CcKind, CcSettings, CcView } from '../coldcase/engine';
 import type { SkSettings, SkStroke, SkView } from '../sketch/engine';
 import type { DcSettings, DcView } from '../deepcover/multi';
-import type { AlSettings, AlView } from '../alibi/engine';
 
-export type GameType = 'mafia' | 'undercover' | 'coldcase' | 'sketch' | 'deepcover' | 'alibi';
-export type AlAction = { a: 'pick'; option: number } | { a: 'vote'; target: string } | { a: 'next' };
+export type GameType = 'mafia' | 'undercover' | 'coldcase' | 'sketch' | 'deepcover';
 export type DcAction = { a: 'guess'; text: string; ai?: { name: string; tier: number } | null } | { a: 'checking'; off?: boolean } | { a: 'emote'; e: string } | { a: 'skin'; skin: string } | { a: 'next' };
 export type SkAction = { a: 'choose'; index: number } | { a: 'stroke'; stroke: SkStroke } | { a: 'undo' } | { a: 'clear' } | { a: 'guess'; text: string };
 export type CcAction = { a: 'set'; kind: CcKind; secret: string; hint?: string } | { a: 'ask'; text: string } | { a: 'answer'; answer: CcAnswer } | { a: 'guess'; text: string } | { a: 'accept' } | { a: 'giveup' } | { a: 'next' } | { a: 'pass' };
@@ -58,8 +56,6 @@ export interface RoomView {
   sk: SkView | null;
   dcSettings: DcSettings;
   dc: DcView | null;
-  alSettings: AlSettings;
-  al: AlView | null;
   /** Lobby chat (before a game exists). */
   chat: ChatMessage[];
   serverNow: number;
@@ -110,8 +106,6 @@ export type C2S =
   | { t: 'sk'; action: SkAction }
   | { t: 'updateDcSettings'; settings: Partial<DcSettings> }
   | { t: 'dc'; action: DcAction }
-  | { t: 'updateAlSettings'; settings: Partial<AlSettings> }
-  | { t: 'al'; action: AlAction }
   | { t: 'updateProfile'; name: string; avatar: number; photo?: string | null; frame?: string | null; fid?: string | null }
   | { t: 'kick'; playerId: string }
   | { t: 'startGame' }

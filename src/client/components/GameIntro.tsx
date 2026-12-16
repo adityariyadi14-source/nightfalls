@@ -10,7 +10,7 @@ import { isCalm } from '../lib/motion';
  * name comes in letter by letter over a line of its colour, a short line sets the mood, and the card
  * slides away. Tap to skip. Automated test browsers skip it unless a test asks for it. */
 
-export type IntroGame = 'mafia' | 'undercover' | 'coldcase' | 'sketch' | 'cases' | 'deepcover' | 'casino' | 'alibi';
+export type IntroGame = 'mafia' | 'undercover' | 'coldcase' | 'sketch' | 'cases' | 'deepcover';
 const LOOK: Record<IntroGame, { name: string; line: string; color: string; bg: string; sound: () => void }> = {
   mafia: { name: 'MAFIA', line: 'Trust no one after dark.', color: '#ff453a', bg: 'radial-gradient(60% 60% at 50% 45%, #3a0a10, #050203 75%)', sound: () => sfx.stab() },
   undercover: { name: 'UNDERCOVER', line: 'One of you has a different word.', color: '#ffb13d', bg: 'radial-gradient(60% 60% at 50% 45%, #3a2410, #060402 75%)', sound: () => sfx.stamp() },
@@ -18,8 +18,6 @@ const LOOK: Record<IntroGame, { name: string; line: string; color: string; bg: s
   sketch: { name: 'SKETCH ARTIST', line: 'Draw what the witness saw.', color: '#ff9f5a', bg: 'radial-gradient(60% 60% at 50% 45%, #3a1e0e, #060302 75%)', sound: () => sfx.pencil() },
   cases: { name: 'CASE OF THE DAY', line: 'One case. Every day.', color: '#30d158', bg: 'radial-gradient(60% 60% at 50% 45%, #0b2a16, #020603 75%)', sound: () => sfx.paper() },
   deepcover: { name: 'DEEP COVER', line: 'Fly Luna to the red moon.', color: '#8fb8ff', bg: 'radial-gradient(60% 60% at 50% 45%, #121c44, #02030a 75%)', sound: () => sfx.oracle() },
-  casino: { name: 'CASINO HEIST', line: 'The house is always watching.', color: '#ff375f', bg: 'radial-gradient(60% 60% at 50% 45%, #3a0a1a, #050203 75%)', sound: () => sfx.chip() },
-  alibi: { name: 'ALIBI', line: 'Everyone remembers. One of you lies.', color: '#f5c26b', bg: 'radial-gradient(60% 60% at 50% 45%, #3a2a10, #060402 75%)', sound: () => sfx.flame() }
 };
 
 const seen = (g: IntroGame) => { try { return sessionStorage.getItem(`nightfall.gintro.${g}`) === '1'; } catch { return false; } };

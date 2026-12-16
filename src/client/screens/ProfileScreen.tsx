@@ -42,7 +42,7 @@ export function numbers() {
   return {
     games: s.games, wins: s.wins, rate: s.games ? Math.round((s.wins / s.games) * 100) : 0, online: s.onlineGames,
     mafia: s.mafiaGames, uc: s.ucGames, streak, dcBest: dc?.best ?? 0, dcDays: days.length, eclipses,
-    caseStars, caseDays, casinoBest: p.casino?.best ?? 0, heists: p.casino?.heists ?? 0,
+    caseStars, caseDays,
     owned: wallet().owned.length, of: FRAMES.length
   };
 }
@@ -133,8 +133,7 @@ function ProfileModern({ wide }: { wide?: boolean }) {
     [t('Deep Cover best'), `${fmt(n.dcBest)} m`, '#9db8ff'], [t('Daily streak'), `${n.streak} 🔥`, '#ff9f0a'],
     [t('Eclipse answers'), String(n.eclipses), '#ffe7a8'], [t('Deep Cover days'), String(n.dcDays), '#9db8ff'],
     [t('Mafia games'), String(n.mafia), '#ff453a'], [t('Undercover games'), String(n.uc), '#ff9f0a'],
-    [t('Case stars'), `${n.caseStars} ★`, '#30d158'], [t('Daily cases solved'), String(n.caseDays), '#30d158'],
-    [t('Casino best'), fmt(n.casinoBest), '#ff375f'], [t('Vaults cracked'), String(n.heists), '#ff375f']
+    [t('Case stars'), `${n.caseStars} ★`, '#30d158'], [t('Daily cases solved'), String(n.caseDays), '#30d158']
   ];
   return (
     <div className="relative min-h-full" style={{ background: 'radial-gradient(80% 45% at 50% 0%, rgba(94,92,230,0.22), transparent 70%), linear-gradient(180deg, #07070f, #000 70%)' }}>
