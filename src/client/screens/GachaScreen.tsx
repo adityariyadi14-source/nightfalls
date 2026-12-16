@@ -1025,6 +1025,10 @@ function EndsIn({ end }: { end?: number }) {
 /** a Christmas skin from Silent Night (the slot's own banner text would name the wrong banner) */
 const isSilentNight = (id?: string | null) => !!id && BANNERS.find((b) => b.id === 'xmas')!.featured.includes(id);
 const BANNER_LOOK: Record<BannerId, { bg: string; glow: string; accent: string }> = {
+  sunkiss: { bg: 'radial-gradient(55% 45% at 72% 30%, rgba(255,214,122,0.55), transparent 60%), radial-gradient(70% 60% at 20% 85%, rgba(255,90,122,0.40), transparent 65%), linear-gradient(170deg, #7a2a3a, #3a1430 55%, #0e1a3a)', glow: '#ffb04a', accent: '#ff6a8a' },
+  aether: { bg: 'radial-gradient(60% 55% at 70% 22%, rgba(234,246,255,0.45), transparent 60%), radial-gradient(70% 60% at 20% 85%, rgba(242,213,138,0.28), transparent 65%), linear-gradient(170deg, #2a4a8a, #1a2a5a 55%, #0a1230)', glow: '#bfe6ff', accent: '#f2d58a' },
+  ocean: { bg: 'radial-gradient(60% 55% at 72% 22%, rgba(138,216,255,0.45), transparent 60%), radial-gradient(70% 60% at 20% 85%, rgba(255,179,200,0.30), transparent 65%), linear-gradient(175deg, #0a4a7a, #062a4a 55%, #021428)', glow: '#8ad8ff', accent: '#ffb3c8' },
+  bloodmoon: { bg: 'radial-gradient(45% 40% at 72% 24%, rgba(255,58,58,0.55), transparent 60%), radial-gradient(70% 60% at 20% 85%, rgba(106,96,128,0.40), transparent 65%), linear-gradient(170deg, #2a0810, #140408 55%, #050204)', glow: '#ff5a5a', accent: '#c8c0d8' },
   abyss: { bg: 'radial-gradient(60% 60% at 70% 20%, rgba(122,255,230,0.28), transparent 60%), radial-gradient(60% 60% at 20% 80%, rgba(255,154,230,0.25), transparent 65%), linear-gradient(175deg, #06244a, #04122a 55%, #01040c)', glow: '#7affe6', accent: '#3a7aff' },
   lantern: { bg: 'radial-gradient(55% 50% at 75% 20%, rgba(255,210,90,0.38), transparent 60%), radial-gradient(70% 60% at 15% 90%, rgba(212,20,44,0.45), transparent 65%), linear-gradient(165deg, #5a0812, #2a0408 55%, #0c0204)', glow: '#ffb03a', accent: '#ffd25a' },
   masquerade: { bg: 'radial-gradient(45% 45% at 72% 22%, rgba(255,58,74,0.42), transparent 60%), radial-gradient(60% 50% at 20% 85%, rgba(226,176,74,0.22), transparent 65%), linear-gradient(170deg, #2a0410, #12020a 55%, #050104)', glow: '#ff4a5a', accent: '#e2b04a' },
@@ -1138,7 +1142,7 @@ function BannerInfo({ banner, onClose }: { banner: Banner; onClose: () => void }
               <li>• {t('Mythical guaranteed within {n} pulls. From pull {m} the chance climbs fast, so most land between 70 and 80.', { n: MYTHIC_PITY, m: MYTHIC_SOFT })}</li>
               {banner.endsAt && <li>• {canPick(banner) ? t('50/50: a Mythical here may be a standard one. If so, the next is guaranteed to be featured.') : t('50/50: win it and you get one of this banner’s Mythicals at random (no pick here). Lose it and the next one is guaranteed to be featured.')}</li>}
               <li data-pity-rule>• {t(PITY_TEXT[pityRule(banner)])}</li>
-              {banner.track && <li>• {t(banner.track === 'fortnight' ? 'A 2-week banner: a new one with three new Mythicals every 14 days.' : 'A 21-day banner: the grandest frames, one new banner every 21 days. Pick the Mythical you want.')}</li>}
+              {banner.track && <li>• {t(banner.track === 'fortnight' ? 'A limited banner with three new Mythicals: win the 50/50 and one of them comes at random.' : 'A limited banner with the grandest frames. Pick the Mythical you want.')}</li>}
               <li>• {t('Ten pulls always include a Rare or better.')}</li>
               <li>• {t('Duplicates become shards: trade them for Fates or upgrade your frames.')}</li>
             </ul>
@@ -1157,7 +1161,7 @@ const PITY_TEXT = {
 } as const;
 const PITY_SHORT = { limited: 'Shared by every limited banner · carries over', standard: 'Mythical pity: this banner’s own', own: 'This banner’s own pity' } as const;
 /** Small label on a banner tile: Standard, Limited, or which part of the frame rotation it is. */
-const bannerTag = (b: Banner) => (b.track === 'fortnight' ? t('2 weeks') : b.track === 'triweek' ? t('21 days') : b.endsAt ? t('Limited') : t('Standard'));
+const bannerTag = (b: Banner) => (b.endsAt ? t('Limited') : t('Standard'));
 
 /** Every wish, newest first: when, where, what came, and at which pity. */
 function WishHistory({ onClose, classic }: { onClose: () => void; classic?: boolean }) {
@@ -1266,7 +1270,7 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
           <div className="nf-spin pointer-events-none absolute right-[-30%] top-[-30%] h-[130%] w-[130%] sm:right-[-40%]" style={{ background: `repeating-conic-gradient(from 0deg at 50% 50%, ${look.glow}26 0 5deg, transparent 5deg 15deg)`, WebkitMaskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)', maskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)' }} />
           <div className={`relative grid gap-2 p-5 ${heroes.length > 1 ? 'grid-cols-1' : 'grid-cols-[1fr_auto]'} sm:grid-cols-2 sm:items-center`}>
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.3em] text-white/75"><FateIcon size={14} kind={fateFor(bannerId)} /> {banner.track === 'fortnight' ? t('2-week banner') : banner.track === 'triweek' ? t('21-day banner') : banner.endsAt ? t('Limited banner') : t(SLOT_BANNER_LABEL[banner.slot])}</div>
+              <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.3em] text-white/75"><FateIcon size={14} kind={fateFor(bannerId)} /> {banner.endsAt ? t('Limited banner') : t(SLOT_BANNER_LABEL[banner.slot])}</div>
               <div className="mt-1 text-[clamp(1.9rem,8vw,2.8rem)] font-extrabold leading-[1] tracking-[-0.03em] text-white" style={{ fontFamily: IOS.display, textShadow: `0 4px 30px ${look.accent}` }}>{t(banner.name)}</div>
               {!!banner.endsAt && open && (
                 <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/45 px-3 py-1 text-[12px] text-white">
@@ -1837,7 +1841,7 @@ function WishTabClassic({ game, setGame, bannerId, setBannerId, pity, mpity, gua
           <div className="nf-spin pointer-events-none absolute right-[-30%] top-[-30%] h-[130%] w-[130%] sm:right-[-40%]" style={{ background: `repeating-conic-gradient(from 0deg at 50% 50%, ${look.glow}26 0 5deg, transparent 5deg 15deg)`, WebkitMaskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)', maskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)' }} />
           <div className={`relative grid gap-2 p-5 ${heroes.length > 1 ? 'grid-cols-1' : 'grid-cols-[1fr_auto]'} sm:grid-cols-2 sm:items-center`}>
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.3em] text-white/75"><FateIcon size={14} kind={fateFor(bannerId)} /> {banner.track === 'fortnight' ? t('2-week banner') : banner.track === 'triweek' ? t('21-day banner') : banner.endsAt ? t('Limited banner') : t(SLOT_BANNER_LABEL[banner.slot])}</div>
+              <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.3em] text-white/75"><FateIcon size={14} kind={fateFor(bannerId)} /> {banner.endsAt ? t('Limited banner') : t(SLOT_BANNER_LABEL[banner.slot])}</div>
               <div className="mt-1 font-['Anton'] text-[clamp(1.9rem,8.5vw,3.2rem)] uppercase leading-[0.9] tracking-wide text-white" style={{ textShadow: `0 0 24px ${look.accent}` }}>{t(banner.name)}</div>
               {!!banner.endsAt && open && (
                 <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/45 px-3 py-1 text-[12px] text-white">

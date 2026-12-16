@@ -13,8 +13,9 @@ import { LunaCons } from './LunaCons';
 export const LUNA_DEFAULT: MothSkin = { w1: '#f1ecff', w2: '#b8c6ff', edge: '#8e97d8', spot: '#7380f0', body: '#f6f2ff', eye: '#1b1530', glow: '#cfe3ff' };
 
 /** the skins that put on an idle show and leave a trail */
-export const hasShow = (s?: MothSkin) => s?.fx === 'skull' || s?.fx === 'fire' || s?.fx === 'owl' || s?.fx === 'bunny' || s?.fx === 'kitty' || s?.fx === 'bat';
-export const hasTrail = (s?: MothSkin) => hasShow(s) || s?.fx === 'firefly' || s?.fx === 'xmas' || s?.fx === 'lantern';
+const SHOWS = new Set(['skull', 'fire', 'owl', 'bunny', 'kitty', 'bat', 'whale', 'seahorse', 'werewolf', 'vampire']);
+export const hasShow = (s?: MothSkin) => !!s?.fx && SHOWS.has(s.fx);
+export const hasTrail = (s?: MothSkin) => hasShow(s) || s?.fx === 'firefly' || s?.fx === 'xmas' || s?.fx === 'lantern' || s?.fx === 'shrimp' || s?.fx === 'coral';
 
 /** A small skull, for the Death's-head. */
 const SKULL = 'M0 -5 C3 -5 5 -3 5 0 C5 2 4 3 3 3.5 L3 5 L-3 5 L-3 3.5 C-4 3 -5 2 -5 0 C-5 -3 -3 -5 0 -5 Z M-2.2 -0.8 a1.3 1.4 0 1 0 0.01 0 Z M2.2 -0.8 a1.3 1.4 0 1 0 0.01 0 Z';
@@ -28,6 +29,10 @@ export function Luna(p: P) {
   if (s.shape === 'bunny') return <Bunny {...p} s={s} />;
   if (s.shape === 'kitty') return <Kitty {...p} s={s} />;
   if (s.shape === 'bat') return <Bat {...p} s={s} />;
+  if (s.shape === 'whale') return <Whale {...p} s={s} />;
+  if (s.shape === 'seahorse') return <Seahorse {...p} s={s} />;
+  if (s.shape === 'shrimp') return <Shrimp {...p} s={s} />;
+  if (s.shape === 'werewolf') return <Werewolf {...p} s={s} />;
   return <Moth {...p} s={s} />;
 }
 
@@ -90,6 +95,39 @@ function Moth({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fly
           </g>
         </>
       )}
+      {s.fx === 'bubble' && [[-46, -22, 4], [-34, -30, 2.6], [-50, -10, 2], [-26, -18, 3], [-30, 20, 3.4], [-22, 34, 2.2], [-36, 30, 1.8]].map(([x, y, r], k) => (
+        <g key={`bb${k}`}><circle cx={x} cy={y} r={r} fill="#fff" fillOpacity="0.15" stroke="#fff" strokeWidth="0.7" strokeOpacity="0.85" /><circle cx={x - r * 0.35} cy={y - r * 0.35} r={r * 0.3} fill="#fff" /></g>
+      ))}
+      {s.fx === 'coral' && (
+        <>
+          {/* branching coral growing from the hind wing, with a little starfish */}
+          <path d="M-12 44 C-14 34 -20 30 -22 22 M-18 32 C-24 30 -28 26 -30 20 M-21 26 C-20 20 -16 16 -14 12 M-26 28 C-32 30 -36 28 -38 24" stroke="#ff8a5a" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+          {[[-22, 22], [-30, 20], [-14, 12], [-38, 24]].map(([x, y], k) => <circle key={`co${k}`} cx={x} cy={y} r="1.8" fill="#fff4e8" />)}
+          <path d="M-42 -20 l1.2 3 l3.2 0.2 l-2.4 2 l0.8 3.2 l-2.8 -1.8 l-2.8 1.8 l0.8 -3.2 l-2.4 -2 l3.2 -0.2 Z" fill="#ffb07a" stroke="#c8603a" strokeWidth="0.5" />
+        </>
+      )}
+      {s.fx === 'wolfsbane' && [[-44, -22], [-30, -30], [-22, -14], [-30, 24], [-20, 38]].map(([x, y], k) => (
+        <g key={`wb${k}`} transform={`translate(${x} ${y})`}>
+          {[0, 72, 144, 216, 288].map((a) => <ellipse key={a} cx="0" cy="-2.6" rx="1.4" ry="2.8" fill="#9a5ad8" transform={`rotate(${a})`} />)}
+          <circle r="1.2" fill="#ffd24a" />
+        </g>
+      ))}
+      {s.fx === 'bloodmoon' && (
+        <>
+          {/* a red moon on the wing, its glow breathing, and drops running down the hind wing */}
+          <circle cx="-36" cy="-18" r="9" fill="#ff2a3a" opacity="0.3"><animate attributeName="r" values="8;11;8" dur="2.4s" repeatCount="indefinite" /></circle>
+          <circle cx="-36" cy="-18" r="6.4" fill="#d0142c" stroke="#7a0a14" strokeWidth="0.6" />
+          <circle cx="-38" cy="-20" r="1.4" fill="#000" opacity="0.2" /><circle cx="-34" cy="-16" r="1" fill="#000" opacity="0.2" />
+          {[[-30, 30], [-20, 40], [-38, 32]].map(([x, y], k) => <path key={`bd${k}`} d={`M${x} ${y} c-1.4 2.4 -1.4 4 0 4.6 c1.4 -0.6 1.4 -2.2 0 -4.6 Z`} fill="#d0142c"><animate attributeName="opacity" values="0.4;1;0.4" dur="2s" begin={`${k * 0.5}s`} repeatCount="indefinite" /></path>)}
+        </>
+      )}
+      {s.fx === 'vampire' && (
+        <>
+          {/* a bat's scalloped wing edge and a blood-red lining */}
+          <path d="M-6 4 C-20 2 -34 4 -46 0 M-58 -24 C-54 -18 -50 -16 -46 -14 C-46 -8 -42 -4 -36 -2" stroke="#d0142c" strokeWidth="1.2" fill="none" opacity="0.8" />
+          {[[-30, -22], [-44, -16], [-26, 28]].map(([x, y], k) => <circle key={`vp${k}`} cx={x} cy={y} r="1.4" fill="#ff2a3a"><animate attributeName="opacity" values="0.3;1;0.3" dur="1.6s" begin={`${k * 0.5}s`} repeatCount="indefinite" /></circle>)}
+        </>
+      )}
       {s.fx === 'xmas' && (
         <>
           {/* candy stripes, a frosted edge, and fairy lights along the wing */}
@@ -144,7 +182,27 @@ function Moth({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fly
             <g><animateTransform attributeName="transform" type="rotate" values="-14 14 -24;14 14 -24;-14 14 -24" dur="1.8s" repeatCount="indefinite" /><circle cx="15.4" cy="-19.4" r="3" fill="#fff" stroke="#dfe6ea" strokeWidth="0.5" /></g>
           </>
         )}
+        {s.fx === 'vampire' && (
+          <>
+            {/* a high cape collar and two little fangs */}
+            <path d="M-9 -9 L-14 -24 L-6 -16 Z M9 -9 L14 -24 L6 -16 Z" fill="#1a0a10" stroke="#d0142c" strokeWidth="0.8" strokeLinejoin="round" />
+            <path d="M-1.8 -10.6 l0.8 2 l0.8 -2 M1 -10.6 l0.8 2 l0.8 -2" fill="#fff" stroke="#fff" strokeWidth="0.4" />
+          </>
+        )}
         {/* the shows */}
+        {showing && s.fx === 'vampire' && (
+          <>
+            {[-3, 3].map((x) => <circle key={x} className="luna-show-eyes" cx={x} cy={-15} r={3.2} fill="#ff2a3a" />)}
+            {[0, 1, 2].map((k) => (
+              <g key={`vb${k}`} opacity="0">
+                <animateTransform attributeName="transform" type="translate" values={`0 0;${(k - 1) * 50} ${-40 - (k % 2) * 14}`} begin={`${0.9 + k * 0.25}s`} dur="1.8s" fill="freeze" />
+                <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.15;0.75;1" begin={`${0.9 + k * 0.25}s`} dur="1.8s" fill="freeze" />
+                <path d="M0 0 C-3 -3 -7 -3 -9 -1 C-7 -1 -6 1 -6 2 C-4 1 -2 1 0 2 C2 1 4 1 6 2 C6 1 7 -1 9 -1 C7 -3 3 -3 0 0 Z" fill="#1a0a10"><animateTransform attributeName="transform" type="scale" values="1 1;1 0.4;1 1" dur="0.25s" repeatCount="indefinite" /></path>
+                <circle cx="-1" cy="-0.6" r="0.6" fill="#ff2a3a" /><circle cx="1" cy="-0.6" r="0.6" fill="#ff2a3a" />
+              </g>
+            ))}
+          </>
+        )}
         {showing && s.fx === 'skull' && (
           <>
             {[-14, -7, 0, 7, 14, -4, 4].map((dx, k) => <circle key={k} className="luna-show-smoke" cx={dx * 0.6} cy={-2} r={5 + (k % 3)} fill="#120a08" style={{ ['--dx' as string]: `${dx * 2.4}px`, animationDelay: `${0.5 + k * 0.18}s` }} />)}
@@ -166,6 +224,10 @@ function Moth({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fly
       {(s.fx === 'wisp' || s.fx === 'shroom') && [0, 1, 2, 3].map((k) => <circle key={`g${k}`} className="luna-ember" cx={(k - 1.5) * 12} cy="32" r="1.5" fill={s.fx === 'wisp' ? '#8af0ff' : '#b8ff7a'} style={{ animationDelay: `${k * 0.35}s` }} />)}
       {(s.fx === 'berry' || s.fx === 'candy' || s.fx === 'bee') && [0, 1, 2, 3].map((k) => <circle key={`c${k}`} className="luna-ember" cx={(k - 1.5) * 12} cy="32" r="1.4" fill={k % 2 ? '#fff' : s.spot} style={{ animationDelay: `${k * 0.35}s` }} />)}
       {s.fx === 'dust' && [0, 1, 2, 3, 4].map((k) => <circle key={k} className="luna-ember" cx={(k - 2) * 10} cy="34" r="1.2" fill={s.glow} style={{ animationDelay: `${k * 0.3}s` }} />)}
+      {(s.fx === 'bubble' || s.fx === 'coral') && <Bubbles n={5} spread={34} y={30} color="#ffffff" />}
+      {s.fx === 'bloodmoon' && [0, 1, 2, 3].map((k) => <circle key={`bm${k}`} className="luna-ember" cx={(k - 1.5) * 12} cy="32" r="1.5" fill="#ff2a3a" style={{ animationDelay: `${k * 0.35}s` }} />)}
+      {s.fx === 'wolfsbane' && [0, 1, 2, 3].map((k) => <ellipse key={`wl${k}`} className="luna-ember" cx={(k - 1.5) * 12} cy="32" rx="1.2" ry="2" fill="#9a5ad8" style={{ animationDelay: `${k * 0.35}s` }} />)}
+      {s.fx === 'vampire' && [0, 1, 2, 3, 4].map((k) => <circle key={`vm${k}`} className="luna-ember" cx={(k - 2) * 10} cy="34" r="1.3" fill={k % 2 ? '#ff2a3a' : '#2a0a10'} style={{ animationDelay: `${k * 0.3}s` }} />)}
     </svg>
   );
 }
@@ -419,6 +481,317 @@ function Bat({ s, size = 120, beat = 0.55, style, className = '', idle = 0, flyi
   );
 }
 
+/** Bubbles rising off a skin: hollow rings with a glint, each drifting a little sideways as it climbs. */
+function Bubbles({ n = 5, spread = 40, y = 20, color = '#ffffff', delay = 0 }: { n?: number; spread?: number; y?: number; color?: string; delay?: number }) {
+  return (
+    <>
+      {Array.from({ length: n }, (_, k) => {
+        const x = (k / Math.max(1, n - 1) - 0.5) * spread * 2;
+        const r = 1.6 + (k % 3) * 0.9;
+        return (
+          <g key={`b${k}`} className="luna-bubble" style={{ ['--bx' as string]: `${(k % 2 ? 1 : -1) * (4 + (k % 3) * 3)}px`, animationDelay: `${delay + k * 0.45}s`, animationDuration: `${2 + (k % 3) * 0.6}s` }}>
+            <circle cx={x} cy={y - (k % 2) * 8} r={r} fill={color} fillOpacity="0.12" stroke={color} strokeWidth="0.7" strokeOpacity="0.9" />
+            <circle cx={x - r * 0.35} cy={y - (k % 2) * 8 - r * 0.35} r={r * 0.28} fill="#fff" />
+          </g>
+        );
+      })}
+    </>
+  );
+}
+
+/** a soft cloud for the Werewolf to land on */
+function Puff({ x, y, s = 1, fill = '#e8e4f0' }: { x: number; y: number; s?: number; fill?: string }) {
+  return <path d={`M${x - 16 * s} ${y + 4 * s} a6 6 0 0 1 3 -10 a8 8 0 0 1 13 -4 a7 7 0 0 1 12 4 a6 6 0 0 1 4 10 z`} transform={s !== 1 ? `translate(${x} ${y}) scale(${s}) translate(${-x} ${-y})` : undefined} fill={fill} />;
+}
+
+/** a Mythical's crown: a ring of little stars turning round */
+function StarRing({ c, dur = 14 }: { c: string; dur?: number }) {
+  return (
+    <g>
+      <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur={`${dur}s`} repeatCount="indefinite" />
+      {Array.from({ length: 8 }, (_, k) => { const a = (k / 8) * Math.PI * 2; const x = Math.cos(a) * 54, y = Math.sin(a) * 46; const r = k % 2 ? 2 : 3.2; return <path key={k} d={`M${x} ${y - r} L${x + r * 0.3} ${y - r * 0.3} L${x + r} ${y} L${x + r * 0.3} ${y + r * 0.3} L${x} ${y + r} L${x - r * 0.3} ${y + r * 0.3} L${x - r} ${y} L${x - r * 0.3} ${y - r * 0.3} Z`} fill={k % 2 ? '#fff' : c}><animate attributeName="opacity" values="0.3;1;0.3" dur="1.8s" begin={`${k * 0.22}s`} repeatCount="indefinite" /></path>; })}
+    </g>
+  );
+}
+
+/** Little Whale (Mythical, Ocean Friends): a round blue whale paddling with its flippers, its tail flicking
+ *  above its head, a little spout puffing now and then and bubbles rising round it. Its show: it dips, then
+ *  blows a great fountain of water that rains down in drops, with a rainbow over it. */
+function Whale({ s, size = 120, beat = 0.55, style, className = '', idle = 0, flying }: P & { s: MothSkin }) {
+  const id = useId().replace(/:/g, '');
+  const fin = `f${id}`, aura = `a${id}`, belly = `b${id}`;
+  const showing = idle > 0;
+  const flipper = <path d="M-16 6 C-30 2 -46 8 -50 18 C-46 24 -32 22 -16 14 Z" fill={`url(#${fin})`} stroke={s.edge} strokeWidth="1.1" strokeLinejoin="round" />;
+  return (
+    <svg viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
+      <defs>
+        <linearGradient id={fin} x1="0" y1="0" x2="-1" y2="0.4"><stop offset="0" stopColor={s.body} /><stop offset="1" stopColor={s.w2} /></linearGradient>
+        <linearGradient id={belly} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={s.w1} /><stop offset="1" stopColor="#ffffff" /></linearGradient>
+        <radialGradient id={aura}><stop offset="0" stopColor={s.glow} stopOpacity="0.55" /><stop offset="1" stopColor={s.glow} stopOpacity="0" /></radialGradient>
+      </defs>
+      <circle r={flying ? 74 : 62} fill={`url(#${aura})`} style={{ transition: 'r 0.6s' }} />
+      {/* water rings spreading under it */}
+      {[0, 1].map((k) => (
+        <ellipse key={`wr${k}`} cx="0" cy="40" rx="16" ry="4" fill="none" stroke={s.w1} strokeWidth="1" opacity="0">
+          <animate attributeName="rx" values="16;52" dur="3s" begin={`${k * 1.5}s`} repeatCount="indefinite" />
+          <animate attributeName="ry" values="4;12" dur="3s" begin={`${k * 1.5}s`} repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0.7;0" dur="3s" begin={`${k * 1.5}s`} repeatCount="indefinite" />
+        </ellipse>
+      ))}
+      <StarRing c={s.spot} />
+      <g key={idle}>
+        {showing && <animateTransform attributeName="transform" type="translate" values="0 0;0 6;0 6;0 -6;0 0;0 0" keyTimes="0;0.15;0.25;0.35;0.5;1" dur="4.6s" fill="freeze" />}
+        {/* the tail, flicking above the head */}
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="-10 0 -14;10 0 -14;-10 0 -14" dur="1.8s" repeatCount="indefinite" />
+          <path d="M0 -14 C-2 -24 -1 -30 0 -34 C 1 -30 2 -24 0 -14 Z" fill={s.body} stroke={s.edge} strokeWidth="1" />
+          <path d="M0 -34 C-6 -42 -18 -44 -24 -38 C-16 -38 -8 -34 0 -30 C 8 -34 16 -38 24 -38 C 18 -44 6 -42 0 -34 Z" fill={s.body} stroke={s.edge} strokeWidth="1" strokeLinejoin="round" />
+        </g>
+        <Wings beat={beat * 1.4}>{flipper}</Wings>
+        {/* the body: one round shape with a pale grooved belly */}
+        <ellipse cx="0" cy="8" rx="28" ry="26" fill={s.body} stroke={s.edge} strokeWidth="1.1" />
+        <path d="M-20 14 C-14 34 14 34 20 14 C 12 20 -12 20 -20 14 Z" fill={`url(#${belly})`} />
+        {[-8, -3, 2, 7].map((x) => <path key={x} d={`M${x} 20 Q${x * 0.9} 26 ${x * 0.8} 30`} stroke={s.w2} strokeWidth="0.8" fill="none" opacity="0.5" />)}
+        {/* a few freckles of light on its back */}
+        {[[-14, -6], [12, -8], [-4, -12], [18, 2]].map(([x, y], k) => <circle key={`d${k}`} cx={x} cy={y} r="1.3" fill={s.w1} opacity="0.7" />)}
+        {/* face */}
+        {[-10, 10].map((x) => (
+          <g key={x}>
+            <ellipse cx={x} cy="4" rx="2.8" ry="3.4" fill={s.eye} />
+            <circle cx={x + 1} cy="2.6" r="1.1" fill="#fff" />
+            <ellipse cx={x * 1.55} cy="11" rx="3.8" ry="2.2" fill={s.spot} opacity="0.7" />
+          </g>
+        ))}
+        <path d="M-4 11 Q0 14.6 4 11" stroke={s.eye} strokeWidth="1.2" fill="none" strokeLinecap="round" />
+        {/* the blowhole and its little puffs */}
+        <ellipse cx="0" cy="-15" rx="3" ry="1.2" fill={s.edge} opacity="0.7" />
+        {!showing && [0, 1, 2].map((k) => (
+          <circle key={`p${k}`} cx={(k - 1) * 4} cy="-18" r="2.2" fill={s.w1} opacity="0">
+            <animate attributeName="cy" values="-18;-34" dur="3.6s" begin={`${k * 0.15}s`} repeatCount="indefinite" />
+            <animate attributeName="opacity" values="0;0.9;0;0" keyTimes="0;0.1;0.35;1" dur="3.6s" begin={`${k * 0.15}s`} repeatCount="indefinite" />
+          </circle>
+        ))}
+        {/* the show: a fountain, drops raining down and a rainbow */}
+        {showing && (
+          <>
+            <path d="M0 -16 C-3 -34 -2 -48 0 -58 C 2 -48 3 -34 0 -16 Z" fill={s.w1} opacity="0">
+              <animate attributeName="opacity" values="0;0;0.95;0.95;0" keyTimes="0;0.33;0.38;0.6;0.7" dur="4.6s" fill="freeze" />
+            </path>
+            {Array.from({ length: 10 }, (_, k) => { const dx = (k - 4.5) * 9; return (
+              <path key={`dr${k}`} d="M0 -3 C2 0 2 2 0 3 C-2 2 -2 0 0 -3 Z" fill={s.w1} transform="translate(0 -56)" opacity="0">
+                <animateTransform attributeName="transform" type="translate" values={`0 -56;${dx} -62;${dx * 1.4} 30`} keyTimes="0;0.3;1" begin={`${1.7 + (k % 3) * 0.1}s`} dur="1.8s" fill="freeze" />
+                <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.8;1" begin={`${1.7 + (k % 3) * 0.1}s`} dur="1.8s" fill="freeze" />
+              </path>
+            ); })}
+            {['#ff8a8a', '#ffd27a', '#8ae8a8', '#8ac8ff'].map((c, k) => (
+              <path key={`rb${k}`} d={`M${-40 + k * 3} -20 A${40 - k * 3} ${30 - k * 2.4} 0 0 1 ${40 - k * 3} -20`} stroke={c} strokeWidth="2.2" fill="none" opacity="0">
+                <animate attributeName="opacity" values="0;0;0.8;0.8;0" keyTimes="0;0.45;0.55;0.85;1" dur="4.6s" fill="freeze" />
+              </path>
+            ))}
+          </>
+        )}
+      </g>
+      <Bubbles n={6} spread={36} y={26} color={s.w1} />
+    </svg>
+  );
+}
+
+/** Seahorse (Mythical, Ocean Friends): a curly seahorse with a little crown of spines, its fan fins
+ *  fluttering, its tail curled, bobbing in place as seahorses do. Its show: a twirl, then a string of
+ *  heart bubbles blown from its snout. */
+function Seahorse({ s, size = 120, beat = 0.55, style, className = '', idle = 0, flying }: P & { s: MothSkin }) {
+  const id = useId().replace(/:/g, '');
+  const fin = `f${id}`, aura = `a${id}`, body = `b${id}`;
+  const showing = idle > 0;
+  const fan = (
+    <>
+      <path d="M-8 -2 C-22 -16 -40 -12 -42 0 C-40 10 -24 12 -8 4 Z" fill={`url(#${fin})`} fillOpacity="0.85" stroke={s.edge} strokeWidth="0.9" />
+      {[-30, -20, -12].map((x) => <path key={x} d={`M-8 1 L${x} ${-6 - (x + 30) * 0.1}`} stroke={s.edge} strokeWidth="0.5" opacity="0.6" />)}
+    </>
+  );
+  return (
+    <svg viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
+      <defs>
+        <linearGradient id={fin} x1="0" y1="0" x2="-1" y2="0"><stop offset="0" stopColor={s.w1} /><stop offset="1" stopColor={s.w2} /></linearGradient>
+        <linearGradient id={body} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={s.body} /><stop offset="1" stopColor={s.w2} /></linearGradient>
+        <radialGradient id={aura}><stop offset="0" stopColor={s.glow} stopOpacity="0.55" /><stop offset="1" stopColor={s.glow} stopOpacity="0" /></radialGradient>
+      </defs>
+      <circle r={flying ? 74 : 62} fill={`url(#${aura})`} style={{ transition: 'r 0.6s' }} />
+      <StarRing c={s.spot} />
+      <g key={idle}>
+        <animateTransform attributeName="transform" type="translate" values="0 -3;0 3;0 -3" dur="2.4s" repeatCount="indefinite" additive="sum" />
+        <g>
+          {showing && <animateTransform attributeName="transform" type="rotate" values="0;0;360;360" keyTimes="0;0.1;0.35;1" dur="4.6s" fill="freeze" />}
+          <Wings beat={beat * 0.7}>{fan}</Wings>
+          {/* the curled tail */}
+          <path d="M4 24 C 10 34, 6 44, -2 44 C -9 44, -10 36, -4 34 C 0 33, 2 37, -1 39" fill="none" stroke={s.edge} strokeWidth="7.2" strokeLinecap="round" />
+          <path d="M4 24 C 10 34, 6 44, -2 44 C -9 44, -10 36, -4 34 C 0 33, 2 37, -1 39" fill="none" stroke={s.body} strokeWidth="5.4" strokeLinecap="round" />
+          {/* the belly, with its rings */}
+          <path d="M-6 -16 C -16 -6, -14 14, 0 26 C 10 18, 12 2, 6 -12 Z" fill={`url(#${body})`} stroke={s.edge} strokeWidth="1" />
+          {[-8, -2, 4, 10, 16].map((y) => <path key={y} d={`M${-10 + Math.abs(y - 4) * 0.2} ${y} Q-1 ${y + 2.4} ${8 - Math.abs(y - 4) * 0.25} ${y}`} stroke={s.edge} strokeWidth="0.7" fill="none" opacity="0.55" />)}
+          {/* the head, with its snout and crown */}
+          <ellipse cx="0" cy="-20" rx="11" ry="10" fill={s.body} stroke={s.edge} strokeWidth="1" />
+          <path d="M8 -22 C 16 -22, 22 -20, 24 -17 C 22 -15, 16 -15, 8 -16 Z" fill={s.body} stroke={s.edge} strokeWidth="1" strokeLinejoin="round" />
+          <ellipse cx="24" cy="-16.6" rx="1.4" ry="1.8" fill={s.edge} />
+          {[[-6, -30], [-1, -32], [4, -30]].map(([x, y], k) => <path key={k} d={`M${x - 2.4} ${y + 2} L${x} ${y - 3} L${x + 2.4} ${y + 2} Z`} fill={s.spot} stroke={s.edge} strokeWidth="0.6" strokeLinejoin="round" />)}
+          {/* the back fin, fluttering fast */}
+          <path d="M-10 -6 C -20 -4, -22 8, -14 12 C -14 6, -12 0, -10 -6 Z" fill={s.w1} stroke={s.edge} strokeWidth="0.7" opacity="0.9">
+            <animateTransform attributeName="transform" type="skewY" values="-8;8;-8" dur="0.3s" repeatCount="indefinite" />
+          </path>
+          <ellipse cx="2" cy="-21" rx="3" ry="3.4" fill={s.eye} />
+          <circle cx="3" cy="-22.4" r="1.1" fill="#fff" />
+          <ellipse cx="-4" cy="-15" rx="3" ry="1.8" fill={s.spot} opacity="0.6" />
+        </g>
+        {/* the show: hearts blown from the snout */}
+        {showing && [0, 1, 2, 3].map((k) => (
+          <g key={`h${k}`} opacity="0" transform="translate(28 -18)">
+            <animateTransform attributeName="transform" type="translate" values={`28 -18;${40 + k * 6} ${-30 - k * 10}`} begin={`${1.8 + k * 0.4}s`} dur="1.8s" fill="freeze" />
+            <animate attributeName="opacity" values="0;1;0" begin={`${1.8 + k * 0.4}s`} dur="1.8s" fill="freeze" />
+            <circle r="5" fill={s.w1} fillOpacity="0.2" stroke="#fff" strokeWidth="0.7" />
+            <path d="M0 2 C-3 -0.6 -3 -3.4 0 -1.6 C3 -3.4 3 -0.6 0 2 Z" fill={s.spot} />
+          </g>
+        ))}
+      </g>
+      <Bubbles n={5} spread={34} y={22} color={s.w1} delay={0.3} />
+    </svg>
+  );
+}
+
+/** Sweet Shrimp (Legendary, Ocean Friends): a curled pink shrimp, its little legs paddling, long feelers
+ *  waving and a fan tail; bubbles rise round it. */
+function Shrimp({ s, size = 120, beat = 0.55, style, className = '', flying }: P & { s: MothSkin }) {
+  const id = useId().replace(/:/g, '');
+  const aura = `a${id}`, shell = `s${id}`;
+  const paddle = <path d="M-6 10 C-16 12 -24 20 -22 26 C-16 26 -10 20 -6 14 Z" fill={s.w1} fillOpacity="0.8" stroke={s.edge} strokeWidth="0.8" />;
+  return (
+    <svg viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
+      <defs>
+        <radialGradient id={aura}><stop offset="0" stopColor={s.glow} stopOpacity="0.55" /><stop offset="1" stopColor={s.glow} stopOpacity="0" /></radialGradient>
+        <linearGradient id={shell} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={s.w1} /><stop offset="0.5" stopColor={s.body} /><stop offset="1" stopColor={s.w2} /></linearGradient>
+      </defs>
+      <circle r={flying ? 72 : 58} fill={`url(#${aura})`} style={{ transition: 'r 0.6s' }} />
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0 -2;0 2;0 -2" dur="2s" repeatCount="indefinite" />
+        <Wings beat={beat * 0.6}>{paddle}</Wings>
+        {/* the feelers */}
+        {[-1, 1].map((d) => (
+          <path key={d} d={`M${d * 4} -22 C ${d * 14} -40, ${d * 30} -44, ${d * 44} -36`} stroke={s.edge} strokeWidth="1" fill="none" strokeLinecap="round">
+            <animateTransform attributeName="transform" type="rotate" values={`${-d * 6} ${d * 4} -22;${d * 8} ${d * 4} -22;${-d * 6} ${d * 4} -22`} dur="1.6s" repeatCount="indefinite" />
+          </path>
+        ))}
+        {/* the curled body: shell segments round to the fan tail */}
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="-3;3;-3" dur="1.2s" repeatCount="indefinite" />
+          {[[0, -14, 12], [6, -2, 11], [8, 10, 10], [4, 20, 9], [-4, 26, 8]].map(([x, y, r], k) => <ellipse key={k} cx={x} cy={y} rx={r} ry={r * 0.82} fill={`url(#${shell})`} stroke={s.edge} strokeWidth="0.9" />)}
+          {[[4, -8], [8, 4], [6, 15], [0, 23]].map(([x, y], k) => <path key={`l${k}`} d={`M${x - 8} ${y} q${8} -3 ${16} 0`} stroke={s.edge} strokeWidth="0.6" fill="none" opacity="0.6" />)}
+          <path d="M-8 28 C-16 26 -22 32 -18 38 C-14 36 -12 34 -8 32 C-10 38 -6 42 -2 40 C-2 36 -4 32 -6 30 Z" fill={s.w2} stroke={s.edge} strokeWidth="0.9" strokeLinejoin="round" />
+          {/* the head */}
+          <ellipse cx="-2" cy="-20" rx="10" ry="8" fill={s.body} stroke={s.edge} strokeWidth="0.9" />
+          <path d="M6 -24 L16 -30 L10 -22 Z" fill={s.w2} stroke={s.edge} strokeWidth="0.7" />
+          <circle cx="-6" cy="-22" r="2.4" fill={s.eye} /><circle cx="2" cy="-22" r="2.4" fill={s.eye} />
+          <circle cx="-5.4" cy="-23" r="0.9" fill="#fff" /><circle cx="2.6" cy="-23" r="0.9" fill="#fff" />
+          <ellipse cx="-9" cy="-17" rx="2.4" ry="1.4" fill={s.spot} opacity="0.8" /><ellipse cx="5" cy="-17" rx="2.4" ry="1.4" fill={s.spot} opacity="0.8" />
+          <path d="M-4 -16 q2 2 4 0" stroke={s.eye} strokeWidth="0.9" fill="none" strokeLinecap="round" />
+        </g>
+      </g>
+      <Bubbles n={5} spread={30} y={24} color="#ffffff" />
+    </svg>
+  );
+}
+
+/** the Werewolf's leap, cloud to cloud and back: a parabola sampled finely, with a short crouch on each cloud */
+const LEAP = (() => {
+  const v: string[] = [], k: string[] = [];
+  const arc = (from: number, to: number, t0: number, t1: number) => {
+    for (let i = 0; i <= 10; i++) { const u = i / 10; v.push(`${(from + (to - from) * u).toFixed(1)} ${(-32 * 4 * u * (1 - u)).toFixed(1)}`); k.push((t0 + (t1 - t0) * u).toFixed(3)); }
+  };
+  arc(-30, 30, 0, 0.4); v.push('30 2'); k.push('0.45'); v.push('30 0'); k.push('0.5');
+  arc(30, -30, 0.5, 0.9); v.push('-30 2'); k.push('0.95'); v.push('-30 0'); k.push('1');
+  return { values: v.join(';'), times: k.join(';') };
+})();
+
+/** Werewolf (Mythical, Blood Moon): a little grey wolf under a red moon who never flies; it leaps from cloud to
+ *  cloud, each cloud squashing as it lands and drifting off as it springs away. Its show: it sits on a cloud,
+ *  throws back its head and howls, the moon flaring and rings of sound rolling out. */
+function Werewolf({ s, size = 120, style, className = '', idle = 0, flying }: P & { s: MothSkin }) {
+  const id = useId().replace(/:/g, '');
+  const aura = `a${id}`, fur = `f${id}`, moon = `m${id}`;
+  const showing = idle > 0;
+  const hop = flying ? 0.9 : 1.6; // one leap, cloud to cloud
+  return (
+    <svg viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
+      <defs>
+        <radialGradient id={aura}><stop offset="0" stopColor={s.glow} stopOpacity="0.5" /><stop offset="1" stopColor={s.glow} stopOpacity="0" /></radialGradient>
+        <radialGradient id={moon} cx="40%" cy="40%"><stop offset="0" stopColor="#ffb0a0" /><stop offset="0.6" stopColor={s.spot} /><stop offset="1" stopColor="#7a0a10" /></radialGradient>
+        <linearGradient id={fur} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={s.w1} /><stop offset="1" stopColor={s.body} /></linearGradient>
+      </defs>
+      <circle r={flying ? 74 : 62} fill={`url(#${aura})`} style={{ transition: 'r 0.6s' }} />
+      {/* the blood moon behind */}
+      <g>
+        <circle cx="0" cy="-22" r="30" fill={s.spot} opacity="0.18"><animate attributeName="r" values="28;34;28" dur="3s" repeatCount="indefinite" /></circle>
+        <circle cx="0" cy="-22" r="24" fill={`url(#${moon})`} opacity="0.85">
+          {showing && <animate attributeName="opacity" values="0.85;0.85;1;1;0.85" keyTimes="0;0.3;0.4;0.8;1" dur="4.6s" fill="freeze" />}
+        </circle>
+        <circle cx="-8" cy="-28" r="3.4" fill="#000" opacity="0.15" /><circle cx="7" cy="-16" r="4.6" fill="#000" opacity="0.12" />
+      </g>
+      <g key={`${idle}-${flying ? 1 : 0}`}>
+        {/* two clouds, each squashing as the wolf lands on it */}
+        {[-30, 30].map((x, k) => (
+          <g key={x}>
+            {!showing && <animateTransform attributeName="transform" type="translate" values={k ? '0 0;0 0;0 3;0 0;0 0' : '0 3;0 0;0 0;0 0;0 3'} keyTimes={k ? '0;0.4;0.45;0.55;1' : '0;0.1;0.5;0.95;1'} dur={`${hop * 2}s`} repeatCount="indefinite" />}
+            <Puff x={x} y={34} s={1.05} fill="#3a3448" />
+            <Puff x={x} y={32} s={1} fill="#e8e4f0" />
+          </g>
+        ))}
+        {/* the wolf: leaps in an arc from cloud to cloud and back, turning to face where it goes */}
+        <g transform={showing ? 'translate(-30 0)' : undefined}>
+          {!showing && <animateTransform attributeName="transform" type="translate" values={LEAP.values} keyTimes={LEAP.times} dur={`${hop * 2}s`} repeatCount="indefinite" />}
+          <g>
+            {!showing && <animateTransform attributeName="transform" type="scale" values="1 1;1 1;-1 1;-1 1;1 1" keyTimes="0;0.49;0.5;0.99;1" calcMode="discrete" dur={`${hop * 2}s`} repeatCount="indefinite" />}
+            {/* bushy tail */}
+            <g>
+              <animateTransform attributeName="transform" type="rotate" values="-12 -10 20;14 -10 20;-12 -10 20" dur="0.8s" repeatCount="indefinite" />
+              <path d="M-10 20 C-24 18 -30 6 -26 -2 C-22 6 -16 10 -8 12 Z" fill={`url(#${fur})`} stroke={s.edge} strokeWidth="1" strokeLinejoin="round" />
+              <path d="M-26 -2 C-27 2 -26 5 -23 6" stroke="#fff" strokeWidth="1.6" fill="none" opacity="0.8" />
+            </g>
+            {/* body and legs */}
+            <ellipse cx="0" cy="18" rx="13" ry="11" fill={`url(#${fur})`} stroke={s.edge} strokeWidth="1" />
+            {[-7, -1, 5, 10].map((x, k) => <rect key={x} x={x - 2.4} y="24" width="4.8" height="8" rx="2.4" fill={s.body} stroke={s.edge} strokeWidth="0.8" transform={`rotate(${k < 2 ? 10 : -10} ${x} 24)`} />)}
+            <path d="M-6 10 C-2 18 4 18 8 10 C 4 12 -2 12 -6 10 Z" fill="#ffffff" opacity="0.85" />
+            {/* the head, thrown back to howl in the show */}
+            <g>
+              {showing && <animateTransform attributeName="transform" type="rotate" values="0 4 6;0 4 6;-34 4 6;-34 4 6;0 4 6" keyTimes="0;0.3;0.38;0.82;0.9" dur="4.6s" fill="freeze" />}
+              <path d="M-4 -12 L-2 -26 L5 -15 Z M10 -13 L15 -26 L16 -11 Z" fill={s.body} stroke={s.edge} strokeWidth="1" strokeLinejoin="round" />
+              <path d="M-1.6 -14 L-0.8 -22 L3 -15 Z M11 -14 L14 -22 L14.6 -12.6 Z" fill={s.spot} opacity="0.55" />
+              <circle cx="5" cy="-4" r="12" fill={`url(#${fur})`} stroke={s.edge} strokeWidth="1" />
+              <path d="M10 -2 C 18 -2, 22 1, 23 4 C 20 7, 14 7, 9 6 Z" fill={s.w1} stroke={s.edge} strokeWidth="0.9" strokeLinejoin="round" />
+              <ellipse cx="22.4" cy="3.4" rx="1.8" ry="1.4" fill={s.edge} />
+              <path d="M14 6.4 l1 2.4 l1.2 -2.2 M18 6.2 l0.8 2 l1 -2" fill="#fff" stroke="#fff" strokeWidth="0.5" />
+              <path d="M-2 -7 l4 1" stroke={s.edge} strokeWidth="1.2" strokeLinecap="round" />
+              <ellipse cx="4" cy="-5" rx="2.4" ry="2.6" fill={s.eye} />
+              <circle cx="4.6" cy="-5.6" r="0.9" fill="#fff" />
+              <circle cx="4" cy="-5" r="5" fill={s.eye} opacity="0.2"><animate attributeName="opacity" values="0.1;0.35;0.1" dur="1.6s" repeatCount="indefinite" /></circle>
+              {[-3, 0].map((y) => <path key={y} d={`M-6 ${y} l-4 1`} stroke={s.w1} strokeWidth="1.2" strokeLinecap="round" />)}
+            </g>
+          </g>
+        </g>
+        {/* the show: the howl */}
+        {showing && (
+          <>
+            {[0, 1, 2].map((k) => (
+              <path key={`hw${k}`} d="M-2 -18 a12 12 0 0 0 10 -10" fill="none" stroke={s.glow} strokeWidth="1.6" strokeLinecap="round" opacity="0">
+                <animateTransform attributeName="transform" type="translate" values={`0 0;${6 + k * 6} ${-8 - k * 6}`} begin={`${1.8 + k * 0.4}s`} dur="1.2s" fill="freeze" />
+                <animate attributeName="opacity" values="0;1;0" begin={`${1.8 + k * 0.4}s`} dur="1.2s" fill="freeze" />
+              </path>
+            ))}
+            <text x="4" y="-44" fontSize="8" fill={s.glow} opacity="0" style={{ fontFamily: 'Georgia, serif', fontStyle: 'italic' }}>awoo~<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.2;0.8;1" begin="1.9s" dur="2s" fill="freeze" /></text>
+          </>
+        )}
+      </g>
+    </svg>
+  );
+}
+
 /** The Lantern firefly: hard dark wing cases, glassy wings beating under them, and a glowing tail. */
 function Firefly({ s, size = 120, beat = 0.55, style, className = '', flying }: P & { s: MothSkin }) {
   const id = useId().replace(/:/g, '');
@@ -458,7 +831,11 @@ export function LunaTrail({ skin, run, dur, calm }: { skin?: MothSkin; run: numb
     <div key={run} className="pointer-events-none absolute left-1/2 top-1/2 h-0 w-0">
       {/* the streak straight below her */}
       <motion.div className="absolute left-0 top-0 -translate-x-1/2" style={{ width: kind === 'fire' ? 26 : 14, height: 260, transformOrigin: '50% 0%', background: kind === 'fire' ? 'linear-gradient(180deg, #fff3c4, #ffb03a 20%, #ff3a1a 55%, transparent)' : kind === 'skull' ? 'linear-gradient(180deg, rgba(255,42,58,0.7), rgba(20,10,8,0.6) 40%, transparent)' : kind === 'owl' ? `linear-gradient(180deg, ${s.glow}aa, transparent)` : `linear-gradient(180deg, ${s.spot}, transparent)`, filter: 'blur(4px)', borderRadius: 999 }} initial={{ scaleY: 0, opacity: 0 }} animate={{ scaleY: [0, 1, 1, 0.2], opacity: [0, 0.9, 0.7, 0] }} transition={{ duration: dur + 0.6, times: [0, 0.25, 0.75, 1] }} />
-      {parts.map((q, k) => kind === 'owl' ? (
+      {parts.map((q, k) => kind === 'whale' || kind === 'seahorse' || kind === 'shrimp' || kind === 'coral' ? (
+        <motion.span key={k} className="absolute rounded-full" style={{ left: q.x, top: 16, width: 5 + q.r * 7, height: 5 + q.r * 7, border: '1.2px solid rgba(255,255,255,0.85)', background: `radial-gradient(circle at 32% 30%, #fff 0 18%, ${s.w1}33 22%, transparent 70%)` }} initial={{ opacity: 0, y: 0, scale: 0.6 }} animate={{ opacity: [0, 0.95, 0], y: [0, 80 + q.r * 150], x: [0, (q.r - 0.5) * 50, (q.r - 0.5) * 20], scale: [0.6, 1.1, 1.3] }} transition={{ duration: 1.6 + q.r, delay: q.d, ease: 'easeOut' }} />
+      ) : kind === 'werewolf' ? (
+        <motion.span key={k} className="absolute rounded-full" style={{ left: q.x, top: 24, width: 14 + q.r * 16, height: 9 + q.r * 9, background: k % 4 ? 'rgba(232,228,240,0.8)' : s.spot, filter: 'blur(1.5px)' }} initial={{ opacity: 0, y: 0, scale: 0.4 }} animate={{ opacity: [0, 0.85, 0], y: [0, 70 + q.r * 120], scale: [0.4, 1.4] }} transition={{ duration: 1.4 + q.r, delay: q.d, ease: 'easeOut' }} />
+      ) : kind === 'owl' ? (
         <motion.svg key={k} width="14" height="22" viewBox="0 0 14 22" className="absolute" style={{ left: q.x, top: 10 }} initial={{ opacity: 0, y: 0, rotate: 0 }} animate={{ opacity: [0, 0.9, 0], y: [0, 120 + q.r * 160], x: [0, (q.r - 0.5) * 70], rotate: [0, (q.r - 0.5) * 300] }} transition={{ duration: 2.4 + q.r, delay: q.d, ease: 'easeOut' }}>
           <path d="M7 1 C12 6 12 15 7 21 C2 15 2 6 7 1 Z M7 3 L7 21" fill={s.w1} fillOpacity="0.85" stroke={s.w2} strokeWidth="0.8" />
         </motion.svg>

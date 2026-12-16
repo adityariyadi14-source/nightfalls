@@ -898,6 +898,373 @@ function LanternPolaroid() {
   );
 }
 
+/* ---------------------------------------------------------------- Sunkiss (Mafia cards, 1–22 January) */
+
+/** a four-point twinkle at (x, y) */
+function Twinkle({ x, y, s, c = '#fff', d = 0, dur = 2 }: { x: number; y: number; s: number; c?: string; d?: number; dur?: number }) {
+  return (
+    <path d={`M${x} ${y - s} L${x + s * 0.25} ${y - s * 0.25} L${x + s} ${y} L${x + s * 0.25} ${y + s * 0.25} L${x} ${y + s} L${x - s * 0.25} ${y + s * 0.25} L${x - s} ${y} L${x - s * 0.25} ${y - s * 0.25} Z`} fill={c} opacity="0">
+      <animate attributeName="opacity" values="0;1;0" dur={`${dur}s`} begin={`${d}s`} repeatCount="indefinite" />
+    </path>
+  );
+}
+
+/** Sunkissed Riviera (Mythical): the sun sinks into a glittering sea and climbs back, its light running
+ *  down the water; a yacht drifts across, gulls wheel, a palm sways in the evening wind. */
+function SunkissScene() {
+  return (
+    <g>
+      <defs>
+        <linearGradient id="sk-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2a1a4a" /><stop offset="0.45" stopColor="#c8406a" /><stop offset="0.85" stopColor="#ff9a4a" /><stop offset="1" stopColor="#ffd27a" /></linearGradient>
+        <linearGradient id="sk-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ff8a6a" /><stop offset="0.35" stopColor="#7a4a8a" /><stop offset="1" stopColor="#0e2a5a" /></linearGradient>
+        <linearGradient id="sk-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff6c4" /><stop offset="0.6" stopColor="#ffc04a" /><stop offset="1" stopColor="#ff6a4a" /></linearGradient>
+        <radialGradient id="sk-glow"><stop offset="0" stopColor="#ffe08a" stopOpacity="0.8" /><stop offset="1" stopColor="#ff8a4a" stopOpacity="0" /></radialGradient>
+        <clipPath id="sk-above"><rect x="-10" y="-10" width="160" height="112" /></clipPath>
+      </defs>
+      <rect x="-10" y="-10" width="160" height="190" fill="url(#sk-sky)" />
+      {Array.from({ length: 10 }, (_, k) => <circle key={k} cx={(k * 41 + 9) % 140} cy={(k * 17 + 6) % 40} r={k % 3 ? 0.5 : 0.9} fill="#fff"><animate attributeName="opacity" values="0.15;0.9;0.15" dur={`${2 + (k % 3) * 0.7}s`} begin={`${k * 0.3}s`} repeatCount="indefinite" /></circle>)}
+      {/* the sun, sinking and rising again, with retro bands across its lower half */}
+      <circle cx="70" cy="92" r="44" fill="url(#sk-glow)"><animate attributeName="r" values="40;48;40" dur="4s" repeatCount="indefinite" /></circle>
+      <g clipPath="url(#sk-above)">
+        <g>
+          <animateTransform attributeName="transform" type="translate" values="0 -6;0 10;0 -6" dur="12s" calcMode="spline" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" repeatCount="indefinite" />
+          <circle cx="70" cy="90" r="22" fill="url(#sk-sun)" />
+          {[94, 99, 104, 108].map((y, k) => <rect key={y} x="46" y={y} width="48" height={1.2 + k * 0.5} fill="#ff7a5a" opacity="0.85" />)}
+        </g>
+      </g>
+      {/* a thin cloud passing in front of it */}
+      <g opacity="0.55">
+        <animateTransform attributeName="transform" type="translate" values="-60 0;160 0" dur="22s" repeatCount="indefinite" />
+        <path d="M0 74 h30 q6 0 4 -4 q-2 -4 -8 -2 q-4 -6 -12 -2 q-8 -2 -10 4 q-6 0 -4 4 z" fill="#ffd0b0" />
+      </g>
+      {/* the sea */}
+      <rect x="-10" y="102" width="160" height="80" fill="url(#sk-sea)" />
+      <line x1="-10" y1="102" x2="150" y2="102" stroke="#ffe0a0" strokeWidth="0.8" opacity="0.9" />
+      {/* the sun's road on the water, shimmering */}
+      {Array.from({ length: 11 }, (_, k) => { const y = 106 + k * 5.6; const w = 30 - k * 1.6; return (
+        <rect key={k} x={70 - w / 2} y={y} width={w} height="1.6" rx="0.8" fill="#ffe08a" opacity="0.8">
+          <animate attributeName="opacity" values="0.25;0.95;0.25" dur={`${1.4 + (k % 3) * 0.4}s`} begin={`${k * 0.17}s`} repeatCount="indefinite" />
+          <animate attributeName="x" values={`${70 - w / 2 - 3};${70 - w / 2 + 3};${70 - w / 2 - 3}`} dur={`${2.2 + (k % 2)}s`} repeatCount="indefinite" />
+        </rect>
+      ); })}
+      {/* little waves rolling */}
+      {Array.from({ length: 8 }, (_, k) => (
+        <path key={`w${k}`} d={`M${(k * 37) % 130} ${118 + (k % 4) * 12} q4 -2.4 8 0 q4 2.4 8 0`} stroke="#ffc8a8" strokeWidth="0.7" fill="none" opacity="0.5">
+          <animateTransform attributeName="transform" type="translate" values="0 0;10 0;0 0" dur={`${3 + (k % 3)}s`} repeatCount="indefinite" />
+        </path>
+      ))}
+      {[[30, 112], [104, 120], [52, 140], [118, 150], [22, 156]].map(([x, y], k) => <Twinkle key={`t${k}`} x={x} y={y} s={2.6} c="#fff6d0" d={k * 0.5} dur={1.8} />)}
+      {/* the yacht drifting across the horizon */}
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="-40 0;160 0" dur="26s" repeatCount="indefinite" />
+        <g><animateTransform attributeName="transform" type="rotate" values="-2 20 100;2 20 100;-2 20 100" dur="2.6s" repeatCount="indefinite" />
+          <path d="M6 99 h28 l-4 4 h-21 z" fill="#2a1430" />
+          <path d="M18 98 V80 L30 97 Z" fill="#fff2e4" opacity="0.92" />
+          <path d="M17 98 V84 L9 97 Z" fill="#ffd8c4" opacity="0.85" />
+          <line x1="18" y1="79" x2="18" y2="99" stroke="#2a1430" strokeWidth="0.8" />
+        </g>
+      </g>
+      {/* gulls */}
+      {[0, 1, 2].map((k) => (
+        <g key={`g${k}`}>
+          <animateTransform attributeName="transform" type="translate" values={`${-20 - k * 14} ${40 + k * 9};${150} ${30 + k * 6}`} dur={`${14 + k * 3}s`} begin={`${-k * 4}s`} repeatCount="indefinite" />
+          <path d="M-5 0 q2.5 -3 5 0 q2.5 -3 5 0" stroke="#2a1430" strokeWidth="1.1" fill="none" strokeLinecap="round">
+            <animateTransform attributeName="transform" type="scale" values="1 1;1 0.3;1 1" dur="0.8s" begin={`${k * 0.2}s`} repeatCount="indefinite" />
+          </path>
+        </g>
+      ))}
+      {/* a palm leaning in from the left, its fronds swaying */}
+      <path d="M-4 170 C 6 140, 10 110, 22 72" stroke="#1e0a1e" strokeWidth="4.4" fill="none" strokeLinecap="round" />
+      <g>
+        <animateTransform attributeName="transform" type="rotate" values="-5 22 72;6 22 72;-5 22 72" dur="3.6s" calcMode="spline" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" repeatCount="indefinite" />
+        {[[-40, 22], [-10, 26], [20, 24], [48, 20], [80, 16], [140, 18]].map(([a, l], k) => {
+          const r = (a * Math.PI) / 180; const x2 = 22 + Math.cos(r) * l, y2 = 72 - Math.sin(r) * l * 0.6 + l * 0.35;
+          return <path key={k} d={`M22 72 Q ${22 + Math.cos(r) * l * 0.5} ${72 - l * 0.45} ${x2} ${y2}`} stroke="#1e0a1e" strokeWidth="3.6" fill="none" strokeLinecap="round" />;
+        })}
+        <circle cx="22" cy="74" r="2.4" fill="#1e0a1e" /><circle cx="25" cy="76" r="2.2" fill="#1e0a1e" />
+      </g>
+      {/* a gold frame with a sun at the top */}
+      <rect x="5" y="5" width="130" height="160" rx="6" fill="none" stroke="#ffe0a0" strokeWidth="1.2" opacity="0.85" />
+      <g transform="translate(70 7)">
+        <circle r="5.4" fill="#ffc04a" stroke="#fff2c4" strokeWidth="1" />
+        <g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="10s" repeatCount="indefinite" />
+          {Array.from({ length: 8 }, (_, k) => { const a = (k / 8) * Math.PI * 2; return <line key={k} x1={Math.cos(a) * 7} y1={Math.sin(a) * 7} x2={Math.cos(a) * 9.6} y2={Math.sin(a) * 9.6} stroke="#ffe08a" strokeWidth="1.2" strokeLinecap="round" />; })}
+        </g>
+      </g>
+    </g>
+  );
+}
+
+/** Poolside Don (Legendary): a sunny pool, light dancing on the water, a flamingo float bobbing round and a
+ *  cocktail with a paper umbrella on the edge. */
+function PoolsideScene() {
+  return (
+    <g>
+      <defs>
+        <linearGradient id="ps-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8ae8ff" /><stop offset="1" stopColor="#1a8ac8" /></linearGradient>
+      </defs>
+      <rect x="-10" y="-10" width="160" height="190" fill="url(#ps-water)" />
+      {/* the light on the water: a net of wobbling lines */}
+      {Array.from({ length: 7 }, (_, k) => (
+        <path key={k} d={`M-10 ${20 + k * 22} q 12 -6 24 0 t 24 0 t 24 0 t 24 0 t 24 0 t 24 0 t 24 0`} stroke="#ffffff" strokeWidth="1.3" fill="none" opacity="0.4">
+          <animateTransform attributeName="transform" type="translate" values={`0 0;${k % 2 ? 12 : -12} 3;0 0`} dur={`${3 + (k % 3) * 0.7}s`} repeatCount="indefinite" />
+        </path>
+      ))}
+      {/* the pool edge: white tiles along the top */}
+      <rect x="-10" y="-10" width="160" height="22" fill="#f4fbff" />
+      {Array.from({ length: 10 }, (_, k) => <line key={`tl${k}`} x1={k * 15} y1="-10" x2={k * 15} y2="12" stroke="#bfe0f0" strokeWidth="0.8" />)}
+      <line x1="-10" y1="12" x2="150" y2="12" stroke="#5ab8e0" strokeWidth="1.4" />
+      {/* the cocktail on the edge */}
+      <g transform="translate(112 -2)">
+        <path d="M-6 0 h12 l-6 7 z" fill="#ff8a4a" stroke="#fff" strokeWidth="0.5" />
+        <line x1="0" y1="7" x2="0" y2="12" stroke="#fff" strokeWidth="0.8" />
+        <line x1="-3" y1="12" x2="3" y2="12" stroke="#fff" strokeWidth="0.8" />
+        <path d="M2 -1 l4 -8" stroke="#8a5a2a" strokeWidth="0.6" />
+        <path d="M0 -9 q6 -5 12 0 z" fill="#ff5a8a" />
+        <circle cx="-4" cy="-1" r="1.6" fill="#ffd24a" />
+      </g>
+      {/* ripples */}
+      {[0, 1, 2].map((k) => (
+        <ellipse key={`r${k}`} cx="70" cy="104" rx="20" ry="7" fill="none" stroke="#fff" strokeWidth="1" opacity="0">
+          <animate attributeName="rx" values="20;56" dur="3s" begin={`${k}s`} repeatCount="indefinite" />
+          <animate attributeName="ry" values="7;20" dur="3s" begin={`${k}s`} repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0.7;0" dur="3s" begin={`${k}s`} repeatCount="indefinite" />
+        </ellipse>
+      ))}
+      {/* the flamingo float, drifting and bobbing */}
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="-10 0;10 -4;-10 0" dur="6s" calcMode="spline" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" repeatCount="indefinite" />
+        <g><animateTransform attributeName="transform" type="rotate" values="-4 70 100;4 70 100;-4 70 100" dur="2.4s" repeatCount="indefinite" />
+          <ellipse cx="70" cy="104" rx="26" ry="10" fill="#e8508a" />
+          <ellipse cx="70" cy="101" rx="26" ry="9" fill="#ff8ab8" />
+          <ellipse cx="70" cy="101" rx="13" ry="4.4" fill="url(#ps-water)" />
+          <path d="M88 98 C 98 92, 96 76, 88 70 C 82 66, 78 72, 82 76" stroke="#ff8ab8" strokeWidth="5" fill="none" strokeLinecap="round" />
+          <path d="M80 74 l-6 3 l5 1 z" fill="#2a1a2a" />
+          <circle cx="85" cy="72" r="1" fill="#2a1a2a" />
+          {/* the Don's shades */}
+          <rect x="82" y="70" width="7" height="2.6" rx="1.2" fill="#2a1a2a" />
+        </g>
+      </g>
+      {[[24, 40], [120, 60], [30, 140], [110, 140]].map(([x, y], k) => <Twinkle key={`t${k}`} x={x} y={y} s={3} d={k * 0.6} />)}
+    </g>
+  );
+}
+
+/** Gold Aviators (Legendary): a pair of gold aviator shades, the sunset and a palm caught in the lenses,
+ *  a gleam sliding across now and then. */
+function AviatorScene() {
+  const lens = 'M0 0 C 0 -8, 10 -10, 22 -10 C 32 -10, 34 -4, 32 4 C 30 14, 22 18, 14 18 C 4 18, 0 10, 0 0 Z';
+  return (
+    <g>
+      <defs>
+        <linearGradient id="av-lens" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#3a1a3a" /><stop offset="0.5" stopColor="#ff5a6a" /><stop offset="0.75" stopColor="#ffb04a" /><stop offset="1" stopColor="#2a1a3a" /></linearGradient>
+        <linearGradient id="av-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff2b0" /><stop offset="0.5" stopColor="#e8b03a" /><stop offset="1" stopColor="#8a5a14" /></linearGradient>
+        <linearGradient id="av-gleam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset="0.5" stopColor="#fff" stopOpacity="0.85" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
+        <clipPath id="av-clip"><path d={lens} transform="translate(32 78)" /><path d={lens} transform="translate(108 78) scale(-1 1)" /></clipPath>
+      </defs>
+      <circle cx="70" cy="86" r="62" fill="#ffb04a" opacity="0.18"><animate attributeName="r" values="56;66;56" dur="3.4s" repeatCount="indefinite" /></circle>
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0 0;0 -3;0 0" dur="3s" repeatCount="indefinite" />
+        {/* lenses with the sunset in them */}
+        <g clipPath="url(#av-clip)">
+          <rect x="20" y="60" width="100" height="40" fill="url(#av-lens)" />
+          <circle cx="50" cy="86" r="6" fill="#ffe08a" /><circle cx="90" cy="86" r="6" fill="#ffe08a" />
+          {[42, 82].map((x) => <path key={x} d={`M${x} 98 C ${x + 1} 92, ${x + 2} 86, ${x + 5} 80 M${x + 5} 80 q-6 -1 -9 3 M${x + 5} 80 q6 -2 9 2 M${x + 5} 80 q-2 -5 -7 -6`} stroke="#1e0a1e" strokeWidth="1.2" fill="none" />)}
+          <rect x="-40" y="56" width="26" height="50" fill="url(#av-gleam)" transform="skewX(-22)">
+            <animate attributeName="x" values="-40;-40;150" keyTimes="0;0.55;1" dur="3.8s" repeatCount="indefinite" />
+          </rect>
+        </g>
+        <path d={lens} transform="translate(32 78)" fill="none" stroke="url(#av-gold)" strokeWidth="2.2" />
+        <path d={lens} transform="translate(108 78) scale(-1 1)" fill="none" stroke="url(#av-gold)" strokeWidth="2.2" />
+        {/* bridge and arms */}
+        <path d="M54 70 Q 70 62 86 70" stroke="url(#av-gold)" strokeWidth="2" fill="none" />
+        <path d="M58 75 Q 70 70 82 75" stroke="url(#av-gold)" strokeWidth="1.2" fill="none" />
+        <path d="M32 74 L 14 70 M108 74 L 126 70" stroke="url(#av-gold)" strokeWidth="2" strokeLinecap="round" />
+      </g>
+      {[[20, 36], [118, 40], [70, 130], [28, 128]].map(([x, y], k) => <Twinkle key={k} x={x} y={y} s={3.4} c="#ffe8a8" d={k * 0.5} />)}
+    </g>
+  );
+}
+
+/** The summer Epics: a pattern and a small mark in the middle. */
+function SummerPattern({ kind }: { kind: 'palms' | 'orangeslice' }) {
+  const items = Array.from({ length: 12 }, (_, k) => ({ x: 18 + (k % 3) * 52 + (Math.floor(k / 3) % 2) * 26, y: 18 + Math.floor(k / 3) * 38 }));
+  const leaf = (x: number, y: number, k: number) => (
+    <g key={k} transform={`translate(${x} ${y}) rotate(${(k * 37) % 90 - 45})`} opacity="0.55">
+      <path d="M0 10 C 0 2, 0 -6, 0 -12" stroke="#2a7a4a" strokeWidth="1" fill="none" />
+      {[-8, -3, 2, 7].map((yy, i) => <path key={i} d={`M0 ${yy} q-7 -2 -10 2 M0 ${yy} q7 -2 10 2`} stroke="#2a7a4a" strokeWidth="2" fill="none" strokeLinecap="round" />)}
+    </g>
+  );
+  const slice = (x: number, y: number, k: number) => (
+    <g key={k} transform={`translate(${x} ${y}) rotate(${k * 29})`} opacity="0.6">
+      <circle r="8" fill="#ffb03a" /><circle r="6.6" fill="#ffe08a" />
+      {Array.from({ length: 6 }, (_, i) => { const a = (i / 6) * Math.PI * 2; return <line key={i} x1="0" y1="0" x2={Math.cos(a) * 6.6} y2={Math.sin(a) * 6.6} stroke="#ffb03a" strokeWidth="0.8" />; })}
+    </g>
+  );
+  return (
+    <g>
+      {kind === 'palms' && Array.from({ length: 6 }, (_, k) => <circle key={`sp${k}`} cx={(k * 47 + 20) % 130} cy={(k * 31 + 30) % 150} r={8 + (k % 3) * 4} fill="#fff6c4" opacity="0.4"><animate attributeName="opacity" values="0.15;0.5;0.15" dur={`${2.4 + (k % 3) * 0.6}s`} begin={`${k * 0.4}s`} repeatCount="indefinite" /></circle>)}
+      {items.map((p, k) => (kind === 'palms' ? leaf(p.x, p.y, k) : slice(p.x, p.y, k)))}
+      <g transform="translate(70 76)">
+        <circle r="24" fill="rgba(255,255,255,0.7)" stroke={kind === 'palms' ? '#2a7a4a' : '#ff8a1a'} strokeWidth="1.4" />
+        <g>
+          <animateTransform attributeName="transform" type="scale" values="1;1.08;1" dur="1.8s" repeatCount="indefinite" />
+          {kind === 'palms' ? (
+            <g><circle cy="-4" r="9" fill="#ffb04a" /><path d="M-2 16 C 0 8, 2 2, 4 -4" stroke="#6a3a1a" strokeWidth="2.4" fill="none" /><path d="M4 -4 q-10 -4 -14 2 M4 -4 q10 -4 14 2 M4 -4 q-4 -8 -10 -8 M4 -4 q6 -8 11 -6" stroke="#2a7a4a" strokeWidth="2.6" fill="none" strokeLinecap="round" /></g>
+          ) : (
+            <g><circle r="13" fill="#ff8a1a" /><circle r="11" fill="#ffd24a" />{Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return <line key={i} x1="0" y1="0" x2={Math.cos(a) * 11} y2={Math.sin(a) * 11} stroke="#ff8a1a" strokeWidth="1.1" />; })}<circle r="2" fill="#fff6d0" /></g>
+          )}
+        </g>
+      </g>
+    </g>
+  );
+}
+
+/* ---------------------------------------------------------------- Aether and The Wind (Mafia cards, 22 January – 12 February) */
+
+/** Aether (Mythical): above the clouds the wind writes itself in gold, a sigil turns in the middle, its star
+ *  breathing, feathers ride the currents and the clouds drift past on both sides. */
+function AetherScene() {
+  return (
+    <g>
+      <defs>
+        <linearGradient id="ae-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#5a7ad8" /><stop offset="0.55" stopColor="#a8d0ff" /><stop offset="1" stopColor="#f0f8ff" /></linearGradient>
+        <radialGradient id="ae-core"><stop offset="0" stopColor="#ffffff" /><stop offset="0.5" stopColor="#fff2c4" stopOpacity="0.8" /><stop offset="1" stopColor="#f2d58a" stopOpacity="0" /></radialGradient>
+        <linearGradient id="ae-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff6c8" /><stop offset="0.5" stopColor="#f2c94a" /><stop offset="1" stopColor="#c99a20" /></linearGradient>
+      </defs>
+      <rect x="-10" y="-10" width="160" height="190" fill="url(#ae-sky)" />
+      {/* clouds drifting both ways */}
+      {[[18, 1, 30, 0.9], [44, -1, 24, 0.7], [128, 1, 26, 0.9], [150, -1, 34, 1]].map(([y, dir, dur, s], k) => (
+        <g key={k} opacity="0.85">
+          <animateTransform attributeName="transform" type="translate" values={dir > 0 ? '-70 0;170 0' : '170 0;-70 0'} dur={`${dur}s`} begin={`${-k * 7}s`} repeatCount="indefinite" />
+          <path d={`M0 ${y} h${40 * s} q${8 * s} 0 ${6 * s} -${6 * s} q-${3 * s} -${6 * s} -${11 * s} -${3 * s} q-${5 * s} -${9 * s} -${16 * s} -${3 * s} q-${11 * s} -${3 * s} -${14 * s} ${6 * s} q-${8 * s} 0 -${5 * s} ${6 * s} z`} fill="#ffffff" />
+        </g>
+      ))}
+      {/* the wind, writing itself across the card */}
+      {[
+        'M-6 60 C 20 40, 40 80, 64 58 S 110 40, 146 62',
+        'M-6 104 C 24 88, 46 122, 74 100 S 116 86, 146 108',
+        'M10 136 C 30 124, 50 146, 70 132 S 104 120, 134 138',
+        'M14 30 C 34 22, 50 40, 70 30 S 100 18, 126 32'
+      ].map((d, k) => (
+        <path key={`w${k}`} d={d} fill="none" stroke={k % 2 ? '#ffffff' : 'url(#ae-gold)'} strokeWidth={k === 3 ? 0.8 : 1.3} strokeLinecap="round" strokeDasharray="190" strokeDashoffset="190" opacity="0.9">
+          <animate attributeName="stroke-dashoffset" values="190;0;-190" dur={`${4 + k * 0.7}s`} begin={`${k * 0.9}s`} repeatCount="indefinite" />
+        </path>
+      ))}
+      {/* the sigil */}
+      <g transform="translate(70 82)">
+        <circle r="34" fill="url(#ae-core)"><animate attributeName="r" values="30;38;30" dur="3s" repeatCount="indefinite" /></circle>
+        <g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="24s" repeatCount="indefinite" />
+          <circle r="26" fill="none" stroke="url(#ae-gold)" strokeWidth="1.2" />
+          <circle r="22" fill="none" stroke="#fff" strokeWidth="0.5" strokeDasharray="1.4 2.4" />
+          {Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2; return <path key={i} d={`M${Math.cos(a) * 24} ${Math.sin(a) * 24} l${Math.cos(a + 1.6) * 2} ${Math.sin(a + 1.6) * 2} l${Math.cos(a) * 3} ${Math.sin(a) * 3}`} stroke="#c99a20" strokeWidth="0.9" fill="none" />; })}
+        </g>
+        <g><animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="14s" repeatCount="indefinite" />
+          {[0, 1, 2].map((i) => <path key={i} d="M0 -16 C 8 -14, 12 -6, 8 0" transform={`rotate(${i * 120})`} stroke="#fff" strokeWidth="1.6" fill="none" strokeLinecap="round" />)}
+        </g>
+        <path d="M0 -13 C 1.4 -3, 3 -1.4, 13 0 C 3 1.4, 1.4 3, 0 13 C -1.4 3, -3 1.4, -13 0 C -3 -1.4, -1.4 -3, 0 -13 Z" fill="url(#ae-gold)" stroke="#fff6d0" strokeWidth="0.6">
+          <animateTransform attributeName="transform" type="scale" values="0.9;1.1;0.9" dur="3s" repeatCount="indefinite" />
+        </path>
+      </g>
+      {/* feathers riding the wind */}
+      {[0, 1, 2, 3].map((k) => (
+        <g key={`f${k}`}>
+          <animateTransform attributeName="transform" type="translate" values={`${-20} ${30 + k * 30};${70} ${10 + k * 34};${160} ${36 + k * 28}`} dur={`${7 + k * 1.4}s`} begin={`${-k * 2}s`} repeatCount="indefinite" />
+          <g><animateTransform attributeName="transform" type="rotate" values="-30;40;-30" dur={`${2.4 + k * 0.4}s`} repeatCount="indefinite" />
+            <path d="M0 -7 C 4 -3, 4 3, 0 7 C -4 3, -4 -3, 0 -7 Z M0 -7 V 9" fill="#ffffff" stroke="#c9a36a" strokeWidth="0.5" />
+          </g>
+        </g>
+      ))}
+      {[[24, 70], [116, 96], [40, 150], [104, 20]].map(([x, y], k) => <Twinkle key={`t${k}`} x={x} y={y} s={3} c="#fff6d0" d={k * 0.45} />)}
+      <rect x="5" y="5" width="130" height="160" rx="6" fill="none" stroke="url(#ae-gold)" strokeWidth="1.4" />
+      <rect x="9" y="9" width="122" height="152" rx="4" fill="none" stroke="#fff" strokeWidth="0.5" opacity="0.8" />
+    </g>
+  );
+}
+
+/** Wind Chimes (Legendary): a night porch, five silver chimes swinging in the breeze, rings of sound
+ *  spreading from them and a paper tag fluttering below. */
+function ChimesScene() {
+  const tubes = [[-20, 46], [-10, 58], [0, 68], [10, 56], [20, 44]];
+  return (
+    <g>
+      {Array.from({ length: 14 }, (_, k) => <circle key={k} cx={(k * 37 + 8) % 140} cy={(k * 29 + 6) % 150} r={k % 4 ? 0.6 : 1.1} fill="#fff"><animate attributeName="opacity" values="0.2;1;0.2" dur={`${1.8 + (k % 3) * 0.6}s`} begin={`${k * 0.25}s`} repeatCount="indefinite" /></circle>)}
+      <circle cx="112" cy="26" r="10" fill="#f4f8ff" opacity="0.9" /><circle cx="116" cy="23" r="9" fill="#2a4278" />
+      <line x1="70" y1="-10" x2="70" y2="22" stroke="#d8e8ff" strokeWidth="0.8" />
+      <g>
+        <animateTransform attributeName="transform" type="rotate" values="-6 70 22;6 70 22;-6 70 22" dur="3.2s" calcMode="spline" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" repeatCount="indefinite" />
+        <ellipse cx="70" cy="24" rx="26" ry="4" fill="#8a6a4a" stroke="#d8c0a0" strokeWidth="0.8" />
+        {tubes.map(([dx, len], k) => (
+          <g key={k}>
+            <animateTransform attributeName="transform" type="rotate" values={`${-8 + k * 2} ${70 + dx} 26;${10 - k * 2} ${70 + dx} 26;${-8 + k * 2} ${70 + dx} 26`} dur={`${1.6 + k * 0.23}s`} repeatCount="indefinite" />
+            <line x1={70 + dx} y1="26" x2={70 + dx} y2="32" stroke="#d8e8ff" strokeWidth="0.5" />
+            <rect x={70 + dx - 2.6} y="32" width="5.2" height={len} rx="2.6" fill="url(#ch-silver)" stroke="#a8b8d8" strokeWidth="0.5" />
+          </g>
+        ))}
+        <line x1="70" y1="26" x2="70" y2="116" stroke="#d8e8ff" strokeWidth="0.5" />
+        <circle cx="70" cy="104" r="5" fill="#d8e8ff" />
+        <g><animateTransform attributeName="transform" type="rotate" values="-20 70 116;24 70 116;-20 70 116" dur="1.4s" repeatCount="indefinite" />
+          <rect x="64" y="116" width="12" height="22" rx="1.6" fill="#fff6e8" stroke="#d8c0a0" strokeWidth="0.5" />
+          <path d="M67 122 h6 M67 126 h6 M67 130 h4" stroke="#5a6a9a" strokeWidth="0.7" />
+        </g>
+      </g>
+      <defs><linearGradient id="ch-silver" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#8a9ab8" /><stop offset="0.45" stopColor="#ffffff" /><stop offset="1" stopColor="#8a9ab8" /></linearGradient></defs>
+      {[0, 1, 2].map((k) => (
+        <circle key={`r${k}`} cx="70" cy="70" r="20" fill="none" stroke="#d8e8ff" strokeWidth="1" opacity="0">
+          <animate attributeName="r" values="20;66" dur="2.6s" begin={`${k * 0.86}s`} repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0.7;0" dur="2.6s" begin={`${k * 0.86}s`} repeatCount="indefinite" />
+        </circle>
+      ))}
+    </g>
+  );
+}
+
+/** Skyward Feather (Legendary): one great white-and-gold feather drifting on the wind, sparkles trailing it. */
+function FeatherScene() {
+  return (
+    <g>
+      <defs><linearGradient id="fe-vane" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#ffffff" /><stop offset="0.7" stopColor="#f4ecdc" /><stop offset="1" stopColor="#e2c88a" /></linearGradient></defs>
+      {[30, 60, 120, 146].map((y, k) => (
+        <path key={k} d={`M-10 ${y} q 30 -8 60 0 t 60 0 t 60 0`} stroke="#a8c4e8" strokeWidth="1" fill="none" strokeDasharray="20 14" opacity="0.7">
+          <animate attributeName="stroke-dashoffset" values="0;-68" dur={`${2 + k * 0.4}s`} repeatCount="indefinite" />
+        </path>
+      ))}
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="-6 -4;8 6;-6 -4" dur="5s" calcMode="spline" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" repeatCount="indefinite" />
+        <g><animateTransform attributeName="transform" type="rotate" values="-14 70 84;6 70 84;-14 70 84" dur="5s" calcMode="spline" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" repeatCount="indefinite" />
+          <path d="M70 26 C 92 44, 96 86, 74 134 L 70 140 L 66 134 C 46 90, 48 48, 70 26 Z" fill="url(#fe-vane)" stroke="#c9a36a" strokeWidth="0.8" />
+          <path d="M70 26 C 71 60, 71 100, 70 148" stroke="#c9a36a" strokeWidth="1.4" fill="none" />
+          {Array.from({ length: 9 }, (_, i) => <path key={i} d={`M70 ${40 + i * 10} q ${i % 2 ? 12 : -12} 4 ${i % 2 ? 18 : -18} 12`} stroke="#d8c8a8" strokeWidth="0.6" fill="none" />)}
+          <path d="M66 120 l-8 6 M74 116 l9 5" stroke="#fff" strokeWidth="1" />
+        </g>
+      </g>
+      {Array.from({ length: 6 }, (_, k) => <Twinkle key={k} x={40 + ((k * 23) % 60)} y={150 - k * 8} s={2.6} c="#f2d58a" d={k * 0.35} dur={1.6} />)}
+    </g>
+  );
+}
+
+/** The sky Epics: a pattern of gusts or silver-lined clouds and a small mark in the middle. */
+function SkyPattern({ kind }: { kind: 'gust' | 'lining' }) {
+  const items = Array.from({ length: 12 }, (_, k) => ({ x: 18 + (k % 3) * 52 + (Math.floor(k / 3) % 2) * 26, y: 18 + Math.floor(k / 3) * 38 }));
+  const ink = kind === 'gust' ? '#5a8ac8' : '#ffffff';
+  return (
+    <g>
+      {items.map((p, k) => kind === 'gust'
+        ? <path key={k} d="M-10 0 h12 a4 4 0 1 0 -4 -4 M-12 5 h18 a4 4 0 1 1 -4 4" transform={`translate(${p.x} ${p.y})`} stroke={ink} strokeWidth="1.4" fill="none" strokeLinecap="round" opacity="0.5" />
+        : <path key={k} d="M-9 3 a4 4 0 0 1 2 -7 a5 5 0 0 1 9 -1 a4 4 0 0 1 4 8 z" transform={`translate(${p.x} ${p.y})`} fill="rgba(255,255,255,0.25)" stroke={ink} strokeWidth="0.9" opacity="0.85" />)}
+      <g transform="translate(70 76)">
+        <circle r="24" fill="rgba(255,255,255,0.75)" stroke={kind === 'gust' ? '#5a8ac8' : '#c8d4e8'} strokeWidth="1.4" />
+        <g>
+          <animateTransform attributeName="transform" type="scale" values="1;1.08;1" dur="1.8s" repeatCount="indefinite" />
+          {kind === 'gust'
+            ? <path d="M-14 -4 h18 a6 6 0 1 0 -6 -6 M-16 4 h26 a6 6 0 1 1 -6 6" stroke="#3a6ab8" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+            : <g><path d="M-16 6 a7 7 0 0 1 3 -13 a10 10 0 0 1 18 -2 a8 8 0 0 1 9 15 z" fill="#8a9ab8" stroke="#ffffff" strokeWidth="2" /><path d="M-14 8 a7 7 0 0 1 2 -12" stroke="#fff" strokeWidth="1.2" fill="none" /></g>}
+        </g>
+      </g>
+    </g>
+  );
+}
+
 /** Card backs drawn as a scene, by their fx: the title at the bottom and the rarity in the corner. */
 const SCENES: Record<string, { title: string; tag: string; cute?: boolean; el: JSX.Element }> = {
   cigar: { title: 'Cigar Lounge', tag: 'Legendary', el: <CigarScene /> },
@@ -913,7 +1280,17 @@ const SCENES: Record<string, { title: string; tag: string; cute?: boolean; el: J
   berry: { title: 'Strawberry crime', tag: 'Epic', cute: true, el: <CutePattern kind="berry" /> },
   heartlock: { title: 'Heart lock', tag: 'Epic', cute: true, el: <CutePattern kind="heartlock" /> },
   cloud: { title: 'Cotton cloud', tag: 'Epic', cute: true, el: <CutePattern kind="cloud" /> },
-  candy: { title: 'Candy file', tag: 'Epic', cute: true, el: <CutePattern kind="candy" /> }
+  candy: { title: 'Candy file', tag: 'Epic', cute: true, el: <CutePattern kind="candy" /> },
+  sunkiss: { title: 'Sunkissed Riviera', tag: 'Mythical', el: <SunkissScene /> },
+  poolside: { title: 'Poolside Don', tag: 'Legendary', el: <PoolsideScene /> },
+  aviator: { title: 'Gold Aviators', tag: 'Legendary', el: <AviatorScene /> },
+  palms: { title: 'Palm shade', tag: 'Epic', el: <SummerPattern kind="palms" /> },
+  orangeslice: { title: 'Orange slice', tag: 'Epic', el: <SummerPattern kind="orangeslice" /> },
+  aether: { title: 'Aether', tag: 'Mythical', el: <AetherScene /> },
+  chimes: { title: 'Wind Chimes', tag: 'Legendary', el: <ChimesScene /> },
+  feather: { title: 'Skyward Feather', tag: 'Legendary', el: <FeatherScene /> },
+  gust: { title: 'Gust', tag: 'Epic', el: <SkyPattern kind="gust" /> },
+  lining: { title: 'Silver lining', tag: 'Epic', el: <SkyPattern kind="lining" /> }
 };
 
 function ClockScene() {

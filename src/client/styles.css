@@ -577,6 +577,10 @@ html.calm .wish-warp, html.calm .wish-ember-l, html.calm .wish-ember-r { display
 @keyframes luna-ember { from { transform: translateY(0); opacity: 0.9; } to { transform: translateY(26px); opacity: 0; } }
 html.calm .luna-wing { animation-duration: 1.6s !important; }
 html.calm .luna-ember { animation: none; opacity: 0; }
+/* bubbles rising off the Ocean Friends skins (Luna) */
+.luna-bubble { animation: luna-bubble 2.4s ease-in infinite; transform-box: fill-box; transform-origin: center; opacity: 0; }
+@keyframes luna-bubble { 0% { transform: translate(0, 0) scale(0.5); opacity: 0; } 15% { opacity: 0.9; } 100% { transform: translate(var(--bx, 0px), -44px) scale(1.2); opacity: 0; } }
+html.calm .luna-bubble { animation: none; opacity: 0; }
 
 /* ---- Deep Cover moon: the glitch (colour ghosts, torn slices, an error flicker) */
 .dc-glitch-a { animation: dc-ghost-a 2.4s steps(1, end) infinite; }
@@ -762,7 +766,7 @@ html.lite *, html.lite *::before, html.lite *::after {
 }
 html.lite [class*="backdrop-blur"], html.lite [style*="backdrop-filter"] { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 html.lite .xmas-flake, html.lite .skin-snow, html.lite .skin-heart, html.lite .skin-feather, html.lite .skin-bubble,
-html.lite .skin-ember, html.lite .cons-rise, html.lite .dust, html.lite .nf-rain, html.lite .luna-ember,
+html.lite .skin-ember, html.lite .cons-rise, html.lite .dust, html.lite .nf-rain, html.lite .luna-ember, html.lite .luna-bubble,
 html.lite .home-shoot, html.lite .nf-shine, html.lite .shimmer, html.lite .skin-sheen { display: none !important; }
 /* the photo booth: a Mythical photo's turning holographic edge */
 .booth-holo { background: conic-gradient(from 0deg, #ff8fb1, #ffd36b, #7affd4, #7fb8ff, #c79bff, #ff8fb1); animation: booth-holo 3s linear infinite; filter: saturate(1.2); }
