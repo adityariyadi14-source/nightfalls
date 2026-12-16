@@ -3,6 +3,7 @@ import { send } from '../online/socket';
 import { claimStreak, recordGame, recordWishes } from './progress';
 import { candyForGame, snBonus, snCoins } from './xmas';
 import { orangesForGame } from './lantern';
+import { boostCoins } from './shop';
 import { toast } from './toast';
 import { t } from './i18n';
 import type { GameInfo } from './progress';
@@ -860,7 +861,7 @@ export function rewardGame(gameId: string, won: boolean, info?: Omit<GameInfo, '
   if (!gameId || paid.includes(gameId)) return 0;
   const g = info?.game ?? 'mafia';
   // the Christmas event pays candy; a Silent Night skin adds 10% coins and 50% candy
-  const amount = snCoins(g, PLAY_REWARD + (won ? WIN_REWARD : 0));
+  const amount = boostCoins(snCoins(g, PLAY_REWARD + (won ? WIN_REWARD : 0)));
   setPrefs({ coins: wallet().coins + amount, paidGames: [...paid, gameId].slice(-60) });
   candyForGame(g);
   orangesForGame(g);

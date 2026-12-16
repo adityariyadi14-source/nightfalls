@@ -58,7 +58,8 @@ function XpBar({ p, accent }: { p: Prefs; accent: string }) {
     [t('Finished game'), `+${XP_EACH.game}`, x.parts.game],
     [t('Win'), `+${XP_EACH.win}`, x.parts.win],
     [t('Achievement claimed'), `+${XP_EACH.ach}`, x.parts.ach],
-    [t('Skin owned'), `+${XP_EACH.skin}`, x.parts.skin]
+    [t('Skin owned'), `+${XP_EACH.skin}`, x.parts.skin],
+    ...(x.parts.bonus > 0 ? [[t('XP card'), '2×', x.parts.bonus] as [string, string, number]] : [])
   ];
   return (
     <div className="mt-2 max-w-[22rem]">

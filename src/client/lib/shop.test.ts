@@ -1,0 +1,76 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+
+const store = new Map<string, string>();
+(globalThis as any).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };
+
+const shop = await import('./shop');
+const { setPrefs, getPrefs } = await import('./prefs');
+const { wallet, fatesOf } = await import('./cosmetics');
+
+const THU = new Date(2026, 11, 17, 10);
+const NEXT_MON = new Date(2026, 11, 21, 10);
+
+describe('the Shop extras', () => {
+  beforeEach(() => setPrefs({ coins: 5000, shards: 20000, owned: [], cons: {}, stellas: {}, shopLog: {}, boosts: undefined, stdFates: 0, fates: 0, moonShards: 0, lunaShards: 0 } as any));
+
+  it('Star Shop: four standard Legendaries a round, two of each, the same for everyone', () => {
+    const legs = shop.starLegendaries(THU);
+    expect(legs).toHaveLength(4);
+    expect(legs.every((f) => f.rarity === 'legendary' && (!f.pool || f.pool === 'standard'))).toBe(true);
+    expect(shop.starLegendaries(THU).map((f) => f.id)).toEqual(legs.map((f) => f.id));
+    const id = legs[0].id;
+    expect(shop.buyStar(id, THU)).toBe('ok');
+    expect(wallet().owned).toContain(id);
+    expect(shop.buyStar(id, THU)).toBe('ok'); // the second copy is a star of its constellation
+    expect(wallet().stellas[id]).toBe(1);
+    expect(shop.buyStar(id, THU)).toBe('limit');
+    expect(shop.buyStar(id, NEXT_MON)).toBe('limit'); // still the same 7-week round
+    expect(wallet().shards).toBe(20000 - 2 * shop.STAR_LEG_PRICE);
+  });
+
+  it('a new round comes after 7 weeks', () => {
+    const r = shop.starRound(THU);
+    expect(shop.starRound(new Date(r.ends + 3600000)).n).toBe(r.n + 1);
+  });
+
+  it('Star Shop Mythicals: one of each a week', () => {
+    expect(shop.buyStar('astrolabe', THU)).toBe('ok');
+    expect(shop.buyStar('astrolabe', THU)).toBe('limit');
+    expect(shop.buyStar('constellation', THU)).toBe('ok');
+    expect(shop.buyStar('astrolabe', NEXT_MON)).toBe('ok');
+    expect(wallet().stellas.astrolabe).toBe(1);
+  });
+
+  it('shards for game currencies: five a week', () => {
+    for (let i = 0; i < 5; i++) expect(shop.tradeForGame(i % 2 ? 'moon' : 'luna', THU)).toBe('ok');
+    expect(shop.tradeForGame('moon', THU)).toBe('limit');
+    expect(fatesOf('luna') + fatesOf('moon')).toBe(5);
+    expect(shop.tradesLeft(NEXT_MON)).toBe(5);
+  });
+
+  it('boost cards double the next games', () => {
+    expect(shop.buyBoost('coin')).toBe('ok');
+    expect(shop.boostCoins(60)).toBe(120);
+    expect(shop.boosts().coin).toBe(shop.BOOST_GAMES - 1);
+    expect(shop.buyBoost('xp')).toBe('ok');
+    shop.boostXp(16);
+    expect(shop.boosts().bonusXp).toBe(16);
+  });
+
+  it('Deals: three a day, one of each', () => {
+    const deals = shop.todaysDeals(THU);
+    expect(deals).toHaveLength(3);
+    const d = deals[0];
+    expect(shop.buyDeal(d.id, THU)).toBe('ok');
+    expect(shop.buyDeal(d.id, THU)).toBe('limit');
+    expect(wallet().coins).toBe(5000 - d.price);
+  });
+
+  it('the roulette spins once a day', () => {
+    expect(shop.spin(THU, () => 0)).toBe(0);
+    expect(wallet().coins).toBe(5000 + 150);
+    expect(shop.spin(THU)).toBeNull();
+    expect(shop.spin(NEXT_MON, () => 0.999)).toBe(shop.WHEEL.length - 1);
+    expect(Object.keys(getPrefs().shopLog ?? {}).every((k) => !k.includes('2026-12-17'))).toBe(true);
+  });
+});

@@ -80,6 +80,10 @@ export interface Prefs {
   mileClaimed?: string[];
   /** this week's challenge: counters since Monday, what was claimed, the all-three bonus */
   weekly?: { week: string; counts: Record<string, number>; claimed: string[]; bonus: boolean };
+  /** the Shop's limits this round: what was bought today, this week and this Star Shop round (lib/shop.ts) */
+  shopLog?: Record<string, number>;
+  /** boost cards: games left with 2× XP and 2× Stardust, and the extra XP they have paid so far */
+  boosts?: { xp: number; coin: number; bonusXp: number };
   cons?: Record<string, number>;
   shards?: number;
   levels?: Record<string, number>;

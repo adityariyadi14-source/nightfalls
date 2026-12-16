@@ -1,6 +1,7 @@
 import { getPrefs, setPrefs } from './prefs';
 import { BANNERS, FRAMES, bannerOpen, countedOwned, isEventTier, itemById, wallet } from './cosmetics';
 import type { Prefs } from './prefs';
+import { boostXp } from './shop';
 
 /* Everything that pays out for playing: a 7-day login streak, three daily missions, and achievements.
    Stats are counted once per finished game (the game id guards against double counting). */
@@ -76,6 +77,7 @@ export function recordGame(info: GameInfo) {
     roles: info.game === 'mafia' && info.role && !s.roles.includes(info.role) ? [...s.roles, info.role] : s.roles
   };
   setPrefs({ stats: next as unknown as Record<string, unknown> });
+  boostXp(XP_EACH.game + (info.won ? XP_EACH.win : 0));
   const keys = ['play', info.game === 'mafia' ? 'playMafia' : 'playUc'];
   if (info.won) keys.push('win');
   if (info.online) keys.push('online');
@@ -353,8 +355,8 @@ export function playerXp(p: Prefs = getPrefs()) {
   const s = stats();
   const ach = ACHIEVEMENTS.filter((a) => (p.achClaimed ?? []).includes(a.id)).length;
   const skins = wallet().owned.length;
-  const parts = { game: s.games * XP_EACH.game, win: s.wins * XP_EACH.win, ach: ach * XP_EACH.ach, skin: skins * XP_EACH.skin };
-  const xp = parts.game + parts.win + parts.ach + parts.skin;
+  const parts = { game: s.games * XP_EACH.game, win: s.wins * XP_EACH.win, ach: ach * XP_EACH.ach, skin: skins * XP_EACH.skin, bonus: p.boosts?.bonusXp ?? 0 };
+  const xp = parts.game + parts.win + parts.ach + parts.skin + parts.bonus;
   const level = Math.min(MAX_LEVEL, Math.floor(Math.sqrt(xp / 12)) + 1);
   return { xp, level, from: xpFor(level), to: level >= MAX_LEVEL ? xpFor(MAX_LEVEL) : xpFor(level + 1), parts };
 }
