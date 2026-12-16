@@ -6,16 +6,16 @@ English in code and add the Indonesian text to `src/client/lib/i18n-id.ts`.
 
 ## Repositories
 - **this repo (`nightfalls`)**: the source code. Public, so never commit secrets or the admin answer sheet.
-- **`nightfallz`**: the live site (GitHub Pages, CNAME nightfalls.my.id). It holds the built `index.html`, the game
-  files `nf-*.js` it loads, `CNAME`, `chunks.txt` and the narrator/Luna recordings in `voice/<lang>/<line>.mp3`. Deploy =
-  `npm run build:pages` then `scripts/deploy-pages.sh <X.Y>` (copies `docs/index.html`, `docs/nf-*.js` and `pages-static/`
+- **`nightfallz`**: the live site (GitHub Pages, CNAME nightfalls.my.id). It holds the built `index.html` (plus `nf-*.js` game
+  files and `chunks.txt` only if built with SPLIT), `CNAME` and the narrator/Luna recordings in `voice/<lang>/<line>.mp3`. Deploy =
+  `npm run build:pages` then `scripts/deploy-pages.sh <X.Y>` (copies `docs/index.html`, any `docs/nf-*.js` and `pages-static/`
   (manifest, service worker `sw.js`, app icons), keeps the previous release's game files one more release, commits, pushes).
 
 ## Stack
-Vite + React 18 + TypeScript + Tailwind + framer-motion. The site is a small `index.html` plus game files (`nf-*.js`):
-the games, the wish screens and the online room are `lazy()` in `App.tsx` and load when first opened; the P2P host
-loads the room code (`server/room.ts`, every engine, Deep Cover's word lists) only when it hosts (`loadRoomCode` in
-`p2p.ts`). `npm run build:artifact` is still one self-contained file.
+Vite + React 18 + TypeScript + Tailwind + framer-motion. The site is one self-contained `index.html` with every game in
+it (the owner prefers one download up front to a loading screen when a game opens). Screens are still `lazy()` in
+`App.tsx` and the P2P host loads the room code through `loadRoomCode` (`p2p.ts`), so `SPLIT=1 npm run build:pages`
+can build a small page plus `nf-*.js` game files instead (then deploy those files too, see `scripts/deploy-pages.sh`).
 Rooms run on the room server: the Worker's Durable Objects (`worker/src/rooms.ts`, one object per room code, named by
 the code) run the authoritative `Room` (`server/room.ts`); clients connect with a WebSocket to `/rooms/<CODE>`
 (`src/client/online/serverRoom.ts`), and `/rooms/new` hands out a free code. When the server cannot be reached, rooms
@@ -29,7 +29,7 @@ The optional Node server (`server/index.ts`) still exists. Engines are pure Type
 - `npx tsc --noEmit -p .` — typecheck
 - `npx vitest run` — unit tests (engines, Worker logic)
 - `npm run build:pages` — builds `docs/index.html` (the site); `npm run build:artifact` — the preview build
-- e2e (Playwright, headless Chromium): `node scripts/<name>.mjs` (`e2e` serves `dist/`, so run `npm run build` first; the rest serve `docs/index.html` and `docs/nf-*.js` over http, never file://) — `smoke`, `ui-e2e`, `e2e` (Mafia), `practice-e2e`,
+- e2e (Playwright, headless Chromium): `node scripts/<name>.mjs` (`e2e` serves `dist/`, so run `npm run build` first; the rest serve `docs/index.html` (and any `docs/nf-*.js`) over http) — `smoke`, `ui-e2e`, `e2e` (Mafia), `practice-e2e`,
   `server-e2e` (rooms on the room server: starts `wrangler dev` itself; the host leaves mid-game and nobody reconnects),
   `p2p-e2e`, `gm-e2e` (host as game master), `uc-e2e`, `cc-e2e`, `sk-e2e`, `cases-e2e`, `casino-e2e`,
   `deepcover-e2e`, `dc-room-e2e`, `alibi-e2e`, `cloud-e2e` (two devices on a fake Firebase: account switch, sign-out, spending, console edits), `friends-e2e` (two phones: add friends, presence, invite and join), `social-e2e` (friends through a fake Firebase with the rules acted out: add offline, requests, likes), `spectate-e2e` (a latecomer watches a running Mafia game), `profile-e2e` (tap a player in a room: profile, flex skins, like, follow, (+) friend). Room scripts play peer-to-peer by default; set `ROOM_SERVER=http://127.0.0.1:8790` (with

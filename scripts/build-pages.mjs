@@ -3,7 +3,10 @@
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 const TMP = 'artifact/.p2p.html';
-execSync('node scripts/build-artifact.mjs', { stdio: 'inherit', env: { ...process.env, VITE_P2P: '1', OUT_FILE: TMP, SPLIT: '1', CHUNKS_TO: 'docs' } });
+// One file with every game in it (the owner prefers one download up front to a wait when a game opens).
+// SPLIT=1 builds the split version instead: a small page plus nf-*.js game files loaded when first opened.
+if (!process.env.SPLIT) for (const f of fs.existsSync('docs') ? fs.readdirSync('docs') : []) if (/^nf-.*\.js$/.test(f)) fs.rmSync('docs/' + f);
+execSync('node scripts/build-artifact.mjs', { stdio: 'inherit', env: { ...process.env, VITE_P2P: '1', OUT_FILE: TMP, ...(process.env.SPLIT ? { SPLIT: '1', CHUNKS_TO: 'docs' } : {}) } });
 const page = fs.readFileSync(TMP, 'utf8');
 fs.rmSync(TMP, { force: true });
 const split = page.indexOf('<div id="root"></div>');
