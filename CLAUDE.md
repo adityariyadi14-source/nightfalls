@@ -48,7 +48,8 @@ ElevenLabs voice fallback. It deploys itself from GitHub on every push (Cloudfla
 - Two looks: `prefs.look` = `classic` (default; noir pages, `Landing.tsx`, `ProfileClassic.tsx`, classic WISH and
   Deep Cover hub) or `modern` (iOS-style `Home.tsx` etc.). The intro differs per look (`components/Intro.tsx`).
 - Mafia settings: `playMode` classic/task/realistic, `roleSet` important/nocitizen/random, `moveCards` (special
-  moves dealt as cards from night 2), `gmHost` (host runs the game without a role; `GmScreen.tsx`). New settings
+  moves dealt as cards from night 2), `gmHost` (host runs the game without a role; `GmScreen.tsx`). `trial` (a guilty / innocent vote after the nomination) is off
+  by default (it made each day long); hosts turn it on under Game settings → Rules. `smoke` and `e2e` turn it on to test it. New settings
   keys must also be allowed in `sanitizeSettings` in `server/room.ts`.
 - Mafia online rooms play a tutorial video before the cards (`game/TutorialVideo.tsx`, room flag `tutorial`,
   message `{ t: 'tutorial' }`, setting `tutorialVideo` in Game settings, on unless turned off). It plays on every

@@ -40,6 +40,8 @@ const waitPhase = async (re, timeout = 20000) => {
   throw new Error(`phase timeout: ${JSON.stringify(await allPhase())} expected ${re}`);
 };
 const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png` });
+// the trial (guilty / innocent) is off by default now; this test plays it, so it turns it on (Rules tab)
+const trialOn = async (pg) => { await pg.click('[role=tab]:has-text("Rules")'); const sw = pg.locator('[role=switch]:has-text("Trial before execution")'); if ((await sw.getAttribute('aria-checked')) !== 'true') await sw.click(); };
 
 try {
   for (const n of names) { const [c, p] = await mkCtx(n); ctxs.push(c); pages.push(p); }
@@ -52,6 +54,7 @@ try {
   await host.click('text=Create room');
   await host.waitForSelector('button:has-text("Create room")');
   await shot(host, '03-create');
+  await trialOn(host);
   await host.click('button:has-text("Create room")');
   await host.waitForSelector('text=Lobby');
   const code = (await host.locator('h1 .font-mono').textContent()).trim();
@@ -225,6 +228,7 @@ try {
   await lp.goto(`${BASE}/#/local`);
   await lp.waitForSelector('text=Deal roles');
   await shot(lp, '20-local-setup');
+  await trialOn(lp);
   await lp.click('button:has-text("Deal roles")');
   await lp.waitForSelector('text=Pass the device');
   await shot(lp, '21-pass');

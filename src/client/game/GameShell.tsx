@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { XmasGameFx } from '../components/XmasFx';
 import { GmScreen } from './GmScreen';
-import { preloadVoice, say } from '../lib/voice';
+import { preloadVoice, say, stopLine } from '../lib/voice';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { ClientView } from '../../engine';
 import { MAPS, ROLES } from '../../engine';
@@ -44,7 +44,7 @@ export function GameShell({ view, actions, conn, roomCode, children, spectating 
     if (spoken.current === key) return;
     spoken.current = key;
     const p = view.phase;
-    if (p === 'roleReveal') say('reveal');
+    if (p === 'roleReveal') { stopLine(); say('reveal'); } // nothing left from the tutorial talks over the cards
     else if (p === 'night') say('night');
     else if (p === 'dayAnnounce') say(view.lastNight && view.lastNight.deaths.length > 0 ? 'morning_dead' : 'morning_safe');
     // the first morning (day 0) is quiet: the card, then straight on to the night

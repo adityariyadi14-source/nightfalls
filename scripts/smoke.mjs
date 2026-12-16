@@ -36,7 +36,7 @@ class Bot {
 
 const bots = ['Ava', 'Ben', 'Cy', 'Dee', 'Eli'].map((n) => new Bot(n));
 for (const b of bots) await b.connect();
-bots[0].send({ t: 'createRoom', isPublic: false, settings: { roles: { mafia: 1, detective: 1, doctor: 1 }, randomEvents: false, nightSeconds: 15, discussionSeconds: 20, votingSeconds: 15, revealSeconds: 5 } });
+bots[0].send({ t: 'createRoom', isPublic: false, settings: { roles: { mafia: 1, detective: 1, doctor: 1 }, trial: true, randomEvents: false, nightSeconds: 15, discussionSeconds: 20, votingSeconds: 15, revealSeconds: 5 } });
 await sleep(200);
 assert(bots[0].room && bots[0].room.code.length === 5, 'room created');
 const code = bots[0].room.code;

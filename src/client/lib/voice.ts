@@ -73,10 +73,11 @@ export async function playLine(id: LineId): Promise<number> {
 export { stopClip as stopLine };
 
 /** Play one line now and say when each word of `text` is spoken (seconds from now), read from the recording itself. */
-export async function playLineTimed(id: LineId, text: string): Promise<{ secs: number; times: number[] | null }> {
+export async function playLineTimed(id: LineId, text: string, alive: () => boolean = () => true): Promise<{ secs: number; times: number[] | null }> {
   if (!voiceOn()) return { secs: 0, times: null };
   const buf = await load(id);
-  if (!buf) return { secs: 0, times: null };
+  // the tutorial may have closed while the line was loading: then it must not start (it would talk over the game)
+  if (!buf || !alive()) return { secs: 0, times: null };
   let times: number[] | null = null;
   try {
     const lead = leadIn(buf);

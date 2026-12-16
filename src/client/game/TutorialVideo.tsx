@@ -83,7 +83,7 @@ export function TutorialVideo({ onDone, settings, guest }: { onDone: () => void;
     // the narration starts once the wipe has opened the shot
     const lead = setTimeout(() => {
       const text = caption(shots[k].line);
-      void playLineTimed(shots[k].line, text).then(({ secs: voice, times }) => {
+      void playLineTimed(shots[k].line, text, () => alive && !done.current).then(({ secs: voice, times }) => {
         if (!alive) return;
         if (voice && times) {
           setTiming({ at: Date.now(), times });

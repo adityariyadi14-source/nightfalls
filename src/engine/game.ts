@@ -63,7 +63,8 @@ export function defaultSettings(playerCount = 6): GameSettings {
     secretVotes: false,
     mafiaChooseScene: false,
     realisticMode: false,
-    trial: true,
+    // a second guilty / innocent vote after the nomination: off by default (it makes each day long), a setting
+    trial: false,
     defenseSeconds: 30,
     judgmentSeconds: 20,
     lastWords: true,
