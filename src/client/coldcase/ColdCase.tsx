@@ -46,10 +46,10 @@ export function CcScene({ children }: { children: ReactNode }) {
       <div className="pointer-events-none fixed left-1/2 top-[7vh] h-[22vh] w-[86vw] max-w-3xl -translate-x-1/2 rounded-[4px] border-[6px] border-[#2a333d]" style={{ background: 'linear-gradient(115deg, rgba(255,255,255,0.06) 0 18%, transparent 18% 30%, rgba(255,255,255,0.04) 30% 34%, transparent 34%), linear-gradient(180deg, #0b1118, #121b24)', boxShadow: 'inset 0 0 40px rgba(0,0,0,0.8), 0 10px 30px rgba(0,0,0,0.5)' }} />
       {/* the lamp and its cone */}
       <div className="pointer-events-none fixed left-1/2 top-0 h-[10vh] w-px -translate-x-1/2 bg-[#0a0d10]" />
-      <motion.div className="pointer-events-none fixed left-1/2 top-[10vh] -translate-x-1/2" animate={{ rotate: [-1.5, 1.5, -1.5] }} transition={{ repeat: Infinity, duration: 6, ease: 'easeInOut' }} style={{ transformOrigin: '50% -10vh' }}>
+      <div className="pointer-events-none fixed left-1/2 top-[10vh] -translate-x-1/2"><div className="nf-lampsway" style={{ transformOrigin: '50% -10vh' }}>
         <div className="mx-auto h-7 w-20 rounded-t-[40px] bg-gradient-to-b from-[#3a4652] to-[#1b222a] shadow-[0_6px_14px_rgba(0,0,0,0.6)]" />
         <div className="mx-auto -mt-1 h-3 w-9 rounded-full" style={{ background: LAMP, boxShadow: `0 0 30px 10px ${LAMP}88` }} />
-      </motion.div>
+      </div></div>
       <div className="pointer-events-none fixed left-1/2 top-[11vh] h-[90vh] w-[130vw] -translate-x-1/2" style={{ background: `conic-gradient(from 160deg at 50% 0%, transparent 0deg, ${LAMP}14 12deg, ${LAMP}1c 20deg, ${LAMP}14 28deg, transparent 40deg)` }} />
       {/* the metal table */}
       <div className="relative">{children}</div>

@@ -874,7 +874,7 @@ export function DeepCoverRun({ run }: { run: Run }) {
       <motion.div className="pointer-events-none absolute left-1/2 z-10" style={{ top: lunaTop, x: '-50%', y: '-50%' }} animate={{ y: `calc(-50% + ${lunaY}px)`, rotate: tilt }} transition={{ type: 'spring', stiffness: 60, damping: 12 }}>
         {reveal?.mole && <motion.div className="absolute left-1/2 w-56 -translate-x-1/2" style={{ bottom: '30%', height: '130vh', background: `linear-gradient(180deg, transparent, ${SECRET_GLOW}33 35%, ${SECRET_GLOW}99 92%, transparent)`, clipPath: 'polygon(42% 0, 58% 0, 100% 100%, 0 100%)', WebkitMaskImage: 'linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent)', maskImage: 'linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent)', transformOrigin: '50% 100%' }} initial={{ opacity: 0, scaleX: 0.3 }} animate={{ opacity: [0, 1, 0], scaleX: [0.3, 1, 0.8] }} transition={{ duration: 2.6, ease: 'easeOut' }} />}
         <motion.div animate={act}>
-        <motion.div animate={reveal === null ? { x: [0, -8, 7, -5, 0], y: [0, 14, 6, 0] } : { y: [0, -6, 0] }} transition={reveal === null ? { duration: 0.9 } : { repeat: Infinity, duration: 2.4, ease: 'easeInOut' }}>
+        <motion.div className={reveal === null ? '' : 'nf-bob6'} animate={reveal === null ? { x: [0, -8, 7, -5, 0], y: [0, 14, 6, 0] } : { x: 0, y: 0 }} transition={{ duration: reveal === null ? 0.9 : 0.3 }}>
           <LunaTrail skin={skin} run={flight.n} dur={flight.dur} calm={calm} />
           <LunaCons id={getPrefs().lunaSkin} size={92} />
           <Luna skin={skin} size={92} idle={showN} flying={climb > 0 || roaming} beat={climb || roaming ? (skin?.fx === 'owl' ? 0.9 : 0.16) : left <= 5 && reveal === undefined ? 0.2 : reveal === undefined ? 0.55 : 0.32} />

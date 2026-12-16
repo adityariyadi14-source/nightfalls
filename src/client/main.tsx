@@ -1,3 +1,4 @@
+import { prefetchGames } from './lib/prefetch';
 import './lib/raf';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
@@ -9,6 +10,7 @@ import { initPerf } from './lib/perf';
 
 initPwa();
 initPerf();
+prefetchGames();
 
 // Offline support: cache the app shell so local pass-and-play works without a connection.
 if (import.meta.env.PROD && import.meta.env.VITE_ARTIFACT !== '1' && 'serviceWorker' in navigator) {

@@ -134,6 +134,7 @@ button { touch-action: manipulation; }
 .crt::after {
   content: ''; position: absolute; left: 0; right: 0; height: 18vh; top: -20vh;
   background: linear-gradient(to bottom, transparent, rgb(var(--c-fg) / 0.035), transparent);
+  will-change: transform;
   animation: roll 7s linear infinite;
 }
 .crt .grain {
@@ -141,7 +142,11 @@ button { touch-action: manipulation; }
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   animation: grain 0.9s steps(4) infinite;
 }
-@keyframes roll { to { top: 110vh; } }
+/* a transform, not `top`: moving `top` re-laid out and repainted a full-screen layer over everything, every frame */
+@keyframes roll { to { transform: translate3d(0, 130vh, 0); } }
+/* the battery saver (touch screens by default) keeps the CRT still: the bar and the grain stop */
+html.saver .crt::after, html.saver .crt .grain { animation: none; }
+html.saver .crt::after { opacity: 0; }
 @keyframes grain { 0% { transform: translate(0, 0); } 25% { transform: translate(-6%, 4%); } 50% { transform: translate(5%, -3%); } 75% { transform: translate(-3%, -6%); } }
 
 @keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgb(var(--c-accent) / 0.6); } 100% { box-shadow: 0 0 0 16px rgb(var(--c-accent) / 0); } }
@@ -799,3 +804,14 @@ html.lite .nf-pulse, html.lite .nf-flame, html.lite .nf-bob7 { animation: none; 
 @keyframes ds-blink { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 .ds-twinkle { animation: ds-twinkle 2.4s ease-in-out infinite; }
 @keyframes ds-twinkle { 0%, 100% { opacity: 0; transform: scale(0.6); } 50% { opacity: 1; transform: scale(1.1); } }
+
+.nf-bob6 { animation: nf-bob6 2.4s ease-in-out infinite; }
+@keyframes nf-bob6 { 50% { transform: translateY(-6px); } }
+.nf-lampsway { animation: nf-lampsway 6s ease-in-out infinite; }
+@keyframes nf-lampsway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+html.lite .nf-bob6, html.lite .nf-lampsway { animation: none; }
+/* the battery saver: these two are redrawn on the main thread every frame (text-shadow, background-position);
+   the title keeps its glitch colours, it just stops twitching, and the shimmer holds still */
+html.saver .glitch, html.saver .shimmer { animation: none; }
+
+.nf-loadspin { animation: nf-spin 0.9s linear infinite; }

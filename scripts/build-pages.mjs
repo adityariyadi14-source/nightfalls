@@ -9,6 +9,9 @@ fs.rmSync(TMP, { force: true });
 const split = page.indexOf('<div id="root"></div>');
 const head = page.slice(0, split);
 const body = page.slice(split);
+// the game files, so the page can fetch them quietly once it has settled (src/client/lib/prefetch.ts)
+const files = fs.readdirSync('docs').filter((f) => /^nf-.*\.js$/.test(f) && !page.includes(`src="./${f}"`));
+const list = `<script>window.__nfFiles=${JSON.stringify(files)}</script>\n`;
 const html = `<!doctype html>
 <html lang="id">
 <head>
@@ -20,7 +23,7 @@ const html = `<!doctype html>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Nightfalls">
-${head}</head>
+${list}${head}</head>
 <body>
 ${body}</body>
 </html>

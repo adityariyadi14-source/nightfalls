@@ -524,7 +524,7 @@ function WishShow({ results, onClose, kind = 'enhanced' }: { results: PullResult
       {opening && (
         <div className="absolute inset-0 z-10">
           {opener === 'booth' ? <PhotoBooth onDone={onClose} flat={saverLevel() >= 4}
-            photos={order.map((r, k) => ({
+            photos={results.map((r, k) => ({ // in the order they were pulled (the tour reveals them as they came)
               key: k,
               rank: rank(r.frame.rarity),
               mythic: r.frame.rarity === 'mythical',

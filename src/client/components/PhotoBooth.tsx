@@ -457,6 +457,17 @@ function Booth({ photos, onDone, flat = false }: { photos: BoothPhoto[]; onDone:
     readyAt.current = Date.now() + delay + [350, 450, 650, 1000, 1500][p.rank];
   };
   const overview = () => { setFocus(n); setShown(n); setPhase('done'); best >= 3 ? sfx.wishFanfare(best) : sfx.success(); };
+  /* The tour runs by itself, photo by photo, in the order they were pulled. Only a Legendary or a Mythical stops it:
+   * the camera waits on it for your tap, its teaser and reveal play, then the tour carries on. */
+  const [waitTap, setWaitTap] = useState(-1);
+  const STAY = [900, 1000, 1250];
+  const visit = (i: number) => {
+    if (i >= n) { later(500, overview); return; }
+    setFocus(i);
+    if (photos[i].rank >= 3) { later(450, () => setWaitTap(i)); return; }
+    develop(i, 450);
+    later(450 + STAY[photos[i].rank], () => visit(i + 1));
+  };
 
   /* ------------------------------------------------ the clock */
   const afterShot = (): Phase => (hasMythic ? 'jam' : 'eject');
@@ -490,12 +501,11 @@ function Booth({ photos, onDone, flat = false }: { photos: BoothPhoto[]; onDone:
       later((0.5 + strips.length * EJECT) * 1000 + 150, () => setPhase('print'));
     }
     if (phase === 'print') {
-      // the strips lie on the table, the camera moves onto the first photo, and waits for your tap
-      setFocus(-1); setShown(0);
+      // the strips lie on the table, then the camera starts its tour
+      setFocus(-1); setShown(0); setWaitTap(-1);
       sfx.paper();
-      readyAt.current = Date.now() + 1900;
       strips.forEach((_, k) => later(450 + k * 250, () => sfx.paper()));
-      later(1500, () => setFocus(0));
+      later(1500, () => visit(0));
     }
   }, [phase]);
 
@@ -514,11 +524,12 @@ function Booth({ photos, onDone, flat = false }: { photos: BoothPhoto[]; onDone:
     if (phase === 'jam') { setPhase('eject'); return; }
     if (phase === 'eject') { setPhase('print'); return; }
     if (phase === 'print') {
-      // each tap develops one photo: the one the camera is on, or it moves on to the next and develops that
-      if (focus < 0 || Date.now() < readyAt.current) return;
-      if (shown <= focus) { develop(focus, 0); return; }
-      if (focus + 1 < n) { setFocus(focus + 1); develop(focus + 1, 450); return; }
-      overview();
+      // the tap a Legendary or Mythical waits for: its teaser and reveal, then the tour goes on by itself
+      if (waitTap < 0 || waitTap !== focus) return;
+      const i = waitTap;
+      setWaitTap(-1);
+      develop(i, 0);
+      later(Math.max(0, readyAt.current - Date.now()) + 600, () => visit(i + 1));
     }
   };
 
@@ -656,11 +667,13 @@ function Booth({ photos, onDone, flat = false }: { photos: BoothPhoto[]; onDone:
         )}
       </AnimatePresence>
       {/* tap, photo by photo */}
-      {phase === 'print' && focus >= 0 && tease < 0 && !(onFocus && onFocus.rank >= 3 && shown > focus) && (
+      {phase === 'print' && focus >= 0 && focus < n && tease < 0 && !(onFocus && onFocus.rank >= 3 && shown > focus) && (
         <div className="pointer-events-none absolute inset-x-0 bottom-[max(22px,env(safe-area-inset-bottom))] flex flex-col items-center gap-1 text-center">
-          <motion.div key={shown <= focus ? 'dev' : 'next'} className="rounded-full bg-black/55 px-4 py-1.5 text-[12px] uppercase tracking-[0.25em] text-white/85" initial={{ opacity: 0 }} animate={{ opacity: [0.55, 1, 0.55] }} transition={{ duration: 1.6, repeat: Infinity, delay: 0.4 }}>
-            {shown <= focus ? t('Tap to develop') : focus + 1 < n ? t('Tap for the next photo') : t('Tap to see them all')}
-          </motion.div>
+          {waitTap === focus && (
+            <motion.div key="dev" className="rounded-full px-4 py-1.5 text-[12px] font-bold uppercase tracking-[0.25em]" style={{ background: `${photos[focus].color}33`, color: photos[focus].color, boxShadow: `0 0 18px ${photos[focus].color}66` }} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: [0.6, 1, 0.6], scale: 1 }} transition={{ opacity: { duration: 1.2, repeat: Infinity }, scale: { duration: 0.3 } }}>
+              {t('Tap to develop')}
+            </motion.div>
+          )}
           <div className="font-mono text-[11px] tracking-[0.2em] text-white/50">{Math.min(shown + (shown <= focus ? 1 : 0), n)} / {n}</div>
         </div>
       )}

@@ -77,8 +77,8 @@ export function XmasLayer({ route, inGame }: { route: string; inGame: boolean })
       <AnimatePresence>
         {present && !inGame && (
           <motion.button key={present.key} type="button" data-present aria-label={t('A present')} onClick={open} className="fixed z-[60] text-[34px]" style={{ left: `${present.x}%`, top: `${present.y}%`, filter: 'drop-shadow(0 0 10px rgba(255,214,90,0.8))' }}
-            initial={{ scale: 0, rotate: -30, opacity: 0 }} animate={{ scale: [0, 1.2, 1], rotate: [-30, 10, 0], opacity: 1, y: [0, -6, 0] }} exit={{ scale: 1.6, opacity: 0 }} transition={{ duration: 0.6, y: { duration: 1.4, repeat: Infinity } }}>
-            🎁
+            initial={{ scale: 0, rotate: -30, opacity: 0 }} animate={{ scale: [0, 1.2, 1], rotate: [-30, 10, 0], opacity: 1 }} exit={{ scale: 1.6, opacity: 0 }} transition={{ duration: 0.6 }}>
+            <span className="nf-bob6 block">🎁</span>
           </motion.button>
         )}
       </AnimatePresence>

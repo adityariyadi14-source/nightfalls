@@ -1,3 +1,4 @@
+import { t } from './lib/i18n';
 import { GameIntro } from './components/GameIntro';
 import { NewYear, NewYearLayer } from './screens/NewYear';
 import { FriendRequestPopup, Friends, InvitePopup } from './screens/Friends';
@@ -170,8 +171,9 @@ export default function App() {
 /** while a game's file is on its way (a moment, once; after that it is cached) */
 function Loading() {
   return (
-    <div className="flex min-h-[60vh] items-center justify-center" aria-busy="true">
-      <motion.span className="block h-8 w-8 rounded-full border-2 border-white/15 border-t-white/70" animate={{ rotate: 360 }} transition={{ duration: 0.9, repeat: Infinity, ease: 'linear' }} />
-    </div>
+    <motion.div className="fixed inset-0 z-[5] flex flex-col items-center justify-center gap-3 bg-[#060607]" aria-busy="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4, duration: 0.3 }}>
+      <span className="nf-loadspin block h-7 w-7 rounded-full border-2 border-white/10 border-t-[#d9a21b]" />
+      <span className="font-mono text-[11px] uppercase tracking-[0.3em] text-white/45">{t('Loading…')}</span>
+    </motion.div>
   );
 }
