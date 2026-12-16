@@ -47,31 +47,32 @@ const TINT = ['#ffffff', '#7fb8ff', '#c79bff', '#ffd36b', '#ff8fb1'];
  * popping round it. Legendary: a gold foil edge, a gold sheen, gold dust rising and a little jump.
  * Mythical: a turning holographic edge, a rose glow, sparks and a bigger jump. `instant`: all shown at once.
  */
-function Photo({ p, w, at, instant, onOpen }: { p: BoothPhoto; w: number; at: number; instant?: boolean; onOpen?: () => void }) {
+function Photo({ p, w, at, instant, wait, onOpen }: { p: BoothPhoto; w: number; at: number; instant?: boolean; wait?: boolean; onOpen?: () => void }) {
   const r = p.rank;
+  const go = instant || !wait; // the photo stays blank until the camera reaches it
   const dev = DEV[r];
   const after = instant ? 0 : at + dev * 0.8;
   const tint = TINT[r];
   const now = instant ? { duration: 0 } : null;
   return (
     <motion.div className="relative" style={{ width: w, height: w * 1.05 }}
-      initial={false} animate={r >= 3 && !instant ? { scale: [1, r === 4 ? 1.16 : 1.1, 1] } : { scale: 1 }}
+      initial={false} animate={r >= 3 && !instant && go ? { scale: [1, r === 4 ? 1.16 : 1.1, 1] } : { scale: 1 }}
       transition={{ delay: after, duration: 0.55, ease: [0.3, 1.6, 0.5, 1] }}>
       {/* the glow behind a Legendary or Mythical */}
-      {r >= 3 && <motion.div className="pointer-events-none absolute -inset-[18%] rounded-full" style={{ background: `radial-gradient(closest-side, ${tint}66, transparent 70%)` }} initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0.55] }} transition={now ?? { delay: after, duration: 1.4 }} />}
+      {r >= 3 && <motion.div className="pointer-events-none absolute -inset-[18%] rounded-full" style={{ background: `radial-gradient(closest-side, ${tint}66, transparent 70%)` }} initial={{ opacity: 0 }} animate={{ opacity: go ? [0, 1, 0.55] : 0 }} transition={now ?? { delay: after, duration: 1.4 }} />}
       {/* the holographic edge of a Mythical */}
-      {r === 4 && <motion.div className="booth-holo pointer-events-none absolute -inset-[5px] rounded-[4px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={now ?? { delay: after, duration: 0.6 }} />}
+      {r === 4 && <motion.div className="booth-holo pointer-events-none absolute -inset-[5px] rounded-[4px]" initial={{ opacity: 0 }} animate={{ opacity: go ? 1 : 0 }} transition={now ?? { delay: after, duration: 0.6 }} />}
       {/* gold foil edge */}
-      {r === 3 && <motion.div className="pointer-events-none absolute -inset-[4px] rounded-[3px]" style={{ background: 'linear-gradient(135deg, #fff2b8, #c99a2e 30%, #ffe08a 50%, #a8761a 70%, #fff2b8)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={now ?? { delay: after, duration: 0.5 }} />}
+      {r === 3 && <motion.div className="pointer-events-none absolute -inset-[4px] rounded-[3px]" style={{ background: 'linear-gradient(135deg, #fff2b8, #c99a2e 30%, #ffe08a 50%, #a8761a 70%, #fff2b8)' }} initial={{ opacity: 0 }} animate={{ opacity: go ? 1 : 0 }} transition={now ?? { delay: after, duration: 0.5 }} />}
       <button type="button" data-booth-photo={r} onClick={(e) => { e.stopPropagation(); onOpen?.(); }} className="relative block h-full w-full overflow-hidden" style={{ background: '#d8cdb8' }}>
         <motion.div className="absolute inset-0 flex items-center justify-center" style={{ background: BACKDROP[r] }}
           initial={instant ? false : { opacity: 0, filter: 'sepia(1) brightness(1.6) contrast(0.6)' }}
-          animate={{ opacity: 1, filter: 'sepia(0) brightness(1) contrast(1)' }}
+          animate={go ? { opacity: 1, filter: 'sepia(0) brightness(1) contrast(1)' } : { opacity: 0, filter: 'sepia(1) brightness(1.6) contrast(0.6)' }}
           transition={now ?? { duration: dev, delay: at, ease: 'easeOut' }}>
           {p.face(Math.round(w / 2.05))}
         </motion.div>
         {/* a sheen sweeping across, in the rarity's colour */}
-        {r >= 1 && !instant && (
+        {r >= 1 && !instant && go && (
           <motion.span className="pointer-events-none absolute inset-y-0 w-[45%]" style={{ background: `linear-gradient(100deg, transparent, ${tint}${r >= 3 ? 'cc' : '88'}, transparent)`, mixBlendMode: 'screen' }}
             initial={{ x: '-120%' }} animate={{ x: '260%' }} transition={{ delay: after, duration: r >= 3 ? 0.9 : 0.7, ease: 'easeInOut' }} />
         )}
@@ -79,7 +80,7 @@ function Photo({ p, w, at, instant, onOpen }: { p: BoothPhoto; w: number; at: nu
         <span className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(135deg, rgba(255,255,255,0.18), transparent 40%)' }} />
       </button>
       {/* stars popping round an Epic and up */}
-      {r >= 2 && !instant && Array.from({ length: r >= 3 ? 8 : 6 }, (_, k) => {
+      {r >= 2 && !instant && go && Array.from({ length: r >= 3 ? 8 : 6 }, (_, k) => {
         const ang = (k / (r >= 3 ? 8 : 6)) * Math.PI * 2 + 0.4;
         return (
           <motion.span key={k} className="pointer-events-none absolute left-1/2 top-1/2 text-[13px] leading-none" style={{ color: tint, textShadow: `0 0 6px ${tint}` }}
@@ -89,7 +90,7 @@ function Photo({ p, w, at, instant, onOpen }: { p: BoothPhoto; w: number; at: nu
         );
       })}
       {/* gold dust (or rose sparks) rising from a Legendary or Mythical */}
-      {r >= 3 && !instant && Array.from({ length: r === 4 ? 14 : 9 }, (_, k) => (
+      {r >= 3 && !instant && go && Array.from({ length: r === 4 ? 14 : 9 }, (_, k) => (
         <motion.span key={`d${k}`} className="pointer-events-none absolute rounded-full" style={{ left: `${8 + ((k * 37) % 84)}%`, bottom: '4%', width: 2 + (k % 3), height: 2 + (k % 3), background: k % 3 ? tint : '#ffffff', boxShadow: `0 0 6px ${tint}` }}
           initial={{ y: 0, opacity: 0 }} animate={{ y: -w * (0.7 + (k % 4) * 0.15), opacity: [0, 1, 0] }} transition={{ delay: after + 0.15 + (k % 5) * 0.08, duration: 1.6, ease: 'easeOut' }} />
       ))}
@@ -173,24 +174,45 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
   const boothW = Math.min(280, vw * 0.62, vh * 0.38);
 
   /* ------------------------------------------------ the strips, laid out in a "world" the camera moves over */
-  const CELL = 150, LABEL = 24, GAPY = 10, PAD = 10, GAPX = 46, TILT = -4;
-  const strips = useMemo(() => { const out: number[][] = []; for (let i = 0; i < n; i += 4) out.push(Array.from({ length: Math.min(4, n - i) }, (_, k) => i + k)); return out; }, [n]);
+  const CELL = 150, LABEL = 24, GAPY = 10, PAD = 10, GAPX = 54, TOP = 50;
   const stripW = CELL + PAD * 2;
   const rowH = CELL * 1.05 + LABEL + GAPY;
+  // strips lie on the table a little crooked and not quite level, like real ones tossed down
+  const TILTS = [-4, 3, -2.5, 4, -3.5, 2];
+  const DROP = [0, 34, 12, 40, 6, 28];
+  /** n photos dealt into strips as even as they go (10 → 4·3·3), the length that shows them biggest */
+  const layout = useMemo(() => {
+    const deal = (len: number) => {
+      const k = Math.ceil(n / len), out: number[][] = [];
+      let i = 0;
+      for (let s = 0; s < k; s++) { const m = Math.ceil((n - i) / (k - s)); out.push(Array.from({ length: m }, (_, j) => i + j)); i += m; }
+      return out;
+    };
+    let bestL: { strips: number[][]; w: number; h: number; fit: number } | null = null;
+    for (const len of n <= 4 ? [n] : [4, 3, 2]) {
+      const st = deal(len);
+      const w = st.length * stripW + (st.length - 1) * GAPX + 60;
+      const h = TOP + Math.max(...st.map((x, s) => x.length * rowH + DROP[s % DROP.length])) + PAD + 70;
+      const f = Math.min((vw * 0.94) / w, (vh - 170) / h, single ? 1.7 : 1.6);
+      if (!bestL || f > bestL.fit * 1.08) bestL = { strips: st, w, h, fit: f };
+    }
+    return bestL!;
+  }, [n, vw, vh]);
+  const strips = layout.strips;
+  const where = useMemo(() => { const m: { s: number; k: number }[] = []; strips.forEach((st, s) => st.forEach((i, k) => { m[i] = { s, k }; })); return m; }, [strips]);
+  const stripX = (s: number) => 30 + s * (stripW + GAPX);
   // the centre of photo i in world coordinates (each strip is tilted round its top-left corner)
   const centre = (i: number) => {
-    const s = Math.floor(i / 4), k = i % 4;
+    const { s, k } = where[i];
     const dx = PAD + CELL / 2, dy = PAD + k * rowH + (CELL * 1.05) / 2;
-    const a = (TILT * Math.PI) / 180;
-    return { x: s * (stripW + GAPX) + dx * Math.cos(a) - dy * Math.sin(a), y: 40 + dx * Math.sin(a) + dy * Math.cos(a) };
+    const a = (TILTS[s % TILTS.length] * Math.PI) / 180;
+    return { x: stripX(s) + dx * Math.cos(a) - dy * Math.sin(a), y: TOP + DROP[s % DROP.length] + dx * Math.sin(a) + dy * Math.cos(a) };
   };
-  const worldW = strips.length * stripW + (strips.length - 1) * GAPX + 40;
-  const worldH = 40 + Math.max(...strips.map((st) => st.length)) * rowH + PAD + 60;
+  const worldW = layout.w, worldH = layout.h, fit = layout.fit;
   const close = Math.min(3.2, (Math.min(vw, vh * 0.7) * 0.66) / CELL); // a photo about two-thirds of the screen wide
-  const fit = Math.min((vw * 0.92) / worldW, (vh - 190) / worldH, single ? 1.7 : 1.2);
   const cam = focus >= 0 && focus < n
     ? (() => { const c = centre(focus); const z = close * (photos[focus].rank === 4 ? 1.18 : 1); return { x: vw / 2 - c.x * z, y: vh * 0.46 - c.y * z, scale: z }; })()
-    : { x: (vw - worldW * fit) / 2, y: Math.max(70, (vh - 120 - worldH * fit) / 2), scale: fit };
+    : { x: (vw - worldW * fit) / 2, y: Math.max(56, (vh - 110 - worldH * fit) / 2), scale: fit };
 
   // when each photo starts developing (s after the strips are out) and how long the camera stays on it
   const STAY = [0.62, 0.8, 1.05, 1.6, 2.2];
@@ -201,6 +223,7 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
   useEffect(() => {
     clear();
     if (phase === 'turn') { sfx.whoosh(); later(2300, () => setPhase('booth')); }
+    if (phase === 'booth') later(700, () => setPhase('enter')); // it faces you, then in you go by yourself
     if (phase === 'enter') { sfx.whoosh(); later(1100, () => setPhase('shoot')); }
     if (phase === 'shoot') {
       setCount(3);
@@ -229,11 +252,10 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
   /** a tap always moves things on */
   const advance = () => {
     if (big) return;
-    if (phase === 'turn') { setPhase('booth'); return; }
-    if (phase === 'booth') { sfx.click(); setPhase('enter'); return; }
+    if (phase === 'turn' || phase === 'booth') { setPhase('enter'); return; }
     if (phase === 'enter' || phase === 'shoot') { setFlash(false); setPhase(hasMythic ? 'jam' : 'print'); return; }
     if (phase === 'jam') { setPhase('print'); return; }
-    if (phase === 'print') { clear(); setInstant(true); setFocus(n); setPhase('done'); }
+    // the tour plays by itself to the end (Skip, top right, still jumps out)
   };
 
   const outside = phase === 'turn' || phase === 'booth' || phase === 'enter' || phase === 'jam';
@@ -252,7 +274,7 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
               <Booth3D w={boothW} phase={phase} jam={phase === 'jam'} curtainOpen={phase === 'enter'} />
             </motion.div>
             <div className="pointer-events-none absolute inset-x-0 bottom-[9%] text-center text-[13px] uppercase tracking-[0.3em] text-white/70">
-              {phase === 'booth' ? t('Tap to step in') : phase === 'jam' ? t('The machine is stuck…') : ''}
+              {phase === 'jam' ? t('The machine is stuck…') : ''}
             </div>
           </motion.div>
         )}
@@ -282,11 +304,11 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
           animate={{ x: cam.x, y: cam.y, scale: cam.scale, opacity: 1 }}
           transition={instant ? { duration: 0.5 } : { duration: focus === n ? 0.9 : 0.55, ease: [0.45, 0, 0.25, 1] }}>
           {strips.map((st, s) => (
-            <motion.div key={s} data-booth-strip className="absolute flex flex-col p-[10px]" style={{ left: s * (stripW + GAPX), top: 40, width: stripW, gap: GAPY, background: CREAM, boxShadow: '0 20px 40px -18px #000', transformOrigin: '0 0', rotate: TILT }}
+            <motion.div key={s} data-booth-strip className="absolute flex flex-col p-[10px]" style={{ left: stripX(s), top: TOP + DROP[s % DROP.length], width: stripW, gap: GAPY, background: CREAM, boxShadow: '0 22px 40px -16px #000, 0 2px 0 rgba(0,0,0,0.25)', transformOrigin: '0 0', rotate: TILTS[s % TILTS.length] }}
               initial={{ y: -500, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: s * 0.2, type: 'spring', stiffness: 70, damping: 15 }}>
               {st.map((i) => (
                 <div key={photos[i].key} className="flex flex-col items-center">
-                  <Photo p={photos[i]} w={CELL} at={times[i]} instant={instant} onOpen={() => { if (phase === 'done') { sfx.select(); setBig(photos[i]); } }} />
+                  <Photo p={photos[i]} w={CELL} at={0.45} wait={focus < i} instant={instant} onOpen={() => { if (phase === 'done') { sfx.select(); setBig(photos[i]); } }} />
                   <div className="w-full truncate pt-1 text-center text-[13px] font-semibold leading-tight text-[#2a1a10]" style={{ height: LABEL - 4 }}>{photos[i].name}</div>
                 </div>
               ))}
