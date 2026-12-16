@@ -6,6 +6,7 @@ import { MiniCard, MiniPolaroid } from './Skins';
 import { MiniDoc } from './DocSkins';
 import { MiniMoth } from './Luna';
 import { Still } from './Still';
+import { ThemedCard, ThemeAura, themeOf } from './ProfileThemes';
 import { IOS } from './ios';
 import { FRAMES, itemById, RARITY, RARITY_ORDER, slotOf, myFrame, wallet } from '../lib/cosmetics';
 import { addFriend, cachedCard, fetchCard, isFriend, myFid, sendSocial, startFriendNet, useFriendNet, useFriends, hasSent, friendToast } from '../lib/friends';
@@ -91,7 +92,8 @@ function MiniProfile({ look }: { look: Look }) {
   const mine = !!look.fid && look.fid === myFid();
   return (
     <motion.div className="ios fixed inset-0 z-[85] flex items-end justify-center bg-black/50 sm:items-center" style={{ fontFamily: IOS.font, color: IOS.label }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => set(null)}>
-      <motion.div data-mini-profile className="m-3 w-full max-w-xs rounded-[20px] p-4 text-center" style={{ background: 'radial-gradient(80% 60% at 50% 0%, rgba(120,90,255,0.3), transparent 70%), #1c1c1e' }} initial={{ y: 40, scale: 0.95 }} animate={{ y: 0, scale: 1 }} exit={{ y: 40, scale: 0.95 }} transition={{ type: 'spring', stiffness: 380, damping: 30 }} onClick={(e) => e.stopPropagation()}>
+      <motion.div data-mini-profile className="m-3 w-full max-w-xs" initial={{ y: 40, scale: 0.95 }} animate={{ y: 0, scale: 1 }} exit={{ y: 40, scale: 0.95 }} transition={{ type: 'spring', stiffness: 380, damping: 30 }} onClick={(e) => e.stopPropagation()}>
+        <ThemedCard frame={look.frame} className="rounded-[20px] p-4 text-center" plain={{ background: 'radial-gradient(80% 60% at 50% 0%, rgba(120,90,255,0.3), transparent 70%), #1c1c1e' }}>
         <div className="flex justify-center" style={{ paddingTop: 40, paddingBottom: 42 }}><Avatar index={look.avatar} photo={look.photo} frame={look.frame} size={76} /></div>
         <div className="truncate text-[20px] font-bold">{look.name}</div>
         <div className="mt-3 flex gap-2">
@@ -99,6 +101,7 @@ function MiniProfile({ look }: { look: Look }) {
           {!mine && <FriendBtn look={look} compact />}
         </div>
         {!look.fid && <p className="mt-2 text-[12px]" style={{ color: IOS.label3 }}>{t('This player is on an older version, so their profile cannot be opened.')}</p>}
+        </ThemedCard>
       </motion.div>
     </motion.div>
   );
@@ -132,10 +135,13 @@ function FullProfile({ look }: { look: Look }) {
   const frameCons = Number(show.frame?.match(/#(\d)/)?.[1] ?? 0);
   return (
     <motion.div className="ios fixed inset-0 z-[86] flex items-end justify-center bg-black/60 sm:items-center" style={{ fontFamily: IOS.font, color: IOS.label }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => set(null)}>
-      <motion.div data-full-profile className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-[24px] sm:m-3 sm:max-w-2xl sm:rounded-[24px] lg:max-w-4xl" style={{ background: 'radial-gradient(90% 40% at 50% 0%, rgba(120,90,255,0.35), transparent 75%), #141416' }} initial={{ y: 80 }} animate={{ y: 0 }} exit={{ y: 80 }} transition={{ type: 'spring', stiffness: 320, damping: 32 }} onClick={(e) => e.stopPropagation()}>
-        <div className="flex justify-end p-3"><button type="button" onClick={() => set(null)} className="h-8 w-8 rounded-full text-[15px]" style={{ background: IOS.fill2 }}>✕</button></div>
-        <div className="lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-2">
+      <motion.div data-full-profile className="relative isolate max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-[24px] sm:m-3 sm:max-w-2xl sm:rounded-[24px] lg:max-w-4xl" style={{ background: 'radial-gradient(90% 40% at 50% 0%, rgba(120,90,255,0.35), transparent 75%), #141416' }} initial={{ y: 80 }} animate={{ y: 0 }} exit={{ y: 80 }} transition={{ type: 'spring', stiffness: 320, damping: 32 }} onClick={(e) => e.stopPropagation()}>
+        <ThemeAura frame={show.frame} />
+        <div className="relative z-10 flex justify-end p-3"><button type="button" onClick={() => set(null)} className="h-8 w-8 rounded-full text-[15px]" style={{ background: IOS.fill2 }}>✕</button></div>
+        <div className="relative z-10 lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-2">
         <div>
+        {/* their card: a themed frame dresses it */}
+        <ThemedCard data="their-card" frame={themeOf(show.frame) ? show.frame : undefined} className={themeOf(show.frame) ? 'mx-4 rounded-[22px] pb-4' : ''}>
         {/* the frame's art spills out about half the photo's size each way: leave it the room */}
         <div className="flex justify-center" style={{ paddingTop: 56, paddingBottom: 60 }}><Avatar index={show.avatar} photo={show.photo} frame={show.frame} size={112} /></div>
         <div className="px-5 text-center">
@@ -144,6 +150,7 @@ function FullProfile({ look }: { look: Look }) {
           {state === 'loading' && <div className="mt-1 text-[12px]" style={{ color: IOS.label3 }}>{t('Loading their profile…')}</div>}
           {state === 'offline' && !card && <div className="mt-1 text-[12px]" style={{ color: IOS.label3 }}>{t('They are offline: showing what we know.')}</div>}
         </div>
+        </ThemedCard>
         {/* likes, followers, following */}
         <div className="mx-5 mt-4 grid grid-cols-3 gap-2 text-center">
           {[[show.likes, t('Likes')], [show.followers, t('Followers')], [show.following, FOLLOWING()]].map(([n, l]) => (

@@ -855,3 +855,30 @@ html.lite .nf-tile-sheen, html.saver .nf-tile-sheen { animation: none; opacity: 
 .lny-rise { animation: lny-rise 30s linear infinite; opacity: 0; }
 @keyframes lny-rise { 0% { transform: translate(0, 10vh); opacity: 0; } 10% { opacity: 0.85; } 50% { transform: translate(var(--sway, 16px), -35vh); } 85% { opacity: 0.6; } 100% { transform: translate(0, -72vh) scale(0.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .lny-sway, .lny-rise { animation: none; } .lny-rise { display: none; } }
+
+/* ---------------------------------------------------------------- profile themes (Mythical frames dress the profile card) */
+.pt-float { animation: pt-float 3.6s ease-in-out infinite; }
+.pt-float-slow { animation: pt-float 7s ease-in-out infinite; }
+@keyframes pt-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+.pt-twinkle { animation: pt-twinkle 2.6s ease-in-out infinite; }
+@keyframes pt-twinkle { 0%, 100% { opacity: 0.35; scale: 0.85; } 50% { opacity: 1; scale: 1.08; } }
+.pt-sheen { background: linear-gradient(110deg, transparent 38%, rgba(255,255,255,0.2) 50%, transparent 62%); background-size: 260% 100%; animation: pt-sheen 4.8s linear infinite; mix-blend-mode: screen; }
+@keyframes pt-sheen { 0% { background-position: 160% 0; } 100% { background-position: -100% 0; } }
+.pt-spin { animation: pt-spin 6s linear infinite; }
+.pt-spin-slow { animation: pt-spin 40s linear infinite; }
+@keyframes pt-spin { to { rotate: 360deg; } }
+.pt-pulse { animation: pt-pulse 4s ease-in-out infinite; }
+@keyframes pt-pulse { 0%, 100% { opacity: 0.6; scale: 0.96; } 50% { opacity: 1; scale: 1.04; } }
+.pt-drift { animation: pt-drift 16s ease-in-out infinite; }
+.pt-drift-rev { animation: pt-drift 21s ease-in-out infinite reverse; }
+@keyframes pt-drift { 0%, 100% { translate: -6% 0; } 50% { translate: 6% 3%; } }
+.pt-rise { animation: pt-rise 7s linear infinite; opacity: 0; }
+@keyframes pt-rise { 0% { translate: 0 0; opacity: 0; } 12% { opacity: 0.9; } 85% { opacity: 0.7; } 100% { translate: 12px calc(var(--h, 200px) * -1); opacity: 0; } }
+.pt-fall { animation: pt-fall 8s linear infinite; opacity: 0; }
+.pt-fall-spin { animation: pt-fall 8s linear infinite, pt-flip 1.4s linear infinite; opacity: 0; }
+@keyframes pt-fall { 0% { translate: 0 0; opacity: 0; } 10% { opacity: 0.95; } 90% { opacity: 0.8; } 100% { translate: -14px var(--h, 200px); opacity: 0; } }
+@keyframes pt-flip { to { rotate: 1turn; } }
+html.calm .pt-float, html.calm .pt-float-slow, html.calm .pt-twinkle, html.calm .pt-sheen, html.calm .pt-spin, html.calm .pt-spin-slow,
+html.calm .pt-pulse, html.calm .pt-drift, html.calm .pt-drift-rev { animation: none; }
+html.calm .pt-rise, html.calm .pt-fall, html.calm .pt-fall-spin, html.lite .pt-rise, html.lite .pt-fall, html.lite .pt-fall-spin { animation: none; display: none; }
+html.lite .pt-sheen, html.lite .pt-spin-slow, html.lite .pt-drift, html.lite .pt-drift-rev { animation: none; }

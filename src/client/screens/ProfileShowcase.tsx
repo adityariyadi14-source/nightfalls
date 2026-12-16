@@ -8,6 +8,7 @@ import { MiniMoth } from '../components/Luna';
 import { Still } from '../components/Still';
 import { FlexPicker, openProfile } from '../components/PlayerProfile';
 import { IOS } from '../components/ios';
+import { ThemedCard, ThemeAura } from '../components/ProfileThemes';
 import { FRAMES, collectibleFrames, countedOwned, isReleased, itemById, myFrame, RARITY, slotOf, wallet, type Slot } from '../lib/cosmetics';
 import { myFlex, useSocial, type FlexItem } from '../lib/social';
 import { ACHIEVEMENTS, XP_EACH, achState, nextLevelMilestone, playerLevel, playerXp, stats } from '../lib/progress';
@@ -344,7 +345,7 @@ function ProfileTab({ accent, display, onPick, onEdit }: { accent: string; displ
   return (
     <div className="flex flex-1 flex-col gap-3">
       {/* the pass: the frame gets its own room, the name sits clear of it */}
-      <div data-showcase-pass className="relative overflow-hidden rounded-[20px] border" style={{ borderColor: `${tint}55`, background: `radial-gradient(70% 140% at 0% 50%, ${tint}38, transparent 60%), radial-gradient(60% 90% at 100% 100%, ${accent}26, transparent 70%), linear-gradient(135deg, rgba(30,24,48,0.94), rgba(10,8,18,0.94))` }}>
+      <ThemedCard data="pass" frame={worn} className="rounded-[20px]" plain={{ border: `1px solid ${tint}55`, background: `radial-gradient(70% 140% at 0% 50%, ${tint}38, transparent 60%), radial-gradient(60% 90% at 100% 100%, ${accent}26, transparent 70%), linear-gradient(135deg, rgba(30,24,48,0.94), rgba(10,8,18,0.94))` }}>
         <div className="pointer-events-none absolute inset-0 opacity-[0.06]" style={{ background: 'repeating-linear-gradient(135deg, #fff 0 1px, transparent 1px 9px)' }} />
         <div className="relative flex items-center gap-4 pr-4">
           <button type="button" onClick={() => { sfx.click(); onEdit(); }} className="flex shrink-0 items-center justify-center" style={{ width: av * 1.9, height: av * 1.9 }} aria-label={t('Change photo')}>
@@ -372,7 +373,7 @@ function ProfileTab({ accent, display, onPick, onEdit }: { accent: string; displ
             <div key={String(l)} className={`py-2 ${k ? 'border-l border-white/10' : ''}`}><div className="text-[17px] font-bold tabular-nums text-white">{fmt(Number(v))}</div><div className="text-[10px] uppercase tracking-wider text-white/50">{l}</div></div>
           ))}
         </div>
-      </div>
+      </ThemedCard>
       {/* the medals */}
       <div data-medals className={`relative isolate grid grid-cols-3 gap-x-2 overflow-hidden rounded-[20px] border border-white/10 bg-black/30 p-3 ${big ? 'gap-y-6 py-6' : 'gap-y-4 py-4'}`}>
         {medals.map((m, k) => (
@@ -536,6 +537,7 @@ export function ProfileShowcase({ onEdit }: { onEdit: () => void }) {
     <div data-profile-showcase className={`fixed inset-0 z-[5] flex overflow-hidden text-white ${land ? 'flex-row' : 'flex-col'}`} style={{ background: bg, fontFamily: classic ? undefined : IOS.font, paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' }}>
       {/* stars */}
       <div className="pointer-events-none absolute inset-0 opacity-60" style={{ backgroundImage: 'radial-gradient(1px 1px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 32% 72%, #fff, transparent), radial-gradient(1.5px 1.5px at 58% 12%, #fff, transparent), radial-gradient(1px 1px at 72% 58%, #fff, transparent), radial-gradient(1.5px 1.5px at 88% 22%, #fff, transparent), radial-gradient(1px 1px at 46% 40%, #fff, transparent), radial-gradient(1px 1px at 92% 82%, #fff, transparent)' }} />
+      <ThemeAura frame={myFrame()} />
       {/* the menu */}
       <nav className={`relative z-10 flex shrink-0 ${land ? 'w-[148px] flex-col border-r lg:w-[190px]' : 'items-center gap-1 overflow-x-auto border-b px-3'} border-white/10 bg-black/30 py-3 backdrop-blur-sm`} style={land ? { paddingTop: 'max(12px, env(safe-area-inset-top))' } : { paddingTop: 'max(8px, env(safe-area-inset-top))' }}>
         <button type="button" data-edge="left" onClick={() => { sfx.click(); history.length > 1 ? history.back() : navigate('/'); }} aria-label={t('Back')} className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 ${land ? 'mx-3 mb-3' : 'mr-2'}`}><Icon name="back" size={18} /></button>

@@ -4164,4 +4164,10 @@ export const ID: Record<string, string> = {
   "{n} wins in a row": "{n} kali menang beruntun",
   "Paused": "Dijeda",
   "skins collected": "skin terkumpul",
+  "Hot Picks": "Pilihan Hits",
+  "Shard Exchange": "Tukar Shard",
+  "Banner Fates": "Fate Banner",
+  "Game Fates": "Fate Game",
+  "{n} shards → 1": "{n} shard → 1",
+  "Duplicates turn into shards.": "Duplikat jadi shard.",
 };
