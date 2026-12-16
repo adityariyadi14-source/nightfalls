@@ -882,3 +882,10 @@ html.calm .pt-float, html.calm .pt-float-slow, html.calm .pt-twinkle, html.calm 
 html.calm .pt-pulse, html.calm .pt-drift, html.calm .pt-drift-rev { animation: none; }
 html.calm .pt-rise, html.calm .pt-fall, html.calm .pt-fall-spin, html.lite .pt-rise, html.lite .pt-fall, html.lite .pt-fall-spin { animation: none; display: none; }
 html.lite .pt-sheen, html.lite .pt-spin-slow, html.lite .pt-drift, html.lite .pt-drift-rev { animation: none; }
+
+/* profile themes under the battery saver: from Balanced nothing moves; from High only the ornaments stay */
+.pt-still .pt-float, .pt-still .pt-float-slow, .pt-still .pt-twinkle, .pt-still .pt-spin, .pt-still .pt-spin-slow,
+.pt-still .pt-pulse, .pt-still .pt-drift, .pt-still .pt-drift-rev { animation: none !important; }
+.pt-still .pt-sheen { display: none; }
+.pt-bare [class*="blur-"], .pt-bare .pt-pulse { display: none; }
+.pt-bare svg { filter: none !important; }
