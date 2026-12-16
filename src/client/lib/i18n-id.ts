@@ -3832,4 +3832,8 @@ export const ID: Record<string, string> = {
   "Tap to develop": "Ketuk untuk mencuci foto",
   "Tap for the next photo": "Ketuk untuk foto berikutnya",
   "Tap to see them all": "Ketuk untuk lihat semua",
+  "Photo Booth": "Photo Booth",
+  "Paid ✓": "Lunas ✓",
+  "Insert coin": "Masukkan koin",
+  "Printing…": "Mencetak…",
 };
