@@ -49,17 +49,32 @@ const TINT = ['#ffffff', '#7fb8ff', '#c79bff', '#ffd36b', '#ff8fb1'];
  * popping round it. Legendary: a gold foil edge, a gold sheen, gold dust rising and a little jump.
  * Mythical: a turning holographic edge, a rose glow, sparks and a bigger jump. `instant`: all shown at once.
  */
-function Photo({ p, w, at, instant, wait, onOpen }: { p: BoothPhoto; w: number; at: number; instant?: boolean; wait?: boolean; onOpen?: () => void }) {
+function Photo({ p, w, at, instant, wait, tease, onOpen }: { p: BoothPhoto; w: number; at: number; instant?: boolean; wait?: boolean; tease?: boolean; onOpen?: () => void }) {
   const r = p.rank;
   const go = instant || !wait; // the photo stays blank until the camera reaches it
   const dev = DEV[r];
   const after = instant ? 0 : at + dev * 0.8;
   const tint = TINT[r];
   const now = instant ? { duration: 0 } : null;
+  const rays = (op: number) => <div className="booth-rays pointer-events-none absolute -inset-[75%]" style={{ opacity: op, background: `repeating-conic-gradient(${tint}66 0deg 5deg, transparent 5deg 20deg)` }} />;
   return (
-    <motion.div className="relative" style={{ width: w, height: w * 1.05 }}
+    <motion.div className={`relative ${tease && !go ? 'booth-tremble' : ''}`} style={{ width: w, height: w * 1.05 }}
       initial={false} animate={r >= 3 && !instant && go ? { scale: [1, r === 4 ? 1.16 : 1.1, 1] } : { scale: 1 }}
       transition={{ delay: after, duration: 0.55, ease: [0.3, 1.6, 0.5, 1] }}>
+      {/* the teaser: before a Legendary or Mythical develops, light gathers behind it and it shivers */}
+      {r >= 3 && tease && !go && (
+        <>
+          <motion.div className="pointer-events-none absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}>{rays(0.9)}</motion.div>
+          <motion.div className="pointer-events-none absolute -inset-[3px] rounded-[3px]" animate={{ boxShadow: [`0 0 4px 0px ${tint}`, `0 0 34px 10px ${tint}`, `0 0 4px 0px ${tint}`] }} transition={{ duration: r === 4 ? 0.5 : 0.7, repeat: Infinity }} />
+          {Array.from({ length: 12 }, (_, k) => {
+            const ang = (k / 12) * Math.PI * 2;
+            return <motion.span key={`c${k}`} className="pointer-events-none absolute left-1/2 top-1/2 h-[5px] w-[5px] rounded-full" style={{ background: k % 3 ? tint : '#fff', boxShadow: `0 0 8px ${tint}`, marginLeft: -2.5, marginTop: -2.5 }}
+              animate={{ x: [Math.cos(ang) * w * 1.1, 0], y: [Math.sin(ang) * w * 1.1, 0], opacity: [0, 1, 0] }} transition={{ duration: 0.9, repeat: Infinity, delay: (k % 6) * 0.15, ease: 'easeIn' }} />;
+          })}
+        </>
+      )}
+      {/* after a Legendary or Mythical: its rays keep turning slowly behind it */}
+      {r >= 3 && go && <motion.div className="pointer-events-none absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={now ?? { delay: after, duration: 0.8 }}>{rays(r === 4 ? 0.7 : 0.5)}</motion.div>}
       {/* the glow behind a Legendary or Mythical */}
       {r >= 3 && <motion.div className="pointer-events-none absolute -inset-[18%] rounded-full" style={{ background: `radial-gradient(closest-side, ${tint}66, transparent 70%)` }} initial={{ opacity: 0 }} animate={{ opacity: go ? [0, 1, 0.55] : 0 }} transition={now ?? { delay: after, duration: 1.4 }} />}
       {/* the holographic edge of a Mythical */}
@@ -78,9 +93,23 @@ function Photo({ p, w, at, instant, wait, onOpen }: { p: BoothPhoto; w: number; 
           <motion.span className="pointer-events-none absolute inset-y-0 w-[45%]" style={{ background: `linear-gradient(100deg, transparent, ${tint}${r >= 3 ? 'cc' : '88'}, transparent)`, mixBlendMode: 'screen' }}
             initial={{ x: '-120%' }} animate={{ x: '260%' }} transition={{ delay: after, duration: r >= 3 ? 0.9 : 0.7, ease: 'easeInOut' }} />
         )}
+        {r === 4 && tease && !go && (
+          <>
+            <motion.span className="booth-holo pointer-events-none absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 0.55 }} transition={{ duration: 2.6, ease: 'easeIn' }} />
+            {[[18, 30, -24], [8, 62, 14], [40, 78, -8], [30, 44, 32]].map(([x, y, a], k) => (
+              <motion.span key={k} className="pointer-events-none absolute h-[2px] bg-white" style={{ left: `${x}%`, top: `${y}%`, width: '62%', rotate: `${a}deg`, transformOrigin: '0 50%', boxShadow: '0 0 6px #fff, 0 0 14px #ff8fb1' }}
+                initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 0.5 + k * 0.5, duration: 0.25 }} />
+            ))}
+          </>
+        )}
         {/* the paper's own sheen */}
         <span className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(135deg, rgba(255,255,255,0.18), transparent 40%)' }} />
       </button>
+      {/* shockwaves when a Legendary or Mythical comes through */}
+      {r >= 3 && go && !instant && [0, 0.18].map((dl, k) => (
+        <motion.span key={`w${k}`} className="pointer-events-none absolute left-1/2 top-1/2 rounded-full" style={{ width: w, height: w, marginLeft: -w / 2, marginTop: -w / 2, border: `${k ? 2 : 4}px solid ${tint}`, boxShadow: `0 0 18px ${tint}` }}
+          initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: [0.4, 2.6], opacity: [1, 0] }} transition={{ delay: at + dl, duration: 0.9, ease: 'easeOut' }} />
+      ))}
       {/* stars popping round an Epic and up */}
       {r >= 2 && !instant && go && Array.from({ length: r >= 3 ? 8 : 6 }, (_, k) => {
         const ang = (k / (r >= 3 ? 8 : 6)) * Math.PI * 2 + 0.4;
@@ -362,8 +391,22 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
   const [shown, setShown] = useState(0);
   const readyAt = useRef(0); // a tap too soon after the last one is ignored, so one tap never skips two photos
   /** develop photo i (the camera is already on it, or on its way: `delay` ms) */
+  const [tease, setTease] = useState(-1);
   const develop = (i: number, delay: number) => {
     const p = photos[i];
+    if (p.rank >= 3) {
+      // the teaser: it holds back, light gathers, a heartbeat that quickens, then it comes through
+      const T = p.rank === 4 ? 2900 : 1900;
+      later(delay, () => setTease(i));
+      (p.rank === 4 ? [0, 0.32, 0.56, 0.74, 0.88] : [0, 0.4, 0.72]).forEach((q, k) => later(delay + q * T, () => sfx.wishStep(k)));
+      later(delay + 200, () => sfx.hum());
+      later(delay + T, () => { setTease(-1); setShown(i + 1); });
+      later(delay + T + 450, () => sfx.wishItem(p.rank));
+      if (p.rank === 4) later(delay + T + 150, () => { sfx.wishMerge(); later(900, () => sfx.wishFanfare(4)); });
+      else later(delay + T + 900, () => sfx.wishFanfare(3));
+      readyAt.current = Date.now() + delay + T + (p.rank === 4 ? 1800 : 1200);
+      return;
+    }
     later(delay, () => setShown(i + 1));
     later(delay + 550, () => (p.rank >= 1 ? sfx.wishItem(p.rank) : sfx.paper()));
     if (p.rank === 4) later(delay + 400, () => { sfx.wishMerge(); later(900, () => sfx.wishFanfare(4)); });
@@ -498,7 +541,7 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
               initial={{ y: -(worldH + 300) }} animate={{ y: 0 }} transition={{ delay: s * 0.25, type: 'spring', stiffness: 90, damping: 16, mass: 0.9 }}>
               {st.map((i) => (
                 <div key={photos[i].key} className="flex flex-col items-center">
-                  <Photo p={photos[i]} w={CELL} wait={shown <= i} at={shown === i + 1 && focus === i ? 0.05 : 0} instant={instant} onOpen={phase === 'done' ? () => { sfx.select(); setBig(photos[i]); } : undefined} />
+                  <Photo p={photos[i]} w={CELL} tease={tease === i} wait={shown <= i} at={shown === i + 1 && focus === i ? 0.05 : 0} instant={instant} onOpen={phase === 'done' ? () => { sfx.select(); setBig(photos[i]); } : undefined} />
                   <div className="w-full truncate pt-1 text-center text-[13px] font-semibold leading-tight text-[#2a1a10]" style={{ height: LABEL - 4 }}>{photos[i].name}</div>
                 </div>
               ))}
@@ -506,17 +549,37 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
           ))}
         </motion.div>
       )}
+      {/* on a Legendary or Mythical the room goes dark round it */}
+      <AnimatePresence>
+        {phase === 'print' && onFocus && onFocus.rank >= 3 && (tease === focus || shown > focus) && (() => {
+          const P = CELL * close * (onFocus.rank === 4 ? 1.18 : 1);
+          return <motion.div key="dark" className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(circle at 50% 46%, transparent ${P * 0.7}px, rgba(0,0,0,0.9) ${P * 1.5}px)` }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.7 }} />;
+        })()}
+      </AnimatePresence>
+      <AnimatePresence>
+        {phase === 'print' && onFocus && tease === focus && (
+          <motion.div key={`tease-${focus}`} className="pointer-events-none absolute inset-x-0 bottom-[max(40px,env(safe-area-inset-bottom))] text-center font-serif text-[clamp(1rem,4.5vw,1.4rem)] italic tracking-[0.06em]" style={{ color: onFocus.color, textShadow: `0 0 14px ${onFocus.color}` }}
+            initial={{ opacity: 0, y: 8 }} animate={{ opacity: [0, 1, 0.6, 1], y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 1.2 }}>
+            {onFocus.rank === 4 ? t('This one feels… different.') : t('Something shiny is developing…')}
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {phase === 'print' && onFocus && onFocus.rank >= 3 && shown > focus && (
+        <motion.div key={`flash-${focus}`} className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(circle at 50% 46%, #fff, ${onFocus.rank === 4 ? '#ffc2d4' : '#ffe2a0'} 45%, transparent 80%)` }} initial={{ opacity: 0 }} animate={{ opacity: [0, 0.75, 0] }} transition={{ duration: 0.8, ease: 'easeOut' }} />
+      )}
       {/* while the camera is on a Legendary or a Mythical: its name, big */}
       <AnimatePresence>
         {phase === 'print' && onFocus && onFocus.rank >= 3 && shown > focus && (
           <motion.div key={`name-${focus}`} className="pointer-events-none absolute inset-x-0 bottom-0 pb-[max(28px,env(safe-area-inset-bottom))] pt-16 text-center" style={{ background: 'linear-gradient(transparent, rgba(5,2,3,0.92) 45%)' }} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ delay: 0.9 }}>
             {onFocus.rank === 4 && <div className="font-serif text-[clamp(1rem,4.5vw,1.5rem)] italic tracking-[0.08em] text-[#ffd0d8]">{t('The Absolute Mythical.')}</div>}
-            <div className="font-['Anton'] text-[clamp(1.6rem,7vw,2.4rem)] uppercase leading-tight tracking-wide" style={{ color: onFocus.color, textShadow: `0 0 18px ${onFocus.color}88` }}>{onFocus.name}</div>
+            <div className="text-[14px] tracking-[0.35em]" style={{ color: onFocus.color }}>{'★'.repeat(onFocus.rank + 2)}</div>
+            <motion.div className="inline-block font-['Anton'] text-[clamp(1.8rem,8vw,2.8rem)] uppercase leading-tight tracking-wide" initial={{ scale: 1.4, letterSpacing: '0.3em' }} animate={{ scale: 1, letterSpacing: '0.04em' }} transition={{ delay: 0.9, duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}
+              style={{ backgroundImage: onFocus.rank === 4 ? 'linear-gradient(90deg, #ff8fb1, #ffd36b, #7affd4, #7fb8ff, #c79bff, #ff8fb1)' : 'linear-gradient(180deg, #fff6c8, #f2c443 50%, #b8861e)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', filter: `drop-shadow(0 0 12px ${onFocus.color}88)` }}>{onFocus.name}</motion.div>
           </motion.div>
         )}
       </AnimatePresence>
       {/* tap, photo by photo */}
-      {phase === 'print' && focus >= 0 && !(onFocus && onFocus.rank >= 3 && shown > focus) && (
+      {phase === 'print' && focus >= 0 && tease < 0 && !(onFocus && onFocus.rank >= 3 && shown > focus) && (
         <div className="pointer-events-none absolute inset-x-0 bottom-[max(22px,env(safe-area-inset-bottom))] flex flex-col items-center gap-1 text-center">
           <motion.div key={shown <= focus ? 'dev' : 'next'} className="rounded-full bg-black/55 px-4 py-1.5 text-[12px] uppercase tracking-[0.25em] text-white/85" initial={{ opacity: 0 }} animate={{ opacity: [0.55, 1, 0.55] }} transition={{ duration: 1.6, repeat: Infinity, delay: 0.4 }}>
             {shown <= focus ? t('Tap to develop') : focus + 1 < n ? t('Tap for the next photo') : t('Tap to see them all')}
@@ -525,6 +588,18 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
         </div>
       )}
 
+      {phase === 'done' && (
+        <>
+          <motion.div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(55% 45% at 50% 45%, rgba(255,214,150,0.12), transparent 70%)' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1 }} />
+          {best >= 3 && (
+            <motion.div className="pointer-events-none absolute inset-x-0 top-[max(14px,env(safe-area-inset-top))] flex justify-center gap-2" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
+              {[4, 3].map((rk) => { const c = photos.filter((x) => x.rank === rk); return c.length ? (
+                <span key={rk} className="rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em]" style={{ borderColor: c[0].color, color: c[0].color, background: `${c[0].color}1f`, boxShadow: `0 0 14px ${c[0].color}55` }}>{'★'.repeat(rk + 2)} {rk === 4 ? t('Mythical') : t('Legendary')} ×{c.length}</span>
+              ) : null; })}
+            </motion.div>
+          )}
+        </>
+      )}
       {phase === 'done' && (
         <div className="pointer-events-none absolute inset-x-0 bottom-[max(18px,env(safe-area-inset-bottom))] flex flex-col items-center">
           {single && <div className="mb-2">{photos[0].badge}</div>}

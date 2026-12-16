@@ -3837,4 +3837,6 @@ export const ID: Record<string, string> = {
   "Insert coin": "Masukkan koin",
   "Printing…": "Mencetak…",
   "Tap the coin to pay": "Ketuk koin untuk bayar",
+  "This one feels… different.": "Yang ini rasanya… beda.",
+  "Something shiny is developing…": "Ada yang berkilau sedang dicuci…",
 };

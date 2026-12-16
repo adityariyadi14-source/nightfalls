@@ -762,3 +762,8 @@ html.lite .home-shoot, html.lite .nf-shine, html.lite .shimmer, html.lite .skin-
 /* the photo booth: a Mythical photo's turning holographic edge */
 .booth-holo { background: conic-gradient(from 0deg, #ff8fb1, #ffd36b, #7affd4, #7fb8ff, #c79bff, #ff8fb1); animation: booth-holo 3s linear infinite; filter: saturate(1.2); }
 @keyframes booth-holo { to { filter: saturate(1.2) hue-rotate(360deg); } }
+/* photo booth: a rare photo shivering before it develops, and its light rays */
+.booth-tremble { animation: booth-tremble 0.12s linear infinite; }
+@keyframes booth-tremble { 0%,100% { translate: 0 0; } 25% { translate: -1.2px 0.6px; } 50% { translate: 1px -0.8px; } 75% { translate: -0.6px -0.4px; } }
+.booth-rays { animation: booth-rays 9s linear infinite; -webkit-mask-image: radial-gradient(closest-side, #000 25%, transparent 75%); mask-image: radial-gradient(closest-side, #000 25%, transparent 75%); }
+@keyframes booth-rays { to { rotate: 360deg; } }
