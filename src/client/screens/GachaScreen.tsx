@@ -1025,6 +1025,7 @@ function EndsIn({ end }: { end?: number }) {
 /** a Christmas skin from Silent Night (the slot's own banner text would name the wrong banner) */
 const isSilentNight = (id?: string | null) => !!id && BANNERS.find((b) => b.id === 'xmas')!.featured.includes(id);
 const BANNER_LOOK: Record<BannerId, { bg: string; glow: string; accent: string }> = {
+  observatory: { bg: 'radial-gradient(60% 60% at 75% 22%, rgba(255,111,181,0.32), transparent 60%), radial-gradient(60% 60% at 20% 30%, rgba(138,92,255,0.38), transparent 65%), radial-gradient(70% 70% at 60% 100%, rgba(201,149,62,0.25), transparent 70%), linear-gradient(165deg, #0c0f2e, #120a2c 55%, #04040e)', glow: '#c9a8ff', accent: '#8a5cff' },
   xmas: { bg: 'radial-gradient(60% 60% at 75% 25%, rgba(255,224,138,0.35), transparent 60%), radial-gradient(70% 70% at 15% 85%, rgba(224,27,56,0.38), transparent 65%), linear-gradient(160deg, #0f3d24, #0a1f14 60%, #040a06)', glow: '#ffe08a', accent: '#d0142c' },
   aurora: { bg: 'radial-gradient(70% 60% at 70% 20%, rgba(93,255,176,0.38), transparent 60%), radial-gradient(60% 60% at 25% 35%, rgba(138,125,255,0.40), transparent 65%), radial-gradient(70% 70% at 50% 100%, rgba(63,230,208,0.22), transparent 70%), linear-gradient(170deg, #06142a, #071a2a 55%, #02060e)', glow: '#7affd4', accent: '#3fbfa0' },
   charm: { bg: 'radial-gradient(60% 60% at 75% 25%, rgba(255,190,210,0.45), transparent 60%), radial-gradient(70% 70% at 15% 85%, rgba(255,190,90,0.30), transparent 65%), linear-gradient(160deg, #5a2440, #2a1230 60%, #0e0814)', glow: '#ffc2d4', accent: '#ff8fb1' },

@@ -58,6 +58,11 @@ ElevenLabs voice fallback. It deploys itself from GitHub on every push (Cloudfla
 - Secret moves are optional night prompts (`getNightPrompts`), resolved in `resolveNight`; each role has its own unique
   move with a cost ("Cost:" in the note splits buff and cost on the card). With `moveCards` they are dealt as cards; playing
   one opens `MoveScreen` (full-screen card) in `NightScreen.tsx`.
+- WISH frame rotation (`lib/cosmetics.ts` BANNERS): limited frame banners have `startsAt`/`endsAt` (midnight Jakarta, `WIB()`)
+  and a `track`: `fortnight` (2-week, three Mythicals, no pick: a won 50/50 is one of them at random) or `triweek` (21-day,
+  1–2 grander Mythicals, the player picks). Details show only the Mythicals and Legendaries and count the rest. Every pull is
+  logged in `prefs.wishLog` (wish history, synced). Rarity `special` = once-only event frames (never in a banner, never back).
+  Frame art lives in `components/*Frames.tsx`, drawn by `MythicArt.tsx`.
 - Minigames (`components/Minigames.tsx`) should stay easy; every task offers "skip" after 20 s (`TaskShell`).
 - Voice lines are fixed (`src/shared/voice.ts`); recordings on the site come first, then the Worker.
 - Installable app (`src/client/lib/pwa.ts`): the service worker in `pages-static/sw.js` shows the daily reminder on Chrome's

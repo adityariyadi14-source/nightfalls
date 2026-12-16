@@ -235,3 +235,32 @@ describe('the frame rotation: scheduled banners, no pick on 2-week banners, the 
     expect(h.every((e) => e.banner === 'aurora')).toBe(true);
   });
 });
+
+describe('Starlit Observatory, the first 2-week banner', () => {
+  it('is closed before 1 January and after 15 January (Jakarta midnight), open between', async () => {
+    const { BANNERS, bannerOpen } = await import('./cosmetics');
+    const b = BANNERS.find((x) => x.id === 'observatory')!;
+    expect(b.track).toBe('fortnight');
+    expect(bannerOpen(b, Date.parse('2026-12-31T23:59:00+07:00'))).toBe(false);
+    expect(bannerOpen(b, Date.parse('2027-01-01T00:00:00+07:00'))).toBe(true);
+    expect(bannerOpen(b, Date.parse('2027-01-14T23:59:00+07:00'))).toBe(true);
+    expect(bannerOpen(b, Date.parse('2027-01-15T00:00:00+07:00'))).toBe(false);
+  });
+  it('drops only frames; a won 50/50 is any of its three Mythicals; its skins stay on it', async () => {
+    const { vi } = await import('vitest');
+    vi.useFakeTimers({ now: Date.parse('2027-01-05T12:00:00+07:00'), toFake: ['Date'] });
+    try {
+      setPrefs({ fates: 1000000, owned: [], pity: 0, mythicPity: 0, mythicGuaranteed: false, mythicTargets: { observatory: 'obs-nebula' } } as any);
+      let seed = 11;
+      const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const got = Array.from({ length: 400 }, () => pull(10, 'observatory', rng)!).flat();
+      expect(got.every((r) => slotOf(r.frame) === 'frame')).toBe(true);
+      const won = new Set(got.filter((r) => r.frame.rarity === 'mythical' && !r.lost).map((r) => r.frame.id));
+      expect([...won].filter((id) => id.startsWith('obs-')).sort()).toEqual(['obs-clockmoon', 'obs-cometcrown', 'obs-nebula']);
+      for (const id of ['obs-comettail', 'obs-dots']) expect(got.some((r) => r.frame.id === id)).toBe(true);
+      setPrefs({ stdFates: 100000 } as any);
+      const std = Array.from({ length: 200 }, () => pull(10, 'standard', rng)!).flat();
+      expect(std.some((r) => r.frame.id.startsWith('obs-'))).toBe(false);
+    } finally { vi.useRealTimers(); }
+  });
+});

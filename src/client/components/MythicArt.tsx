@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef } from 'react';
 import { CandyCane, FrostlightWreath, Gingerbread, Reindeer, Santa, SnowGlobe } from './XmasFrames';
 import { AuroraVeil, FrostFern, Glacier, IceCrown, MidnightSky, MintAurora, PineFrost, PolarStar, Snowdrift, SnowFox } from './AuroraFrames';
+import { ClockworkMoon, CometCrown, CometTail, Moonstone, MoonlitLace, NebulaBloom, SmokeRing, StarfallRing, StarlitDots } from './ObservatoryFrames';
 import { ChampagneToast, MidnightFireworks, StrokeOfMidnight } from './NewYearFrames';
 import { Bakery, BerryRibbon, BunnyLace, Citrus, CreamScallop, Gingham, Kitten, KittyCloud, Lace, LuckyClover, PearlBlossom, Sprinkles } from './CuteFrames';
 
@@ -10,7 +11,7 @@ import { Bakery, BerryRibbon, BunnyLace, Citrus, CreamScallop, Gingham, Kitten, 
  * The avatar square sits at 0..100 in a -45..145 view box.
  */
 
-type Kind = 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles' | 'sun' | 'xcane' | 'xdeer' | 'xglobe' | 'xginger' | 'xsanta' | 'aurora' | 'polarstar' | 'snowfox' | 'icecrown' | 'frostfern' | 'glacier' | 'snowdrift' | 'pinefrost' | 'midnight' | 'mintaurora' | 'nyfireworks' | 'nymidnight' | 'nytoast';
+type Kind = 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles' | 'sun' | 'xcane' | 'xdeer' | 'xglobe' | 'xginger' | 'xsanta' | 'aurora' | 'polarstar' | 'snowfox' | 'icecrown' | 'frostfern' | 'glacier' | 'snowdrift' | 'pinefrost' | 'midnight' | 'mintaurora' | 'nyfireworks' | 'nymidnight' | 'nytoast' | 'nebulabloom' | 'clockmoon' | 'cometcrown' | 'comettail' | 'starfall' | 'moonlace' | 'starlitdots' | 'moonstone' | 'smokering';
 
 function seeded(seed: number) {
   let h = seed >>> 0;
@@ -331,6 +332,15 @@ export function MythicArt({ kind, size, still }: { kind: Kind; size: number; sti
       {kind === 'nyfireworks' && <MidnightFireworks id={id} small={small} />}
       {kind === 'nymidnight' && <StrokeOfMidnight id={id} small={small} />}
       {kind === 'nytoast' && <ChampagneToast id={id} small={small} />}
+      {kind === 'nebulabloom' && <NebulaBloom id={id} small={small} />}
+      {kind === 'clockmoon' && <ClockworkMoon id={id} small={small} />}
+      {kind === 'cometcrown' && <CometCrown id={id} small={small} />}
+      {kind === 'comettail' && <CometTail id={id} small={small} />}
+      {kind === 'starfall' && <StarfallRing id={id} small={small} />}
+      {kind === 'moonlace' && <MoonlitLace id={id} small={small} />}
+      {kind === 'starlitdots' && <StarlitDots id={id} small={small} />}
+      {kind === 'moonstone' && <Moonstone id={id} small={small} />}
+      {kind === 'smokering' && <SmokeRing id={id} small={small} />}
     </svg>
   );
 }
