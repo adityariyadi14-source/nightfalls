@@ -2,6 +2,7 @@ import { getPrefs, setPrefs } from './prefs';
 import { send } from '../online/socket';
 import { claimStreak, recordGame, recordWishes } from './progress';
 import { candyForGame, snBonus, snCoins } from './xmas';
+import { orangesForGame } from './lantern';
 import { toast } from './toast';
 import { t } from './i18n';
 import type { GameInfo } from './progress';
@@ -25,7 +26,7 @@ export interface FrameDef {
   /** a small ornament on top (emoji or text) */
   crown?: string;
   /** Mythicals are drawn as full illustrations instead of a ring */
-  art?: 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles' | 'sun' | 'xcane' | 'xdeer' | 'xglobe' | 'xginger' | 'xsanta' | 'aurora' | 'polarstar' | 'snowfox' | 'icecrown' | 'frostfern' | 'glacier' | 'snowdrift' | 'pinefrost' | 'midnight' | 'mintaurora' | 'nyfireworks' | 'nymidnight' | 'nytoast' | 'nebulabloom' | 'clockmoon' | 'cometcrown' | 'comettail' | 'starfall' | 'moonlace' | 'starlitdots' | 'moonstone' | 'smokering' | 'jellyqueen' | 'angler' | 'biolum' | 'sunkenpearl' | 'kraken' | 'bubblering' | 'coral' | 'deepblue' | 'blackswan' | 'koipond' | 'sakurastorm' | 'velvetrose' | 'goldfeather' | 'jadevine' | 'ivyvine' | 'pearlstring' | 'oceanwave' | 'midcarnival' | 'stainedglass' | 'thundercrown' | 'neonnoir' | 'obsidian' | 'ferris' | 'pixelborder' | 'candystripe' | 'copperwire' | 'crimsoneclipse' | 'masqmask' | 'operacurtain' | 'silvermask' | 'rubyveil' | 'blackfeather' | 'goldfiligree' | 'velvetribbon';
+  art?: 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles' | 'sun' | 'xcane' | 'xdeer' | 'xglobe' | 'xginger' | 'xsanta' | 'aurora' | 'polarstar' | 'snowfox' | 'icecrown' | 'frostfern' | 'glacier' | 'snowdrift' | 'pinefrost' | 'midnight' | 'mintaurora' | 'nyfireworks' | 'nymidnight' | 'nytoast' | 'nebulabloom' | 'clockmoon' | 'cometcrown' | 'comettail' | 'starfall' | 'moonlace' | 'starlitdots' | 'moonstone' | 'smokering' | 'jellyqueen' | 'angler' | 'biolum' | 'sunkenpearl' | 'kraken' | 'bubblering' | 'coral' | 'deepblue' | 'blackswan' | 'koipond' | 'sakurastorm' | 'velvetrose' | 'goldfeather' | 'jadevine' | 'ivyvine' | 'pearlstring' | 'oceanwave' | 'midcarnival' | 'stainedglass' | 'thundercrown' | 'neonnoir' | 'obsidian' | 'ferris' | 'pixelborder' | 'candystripe' | 'copperwire' | 'crimsoneclipse' | 'masqmask' | 'operacurtain' | 'silvermask' | 'rubyveil' | 'blackfeather' | 'goldfiligree' | 'velvetribbon' | 'lnydragon' | 'lnysky' | 'lnymoon' | 'lnypaper' | 'lnyfirecracker' | 'lnyplum' | 'lnycoin' | 'lnyknot' | 'lnysilk';
   /** the photo inside is cut round to match a round frame */
   round?: boolean;
   /** which banner a Mythical belongs to */
@@ -43,7 +44,7 @@ export interface FrameDef {
 /** Luna's colours: fore and hind wing gradient, wing edge, eye spots, body, eyes, the glow round her. */
 export interface MothSkin {
   w1: string; w2: string; edge: string; spot: string; body: string; eye: string; glow: string;
-  fx?: 'dust' | 'fire' | 'skull' | 'frost' | 'atlas' | 'owl' | 'firefly' | 'xmas' | 'bunny' | 'kitty' | 'berry' | 'candy' | 'bee' | 'bat' | 'wisp' | 'shroom';
+  fx?: 'dust' | 'fire' | 'skull' | 'frost' | 'atlas' | 'owl' | 'firefly' | 'xmas' | 'bunny' | 'kitty' | 'berry' | 'candy' | 'bee' | 'bat' | 'wisp' | 'shroom' | 'lantern';
   /** a different creature drawn in Luna's place */
   shape?: 'owl' | 'firefly' | 'bunny' | 'kitty' | 'bat';
   /** the colour the moon starts from (it still turns red case by case), for the Mythicals */
@@ -57,7 +58,7 @@ export const slotOf = (f: FrameDef): Slot => f.slot ?? 'frame';
 export const SLOT_FIELD = { frame: 'frame', card: 'cardSkin', polaroid: 'polaroid', dossier: 'ccSkin', sketchbook: 'skSkin', casefile: 'caseSkin', moth: 'lunaSkin' } as const;
 
 /** A paper skin: the Cold Case folder, the Sketch Artist sheet, the Case of the Day notebook. */
-export type DocFx = 'sheen' | 'snow' | 'pulse' | 'stars' | 'radar' | 'cipher' | 'swirl' | 'gold' | 'web' | 'rain' | 'xmas';
+export type DocFx = 'sheen' | 'snow' | 'pulse' | 'stars' | 'radar' | 'cipher' | 'swirl' | 'gold' | 'web' | 'rain' | 'xmas' | 'lantern';
 export interface DocSkin {
   /** the surface (CSS background) */
   bg: string;
@@ -79,14 +80,14 @@ export interface CardSkin {
   ink: string;
   stamp: string;
   emblem: 'eye' | 'moon' | 'skull' | 'crown' | 'key' | 'star4' | 'sun';
-  fx?: 'sheen' | 'stars' | 'embers' | 'absolute' | 'snow' | 'waves' | 'math' | 'time' | 'xmas' | 'contract' | 'revolver' | 'cigar' | 'bullets' | 'fedora' | 'catburglar' | 'donut' | 'bunnyboss' | 'duckie' | 'hamster' | 'paws' | 'berry' | 'heartlock' | 'cloud' | 'candy';
+  fx?: 'sheen' | 'stars' | 'embers' | 'absolute' | 'snow' | 'waves' | 'math' | 'time' | 'xmas' | 'contract' | 'revolver' | 'cigar' | 'bullets' | 'fedora' | 'catburglar' | 'donut' | 'bunnyboss' | 'duckie' | 'hamster' | 'paws' | 'berry' | 'heartlock' | 'cloud' | 'candy' | 'lantern';
 }
 /** An Undercover polaroid on the board. */
 export interface PolSkin {
   paper: string;
   ink: string;
   pin?: string;
-  extra?: 'tape' | 'stain' | 'film' | 'uv' | 'nova' | 'xmas' | 'summer' | 'blackhole' | 'angel' | 'kitty' | 'bakery' | 'stickers' | 'rainbow' | 'bubbles' | 'washi';
+  extra?: 'tape' | 'stain' | 'film' | 'uv' | 'nova' | 'xmas' | 'summer' | 'blackhole' | 'angel' | 'kitty' | 'bakery' | 'stickers' | 'rainbow' | 'bubbles' | 'washi' | 'lantern';
   fx?: 'sheen' | 'pulse' | 'snow';
 }
 
@@ -113,7 +114,7 @@ export const RARITY_GRADIENT: Partial<Record<Rarity, string>> = { mythical: MYTH
 export const RARITY_ORDER: Rarity[] = ['common', 'rare', 'epic', 'legendary', 'mythical', 'special', 'eternal', 'celestial'];
 
 // ------------------------------------------------------------------ banners
-export type BannerId = 'standard' | 'limited' | 'observatory' | 'abyss' | 'swan' | 'carnival' | 'masquerade' | 'moon' | 'lup' | 'xmas' | 'charm' | 'dusk' | 'ink' | 'lamp' | 'luna' | 'vigil' | 'oath' | 'dream' | 'sweet' | 'sticker' | 'aurora';
+export type BannerId = 'standard' | 'limited' | 'observatory' | 'abyss' | 'swan' | 'carnival' | 'masquerade' | 'lantern' | 'moon' | 'lup' | 'xmas' | 'charm' | 'dusk' | 'ink' | 'lamp' | 'luna' | 'vigil' | 'oath' | 'dream' | 'sweet' | 'sticker' | 'aurora';
 export interface Banner {
   id: BannerId;
   /** what it drops: avatar frames, Mafia role cards, or Undercover polaroids */
@@ -172,8 +173,12 @@ export const CARNIVAL_STARTS = WIB(2027, 1, 29);
 export const CARNIVAL_ENDS = WIB(2027, 2, 12);
 export const MASQUERADE_STARTS = WIB(2027, 2, 5);
 export const MASQUERADE_ENDS = WIB(2027, 2, 26);
+/** Lantern Night runs with the Lantern Festival (lantern.ts keeps the same dates; they can't be imported here without a cycle). */
+export const LANTERN_BANNER_STARTS = WIB(2027, 1, 29);
+export const LANTERN_BANNER_ENDS = WIB(2027, 2, 22);
 export const BANNERS: Banner[] = [
   { id: 'xmas', slot: 'frame', name: 'Silent Night', mythical: 0.2, endsAt: XMAS_ENDS, slots: ['frame', 'card', 'polaroid', 'dossier', 'sketchbook', 'casefile', 'moth'], featured: ['xmas-wreath', 'card-xmas', 'pol-xmas', 'cc-xmas', 'sk-xmas', 'cf-xmas', 'moth-xmas'], blurb: 'The Christmas set: a Mythical wreath frame and a Legendary skin for every game, from the Mafia card to Luna. Every Mythical is a 50/50.' },
+  { id: 'lantern', slot: 'frame', name: 'Lantern Night', mythical: 0.2, startsAt: LANTERN_BANNER_STARTS, endsAt: LANTERN_BANNER_ENDS, slots: ['frame', 'card', 'polaroid', 'dossier', 'sketchbook', 'casefile', 'moth'], featured: ['lny-dragon', 'lny-sky', 'card-lny', 'pol-lny', 'cc-lny', 'sk-lny', 'cf-lny', 'moth-lny'], blurb: 'The Lantern Festival set: two Mythical frames (Golden Dragon, Sky Lanterns) and a Legendary skin for every game, from the Mafia card to Luna. Pick the Mythical you want; win the 50/50 and it is yours.' },
   { id: 'charm', slot: 'frame', name: 'Ribbon & Lace', mythical: 0.2, endsAt: CHARM_ENDS, featured: ['charm-kitten', 'charm-lace', 'charm-bunny', 'charm-gingham', 'charm-clover', 'charm-berry', 'charm-bakery', 'charm-citrus'], blurb: 'Cute frames with a round photo: two Mythicals (Sunny kitten, Black lace) and six Legendaries. Every Mythical is a 50/50.' },
   { id: 'carnival', slot: 'frame', name: 'Neon Carnival', mythical: 0.2, startsAt: CARNIVAL_STARTS, endsAt: CARNIVAL_ENDS, track: 'fortnight', featured: ['carn-midnight', 'carn-glass', 'carn-thunder', 'carn-noir', 'carn-obsidian', 'carn-ferris', 'carn-pixel', 'carn-candy', 'carn-copper'], blurb: 'A night fair in neon: three Mythicals (Midnight Carnival, Stained Glass, Thunder Crown) and three Legendaries. Win the 50/50 and one of the three comes at random.' },
   { id: 'masquerade', slot: 'frame', name: 'Eclipse Masquerade', mythical: 0.2, startsAt: MASQUERADE_STARTS, endsAt: MASQUERADE_ENDS, track: 'triweek', featured: ['masq-eclipse', 'masq-mask', 'masq-curtain', 'masq-silver', 'masq-ruby', 'masq-feather', 'masq-filigree', 'masq-ribbon'], blurb: 'A masked ball under a blood-red eclipse: two Mythicals (Crimson Eclipse, Masquerade Mask) and three Legendaries. Pick the Mythical you want; win the 50/50 and it is yours.' },
@@ -199,13 +204,13 @@ export const BANNERS: Banner[] = [
 /** The WISH screen groups banners by game: pick a game, then its Standard or Limited banner. */
 export type WishGame = 'profile' | 'mafia' | 'uc' | 'cc' | 'sk' | 'cases' | 'dc';
 export const WISH_GAMES: { id: WishGame; name: string; icon: string; banners: BannerId[] }[] = [
-  { id: 'profile', name: 'Profile frames', icon: '🪞', banners: ['standard', 'observatory', 'swan', 'carnival', 'masquerade', 'abyss', 'aurora', 'charm', 'xmas', 'limited'] },
-  { id: 'mafia', name: 'Mafia', icon: '🔪', banners: ['moon', 'oath', 'sweet', 'xmas'] },
-  { id: 'uc', name: 'Undercover', icon: '🕵️', banners: ['lup', 'sticker', 'xmas'] },
-  { id: 'cc', name: 'Cold Case', icon: '🗂️', banners: ['dusk', 'xmas'] },
-  { id: 'sk', name: 'Sketch Artist', icon: '✏️', banners: ['ink', 'xmas'] },
-  { id: 'cases', name: 'Case of the Day', icon: '🔍', banners: ['lamp', 'xmas'] },
-  { id: 'dc', name: 'Deep Cover', icon: '🦋', banners: ['luna', 'dream', 'vigil', 'xmas'] }
+  { id: 'profile', name: 'Profile frames', icon: '🪞', banners: ['standard', 'observatory', 'swan', 'carnival', 'masquerade', 'lantern', 'abyss', 'aurora', 'charm', 'xmas', 'limited'] },
+  { id: 'mafia', name: 'Mafia', icon: '🔪', banners: ['moon', 'oath', 'sweet', 'lantern', 'xmas'] },
+  { id: 'uc', name: 'Undercover', icon: '🕵️', banners: ['lup', 'sticker', 'lantern', 'xmas'] },
+  { id: 'cc', name: 'Cold Case', icon: '🗂️', banners: ['dusk', 'lantern', 'xmas'] },
+  { id: 'sk', name: 'Sketch Artist', icon: '✏️', banners: ['ink', 'lantern', 'xmas'] },
+  { id: 'cases', name: 'Case of the Day', icon: '🔍', banners: ['lamp', 'lantern', 'xmas'] },
+  { id: 'dc', name: 'Deep Cover', icon: '🦋', banners: ['luna', 'dream', 'vigil', 'lantern', 'xmas'] }
 ];
 export const bannerOpen = (b: Banner, now = Date.now()) => (!b.startsAt || now >= b.startsAt) && (!b.endsAt || now < b.endsAt);
 /** On a 2-week banner the Mythical is one of its three at random; elsewhere the player may pick theirs. */
@@ -244,7 +249,7 @@ export const MOON_NAME = 'Shards of Moon';
 export const LUP_NAME = 'Shards of Lup';
 /** Shards of Dusk (Cold Case), Ink (Sketch Artist) and Lamp (Case of the Day) work the same way for their games. */
 export const fateName = (k: FateKind) => (k === 'enhanced' ? FATE_NAME : k === 'moon' ? MOON_NAME : k === 'lup' ? LUP_NAME : k === 'dusk' ? 'Shards of Dusk' : k === 'ink' ? 'Shards of Ink' : k === 'lamp' ? 'Shards of Lamp' : k === 'luna' ? 'Shards of Luna' : STD_FATE_NAME);
-export const fateFor = (bannerId: BannerId): FateKind => (bannerId === 'limited' || bannerId === 'observatory' || bannerId === 'abyss' || bannerId === 'swan' || bannerId === 'carnival' || bannerId === 'masquerade' || bannerId === 'xmas' || bannerId === 'charm' || bannerId === 'aurora' ? 'enhanced' : bannerId === 'moon' || bannerId === 'lup' || bannerId === 'dusk' || bannerId === 'ink' || bannerId === 'lamp' || bannerId === 'luna' ? bannerId : bannerId === 'vigil' || bannerId === 'dream' ? 'luna' : bannerId === 'oath' || bannerId === 'sweet' ? 'moon' : bannerId === 'sticker' ? 'lup' : 'standard');
+export const fateFor = (bannerId: BannerId): FateKind => (bannerId === 'limited' || bannerId === 'observatory' || bannerId === 'abyss' || bannerId === 'swan' || bannerId === 'carnival' || bannerId === 'masquerade' || bannerId === 'lantern' || bannerId === 'xmas' || bannerId === 'charm' || bannerId === 'aurora' ? 'enhanced' : bannerId === 'moon' || bannerId === 'lup' || bannerId === 'dusk' || bannerId === 'ink' || bannerId === 'lamp' || bannerId === 'luna' ? bannerId : bannerId === 'vigil' || bannerId === 'dream' ? 'luna' : bannerId === 'oath' || bannerId === 'sweet' ? 'moon' : bannerId === 'sticker' ? 'lup' : 'standard');
 /** the shard kinds that come from playing one game */
 export const GAME_KINDS: FateKind[] = ['moon', 'lup', 'dusk', 'ink', 'lamp', 'luna'];
 const FATE_FIELD: Record<FateKind, 'fates' | 'stdFates' | 'moonShards' | 'lupShards' | 'duskShards' | 'inkShards' | 'lampShards' | 'lunaShards'> = { enhanced: 'fates', standard: 'stdFates', moon: 'moonShards', lup: 'lupShards', dusk: 'duskShards', ink: 'inkShards', lamp: 'lampShards', luna: 'lunaShards' };
@@ -337,6 +342,23 @@ export const FRAMES: FrameDef[] = [
   { id: 'card-summer', slot: 'card', name: 'Golden hour', rarity: 'legendary', pool: 'limited', ring: {}, card: { back: 'radial-gradient(circle at 50% 60%, #fff0b0 0 30px, rgba(255,210,110,0.55) 31px 44px, transparent 45px), linear-gradient(180deg, #ffb35c 0%, #ff6a7e 40%, #8a3aa8 60%, #1f5a96 60.5%, #0c2c5a 100%)', edge: '#ffd27a', ink: '#fff3d6', stamp: '#ff5e7a', emblem: 'sun', fx: 'waves' } },
   { id: 'pol-summer', slot: 'polaroid', name: 'Beach day', rarity: 'legendary', pool: 'limited', ring: {}, pol: { paper: 'radial-gradient(circle at 20% 15%, rgba(255,255,255,0.65), transparent 40%), radial-gradient(1.2px 1.2px at 30% 70%, rgba(120,70,20,0.35) 99%, transparent), radial-gradient(1.2px 1.2px at 70% 40%, rgba(120,70,20,0.35) 99%, transparent), linear-gradient(180deg, #f8e3b4, #e9c47f)', ink: '#7a3d0e', pin: '#ff8a3c', extra: 'summer', fx: 'sheen' } },
   // Ribbon & Lace (limited): the photo turns round to fit
+  // Lantern Festival (29 January – 21 February 2027): the Lantern Night WISH set
+  { id: 'lny-dragon', name: 'Golden Dragon', rarity: 'mythical', ring: {}, art: 'lnydragon', pool: 'limited', round: true },
+  { id: 'lny-sky', name: 'Sky Lanterns', rarity: 'mythical', ring: {}, art: 'lnysky', pool: 'limited', round: true },
+  { id: 'card-lny', slot: 'card', name: 'Lantern night', rarity: 'legendary', pool: 'limited', ring: {}, card: { back: 'linear-gradient(180deg, #140418, #6a1018)', edge: '#ffd25a', ink: '#fff2c4', stamp: '#d4142c', emblem: 'sun', fx: 'lantern' } },
+  { id: 'pol-lny', slot: 'polaroid', name: 'Red envelope', rarity: 'legendary', pool: 'limited', ring: {}, pol: { paper: 'radial-gradient(circle at 80% 12%, rgba(255,210,90,0.35), transparent 40%), linear-gradient(180deg, #fff8ec, #ffe6cc)', ink: '#9a0a1c', pin: '#d4142c', extra: 'lantern', fx: 'sheen' } },
+  { id: 'cc-lny', slot: 'dossier', name: 'Year of fortune', rarity: 'legendary', pool: 'limited', ring: {}, doc: { bg: 'radial-gradient(80% 60% at 50% 0%, rgba(255,210,90,0.3), transparent 70%), repeating-linear-gradient(45deg, rgba(255,210,90,0.06) 0 6px, transparent 6px 14px), linear-gradient(170deg, #b00a20, #5a0410)', ink: '#fff2c4', accent: '#ffd25a', edge: '#ffd25a', fx: 'lantern' } },
+  { id: 'sk-lny', slot: 'sketchbook', name: 'Ink and plum', rarity: 'legendary', pool: 'limited', ring: {}, doc: { bg: 'radial-gradient(120% 90% at 50% 50%, transparent 62%, rgba(212,20,44,0.3) 100%), radial-gradient(60% 40% at 50% 0%, rgba(255,210,90,0.3), transparent 70%), linear-gradient(180deg, #fffaf0, #f6e6cc)', ink: '#2a0a0a', accent: '#d4142c', edge: '#b8862a', fx: 'lantern' } },
+  { id: 'cf-lny', slot: 'casefile', name: 'Fortune ledger', rarity: 'legendary', pool: 'limited', ring: {}, doc: { bg: 'radial-gradient(70% 50% at 50% 0%, rgba(255,210,90,0.28), transparent 70%), linear-gradient(180deg, #7a0a18, #3a0408)', ink: '#fff2c4', accent: '#ffd25a', line: 'rgba(255,210,90,0.18)', fx: 'lantern' } },
+  { id: 'moth-lny', slot: 'moth', name: 'Lantern Luna', rarity: 'legendary', pool: 'limited', ring: {}, moth: { w1: '#ffcf6a', w2: '#d4142c', edge: '#7a0a14', spot: '#ffd25a', body: '#fff2dc', eye: '#2a0408', glow: '#ffb03a', fx: 'lantern', moon: [255, 214, 140] } },
+  // Lantern Festival event frames: never from WISH, only from the lantern calendar and the Lantern shop
+  { id: 'lny-coin', name: 'Gold Coin', rarity: 'special', pool: 'event', ring: {}, art: 'lnycoin', round: true },
+  { id: 'lny-knot', name: 'Lucky Knot', rarity: 'special', pool: 'event', ring: {}, art: 'lnyknot', round: true },
+  { id: 'lny-silk', name: 'Red Silk', rarity: 'special', pool: 'event', ring: {}, art: 'lnysilk', round: true },
+  { id: 'lny-paper', name: 'Paper Lantern', rarity: 'eternal', pool: 'event', ring: {}, art: 'lnypaper', round: true },
+  { id: 'lny-firecracker', name: 'Firecracker', rarity: 'eternal', pool: 'event', ring: {}, art: 'lnyfirecracker', round: true },
+  { id: 'lny-plum', name: 'Plum Blossom', rarity: 'eternal', pool: 'event', ring: {}, art: 'lnyplum', round: true },
+  { id: 'lny-moon', name: 'Lantern Moon', rarity: 'celestial', pool: 'event', ring: {}, art: 'lnymoon', round: true },
   // Christmas event: never from WISH, only from the advent calendar and the Christmas shop
   { id: 'evt-candycane', name: 'Peppermint twist', rarity: 'special', pool: 'event', ring: {}, art: 'xcane', round: true },
   { id: 'evt-reindeer', name: 'Rudolph’s harness', rarity: 'special', pool: 'event', ring: {}, art: 'xdeer', round: true },
@@ -779,6 +801,7 @@ export function rewardGame(gameId: string, won: boolean, info?: Omit<GameInfo, '
   const amount = snCoins(g, PLAY_REWARD + (won ? WIN_REWARD : 0));
   setPrefs({ coins: wallet().coins + amount, paidGames: [...paid, gameId].slice(-60) });
   candyForGame(g);
+  orangesForGame(g);
   if (snBonus(g)) setTimeout(() => toast(t('Silent Night: +10% Stardust, +50% gingerbread'), 'success'), 1600);
   // every finished game also pays one shard for that game's own banner
   giveFates(info?.game === 'uc' ? 'lup' : info?.game === 'cc' ? 'dusk' : info?.game === 'sk' ? 'ink' : 'moon', GAME_SHARDS);

@@ -5,6 +5,7 @@ import { ClockworkMoon, CometCrown, CometTail, Moonstone, MoonlitLace, NebulaBlo
 import { Anglerfish, Bioluminescent, BubbleRing, Coral, DeepBlue, JellyfishQueen, KrakenArm, SunkenPearl } from './AbyssFrames';
 import { CandyStripe, CopperWire, FerrisWheel, MidnightCarnival, NeonNoir, ObsidianShard, PixelBorder, StainedGlass, ThunderCrown } from './CarnivalFrames';
 import { BlackFeather, CrimsonEclipse, GoldFiligree, MasqueradeMask, OperaCurtain, RubyVeil, SilverMask, VelvetRibbon } from './EclipseFrames';
+import { Firecracker, GoldCoinFrame, GoldenDragon, LanternMoon, LuckyKnot, PaperLanternFrame, PlumBlossom, RedSilk, SkyLanterns } from './LanternFrames';
 import { BlackSwan, GoldenFeather, IvyVine, JadeVine, KoiPond, OceanWave, PearlString, SakuraStorm, VelvetRose } from './SwanFrames';
 import { ChampagneToast, MidnightFireworks, StrokeOfMidnight } from './NewYearFrames';
 import { Bakery, BerryRibbon, BunnyLace, Citrus, CreamScallop, Gingham, Kitten, KittyCloud, Lace, LuckyClover, PearlBlossom, Sprinkles } from './CuteFrames';
@@ -15,7 +16,7 @@ import { Bakery, BerryRibbon, BunnyLace, Citrus, CreamScallop, Gingham, Kitten, 
  * The avatar square sits at 0..100 in a -45..145 view box.
  */
 
-type Kind = 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles' | 'sun' | 'xcane' | 'xdeer' | 'xglobe' | 'xginger' | 'xsanta' | 'aurora' | 'polarstar' | 'snowfox' | 'icecrown' | 'frostfern' | 'glacier' | 'snowdrift' | 'pinefrost' | 'midnight' | 'mintaurora' | 'nyfireworks' | 'nymidnight' | 'nytoast' | 'nebulabloom' | 'clockmoon' | 'cometcrown' | 'comettail' | 'starfall' | 'moonlace' | 'starlitdots' | 'moonstone' | 'smokering' | 'jellyqueen' | 'angler' | 'biolum' | 'sunkenpearl' | 'kraken' | 'bubblering' | 'coral' | 'deepblue' | 'blackswan' | 'koipond' | 'sakurastorm' | 'velvetrose' | 'goldfeather' | 'jadevine' | 'ivyvine' | 'pearlstring' | 'oceanwave' | 'midcarnival' | 'stainedglass' | 'thundercrown' | 'neonnoir' | 'obsidian' | 'ferris' | 'pixelborder' | 'candystripe' | 'copperwire' | 'crimsoneclipse' | 'masqmask' | 'operacurtain' | 'silvermask' | 'rubyveil' | 'blackfeather' | 'goldfiligree' | 'velvetribbon';
+type Kind = 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles' | 'sun' | 'xcane' | 'xdeer' | 'xglobe' | 'xginger' | 'xsanta' | 'aurora' | 'polarstar' | 'snowfox' | 'icecrown' | 'frostfern' | 'glacier' | 'snowdrift' | 'pinefrost' | 'midnight' | 'mintaurora' | 'nyfireworks' | 'nymidnight' | 'nytoast' | 'nebulabloom' | 'clockmoon' | 'cometcrown' | 'comettail' | 'starfall' | 'moonlace' | 'starlitdots' | 'moonstone' | 'smokering' | 'jellyqueen' | 'angler' | 'biolum' | 'sunkenpearl' | 'kraken' | 'bubblering' | 'coral' | 'deepblue' | 'blackswan' | 'koipond' | 'sakurastorm' | 'velvetrose' | 'goldfeather' | 'jadevine' | 'ivyvine' | 'pearlstring' | 'oceanwave' | 'midcarnival' | 'stainedglass' | 'thundercrown' | 'neonnoir' | 'obsidian' | 'ferris' | 'pixelborder' | 'candystripe' | 'copperwire' | 'crimsoneclipse' | 'masqmask' | 'operacurtain' | 'silvermask' | 'rubyveil' | 'blackfeather' | 'goldfiligree' | 'velvetribbon' | 'lnydragon' | 'lnysky' | 'lnymoon' | 'lnypaper' | 'lnyfirecracker' | 'lnyplum' | 'lnycoin' | 'lnyknot' | 'lnysilk';
 
 function seeded(seed: number) {
   let h = seed >>> 0;
@@ -379,6 +380,15 @@ export function MythicArt({ kind, size, still }: { kind: Kind; size: number; sti
       {kind === 'blackfeather' && <BlackFeather id={id} small={small} />}
       {kind === 'goldfiligree' && <GoldFiligree id={id} small={small} />}
       {kind === 'velvetribbon' && <VelvetRibbon id={id} small={small} />}
+      {kind === 'lnydragon' && <GoldenDragon id={id} small={small} />}
+      {kind === 'lnysky' && <SkyLanterns id={id} small={small} />}
+      {kind === 'lnymoon' && <LanternMoon id={id} small={small} />}
+      {kind === 'lnypaper' && <PaperLanternFrame id={id} small={small} />}
+      {kind === 'lnyfirecracker' && <Firecracker id={id} small={small} />}
+      {kind === 'lnyplum' && <PlumBlossom id={id} small={small} />}
+      {kind === 'lnycoin' && <GoldCoinFrame id={id} small={small} />}
+      {kind === 'lnyknot' && <LuckyKnot id={id} small={small} />}
+      {kind === 'lnysilk' && <RedSilk id={id} small={small} />}
     </svg>
   );
 }

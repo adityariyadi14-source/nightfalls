@@ -3,6 +3,7 @@ import { StardustIcon } from '../components/Stardust';
 import { NY_YEAR, exchangeOn, nyOn, nyStruck } from '../lib/newyear';
 import { XmasLights } from '../components/XmasFx';
 import { adventClaimable, adventToday, xmasOn } from '../lib/xmas';
+import { daysToImlek, envelopeReady, lanternClaimable, lanternOn, lanternToday } from '../lib/lantern';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import type { CSSProperties, ReactNode } from 'react';
 import { navigate } from '../lib/router';
@@ -187,6 +188,7 @@ export function Home() {
     ...(waiting ? [{ id: 'bonus', kicker: t('Daily bonus'), title: t('Catch the fireflies'), sub: t('Day {n} of 7 · extra Stardust', { n: streakState().next }), art: '✨', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(255,214,10,0.45), transparent 60%), linear-gradient(150deg, #3a2a06, #120c02)', go: () => setCatching(true) }] : []),
     { id: 'dc', kicker: 'Deep Cover · ' + t('Daily'), title: dcDay ? `${dcDay.depth.toLocaleString('id-ID')} m` : t('Seven new cases'), sub: dcDay ? (dcDay.placed?.rank ? t('#{rank} of {total} today', { rank: dcDay.placed.rank, total: dcDay.placed.total }) : t('See today’s board')) : t('Fly Luna to the red moon'), art: '🌙', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(143,184,255,0.45), transparent 60%), linear-gradient(150deg, #1b2a55, #070a1a)', go: () => navigate(dcDay ? '/deepcover-board' : '/deepcover-daily') },
     { id: 'cases', kicker: 'Case of the Day', title: t('Today’s case'), sub: t('Read the clues, name the culprit'), art: '🗂️', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(48,209,88,0.38), transparent 60%), linear-gradient(150deg, #173a26, #07120b)', go: () => navigate('/cases') },
+    ...(lanternOn() ? [{ id: 'lantern', kicker: t('Lantern Festival'), title: lanternClaimable() ? t('Lantern {n} is waiting', { n: lanternToday() }) : envelopeReady() ? t('A red envelope is waiting') : t('Lantern Festival in Nightfalls'), sub: daysToImlek() ? t('{n} days until Imlek', { n: daysToImlek() }) : t('Riddles, red envelopes and the Lantern shop'), art: '🏮', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(255,210,90,0.45), transparent 60%), linear-gradient(150deg, #b00a20, #3a0408)', go: () => navigate('/lantern') }] : []),
     ...events.map((b) => { const ms = (b.endsAt ?? 0) - Date.now(); const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000); return { id: 'ev-' + b.id, kicker: t('Event'), title: t(b.name), sub: t('Limited banner · ends in {d}d {h}h', { d, h }), art: b.id === 'xmas' ? '🎄' : '🌠', bg: b.id === 'xmas' ? 'radial-gradient(90% 90% at 90% 0%, rgba(255,224,138,0.4), transparent 60%), radial-gradient(70% 70% at 10% 100%, rgba(224,27,56,0.4), transparent 65%), linear-gradient(150deg, #0f3d24, #06140c)' : 'radial-gradient(90% 90% at 90% 0%, rgba(191,90,242,0.45), transparent 60%), linear-gradient(150deg, #2a1240, #0c0614)', go: () => { openWishOn(b.id); navigate('/wish'); } }; })
   ];
   const today = new Date().toLocaleDateString(prefs.lang === 'id' ? 'id-ID' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' });

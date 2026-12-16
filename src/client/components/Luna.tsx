@@ -14,7 +14,7 @@ export const LUNA_DEFAULT: MothSkin = { w1: '#f1ecff', w2: '#b8c6ff', edge: '#8e
 
 /** the skins that put on an idle show and leave a trail */
 export const hasShow = (s?: MothSkin) => s?.fx === 'skull' || s?.fx === 'fire' || s?.fx === 'owl' || s?.fx === 'bunny' || s?.fx === 'kitty' || s?.fx === 'bat';
-export const hasTrail = (s?: MothSkin) => hasShow(s) || s?.fx === 'firefly' || s?.fx === 'xmas';
+export const hasTrail = (s?: MothSkin) => hasShow(s) || s?.fx === 'firefly' || s?.fx === 'xmas' || s?.fx === 'lantern';
 
 /** A small skull, for the Death's-head. */
 const SKULL = 'M0 -5 C3 -5 5 -3 5 0 C5 2 4 3 3 3.5 L3 5 L-3 5 L-3 3.5 C-4 3 -5 2 -5 0 C-5 -3 -3 -5 0 -5 Z M-2.2 -0.8 a1.3 1.4 0 1 0 0.01 0 Z M2.2 -0.8 a1.3 1.4 0 1 0 0.01 0 Z';
@@ -74,6 +74,22 @@ function Moth({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fly
       ))}
       {s.fx === 'shroom' && [[-46, -18], [-34, -28], [-24, -16], [-40, -6], [-28, 18], [-34, 30], [-20, 34]].map(([x, y], k) => <circle key={`sh${k}`} cx={x} cy={y} r={k % 3 ? 1.6 : 2.4} fill="#b8ff7a"><animate attributeName="opacity" values="0.35;1;0.35" dur={`${1.6 + (k % 3) * 0.5}s`} begin={`${k * 0.3}s`} repeatCount="indefinite" /></circle>)}
       {s.fx === 'bee' && <path d="M-14 -20 L-26 -32 M-22 -10 L-40 -18 M-12 10 L-26 22" stroke="#3a2a10" strokeWidth="2.6" opacity="0.55" strokeLinecap="round" />}
+      {s.fx === 'lantern' && (
+        <>
+          {/* gold cloud scrolls painted on the wing, and a little red lantern swinging from its tip */}
+          <path d="M-14 -16 c-4 -4 -10 -2 -9 3 c-6 -2 -9 5 -4 7 M-30 -26 c-3 -4 -9 -2 -8 2 c-5 -1 -7 5 -3 6 M-20 20 c-4 -2 -8 1 -6 5 c-5 0 -5 6 0 6" fill="none" stroke="#ffd25a" strokeWidth="1.2" strokeLinecap="round" opacity="0.85" />
+          <g transform="translate(-54 -24)">
+            <g><animateTransform attributeName="transform" type="rotate" values="-14;14;-14" dur="1.8s" repeatCount="indefinite" />
+              <line x1="0" y1="0" x2="0" y2="5" stroke="#ffd25a" strokeWidth="0.8" />
+              <circle cy="10" r="7" fill="#ffb03a" opacity="0.3"><animate attributeName="opacity" values="0.15;0.5;0.15" dur="2s" repeatCount="indefinite" /></circle>
+              <rect x="-2.6" y="4.6" width="5.2" height="1.2" fill="#ffd25a" />
+              <ellipse cy="10" rx="5" ry="4.2" fill="#d4142c" stroke="#7a0a14" strokeWidth="0.4" />
+              <rect x="-2.6" y="14.2" width="5.2" height="1.2" fill="#ffd25a" />
+              <line x1="0" y1="15.4" x2="0" y2="20" stroke="#ffd25a" strokeWidth="0.7" />
+            </g>
+          </g>
+        </>
+      )}
       {s.fx === 'xmas' && (
         <>
           {/* candy stripes, a frosted edge, and fairy lights along the wing */}
@@ -145,6 +161,7 @@ function Moth({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fly
       </g>
       {s.fx === 'fire' && [0, 1, 2, 3, 4, 5].map((k) => <circle key={k} className="luna-ember" cx={(k - 2.5) * 8} cy="40" r={1.6 + (k % 2)} fill={k % 2 ? '#ffd27a' : '#ff5a1a'} style={{ animationDelay: `${k * 0.25}s` }} />)}
       {s.fx === 'frost' && [0, 1, 2, 3].map((k) => <circle key={k} className="luna-ember" cx={(k - 1.5) * 14} cy="30" r="1.4" fill="#e6f6ff" style={{ animationDelay: `${k * 0.4}s` }} />)}
+      {s.fx === 'lantern' && [0, 1, 2, 3, 4, 5].map((k) => <circle key={`ln${k}`} className="luna-ember" cx={(k - 2.5) * 10} cy="34" r={k % 2 ? 1.2 : 1.8} fill={k % 3 ? '#ffd25a' : '#ff4a3a'} style={{ animationDelay: `${k * 0.3}s` }} />)}
       {s.fx === 'xmas' && [0, 1, 2, 3, 4, 5].map((k) => <circle key={k} className="luna-ember" cx={(k - 2.5) * 10} cy="34" r={k % 2 ? 1.2 : 1.8} fill={k % 3 ? '#ffffff' : '#ffd24a'} style={{ animationDelay: `${k * 0.3}s` }} />)}
       {(s.fx === 'wisp' || s.fx === 'shroom') && [0, 1, 2, 3].map((k) => <circle key={`g${k}`} className="luna-ember" cx={(k - 1.5) * 12} cy="32" r="1.5" fill={s.fx === 'wisp' ? '#8af0ff' : '#b8ff7a'} style={{ animationDelay: `${k * 0.35}s` }} />)}
       {(s.fx === 'berry' || s.fx === 'candy' || s.fx === 'bee') && [0, 1, 2, 3].map((k) => <circle key={`c${k}`} className="luna-ember" cx={(k - 1.5) * 12} cy="32" r="1.4" fill={k % 2 ? '#fff' : s.spot} style={{ animationDelay: `${k * 0.35}s` }} />)}
