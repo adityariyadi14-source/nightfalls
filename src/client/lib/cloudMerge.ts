@@ -47,6 +47,9 @@ export function mergeSave(base: Save, local: Save, cloud: Save): Save {
         // a constellation or a star is never taken away: an old copy of the save on one device must not lower it
         if (NEVER_DOWN.has(k)) v = Math.max(v, num(cm[key]), num(lm[key]));
         if (v > 0) m[key] = k === 'levels' ? Math.max(1, v) : v;
+        // a Stella spent down to 0 is written as 0, not left out: the account is saved with a merge, which keeps a
+        // key that is missing, so a spent Stella came back on the next sync (and could be spent again, up to C6)
+        else if (k === 'stellas' && (key in lm || key in cm)) m[key] = 0;
       }
       out[k] = m;
     } else if (SETS.has(k)) {
@@ -65,6 +68,9 @@ export function mergeSave(base: Save, local: Save, cloud: Save): Save {
       if (v !== undefined) out[k] = v;
     }
   }
+  // a skin never has more Stellas waiting than it has stars left to light (C6 at most)
+  const cons = (out.cons ?? {}) as Record<string, number>, st = out.stellas as Record<string, number> | undefined;
+  if (st) for (const id of Object.keys(st)) st[id] = Math.max(0, Math.min(num(st[id]), 6 - num(cons[id])));
   return out;
 }
 

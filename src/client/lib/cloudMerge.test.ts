@@ -50,4 +50,19 @@ describe('cloud save merge', () => {
     const hand = mergeSave(base, base, { ...cloud, cons: { 'xmas-wreath': 6, galaxy: 6, 'charm-kitten': 6 } });
     expect(hand.cons).toEqual({ 'xmas-wreath': 6, galaxy: 6, 'charm-kitten': 6 });
   });
+  it('a Stella spent down to 0 is saved as 0, so a merge in the cloud cannot bring it back', () => {
+    // the device lit C1 with its only Stella
+    const r = mergeSave({ stellas: { x: 1 }, cons: {} }, { stellas: { x: 0 }, cons: { x: 1 } }, { stellas: { x: 1 }, cons: {} });
+    expect(r.stellas).toEqual({ x: 0 });
+    expect(r.cons).toEqual({ x: 1 });
+    // what a deep-merging cloud keeps from that write is still 0, so the next sync does not give it back
+    const cloud = { stellas: { ...{ x: 1 }, ...(r.stellas as object) }, cons: { x: 1 } };
+    const again = mergeSave(r, r, cloud);
+    expect((again.stellas as Record<string, number>).x).toBe(0);
+  });
+  it('no skin ever has more Stellas waiting than stars left to light', () => {
+    const save = { stellas: { x: 4, y: 9 }, cons: { x: 6, y: 2 } };
+    const r = mergeSave(save, save, save);
+    expect(r.stellas).toEqual({ x: 0, y: 4 });
+  });
 });

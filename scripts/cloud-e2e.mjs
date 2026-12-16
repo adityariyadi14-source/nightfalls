@@ -11,7 +11,10 @@ const srv = http.createServer((q, r) => {
   if (q.method === 'OPTIONS') { r.writeHead(204, cors); return r.end(); }
   const m = q.url.match(/^\/doc\/(.+)$/);
   if (m) {
-    if (q.method === 'POST') { let b = ''; q.on('data', (c) => (b += c)); q.on('end', () => { docs[m[1]] = { ...(docs[m[1]] ?? {}), ...JSON.parse(b) }; r.writeHead(200, cors); r.end('{}'); }); return; }
+    if (q.method === 'POST') { let b = ''; q.on('data', (c) => (b += c)); q.on('end', () => { const old = docs[m[1]] ?? {}, nw = JSON.parse(b), merged = { ...old };
+      // like Firestore's set(..., { merge: true }): maps are merged key by key, a key left out is kept
+      for (const [k, v] of Object.entries(nw)) merged[k] = v && typeof v === 'object' && !Array.isArray(v) && old[k] && typeof old[k] === 'object' && !Array.isArray(old[k]) ? { ...old[k], ...v } : v;
+      docs[m[1]] = merged; r.writeHead(200, cors); r.end('{}'); }); return; }
     r.writeHead(200, { ...cors, 'content-type': 'application/json' }); return r.end(JSON.stringify({ data: docs[m[1]] ?? null }));
   }
   const f = (q.url || '').split(/[?#]/)[0];

@@ -540,9 +540,16 @@ export const cardSkin = () => itemById(getPrefs().cardSkin)?.card;
 export const docSkin = (slot: 'dossier' | 'sketchbook' | 'casefile') => itemById(wornIn(slot))?.doc;
 
 // ------------------------------------------------------------------ wallet
+/** Stellas waiting per skin, never more than the stars it has left to light: past C6 there is nothing to light,
+ *  so nothing shows as waiting (a save from before the cloud fix could hold more than that). */
+function stellasLeft(st: Record<string, number>, cons: Record<string, number>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [id, n] of Object.entries(st)) { const v = Math.max(0, Math.min(n, MAX_CONS - (cons[id] ?? 0))); if (v) out[id] = v; }
+  return out;
+}
 export function wallet() {
   const p = getPrefs();
-  return { stellas: p.stellas ?? {}, moon: p.moonShards ?? 0, lup: p.lupShards ?? 0, dusk: p.duskShards ?? 0, ink: p.inkShards ?? 0, lamp: p.lampShards ?? 0, bpity: p.bannerPity ?? {}, coins: p.coins ?? START_COINS, owned: p.owned ?? [], frame: p.frame, pity: p.pity ?? 0, pulls: p.pulls ?? 0, fates: p.fates ?? 0, shards: p.shards ?? 0, levels: p.levels ?? {}, stdFates: p.stdFates ?? 0, cons: p.cons ?? {}, firstTenUsed: !!p.firstTenUsed, mythicPity: p.mythicPity ?? 0, mythicPityStd: p.mythicPityStd ?? 0, guaranteed: !!p.mythicGuaranteed };
+  return { stellas: stellasLeft(p.stellas ?? {}, p.cons ?? {}), moon: p.moonShards ?? 0, lup: p.lupShards ?? 0, dusk: p.duskShards ?? 0, ink: p.inkShards ?? 0, lamp: p.lampShards ?? 0, bpity: p.bannerPity ?? {}, coins: p.coins ?? START_COINS, owned: p.owned ?? [], frame: p.frame, pity: p.pity ?? 0, pulls: p.pulls ?? 0, fates: p.fates ?? 0, shards: p.shards ?? 0, levels: p.levels ?? {}, stdFates: p.stdFates ?? 0, cons: p.cons ?? {}, firstTenUsed: !!p.firstTenUsed, mythicPity: p.mythicPity ?? 0, mythicPityStd: p.mythicPityStd ?? 0, guaranteed: !!p.mythicGuaranteed };
 }
 
 /** The worn frame with its level, as it is sent to other players. */
