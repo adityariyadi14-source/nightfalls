@@ -86,6 +86,8 @@ export interface Prefs {
   moonstones?: number;
   /** the top-up packs already bought once (their first-buy bonus is used) */
   moonPacks?: number[];
+  /** the battle pass: level XP, premium, claimed levels, goals (pass.ts) */
+  bpass?: import('./pass').PassState;
   /** boost cards: games left with 2× XP and 2× Stardust, and the extra XP they have paid so far */
   boosts?: { xp: number; coin: number; bonusXp: number };
   cons?: Record<string, number>;

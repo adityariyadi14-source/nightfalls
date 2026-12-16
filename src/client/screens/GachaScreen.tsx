@@ -32,6 +32,8 @@ import { saverLevel, useLite, useCalm, useSaverLevel } from '../lib/motion';
 import { MOON_SHOP, MOON_PACKS, buyMoon, packBonus, packFirst } from '../lib/shop';
 import type { MoonItem, MoonPack } from '../lib/shop';
 import { MoonstoneIcon } from '../components/Moonstone';
+import { FREE_TRACK, PREMIUM_TRACK, PASS_ITEMS, PASS_NAME, PASS_DAYS, PASS_STARTS, PASS_ENDS, PASS_LEVELS, LEVEL_XP, LEVEL_PRICE, PREMIUM_PRICE, PREMIUM_PLUS_PRICE, PLUS_LEVELS, XP_CHECKIN, XP_DAILY, XP_WEEKLY, XP_GAME, XP_WIN, DAILY_GOAL, WEEKLY_GOAL, passState, passLevel, passOpen, claimWaiting, claimLevel, claimAll, buyPremium, buyLevel, trackTotal, checkedIn, passCheckIn, todayGames, weekGames, shopStart } from '../lib/pass';
+import type { PassReward as PassRewardT, Track } from '../lib/pass';
 import { starLegendaries, starMythicals, starLeft, buyStar, copyState, tradesLeft, tradeForGame, boosts, buyBoost, todaysDeals, dealBought, buyDeal, WHEEL, spunToday, spin, dayEnds, weekEnds, starRound, STAR_LEG_PRICE, STAR_LEG_LIMIT, STAR_MYTH_PRICE, STAR_MYTH_LIMIT, STAR_MYTHS, TRADE_LIMIT, XP_CARD_PRICE, COIN_CARD_PRICE, BOOST_GAMES } from '../lib/shop';
 import type { BuyResult, Deal } from '../lib/shop';
 import { Group, IOS, IosButton, IosPage, NavBar, Row, Segmented, SPRING } from '../components/ios';
@@ -764,7 +766,7 @@ const ITEM_LABEL: Record<Slot, string> = { frame: 'Avatar frame', card: 'Mafia c
  * one warm gold accent for prices, timers and the chosen tab, and red only for discounts.
  * Categories down the left (a row of chips on a phone), tabs along the top, a grid of cards that grows with the
  * screen: two a row on a phone, three on a big phone, four on a tablet, five on a laptop. */
-type MallCat = 'hot' | 'deals' | 'moon' | 'fates' | 'star' | 'trade' | 'boost' | 'wheel' | 'rewards';
+type MallCat = 'hot' | 'pass' | 'deals' | 'moon' | 'fates' | 'star' | 'trade' | 'boost' | 'wheel' | 'rewards';
 type MallItem = { key: string; name: string; art: ReactNode; price: ReactNode; tone: 'warm' | 'violet' | 'ice' | 'rose' | 'gold' | 'green'; badge?: string; sub?: string; count?: number; disabled?: boolean; soldOut?: string; onBuy: () => void };
 /** each kind of item glows in one colour behind its art; the card itself stays dark */
 const TONE: Record<MallItem['tone'], string> = { warm: '#f0a35e', violet: '#9d8cff', ice: '#7cc4ff', rose: '#ff7f8f', gold: '#e8c27a', green: '#5fd4a0' };
@@ -779,6 +781,7 @@ const num = (n: number) => n.toLocaleString('id-ID');
 /** the shop's category icons: thin line drawings, like the rest of the app's icons */
 const CAT_PATH: Record<MallCat, string> = {
   hot: 'M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.4 1.2-3.9 2.3-5 .3 1.6 1 2.6 2 3 0-3 .2-5.5.7-8z',
+  pass: 'M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z M14.5 9.2a2.8 2.8 0 1 0 0 5.6 2.2 2.2 0 1 1 0-5.6z',
   deals: 'M3.5 12.5 11 5h8v8l-7.5 7.5z M15.5 8.5h.01',
   moon: 'M12 2.5 19.5 7v10L12 21.5 4.5 17V7z M14 8.5a3.8 3.8 0 1 0 0 7 3 3 0 1 1 0-7z',
   fates: 'M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z',
@@ -924,10 +927,206 @@ function Roulette() {
   );
 }
 
+/* ------------------------------------------------------------ Moon's Battle Pass I
+ * The night-market look in moonlight: the same charcoal, silver-blue for the pass, gold for what is ready.
+ * A hero bar (level, XP, the time left, Premium), three goals that fill the pass, the 60 levels as a row you
+ * scroll sideways (free above, Premium below) that opens on your level, and the skins it holds. */
+const ICE = '#9fd8ff';
+function PassReward({ r, size = 40 }: { r: PassRewardT; size?: number }) {
+  const f = r.item ? itemById(r.item) : undefined;
+  if (f) return <Preview frame={f} size={size + 8} />;
+  if (r.ms) return <MoonstoneIcon size={size} />;
+  if (r.fates?.enhanced) return <FateIcon size={size} kind="enhanced" />;
+  if (r.std || r.fates?.standard) return <FateIcon size={size} kind="standard" />;
+  if (r.fates?.moon || r.fates?.luna) return <span className="flex items-end"><FateIcon size={size * 0.8} kind="luna" /><span className="-ml-2"><FateIcon size={size * 0.62} kind="moon" /></span></span>;
+  if (r.xpCard) return <BoostArt kind="xp" size={size} />;
+  if (r.coinCard) return <BoostArt kind="coin" size={size} />;
+  if (r.shards) return <ShardIcon size={size * 0.9} />;
+  return <StardustIcon size={size} />;
+}
+/** the words under a reward: the item's name, or the amounts */
+function passLabel(r: PassRewardT) {
+  const f = r.item ? itemById(r.item) : undefined;
+  if (f) return t(f.name);
+  const parts: string[] = [];
+  if (r.ms) parts.push(`${num(r.ms)} Moonstone`);
+  if (r.fates?.enhanced) parts.push(`${r.fates.enhanced} Enhanced`);
+  if (r.std || r.fates?.standard) parts.push(`${(r.std ?? 0) + (r.fates?.standard ?? 0)} Standard`);
+  if (r.fates?.moon) parts.push(t('Moon + Luna shards'));
+  if (r.xpCard) parts.push(t('XP card'));
+  if (r.coinCard) parts.push(t('Stardust card'));
+  if (r.shards) parts.push(`${num(r.shards)} ${t('shards')}`);
+  if (r.coins) parts.push(`${num(r.coins)} Stardust`);
+  return parts.slice(0, 2).join(' + ');
+}
+function PassTile({ track, n, r }: { track: Track; n: number; r: PassRewardT }) {
+  const s = passState();
+  const reached = n <= passLevel(s.xp).level;
+  const done = (track === 'free' ? s.free : s.prem).includes(n);
+  const locked = track === 'premium' && !s.premium;
+  const ready = reached && !done && !locked;
+  const f = r.item ? itemById(r.item) : undefined;
+  const col = f ? (RARITY_GRADIENT[f.rarity] ? GOLD : RARITY[f.rarity].color) : track === 'premium' ? GOLD : ICE;
+  const go = () => {
+    if (!ready) { if (locked) { sfx.error(); toast(t('Unlock Premium to claim this.'), 'warn'); } return; }
+    if (claimLevel(track, n)) { sfx.reveal(); toast(t('Claimed: {what}', { what: passLabel(r) }), 'success'); }
+  };
+  return (
+    <motion.button type="button" data-pass-tile={`${track}-${n}`} whileTap={ready ? { scale: 0.94 } : undefined} onClick={go}
+      className="relative flex h-[118px] w-[96px] shrink-0 flex-col items-center justify-between overflow-hidden rounded-[14px] border px-1.5 pb-1.5 pt-2 text-center sm:h-[128px] sm:w-[104px]"
+      style={{ background: f ? `radial-gradient(70% 55% at 50% 40%, ${col}2e, transparent 75%), ${SHOP_CARD}` : SHOP_CARD, borderColor: ready ? GOLD : f ? `${col}66` : SHOP_LINE, boxShadow: ready ? `0 0 0 1px ${GOLD}, 0 0 16px rgba(232,194,122,0.35)` : undefined, opacity: reached || f ? 1 : 0.6 }}>
+      <span className="flex flex-1 items-center justify-center" style={{ filter: locked ? 'grayscale(0.5) brightness(0.7)' : undefined }}><PassReward r={r} size={34} /></span>
+      <span className="line-clamp-2 w-full text-[10.5px] font-semibold leading-tight text-white/85 sm:text-[11px]">{passLabel(r)}</span>
+      {done && <span className="absolute inset-0 flex items-center justify-center bg-black/55 text-[22px]" style={{ color: ICE }}>✓</span>}
+      {locked && !done && <span className="absolute right-1.5 top-1.5 text-[11px] opacity-80">🔒</span>}
+      {ready && <span className="absolute left-1.5 top-1.5 rounded-[5px] px-1 text-[9px] font-bold uppercase" style={{ background: GOLD, color: '#1c1408' }}>{t('Claim')}</span>}
+    </motion.button>
+  );
+}
+function PassGoal({ label, sub, have, need, done, action }: { label: string; sub: string; have: number; need: number; done: boolean; action?: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-3 rounded-[14px] border px-3 py-2.5" style={{ borderColor: SHOP_LINE, background: 'rgba(255,255,255,0.025)' }}>
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[15px] font-bold" style={done ? { background: 'rgba(159,216,255,0.16)', color: ICE } : { background: IOS.fill2, color: 'rgba(235,235,245,0.6)' }}>{done ? '✓' : `${Math.min(have, need)}/${need}`}</span>
+      <span className="min-w-0 flex-1 leading-tight">
+        <span className="block truncate text-[13px] font-semibold text-white sm:text-[14px]">{label}</span>
+        <span className="block truncate text-[11px] sm:text-[12px]" style={{ color: GOLD }}>{sub}</span>
+      </span>
+      {action}
+    </div>
+  );
+}
+function BattlePass() {
+  usePrefs();
+  const s = passState();
+  const w = wallet();
+  const { level, into, need, bonusEarned } = passLevel(s.xp);
+  const open = passOpen();
+  const waiting = claimWaiting();
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = row.current?.querySelector<HTMLElement>(`[data-pass-level="${Math.max(1, level - 1)}"]`);
+    if (el && row.current) row.current.scrollLeft = el.offsetLeft - 8;
+    // only on opening
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const poorMs = () => { sfx.error(); toast(t('Not enough Moonstone. Get it from achievements, level rewards, events and the roulette jackpot.'), 'warn'); };
+  const premium = (plus: boolean) => {
+    const r = buyPremium(plus);
+    if (r === 'ok') { sfx.reveal(); toast(plus ? t('Premium+ is yours: 15 levels up!') : t('Premium is yours! Claim your rewards.'), 'success'); }
+    else if (r === 'poor') poorMs();
+  };
+  const oneLevel = () => {
+    const r = buyLevel();
+    if (r === 'ok') { sfx.coin(); toast(t('Level {n}!', { n: passLevel().level }), 'success'); }
+    else if (r === 'poor') poorMs();
+  };
+  const tot = trackTotal(PREMIUM_TRACK);
+  const skins = [...Object.entries(PASS_ITEMS.free).map(([n, id]) => ({ n: +n, id, prem: false })), ...Object.entries(PASS_ITEMS.premium).map(([n, id]) => ({ n: +n, id, prem: true }))].sort((a, b) => a.n - b.n);
+  const btn = 'rounded-full px-4 py-2 text-[13px] font-bold sm:text-[14px]';
+  return (
+    <div data-battle-pass className="mt-3 flex flex-col gap-3">
+      {/* the hero */}
+      <div className="relative overflow-hidden rounded-[18px] border p-4 sm:p-5" style={{ borderColor: 'rgba(159,216,255,0.22)', background: 'radial-gradient(55% 80% at 88% 20%, rgba(159,216,255,0.2), transparent 70%), radial-gradient(40% 60% at 10% 100%, rgba(232,194,122,0.1), transparent 70%), linear-gradient(160deg, #141a30, #0e0d12 70%)' }}>
+        {Array.from({ length: 18 }, (_, k) => <span key={k} className="pointer-events-none absolute h-[2px] w-[2px] rounded-full bg-white" style={{ left: `${(k * 41) % 100}%`, top: `${(k * 29) % 100}%`, opacity: 0.15 + ((k * 7) % 10) / 30 }} />)}
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
+          <span className="mx-auto shrink-0 sm:mx-0"><Preview frame={itemById('bp1-crown')} size={104} /></span>
+          <div className="min-w-0 flex-1 text-center sm:text-left">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: ICE }}>{t('Silver Moon')} · {PASS_DAYS} {t('days')}</div>
+            <div className="text-[22px] font-bold leading-tight tracking-tight text-white sm:text-[28px]" style={{ fontFamily: IOS.display }}>{PASS_NAME}</div>
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[12px] text-white/55 sm:justify-start sm:text-[13px]">
+              {open ? <span className="flex items-center gap-1.5 font-semibold tabular-nums" style={{ color: GOLD }}>{t('Ends in')} <EndsIn end={PASS_ENDS} /></span> : <span style={{ color: GOLD }}>{t(Date.now() < PASS_STARTS ? 'Not open yet' : 'Ended: claim what you earned')}</span>}
+              {s.premium && <span className="rounded-full px-2 py-0.5 text-[11px] font-bold uppercase" style={{ background: GOLD, color: '#1c1408' }}>Premium</span>}
+            </div>
+            {/* level and XP */}
+            <div className="mt-3 flex items-center gap-3">
+              <span className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-[12px] leading-none" style={{ background: 'rgba(159,216,255,0.12)', boxShadow: 'inset 0 0 0 1px rgba(159,216,255,0.35)' }}>
+                <span className="text-[9px] font-semibold uppercase text-white/55">Lv</span><span className="text-[20px] font-bold tabular-nums text-white">{level}</span>
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block h-2.5 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full" style={{ width: `${(into / need) * 100}%`, background: `linear-gradient(90deg, ${ICE}, #e4f1ff)` }} /></span>
+                <span className="mt-1 flex justify-between text-[11px] tabular-nums text-white/55 sm:text-[12px]">
+                  <span>{level < PASS_LEVELS ? `${num(into)} / ${num(need)} XP` : t('Bonus: {n} / {m} XP', { n: num(into), m: num(need) })}</span>
+                  <span>{level < PASS_LEVELS ? t('Level {n} next', { n: level + 1 }) : t('{n} bonus levels', { n: bonusEarned })}</span>
+                </span>
+              </span>
+            </div>
+          </div>
+        </div>
+        {/* what to do */}
+        <div className="relative mt-4 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+          {waiting > 0 && <motion.button type="button" data-pass-claim-all whileTap={{ scale: 0.95 }} onClick={() => { const n = claimAll(); if (n) { sfx.reveal(); toast(t('Claimed {n} rewards', { n }), 'success'); } }} className={btn} style={{ background: `linear-gradient(180deg, #f3d79c, #c99a4e)`, color: '#1c1408' }}>{t('Claim all')} ({waiting})</motion.button>}
+          {!s.premium && open && <>
+            <motion.button type="button" data-pass-premium whileTap={{ scale: 0.95 }} onClick={() => premium(false)} className={`${btn} flex items-center gap-1.5`} style={{ background: 'rgba(232,194,122,0.14)', color: GOLD, boxShadow: 'inset 0 0 0 1px rgba(232,194,122,0.45)' }}>Premium · <MoonstoneIcon size={15} />{num(PREMIUM_PRICE)}</motion.button>
+            <motion.button type="button" data-pass-premium-plus whileTap={{ scale: 0.95 }} onClick={() => premium(true)} className={`${btn} flex items-center gap-1.5`} style={{ background: 'rgba(159,216,255,0.1)', color: ICE, boxShadow: 'inset 0 0 0 1px rgba(159,216,255,0.4)' }}>Premium+ · <MoonstoneIcon size={15} />{num(PREMIUM_PLUS_PRICE)}</motion.button>
+          </>}
+          {open && level < PASS_LEVELS && <motion.button type="button" data-pass-level-up whileTap={{ scale: 0.95 }} onClick={oneLevel} className={`${btn} flex items-center gap-1.5 text-white/80`} style={{ background: IOS.fill2 }}>{t('+1 level')} · <MoonstoneIcon size={14} />{LEVEL_PRICE}</motion.button>}
+          <span className="flex items-center gap-1.5 text-[12px] tabular-nums text-white/50"><MoonstoneIcon size={13} />{num(w.moonstones)}</span>
+        </div>
+        {!s.premium && <p className="relative mt-3 text-[12px] leading-relaxed text-white/55 sm:text-[13px]">{t('Premium gives back {ms} Moonstone over the pass, more than it costs, plus {enh} Enhanced Fates, {n} event-only skins and 10% more pass XP. Premium+ also jumps you {lv} levels.', { ms: num(tot.ms), enh: tot.enh, n: tot.items, lv: PLUS_LEVELS })}</p>}
+      </div>
+
+      {/* the goals */}
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <PassGoal label={t('Daily check-in')} sub={`+${XP_CHECKIN} XP`} have={checkedIn() ? 1 : 0} need={1} done={checkedIn()}
+          action={!checkedIn() && open ? <motion.button type="button" data-pass-checkin whileTap={{ scale: 0.94 }} onClick={() => { const n = passCheckIn(); if (n) { sfx.coin(); toast(`+${n} XP`, 'success'); } }} className="shrink-0 rounded-full px-3 py-1.5 text-[12px] font-bold" style={{ background: GOLD, color: '#1c1408' }}>{t('Check in')}</motion.button> : undefined} />
+        <PassGoal label={t('Play {n} games today', { n: DAILY_GOAL })} sub={`+${XP_DAILY} XP`} have={todayGames()} need={DAILY_GOAL} done={todayGames() >= DAILY_GOAL} />
+        <PassGoal label={t('Play {n} games this week', { n: WEEKLY_GOAL })} sub={`+${num(XP_WEEKLY)} XP`} have={weekGames()} need={WEEKLY_GOAL} done={weekGames() >= WEEKLY_GOAL} />
+      </div>
+      <ShopStrip text={t('Every finished game gives {g} XP ({w} for a win). An XP card doubles it.', { g: XP_GAME, w: XP_GAME + XP_WIN })} />
+
+      {/* the levels */}
+      <div className="rounded-[18px] border p-2.5 sm:p-3" style={{ borderColor: SHOP_LINE, background: 'rgba(255,255,255,0.02)' }}>
+        <div className="flex gap-2">
+          <div className="flex w-[22px] shrink-0 flex-col items-center gap-2 pt-[26px] sm:w-[26px]">
+            <span className="flex h-[118px] items-center sm:h-[128px]"><span className="-rotate-90 whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.18em]" style={{ color: ICE }}>{t('Free')}</span></span>
+            <span className="flex h-[118px] items-center sm:h-[128px]"><span className="-rotate-90 whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.18em]" style={{ color: GOLD }}>Premium</span></span>
+          </div>
+          <div ref={row} data-pass-row className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
+            {FREE_TRACK.map((r, i) => {
+              const n = i + 1;
+              const here = n === level;
+              return (
+                <div key={n} data-pass-level={n} className="flex shrink-0 flex-col items-center gap-2">
+                  <span className="flex h-[18px] min-w-[30px] items-center justify-center rounded-full px-2 text-[11px] font-bold tabular-nums" style={here ? { background: ICE, color: '#0a1030' } : n < level ? { color: ICE } : { color: 'rgba(235,235,245,0.4)' }}>{n}</span>
+                  <PassTile track="free" n={n} r={r} />
+                  <PassTile track="premium" n={n} r={PREMIUM_TRACK[i]} />
+                </div>
+              );
+            })}
+            <div className="flex w-[120px] shrink-0 flex-col items-center justify-center gap-2 rounded-[14px] border px-2 text-center" style={{ borderColor: SHOP_LINE }}>
+              <StardustIcon size={34} />
+              <span className="text-[11px] font-semibold leading-tight text-white/80">{t('After 60: every {n} XP is a bonus level', { n: LEVEL_XP })}</span>
+              <span className="text-[10px] leading-tight text-white/45">{t('200 Stardust, +1 Standard Fate on Premium')}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* the skins it holds */}
+      <div>
+        <div className="mb-2 text-[13px] font-semibold text-white/70 sm:text-[14px]">{t('Event-only skins in this pass')}</div>
+        <div className="grid grid-cols-3 gap-2 min-[480px]:grid-cols-4 md:grid-cols-6">
+          {skins.map(({ n, id, prem }) => {
+            const f = itemById(id)!;
+            const mine = w.owned.includes(id);
+            return (
+              <div key={id} className="flex flex-col items-center gap-1 rounded-[14px] border px-1.5 pb-2 pt-2 text-center" style={{ borderColor: SHOP_LINE, background: `radial-gradient(70% 55% at 50% 38%, ${RARITY_GRADIENT[f.rarity] ? GOLD : RARITY[f.rarity].color}26, transparent 75%), ${SHOP_CARD}` }}>
+                <Preview frame={f} size={58} />
+                <span className="line-clamp-1 text-[11px] font-semibold text-white sm:text-[12px]">{t(f.name)}</span>
+                <span className="text-[10px] font-semibold uppercase tracking-wide" style={{ color: prem ? GOLD : ICE }}>{mine ? t('Yours') : `Lv ${n} · ${prem ? 'Premium' : t('Free')}`}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ShopMall() {
   usePrefs();
   const w = wallet();
-  const [cat, setCat] = useState<MallCat>('hot');
+  const [cat, setCat] = useState<MallCat>(() => (shopStart() === 'pass' ? 'pass' : 'hot'));
   const [sub, setSub] = useState(0);
   const poor = (what: 'coins' | 'shards' | 'ms') => { sfx.error(); toast(what === 'coins' ? t('Not enough Stardust. Play a game or claim the daily bonus.') : what === 'ms' ? t('Not enough Moonstone. Get it from achievements, level rewards, events and the roulette jackpot.') : t('Not enough shards. Duplicates from wishes turn into shards.'), 'warn'); };
   const after = (r: BuyResult, ok: () => void, what: 'coins' | 'shards' | 'ms') => { if (r === 'ok') ok(); else if (r === 'poor') poor(what); else { sfx.error(); toast(r === 'full' ? t('That one is already at C6.') : t('Sold out for now. It comes back when the timer runs out.'), 'warn'); } };
@@ -999,14 +1198,17 @@ function ShopMall() {
       price: <>Rp {num(pk.price)}</>, onBuy: () => {}
     };
   };
+  const pw = claimWaiting(), pl = passLevel().level;
+  const passItem: MallItem = { key: 'pass', name: PASS_NAME, art: <Preview frame={itemById('bp1-crown')} size={70} />, tone: 'ice', badge: pw > 0 ? t('{n} to claim', { n: pw }) : t('New'), sub: `Lv ${pl} / ${PASS_LEVELS} · ${t('Silver Moon')}`, price: <>{t('Open')} ›</>, onBuy: () => { sfx.click(); setCat('pass'); setSub(0); } };
   const deals = todaysDeals();
   const legs = starLegendaries();
   const round = starRound();
 
   const CATS: { id: MallCat; label: string; icon: string; dot?: boolean; tabs: { label: string; strip?: ReactNode; items?: MallItem[]; body?: ReactNode }[] }[] = [
     { id: 'hot', label: 'Hot Picks', icon: '🔥', tabs: [{ label: 'Hot Picks', items: [
-      wheelItem, ...deals.slice(0, 2).map(dealItem), ...(!w.firstTenUsed ? [fateItem('standard', 10, 'violet')] : []), fateItem('enhanced', 10, 'violet'), fateItem('enhanced', 1, 'violet'), fateItem('standard', 1, 'warm'), boostItem('coin'), ...starMythicals().slice(0, 1).map(starItem), rewardsItem
+      ...(passOpen() || claimWaiting() > 0 ? [passItem] : []), wheelItem, ...deals.slice(0, 2).map(dealItem), ...(!w.firstTenUsed ? [fateItem('standard', 10, 'violet')] : []), fateItem('enhanced', 10, 'violet'), fateItem('enhanced', 1, 'violet'), fateItem('standard', 1, 'warm'), boostItem('coin'), ...starMythicals().slice(0, 1).map(starItem), rewardsItem
     ] }] },
+    { id: 'pass', label: 'Battle Pass', icon: '🎫', dot: passOpen() && (claimWaiting() > 0 || !checkedIn()), tabs: [{ label: 'Battle Pass', body: <BattlePass /> }] },
     { id: 'moon', label: 'Moonstone', icon: '🌙', tabs: [
       { label: 'Spend', strip: <ShopStrip text={t('Moonstone is the premium currency. Spend it for Fates, shards and Stardust at a much better rate.')} />, items: MOON_SHOP.map(moonItem) },
       { label: 'Top up', strip: <ShopStrip text={t('The first buy of each pack doubles it, every buy after that adds 20%. Buying is not open yet: for now you get Moonstone from achievements, level rewards, events and the roulette jackpot.')} />, items: MOON_PACKS.map(packItem) }

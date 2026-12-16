@@ -145,7 +145,7 @@ export function boostXp(gameXp: number) {
 
 // ---------------------------------------------------------------- what a deal or a spin pays
 export interface Prize { coins?: number; shards?: number; ms?: number; fates?: Partial<Record<FateKind, number>>; xpCard?: number; coinCard?: number }
-function grantPrize(p: Prize) {
+export function grantPrize(p: Prize) {
   const w = wallet();
   if (p.coins || p.shards || p.ms) setPrefs({ coins: w.coins + (p.coins ?? 0), shards: w.shards + (p.shards ?? 0), moonstones: w.moonstones + (p.ms ?? 0) });
   for (const [k, n] of Object.entries(p.fates ?? {})) giveFates(k as FateKind, n ?? 0);
