@@ -835,3 +835,7 @@ html.lite .nf-mote { opacity: 0.6; }
 html.lite .nf-medal-glint, html.lite .nf-pill-glint, html.lite .nf-medal-spark { animation: none; }
 html.lite .nf-medal-glint, html.lite .nf-pill-glint { opacity: 0; }
 html.saver .nf-medal-glint { animation: none; opacity: 0; }
+
+.nf-ember { opacity: 0; animation: nf-ember 2.8s ease-out infinite; }
+@keyframes nf-ember { 0% { opacity: 0; transform: translate3d(0, 0, 0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate3d(4px, -46px, 0); } }
+html.lite .nf-ember { animation: none; }

@@ -103,86 +103,128 @@ function collectorTitle() {
   return `${t(name)} ${share >= 0.66 ? 'III' : share >= 0.33 ? 'II' : 'I'}`;
 }
 
-/* ------------------------------------------------------------ medals */
+/* ------------------------------------------------------------ medals
+ * Seven tiers: Bronze, Silver, Gold, Platinum, Diamond, Mythic and Master, each a step grander than the last:
+ *  Gold      gold leaf, small wings, a star on top, a glint across the face
+ *  Platinum  white metal with a cool sheen, laurel wings, sparkles
+ *  Diamond   ice-blue crystal with facets, crystal wings, a diamond on top, a slow fan of blue light
+ *  Mythic    a holographic face, two-layer crystal wings, a crown with a pink gem, rays in pink and blue
+ *  Master    obsidian and gold: great gold wings, a ruby crown, gold and crimson rays turning against each other,
+ *            embers rising
+ * Only transforms and opacity move (the glint inside the SVG stops on the battery saver); Max holds them all still. */
 const TIERS = [
   { a: '#4a4a52', b: '#24242a', ring: '#5c5c66' },
   { a: '#e0a06a', b: '#7a4120', ring: '#f3c597' },
   { a: '#eef3fb', b: '#7d8aa0', ring: '#ffffff' },
-  { a: '#ffe08a', b: '#a8650c', ring: '#fff3c4' },
-  { a: '#ffb3ec', b: '#6a3cc9', ring: '#ffe6fb' }
+  { a: '#ffd25a', b: '#a8650c', ring: '#fff3c4' },
+  { a: '#e9f2f7', b: '#8fa3b8', ring: '#ffffff' },
+  { a: '#9fe8ff', b: '#2a6fd6', ring: '#e8fbff' },
+  { a: '#ffb3ec', b: '#6a3cc9', ring: '#ffe6fb' },
+  { a: '#ffcf5a', b: '#3a0a14', ring: '#ffe9a8' }
 ];
-/** 0 locked, then Bronze, Silver, Gold and Mythic as the four steps are passed. */
-const tierOf = (v: number, steps: number[]) => Math.min(4, Math.max(v > 0 ? 1 : 0, steps.filter((s) => v >= s).length));
-const TIER_NAME = ['', 'Bronze', 'Silver', 'Gold', 'Mythic'];
-
-/* Gold and Mythic medals are dressed up: a slow fan of light behind them, a glint that sweeps across, laurel wings
- * (gold) or crystal wings and a crown gem (Mythic), a holographic face for Mythic, and sparkles round it.
- * Only transforms and opacity move; the battery saver's Max holds them still. */
+const TOP = 7;
+/** 0 locked, then a tier for every step passed (seven steps). */
+const tierOf = (v: number, steps: number[]) => Math.min(TOP, Math.max(v > 0 ? 1 : 0, steps.filter((s) => v >= s).length));
+const TIER_NAME = ['', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Mythic', 'Master'];
+/** the colours each tier glows and sparkles in */
+const TIER_FX: Record<number, { glow: string; spark: string[]; rays?: [string, string]; rays2?: [string, string] }> = {
+  3: { glow: 'rgba(255,200,80,0.45)', spark: [] },
+  4: { glow: 'rgba(210,235,255,0.45)', spark: ['#ffffff', '#cfeaff'] },
+  5: { glow: 'rgba(120,210,255,0.55)', spark: ['#ffffff', '#9fe8ff', '#6fb6ff'], rays: ['rgba(150,220,255,0.55)', 'rgba(255,255,255,0.3)'] },
+  6: { glow: 'rgba(255,150,230,0.6)', spark: ['#ffb3ec', '#c79bff', '#7fb8ff', '#7affd4', '#ffd36b'], rays: ['rgba(255,170,230,0.55)', 'rgba(140,210,255,0.45)'] },
+  7: { glow: 'rgba(255,170,60,0.6)', spark: ['#ffe9a8', '#ffcf5a', '#ff6a3d'], rays: ['rgba(255,210,100,0.6)', 'rgba(255,240,200,0.3)'], rays2: ['rgba(220,30,60,0.5)', 'rgba(255,120,60,0.3)'] }
+};
 const HOLO_STOPS = ['#ffb3ec', '#c79bff', '#7fb8ff', '#7affd4', '#ffd36b'];
+
 function Medal({ icon, tier, size = 58, glow }: { icon: string; tier: number; size?: number; glow?: boolean }) {
-  const c = TIERS[Math.max(0, Math.min(4, tier))];
-  const id = `md${tier}`;
-  const myth = tier >= 4, gold = tier === 3;
-  const fancy = myth || gold;
+  const tr = Math.max(0, Math.min(TOP, tier));
+  const c = TIERS[tr];
+  const id = `md${tr}`;
+  const fx = TIER_FX[tr];
   const shield = 'M30 2 54 14v22c0 13-11 22-24 27C17 58 6 49 6 36V14z';
+  const stops: [number, string][] = tr === 6 ? HOLO_STOPS.map((col, k) => [k / (HOLO_STOPS.length - 1), col])
+    : tr === 7 ? [[0, '#4a1020'], [0.5, '#1e050c'], [1, '#0a0206']]
+    : tr === 5 ? [[0, '#e8fbff'], [0.35, '#9fe8ff'], [0.7, '#4a9cf0'], [1, '#1d4fb0']]
+    : tr === 4 ? [[0, '#ffffff'], [0.4, '#dfe8f0'], [0.75, '#a9b9c9'], [1, '#6f8296']]
+    : tr === 3 ? [[0, '#fff3c4'], [0.35, '#ffd25a'], [0.7, '#c98a1e'], [1, '#7a4a08']]
+    : [[0, c.a], [1, c.b]];
+  const rim: [number, string][] = tr === 7 ? [[0, '#fff3c4'], [0.5, '#ffcf5a'], [1, '#a8650c']] : tr === 6 ? [[0, '#ffffff'], [0.5, '#ffd6f6'], [1, '#b8e2ff']]
+    : tr === 5 ? [[0, '#ffffff'], [0.5, '#c9f3ff'], [1, '#6fb6ff']] : tr === 4 ? [[0, '#ffffff'], [0.5, '#e6f2ff'], [1, '#9fb2c6']] : [[0, '#fffbe6'], [0.5, '#ffe08a'], [1, '#b8801c']];
+  const fancy = tr >= 3;
+  const fan = (cols: [string, string], cls: string, op: number) => (
+    <div className={`${cls} pointer-events-none absolute left-1/2 top-1/2`} style={{ width: size * 2.1, height: size * 2.1, marginLeft: -size * 1.05, marginTop: -size * 1.09, opacity: op,
+      background: `repeating-conic-gradient(${cols[0]} 0deg 6deg, transparent 6deg 18deg, ${cols[1]} 18deg 23deg, transparent 23deg 36deg)`,
+      WebkitMaskImage: 'radial-gradient(closest-side, #000 25%, transparent 70%)', maskImage: 'radial-gradient(closest-side, #000 25%, transparent 70%)' }} />
+  );
+  const wingFill = `url(#${id}g)`;
   return (
     <div className="relative" style={{ width: size, height: size * 1.08 }}>
-      {/* a fan of light turning slowly behind a Gold or Mythic medal */}
-      {fancy && (
-        <div className="nf-rot30 pointer-events-none absolute left-1/2 top-1/2" style={{ width: size * 2, height: size * 2, marginLeft: -size, marginTop: -size * 1.04, opacity: myth ? 0.85 : 0.7,
-          background: myth ? 'repeating-conic-gradient(rgba(255,170,230,0.55) 0deg 6deg, transparent 6deg 18deg, rgba(140,210,255,0.45) 18deg 24deg, transparent 24deg 36deg)' : 'repeating-conic-gradient(rgba(255,214,120,0.6) 0deg 6deg, transparent 6deg 20deg)',
-          WebkitMaskImage: 'radial-gradient(closest-side, #000 25%, transparent 70%)', maskImage: 'radial-gradient(closest-side, #000 25%, transparent 70%)' }} />
-      )}
-      {glow && <div className="absolute inset-0 rounded-full blur-xl" style={{ background: myth ? 'radial-gradient(circle, rgba(255,150,230,0.6), rgba(120,170,255,0.3) 60%, transparent)' : `${c.a}55` }} />}
-      <svg viewBox="-6 -4 72 72" width={size} height={size * 1.08} className="relative overflow-visible">
+      {fx?.rays && fan(fx.rays, 'nf-rot30', 0.85)}
+      {fx?.rays2 && fan(fx.rays2, 'nf-rot80r', 0.75)}
+      {(glow || fancy) && <div className="absolute inset-0 rounded-full blur-xl" style={{ background: fx ? `radial-gradient(circle, ${fx.glow}, transparent 70%)` : `${c.a}55` }} />}
+      <svg viewBox="-8 -8 76 76" width={size} height={size * 1.08} className="relative overflow-visible">
         <defs>
-          <linearGradient id={`${id}g`} x1="0" y1="0" x2="0" y2="1">
-            {myth ? HOLO_STOPS.map((col, k) => <stop key={k} offset={k / (HOLO_STOPS.length - 1)} stopColor={col} />)
-              : gold ? <><stop offset="0" stopColor="#fff3c4" /><stop offset="0.35" stopColor="#ffd25a" /><stop offset="0.7" stopColor="#c98a1e" /><stop offset="1" stopColor="#7a4a08" /></>
-              : <><stop offset="0" stopColor={c.a} /><stop offset="1" stopColor={c.b} /></>}
-          </linearGradient>
-          <linearGradient id={`${id}rim`} x1="0" y1="0" x2="1" y2="1">
-            {myth ? <><stop offset="0" stopColor="#ffffff" /><stop offset="0.5" stopColor="#ffd6f6" /><stop offset="1" stopColor="#b8e2ff" /></>
-              : <><stop offset="0" stopColor="#fffbe6" /><stop offset="0.5" stopColor="#ffe08a" /><stop offset="1" stopColor="#b8801c" /></>}
-          </linearGradient>
+          <linearGradient id={`${id}g`} x1="0" y1="0" x2="0" y2="1">{stops.map(([o, col], k) => <stop key={k} offset={o} stopColor={col} />)}</linearGradient>
+          <linearGradient id={`${id}rim`} x1="0" y1="0" x2="1" y2="1">{rim.map(([o, col], k) => <stop key={k} offset={o} stopColor={col} />)}</linearGradient>
+          <linearGradient id={`${id}gold`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff3c4" /><stop offset="0.45" stopColor="#ffcf5a" /><stop offset="1" stopColor="#a8650c" /></linearGradient>
           <linearGradient id={`${id}s`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.55" /><stop offset="0.5" stopColor="#fff" stopOpacity="0" /></linearGradient>
           <clipPath id={`${id}clip`}><path d={shield} /></clipPath>
         </defs>
-        {/* laurel wings (gold), crystal wings (Mythic) */}
-        {gold && <path d="M8 26 0 18l3 16 7 6M52 26l8-8-3 16-7 6" fill={`url(#${id}g)`} opacity="0.9" />}
-        {gold && [0, 1, 2].map((k) => <g key={k}><ellipse cx={4 - k * 0.5} cy={28 + k * 8} rx="4" ry="2" transform={`rotate(-40 ${4 - k * 0.5} ${28 + k * 8})`} fill="#e8b33a" /><ellipse cx={56 + k * 0.5} cy={28 + k * 8} rx="4" ry="2" transform={`rotate(40 ${56 + k * 0.5} ${28 + k * 8})`} fill="#e8b33a" /></g>)}
-        {myth && <path d="M8 22-5 10l3 20 10 10M52 22l13-12-3 20-10 10" fill={`url(#${id}g)`} opacity="0.95" stroke="#fff" strokeOpacity="0.7" strokeWidth="0.8" />}
-        {myth && <path d="M8 30-3 26l4 12 8 4M52 30l11-4-4 12-8 4" fill={`url(#${id}g)`} opacity="0.7" />}
-        <path d={shield} fill={`url(#${id}g)`} stroke={fancy ? `url(#${id}rim)` : c.ring} strokeWidth={fancy ? 2.6 : 2} />
-        <path d="M30 8 48 17.5v18c0 10-8.5 17.5-18 21.5-9.5-4-18-11.5-18-21.5v-18z" fill={myth ? 'rgba(40,10,70,0.35)' : 'rgba(0,0,0,0.28)'} />
+        {/* wings */}
+        {tr === 3 && <path d="M8 26 0 18l3 16 7 6M52 26l8-8-3 16-7 6" fill={wingFill} opacity="0.9" />}
+        {tr === 4 && <>
+          <path d="M8 26 0 18l3 16 7 6M52 26l8-8-3 16-7 6" fill={wingFill} opacity="0.95" />
+          {[0, 1, 2].map((k) => <g key={k} fill="#dfe8f0" stroke="#8fa3b8" strokeWidth="0.4"><ellipse cx={3 - k * 0.5} cy={28 + k * 8} rx="4" ry="2" transform={`rotate(-40 ${3 - k * 0.5} ${28 + k * 8})`} /><ellipse cx={57 + k * 0.5} cy={28 + k * 8} rx="4" ry="2" transform={`rotate(40 ${57 + k * 0.5} ${28 + k * 8})`} /></g>)}
+        </>}
+        {(tr === 5 || tr === 6) && <>
+          <path d="M8 22-5 10l3 20 10 10M52 22l13-12-3 20-10 10" fill={wingFill} opacity="0.95" stroke="#fff" strokeOpacity="0.7" strokeWidth="0.8" />
+          {tr === 6 && <path d="M8 30-3 26l4 12 8 4M52 30l11-4-4 12-8 4" fill={wingFill} opacity="0.7" />}
+        </>}
+        {tr === 7 && <>
+          {/* great gold wings, three feathers a side, a crimson underwing */}
+          <path d="M8 30-6 24l2 14 12 6M52 30l14-6-2 14-12 6" fill="#8a1028" opacity="0.9" />
+          <path d="M8 20-8 4l2 22 14 12M52 20l16-16-2 22-14 12" fill={`url(#${id}gold)`} stroke="#fff3c4" strokeWidth="0.8" />
+          <path d="M8 26-7 16l3 16 12 8M52 26l15-10-3 16-12 8" fill={`url(#${id}gold)`} opacity="0.85" />
+        </>}
+        <path d={shield} fill={`url(#${id}g)`} stroke={fancy ? `url(#${id}rim)` : c.ring} strokeWidth={tr === 7 ? 3.2 : fancy ? 2.6 : 2} />
+        <path d="M30 8 48 17.5v18c0 10-8.5 17.5-18 21.5-9.5-4-18-11.5-18-21.5v-18z" fill={tr === 7 ? 'rgba(0,0,0,0.15)' : tr === 6 ? 'rgba(40,10,70,0.35)' : tr === 5 ? 'rgba(10,40,90,0.3)' : 'rgba(0,0,0,0.28)'} stroke={tr === 7 ? '#ffcf5a' : undefined} strokeOpacity={tr === 7 ? 0.6 : undefined} strokeWidth={tr === 7 ? 0.8 : undefined} />
+        {/* Diamond: facets cut into the face */}
+        {tr === 5 && <g stroke="#ffffff" strokeOpacity="0.45" strokeWidth="0.7" fill="none"><path d="M30 2 30 63M6 14l24 16 24-16M6 36l24-6 24 6" /></g>}
         <path d="M30 2 54 14v10C40 20 20 20 6 24V14z" fill={`url(#${id}s)`} />
-        {/* a glint sweeping across the face */}
-        {fancy && (
-          <g clipPath={`url(#${id}clip)`}>
-            <rect className="nf-medal-glint" x="-30" y="-10" width="14" height="90" fill="#fff" opacity="0.55" transform="rotate(20 30 30)" />
-          </g>
-        )}
-        {/* a crown gem on top of a Mythic, a star on a Gold */}
-        {myth && <><path d="M22 3l4-7 4 5 4-5 4 7z" fill="url(#md4rim)" stroke="#fff" strokeWidth="0.6" /><circle cx="30" cy="-1.5" r="2" fill="#ff8fd8" stroke="#fff" strokeWidth="0.6" /></>}
-        {gold && <path d="M30-3l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="#fff3c4" stroke="#b8801c" strokeWidth="0.5" />}
+        {fancy && <g clipPath={`url(#${id}clip)`}><rect className="nf-medal-glint" x="-30" y="-10" width="14" height="90" fill="#fff" opacity={tr === 7 ? 0.35 : 0.55} transform="rotate(20 30 30)" /></g>}
+        {/* what sits on top */}
+        {(tr === 3 || tr === 4) && <path d="M30-3l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill={tr === 4 ? '#ffffff' : '#fff3c4'} stroke={tr === 4 ? '#8fa3b8' : '#b8801c'} strokeWidth="0.5" />}
+        {tr === 5 && <path d="M30-6l5 5-5 6-5-6z" fill="#e8fbff" stroke="#6fb6ff" strokeWidth="0.7" />}
+        {tr === 6 && <><path d="M22 3l4-7 4 5 4-5 4 7z" fill={`url(#${id}rim)`} stroke="#fff" strokeWidth="0.6" /><circle cx="30" cy="-1.5" r="2" fill="#ff8fd8" stroke="#fff" strokeWidth="0.6" /></>}
+        {tr === 7 && <><path d="M19 4l3-10 5 6 3-8 3 8 5-6 3 10z" fill={`url(#${id}gold)`} stroke="#fff3c4" strokeWidth="0.7" /><circle cx="30" cy="-1" r="2.4" fill="#e0103a" stroke="#fff3c4" strokeWidth="0.7" /><circle cx="23" cy="0" r="1.2" fill="#e0103a" /><circle cx="37" cy="0" r="1.2" fill="#e0103a" /></>}
       </svg>
-      <div className="absolute inset-x-0 flex justify-center" style={{ top: size * 0.3, color: tier ? '#fff' : 'rgba(255,255,255,0.35)', filter: fancy ? `drop-shadow(0 0 4px ${myth ? '#ff9be6' : '#ffcf5a'})` : undefined }}><Icon name={icon} size={size * 0.38} /></div>
-      {/* sparkles round it */}
-      {fancy && [[-8, 18, 0], [size - 4, 10, 0.7], [size - 2, size * 0.8, 1.4], [-6, size * 0.75, 2.1]].map(([x, y, d], k) => (
-        <span key={k} className="nf-medal-spark pointer-events-none absolute text-[10px] leading-none" style={{ left: x, top: y, color: myth ? HOLO_STOPS[k % HOLO_STOPS.length] : '#ffe9a8', textShadow: `0 0 6px ${myth ? '#ff9be6' : '#ffcf5a'}`, animationDelay: `${d}s` }}>✦</span>
+      <div className="absolute inset-x-0 flex justify-center" style={{ top: size * 0.3, color: tr === 7 ? '#ffcf5a' : tr ? '#fff' : 'rgba(255,255,255,0.35)', filter: fx ? `drop-shadow(0 0 4px ${fx.spark[0] ?? '#ffcf5a'})` : undefined }}><Icon name={icon} size={size * 0.38} /></div>
+      {/* sparkles round it, embers rising from a Master */}
+      {fx && fx.spark.length > 0 && [[-8, 18, 0], [size - 4, 10, 0.7], [size - 2, size * 0.8, 1.4], [-6, size * 0.75, 2.1]].map(([x, y, d], k) => (
+        <span key={k} className="nf-medal-spark pointer-events-none absolute text-[10px] leading-none" style={{ left: x, top: y, color: fx.spark[k % fx.spark.length], textShadow: `0 0 6px ${fx.spark[k % fx.spark.length]}`, animationDelay: `${d}s` }}>✦</span>
+      ))}
+      {tr === 7 && [0, 1, 2, 3, 4].map((k) => (
+        <span key={`e${k}`} className="nf-ember pointer-events-none absolute rounded-full" style={{ left: `${18 + k * 16}%`, bottom: '6%', width: 3, height: 3, background: k % 2 ? '#ffcf5a' : '#ff6a3d', boxShadow: '0 0 6px #ff8a3d', animationDelay: `${k * 0.55}s` }} />
       ))}
     </div>
   );
 }
-/** the tier under a medal: a plain pill, or gold leaf / a holographic one for Gold and Mythic */
+/** the tier under a medal: a plain pill up to Silver, then each tier's own */
+const PILL: Record<number, { bg: string; fg: string; glow: string; mark: string }> = {
+  3: { bg: 'linear-gradient(180deg, #fff3c4, #ffd25a 55%, #c98a1e)', fg: '#2a1a04', glow: 'rgba(255,200,80,0.55)', mark: '◆' },
+  4: { bg: 'linear-gradient(180deg, #ffffff, #dfe8f0 55%, #9fb2c6)', fg: '#1d2733', glow: 'rgba(210,235,255,0.55)', mark: '◇' },
+  5: { bg: 'linear-gradient(180deg, #e8fbff, #9fe8ff 50%, #4a9cf0)', fg: '#06244d', glow: 'rgba(120,210,255,0.6)', mark: '◆' },
+  6: { bg: 'linear-gradient(90deg, #ffb3ec, #c79bff, #7fb8ff, #7affd4)', fg: '#1a0f22', glow: 'rgba(255,155,230,0.6)', mark: '✦' },
+  7: { bg: 'linear-gradient(180deg, #3a0a14, #12030a)', fg: '#ffcf5a', glow: 'rgba(255,170,60,0.65)', mark: '♛' }
+};
 function TierPill({ tier }: { tier: number }) {
-  const tr = Math.min(4, tier);
+  const tr = Math.min(TOP, tier);
   if (!tier) return <div className="mt-0.5 rounded-full px-1.5 text-[9px] font-bold uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.3)' }}>{t('Locked')}</div>;
-  if (tr < 3) return <div className="mt-0.5 rounded-full px-1.5 text-[9px] font-bold uppercase tracking-wider" style={{ color: TIERS[tr].a, background: `${TIERS[tr].a}1f` }}>{t(TIER_NAME[tr])}</div>;
-  const myth = tr === 4;
+  const pl = PILL[tr];
+  if (!pl) return <div className="mt-0.5 rounded-full px-1.5 text-[9px] font-bold uppercase tracking-wider" style={{ color: TIERS[tr].a, background: `${TIERS[tr].a}1f` }}>{t(TIER_NAME[tr])}</div>;
   return (
-    <div className="relative mt-0.5 overflow-hidden rounded-full px-2 py-[1px] text-[9px] font-extrabold uppercase tracking-[0.18em]" style={{ color: '#1a0f22', background: myth ? 'linear-gradient(90deg, #ffb3ec, #c79bff, #7fb8ff, #7affd4)' : 'linear-gradient(180deg, #fff3c4, #ffd25a 55%, #c98a1e)', boxShadow: myth ? '0 0 10px rgba(255,155,230,0.6)' : '0 0 10px rgba(255,200,80,0.55)' }}>
-      {myth ? '✦ ' : '◆ '}{t(TIER_NAME[tr])}{myth ? ' ✦' : ' ◆'}
+    <div className="relative mt-0.5 overflow-hidden rounded-full px-2 py-[1px] text-[9px] font-extrabold uppercase tracking-[0.18em]" style={{ color: pl.fg, background: pl.bg, boxShadow: `0 0 10px ${pl.glow}${tr === 7 ? ', inset 0 0 0 1px #ffcf5a' : ''}` }}>
+      {pl.mark} {t(TIER_NAME[tr])} {pl.mark}
       <span className="nf-pill-glint pointer-events-none absolute inset-y-0 w-1/3" style={{ background: 'linear-gradient(100deg, transparent, rgba(255,255,255,0.75), transparent)' }} />
     </div>
   );
@@ -202,58 +244,6 @@ function SkinView({ item, avatar, photo, size, still }: { item: FlexItem; avatar
   return still ? <Still>{el}</Still> : el;
 }
 
-/* ------------------------------------------------------------ the stage, dressed for the rarest
- * A Legendary gets a gold stage: a slow fan of gold rays, gold dust rising, a gilded rim on the pedestal.
- * A Mythical gets the most: two sets of holographic rays turning against each other, an aurora, stars in orbit
- * round the skin, prism shards drifting up and a holographic pedestal. Only transforms and opacity move
- * (the compositor's work); the battery saver's Max holds them all still. */
-const HOLO = 'conic-gradient(from 0deg, #ff8fb1, #ffd36b, #7affd4, #7fb8ff, #c79bff, #ff8fb1)';
-function StageFx({ tier, size, bottom }: { tier: number; size: number; bottom: string }) {
-  if (tier < 3) return null;
-  const myth = tier === 4;
-  const R = size * 2.3;
-  const centre = { left: '50%', bottom: `calc(${bottom} + ${size * 0.12 + size * 0.95}px)`, width: R * 2, height: R * 2, marginLeft: -R, marginBottom: -R };
-  const rays = (colA: string, colB: string, cls: string, op: number, step: number) => (
-    <div className={`${cls} pointer-events-none absolute`} style={{ ...centre, opacity: op, background: `repeating-conic-gradient(${colA} 0deg ${step * 0.25}deg, transparent ${step * 0.25}deg ${step * 0.5}deg, ${colB} ${step * 0.5}deg ${step * 0.7}deg, transparent ${step * 0.7}deg ${step}deg)`, WebkitMaskImage: 'radial-gradient(closest-side, #000 18%, transparent 72%)', maskImage: 'radial-gradient(closest-side, #000 18%, transparent 72%)' }} />
-  );
-  const motes = Array.from({ length: myth ? 18 : 14 }, (_, k) => ({ x: 50 + Math.sin(k * 2.4) * (18 + (k % 5) * 6), d: 4 + (k % 5) * 0.9, dl: -(k * 0.73) % 5, s: 2 + (k % 3) }));
-  return (
-    <>
-      {/* a soft halo in the rarity's colours behind everything */}
-      <div className="pointer-events-none absolute" style={{ ...centre, background: myth ? 'radial-gradient(closest-side, rgba(255,143,177,0.38), rgba(127,184,255,0.18) 45%, transparent 75%)' : 'radial-gradient(closest-side, rgba(255,201,74,0.4), rgba(255,160,40,0.12) 45%, transparent 75%)' }} />
-      {myth && <div className="nf-rot90 pointer-events-none absolute" style={{ ...centre, opacity: 0.32, background: HOLO, WebkitMaskImage: 'radial-gradient(closest-side, #000 30%, transparent 70%)', maskImage: 'radial-gradient(closest-side, #000 30%, transparent 70%)' }} />}
-      {rays(myth ? 'rgba(255,170,210,0.55)' : 'rgba(255,214,120,0.6)', myth ? 'rgba(140,220,255,0.35)' : 'rgba(255,240,200,0.3)', 'nf-rot60', myth ? 0.9 : 0.85, 15)}
-      {myth && rays('rgba(200,160,255,0.4)', 'rgba(255,230,140,0.3)', 'nf-rot80r', 0.7, 22.5)}
-      {/* stars in orbit round the skin */}
-      {myth && (
-        <div className="nf-rot30 pointer-events-none absolute" style={{ ...centre, width: size * 2.2, height: size * 2.2, marginLeft: -size * 1.1, marginBottom: -size * 1.1 }}>
-          {Array.from({ length: 6 }, (_, k) => {
-            const a = (k / 6) * Math.PI * 2;
-            return <span key={k} className="absolute text-[14px] leading-none" style={{ left: `${50 + Math.cos(a) * 50}%`, top: `${50 + Math.sin(a) * 50}%`, transform: 'translate(-50%, -50%)', color: ['#ff8fb1', '#ffd36b', '#7affd4', '#7fb8ff', '#c79bff', '#fff'][k], textShadow: '0 0 8px currentColor' }}>✦</span>;
-          })}
-        </div>
-      )}
-      {/* gold dust, or prism shards, drifting up */}
-      {motes.map((m, k) => (
-        <span key={`m${k}`} className="nf-mote pointer-events-none absolute" style={{ left: `${m.x}%`, bottom: bottom, width: myth && k % 3 === 0 ? m.s + 3 : m.s, height: myth && k % 3 === 0 ? m.s + 3 : m.s, borderRadius: myth && k % 3 === 0 ? 1 : 999, rotate: myth ? '45deg' : undefined,
-          background: myth ? ['#ff8fb1', '#ffd36b', '#7affd4', '#7fb8ff', '#c79bff'][k % 5] : k % 3 ? '#ffd36b' : '#fff6d0', boxShadow: `0 0 6px ${myth ? '#ffb3d6' : '#ffc94a'}`, animationDuration: `${m.d}s`, animationDelay: `${m.dl}s` }} />
-      ))}
-    </>
-  );
-}
-/** the pedestal's rim: gold leaf, or a turning holographic band */
-function StageRim({ tier }: { tier: number }) {
-  if (tier < 3) return null;
-  const myth = tier === 4;
-  const ring = { WebkitMask: 'radial-gradient(closest-side, transparent 80%, #000 82%, #000 97%, transparent 99%)', mask: 'radial-gradient(closest-side, transparent 80%, #000 82%, #000 97%, transparent 99%)' } as React.CSSProperties;
-  return (
-    <>
-      <div className={`absolute inset-[4%] rounded-[50%] ${myth ? '' : ''}`} style={{ ...ring, background: myth ? HOLO : 'conic-gradient(from 30deg, #fff2b8, #c99a2e, #ffe08a, #8a5c12, #fff2b8, #c99a2e, #ffe08a, #fff2b8)', filter: myth ? 'saturate(1.3)' : undefined }} />
-      <div className="nf-glow absolute inset-[4%] rounded-[50%]" style={{ boxShadow: myth ? '0 0 34px rgba(255,143,177,0.7), 0 0 60px rgba(127,184,255,0.35)' : '0 0 34px rgba(255,201,74,0.7)' }} />
-    </>
-  );
-}
-
 /* ------------------------------------------------------------ the stage */
 function Stage({ items, sel, setSel, size, onFlex }: { items: FlexItem[]; sel: number; setSel: (n: number) => void; size: number; onFlex: () => void }) {
   const prefs = usePrefs();
@@ -261,7 +251,6 @@ function Stage({ items, sel, setSel, size, onFlex }: { items: FlexItem[]; sel: n
   const cur = items[sel];
   const def = cur ? itemById(cur.id) : undefined;
   const col = def ? RCOL[def.rarity] : '#9db8ff';
-  const tier = def ? (def.rarity === 'mythical' ? 4 : def.rarity === 'legendary' ? 3 : 0) : 0;
   const step = (d: number) => { if (items.length < 2) return; sfx.select(); setSel((sel + d + items.length) % items.length); };
   const short = typeof window !== 'undefined' && window.innerHeight < 520;
   const side = `flex ${short ? 'w-[44px] py-1.5' : 'w-[64px] py-2'} flex-col items-center gap-1 rounded-[12px] border border-white/10 bg-black/35 text-[10px] font-semibold text-white/85 backdrop-blur-sm transition active:scale-95`;
@@ -270,8 +259,6 @@ function Stage({ items, sel, setSel, size, onFlex }: { items: FlexItem[]; sel: n
       <div className="absolute inset-y-0 left-0" style={{ right: short ? 56 : 80 }}>
       {/* the spotlight from above */}
       <div className="nf-glow pointer-events-none absolute left-1/2 top-[-10%] h-[85%] w-[70%] -translate-x-1/2" style={{ background: `linear-gradient(180deg, ${col}55, ${col}10 70%, transparent)`, clipPath: 'polygon(42% 0, 58% 0, 100% 100%, 0 100%)', filter: 'blur(6px)' }} />
-      {/* Legendary and Mythical: rays, a halo, dust or shards, stars in orbit */}
-      <AnimatePresence>{tier >= 3 && <motion.div key={`fx-${cur?.id}`} className="pointer-events-none absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}><StageFx tier={tier} size={size} bottom={short ? '27%' : '17%'} /></motion.div>}</AnimatePresence>
       {/* the pedestal */}
       <div className="pointer-events-none absolute left-1/2 -translate-x-1/2" style={{ bottom: short ? '27%' : '17%', width: size * 2.6, height: size * 0.62 }}>
         <div className="absolute inset-0 rounded-[50%]" style={{ background: `radial-gradient(closest-side, ${col}66, ${col}18 60%, transparent)` }} />
@@ -279,7 +266,6 @@ function Stage({ items, sel, setSel, size, onFlex }: { items: FlexItem[]; sel: n
         <svg viewBox="0 0 200 50" className="absolute inset-0 h-full w-full">
           <ellipse className="nf-dash" cx="100" cy="25" rx="96" ry="22" fill="none" stroke={col} strokeOpacity="0.55" strokeWidth="1.2" strokeDasharray="6 10" />
         </svg>
-        <StageRim tier={tier} />
       </div>
       <AnimatePresence mode="wait">
         {cur ? (
@@ -298,17 +284,10 @@ function Stage({ items, sel, setSel, size, onFlex }: { items: FlexItem[]; sel: n
       <div className="absolute inset-x-0 bottom-[3%] z-10 flex flex-col items-center px-16 text-center">
         {def ? (
           <>
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.25em]" style={{ color: col, textShadow: tier >= 3 ? `0 0 10px ${col}` : undefined }}>
-              {tier >= 3 && <span className="h-px w-8" style={{ background: `linear-gradient(90deg, transparent, ${col})` }} />}
-              {tier >= 3 && <span>{tier === 4 ? '✦' : '◆'}</span>}
-              {t(RARITY[def.rarity].name)}
-              {tier >= 3 && <span>{tier === 4 ? '✦' : '◆'}</span>}
-              {tier >= 3 && <span className="h-px w-8" style={{ background: `linear-gradient(270deg, transparent, ${col})` }} />}
-            </div>
-            {tier >= 3 && <div className="text-[11px] tracking-[0.3em]" style={{ color: col }}>{'★'.repeat(tier + 2)}</div>}
-            <div className="line-clamp-1 text-[clamp(16px,2.2vw,24px)] font-bold drop-shadow" style={tier >= 3 ? { backgroundImage: tier === 4 ? 'linear-gradient(90deg, #ff8fb1, #ffd36b, #7affd4, #7fb8ff, #c79bff)' : 'linear-gradient(180deg, #fff6c8, #ffd36b 50%, #c99a2e)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', filter: `drop-shadow(0 0 10px ${col}88)` } : { color: '#fff' }}>{t(def.name)}</div>
+            <div className="text-[11px] font-bold uppercase tracking-[0.25em]" style={{ color: col }}>{t(RARITY[def.rarity].name)}</div>
+            <div className="line-clamp-1 text-[clamp(16px,2.2vw,24px)] font-bold text-white drop-shadow">{t(def.name)}</div>
             <div className="mt-1 flex gap-1">
-              {[1, 2, 3, 4, 5, 6].map((c) => <span key={c} className="rounded-full px-1.5 text-[9px] font-bold" style={{ background: c <= cur.cons ? (tier === 4 ? 'linear-gradient(135deg, #ff8fb1, #c79bff, #7fb8ff)' : tier === 3 ? 'linear-gradient(180deg, #fff2b8, #e0b13e)' : col) : 'rgba(255,255,255,0.08)', color: c <= cur.cons ? '#16101e' : 'rgba(255,255,255,0.4)', boxShadow: c <= cur.cons && tier >= 3 ? `0 0 8px ${col}88` : undefined }}>C{c}</span>)}
+              {[1, 2, 3, 4, 5, 6].map((c) => <span key={c} className="rounded-full px-1.5 text-[9px] font-bold" style={{ background: c <= cur.cons ? col : 'rgba(255,255,255,0.08)', color: c <= cur.cons ? '#16101e' : 'rgba(255,255,255,0.4)' }}>C{c}</span>)}
             </div>
           </>
         ) : <div className="text-[13px] text-white/60">{t('Pick the skins you want to show off on your profile.')}</div>}
@@ -348,12 +327,12 @@ function ProfileTab({ accent, display, onPick, onEdit }: { accent: string; displ
   const id = prefs.friendId ?? '';
   const copy = () => { sfx.click(); navigator.clipboard?.writeText(id).then(() => toast(t('Copied'), 'success'), () => {}); };
   const medals: { icon: string; tier: number; value: string; label: string }[] = [
-    { icon: 'moon', tier: tierOf(n.dcBest, [200, 500, 1000, 2000]), value: `${fmt(n.dcBest)} m`, label: t('Deepest dive') },
-    { icon: 'crown', tier: tierOf(st.wins, [10, 50, 150, 400]), value: fmt(st.wins), label: t('Wins') },
-    { icon: 'sheriff', tier: tierOf(n.owned, [10, 30, 60, 100]), value: `${n.owned}/${n.of}`, label: t('Collection') },
-    { icon: 'mafia', tier: tierOf(st.mafiaGames, [10, 50, 150, 400]), value: fmt(st.mafiaGames), label: t('Mafia games') },
-    { icon: 'witness', tier: tierOf(st.ucGames, [10, 50, 150, 400]), value: fmt(st.ucGames), label: t('Undercover games') },
-    { icon: 'detective', tier: tierOf(n.caseStars, [5, 20, 50, 100]), value: `${n.caseStars} ★`, label: t('Case stars') }
+    { icon: 'moon', tier: tierOf(n.dcBest, [100, 300, 600, 1000, 2000, 3500, 6000]), value: `${fmt(n.dcBest)} m`, label: t('Deepest dive') },
+    { icon: 'crown', tier: tierOf(st.wins, [5, 20, 50, 100, 200, 400, 800]), value: fmt(st.wins), label: t('Wins') },
+    { icon: 'sheriff', tier: tierOf(n.owned, [10, 30, 60, 100, 150, 190, n.of]), value: `${n.owned}/${n.of}`, label: t('Collection') },
+    { icon: 'mafia', tier: tierOf(st.mafiaGames, [5, 20, 50, 100, 200, 400, 800]), value: fmt(st.mafiaGames), label: t('Mafia games') },
+    { icon: 'witness', tier: tierOf(st.ucGames, [5, 20, 50, 100, 200, 400, 800]), value: fmt(st.ucGames), label: t('Undercover games') },
+    { icon: 'detective', tier: tierOf(n.caseStars, [3, 10, 25, 50, 100, 200, 400]), value: `${n.caseStars} ★`, label: t('Case stars') }
   ];
   const recent = (prefs.recent ?? []).slice(0, 6);
   const big = typeof window !== 'undefined' && window.innerWidth >= 1100 && window.innerHeight >= 760;
@@ -502,7 +481,7 @@ function AchievementsTab() {
       <div className="mt-3 grid grid-cols-3 gap-x-2 gap-y-3 lg:grid-cols-4">
         {ACHIEVEMENTS.map((a, k) => {
           const s = achState(a);
-          const tier = s.claimed ? (a.goal >= 100 ? 4 : a.goal >= 25 ? 3 : a.goal >= 5 ? 2 : 1) : 0;
+          const tier = s.claimed ? (a.goal >= 500 ? 6 : a.goal >= 100 ? 5 : a.goal >= 50 ? 4 : a.goal >= 25 ? 3 : a.goal >= 5 ? 2 : 1) : 0;
           return (
             <button key={a.id} type="button" data-ach={a.id} onClick={() => toast(`${t(a.name)}: ${t(a.text)} (${s.v}/${a.goal})`, 'info')} className="flex flex-col items-center text-center" style={{ opacity: s.claimed || s.done ? 1 : 0.55 }}>
               <Medal icon={a.icon} tier={tier} size={42} glow={s.done && !s.claimed} />

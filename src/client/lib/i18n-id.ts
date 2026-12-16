@@ -3849,4 +3849,7 @@ export const ID: Record<string, string> = {
   "Every skin holds still; snow, rain and other looping effects stop.": "Semua skin diam; salju, hujan dan efek berulang lainnya berhenti.",
   "Nothing moves on its own; wishes show their result at once.": "Tidak ada yang bergerak sendiri; wish langsung menampilkan hasilnya.",
   "Gentle": "Ringan",
+  "Platinum": "Platinum",
+  "Diamond": "Diamond",
+  "Master": "Master",
 };
