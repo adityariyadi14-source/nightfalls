@@ -132,7 +132,7 @@ export function KoiPond({ id, small }: { id: string; small: boolean }) {
       </g>
       <g>
         <animateTransform attributeName="transform" type="rotate" values="0 50 50;360 50 50" dur="15s" repeatCount="indefinite" />
-        <g transform="translate(50 117) scale(-1 1)"><g><animateTransform attributeName="transform" type="rotate" values="6;-6;6" dur="1.1s" repeatCount="indefinite" /><Koi a="#ffb347" b="#fff3c4" /></g></g>
+        <g transform="translate(50 117)"><g><animateTransform attributeName="transform" type="rotate" values="6;-6;6" dur="1.1s" repeatCount="indefinite" /><Koi a="#ffb347" b="#fff3c4" /></g></g>
       </g>
       {/* the lotus opening below */}
       <g transform="translate(50 108)">

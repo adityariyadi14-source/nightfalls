@@ -8,7 +8,8 @@ import { MiniMoth } from '../components/Luna';
 import { Still } from '../components/Still';
 import { FlexPicker, openProfile } from '../components/PlayerProfile';
 import { IOS } from '../components/ios';
-import { FRAMES, countedOwned, isEventTier, itemById, myFrame, RARITY, slotOf, wallet, type Slot } from '../lib/cosmetics';
+import { ThemedCard, ThemeAura } from '../components/ProfileThemes';
+import { FRAMES, collectibleFrames, countedOwned, isReleased, itemById, myFrame, RARITY, slotOf, wallet, type Slot } from '../lib/cosmetics';
 import { myFlex, useSocial, type FlexItem } from '../lib/social';
 import { ACHIEVEMENTS, XP_EACH, achState, nextLevelMilestone, playerLevel, playerXp, stats } from '../lib/progress';
 import { usePrefs, type Prefs } from '../lib/prefs';
@@ -88,8 +89,12 @@ function collectorTitle() {
   const owned = countedOwned();
   const count = (r: string) => owned.filter((id) => itemById(id)?.rarity === r).length;
   const m = count('mythical'), l = count('legendary');
-  const name = m >= 6 ? 'Mythic curator' : m >= 3 ? 'Expert collector' : m >= 1 ? 'Collector' : l >= 1 ? 'Rising collector' : 'Newcomer';
-  const share = owned.length / FRAMES.filter((f) => !isEventTier(f.rarity)).length;
+  // the bar rises with every banner: a share of the Mythicals that are out so far
+  const all = collectibleFrames();
+  const myths = all.filter((f) => f.rarity === 'mythical').length;
+  const curator = Math.max(3, Math.ceil(myths * 0.1)), expert = Math.max(2, Math.ceil(myths * 0.05));
+  const name = m >= curator ? 'Mythic curator' : m >= expert ? 'Expert collector' : m >= 1 ? 'Collector' : l >= 1 ? 'Rising collector' : 'Newcomer';
+  const share = owned.length / Math.max(1, all.length);
   return `${t(name)} ${share >= 0.66 ? 'III' : share >= 0.33 ? 'II' : 'I'}`;
 }
 
@@ -115,6 +120,13 @@ const TIERS = [
 const TOP = 7;
 /** 0 locked, then a tier for every step passed (seven steps). */
 const tierOf = (v: number, steps: number[]) => Math.min(TOP, Math.max(v > 0 ? 1 : 0, steps.filter((s) => v >= s).length));
+/** The Collection medal's seven steps, as shares of the skins out so far: each new banner raises every step. */
+export function collectionSteps(of: number): number[] {
+  const out: number[] = [];
+  for (const f of [0.033, 0.1, 0.2, 0.33, 0.5, 0.66]) out.push(Math.max((out[out.length - 1] ?? 0) + 1, Math.round(of * f)));
+  out.push(Math.max(of, (out[out.length - 1] ?? 0) + 1));
+  return out;
+}
 const TIER_NAME = ['', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Mythic', 'Master'];
 /** the colours each tier glows and sparkles in */
 const TIER_FX: Record<number, { glow: string; spark: string[]; rays?: [string, string]; rays2?: [string, string] }> = {
@@ -322,7 +334,7 @@ function ProfileTab({ accent, display, onPick, onEdit }: { accent: string; displ
   const medals: { icon: string; tier: number; value: string; label: string }[] = [
     { icon: 'moon', tier: tierOf(n.dcBest, [100, 300, 600, 1000, 2000, 3500, 6000]), value: `${fmt(n.dcBest)} m`, label: t('Deepest dive') },
     { icon: 'crown', tier: tierOf(st.wins, [5, 20, 50, 100, 200, 400, 800]), value: fmt(st.wins), label: t('Wins') },
-    { icon: 'sheriff', tier: tierOf(n.owned, [10, 30, 60, 100, 150, 190, n.of]), value: `${n.owned}/${n.of}`, label: t('Collection') },
+    { icon: 'sheriff', tier: tierOf(n.owned, collectionSteps(n.of)), value: `${n.owned}/${n.of}`, label: t('Collection') },
     { icon: 'mafia', tier: tierOf(st.mafiaGames, [5, 20, 50, 100, 200, 400, 800]), value: fmt(st.mafiaGames), label: t('Mafia games') },
     { icon: 'witness', tier: tierOf(st.ucGames, [5, 20, 50, 100, 200, 400, 800]), value: fmt(st.ucGames), label: t('Undercover games') },
     { icon: 'detective', tier: tierOf(n.caseStars, [3, 10, 25, 50, 100, 200, 400]), value: `${n.caseStars} ★`, label: t('Case stars') }
@@ -333,7 +345,7 @@ function ProfileTab({ accent, display, onPick, onEdit }: { accent: string; displ
   return (
     <div className="flex flex-1 flex-col gap-3">
       {/* the pass: the frame gets its own room, the name sits clear of it */}
-      <div data-showcase-pass className="relative overflow-hidden rounded-[20px] border" style={{ borderColor: `${tint}55`, background: `radial-gradient(70% 140% at 0% 50%, ${tint}38, transparent 60%), radial-gradient(60% 90% at 100% 100%, ${accent}26, transparent 70%), linear-gradient(135deg, rgba(30,24,48,0.94), rgba(10,8,18,0.94))` }}>
+      <ThemedCard data="pass" frame={worn} className="rounded-[20px]" plain={{ border: `1px solid ${tint}55`, background: `radial-gradient(70% 140% at 0% 50%, ${tint}38, transparent 60%), radial-gradient(60% 90% at 100% 100%, ${accent}26, transparent 70%), linear-gradient(135deg, rgba(30,24,48,0.94), rgba(10,8,18,0.94))` }}>
         <div className="pointer-events-none absolute inset-0 opacity-[0.06]" style={{ background: 'repeating-linear-gradient(135deg, #fff 0 1px, transparent 1px 9px)' }} />
         <div className="relative flex items-center gap-4 pr-4">
           <button type="button" onClick={() => { sfx.click(); onEdit(); }} className="flex shrink-0 items-center justify-center" style={{ width: av * 1.9, height: av * 1.9 }} aria-label={t('Change photo')}>
@@ -361,7 +373,7 @@ function ProfileTab({ accent, display, onPick, onEdit }: { accent: string; displ
             <div key={String(l)} className={`py-2 ${k ? 'border-l border-white/10' : ''}`}><div className="text-[17px] font-bold tabular-nums text-white">{fmt(Number(v))}</div><div className="text-[10px] uppercase tracking-wider text-white/50">{l}</div></div>
           ))}
         </div>
-      </div>
+      </ThemedCard>
       {/* the medals */}
       <div data-medals className={`relative isolate grid grid-cols-3 gap-x-2 overflow-hidden rounded-[20px] border border-white/10 bg-black/30 p-3 ${big ? 'gap-y-6 py-6' : 'gap-y-4 py-4'}`}>
         {medals.map((m, k) => (
@@ -428,7 +440,7 @@ function CollectionTab({ onFlex, onPick, accent }: { onFlex: () => void; onPick:
       </div>
       <div className="rounded-[18px] border border-white/10 bg-black/30 p-3">
         {SLOTS.map(([slot, name]) => {
-          const all = FRAMES.filter((f) => slotOf(f) === slot);
+          const all = FRAMES.filter((f) => slotOf(f) === slot && (owned.includes(f.id) || isReleased(f)));
           const have = all.filter((f) => owned.includes(f.id)).length;
           return (
             <div key={slot} className="py-1.5">
@@ -525,6 +537,7 @@ export function ProfileShowcase({ onEdit }: { onEdit: () => void }) {
     <div data-profile-showcase className={`fixed inset-0 z-[5] flex overflow-hidden text-white ${land ? 'flex-row' : 'flex-col'}`} style={{ background: bg, fontFamily: classic ? undefined : IOS.font, paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' }}>
       {/* stars */}
       <div className="pointer-events-none absolute inset-0 opacity-60" style={{ backgroundImage: 'radial-gradient(1px 1px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 32% 72%, #fff, transparent), radial-gradient(1.5px 1.5px at 58% 12%, #fff, transparent), radial-gradient(1px 1px at 72% 58%, #fff, transparent), radial-gradient(1.5px 1.5px at 88% 22%, #fff, transparent), radial-gradient(1px 1px at 46% 40%, #fff, transparent), radial-gradient(1px 1px at 92% 82%, #fff, transparent)' }} />
+      <ThemeAura frame={myFrame()} />
       {/* the menu */}
       <nav className={`relative z-10 flex shrink-0 ${land ? 'w-[148px] flex-col border-r lg:w-[190px]' : 'items-center gap-1 overflow-x-auto border-b px-3'} border-white/10 bg-black/30 py-3 backdrop-blur-sm`} style={land ? { paddingTop: 'max(12px, env(safe-area-inset-top))' } : { paddingTop: 'max(8px, env(safe-area-inset-top))' }}>
         <button type="button" data-edge="left" onClick={() => { sfx.click(); history.length > 1 ? history.back() : navigate('/'); }} aria-label={t('Back')} className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 ${land ? 'mx-3 mb-3' : 'mr-2'}`}><Icon name="back" size={18} /></button>

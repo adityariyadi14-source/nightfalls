@@ -44,9 +44,9 @@ export interface FrameDef {
 /** Luna's colours: fore and hind wing gradient, wing edge, eye spots, body, eyes, the glow round her. */
 export interface MothSkin {
   w1: string; w2: string; edge: string; spot: string; body: string; eye: string; glow: string;
-  fx?: 'dust' | 'fire' | 'skull' | 'frost' | 'atlas' | 'owl' | 'firefly' | 'xmas' | 'bunny' | 'kitty' | 'berry' | 'candy' | 'bee' | 'bat' | 'wisp' | 'shroom' | 'lantern';
+  fx?: 'dust' | 'fire' | 'skull' | 'frost' | 'atlas' | 'owl' | 'firefly' | 'xmas' | 'bunny' | 'kitty' | 'berry' | 'candy' | 'bee' | 'bat' | 'wisp' | 'shroom' | 'lantern' | 'whale' | 'seahorse' | 'shrimp' | 'jelly' | 'bubble' | 'werewolf' | 'vampire' | 'ghost' | 'raven';
   /** a different creature drawn in Luna's place */
-  shape?: 'owl' | 'firefly' | 'bunny' | 'kitty' | 'bat';
+  shape?: 'owl' | 'firefly' | 'bunny' | 'kitty' | 'bat' | 'whale' | 'seahorse' | 'shrimp' | 'werewolf' | 'vampire' | 'jelly' | 'ghost' | 'raven';
   /** the colour the moon starts from (it still turns red case by case), for the Mythicals */
   moon?: [number, number, number];
 }
@@ -80,7 +80,7 @@ export interface CardSkin {
   ink: string;
   stamp: string;
   emblem: 'eye' | 'moon' | 'skull' | 'crown' | 'key' | 'star4' | 'sun';
-  fx?: 'sheen' | 'stars' | 'embers' | 'absolute' | 'snow' | 'waves' | 'math' | 'time' | 'xmas' | 'contract' | 'revolver' | 'cigar' | 'bullets' | 'fedora' | 'catburglar' | 'donut' | 'bunnyboss' | 'duckie' | 'hamster' | 'paws' | 'berry' | 'heartlock' | 'cloud' | 'candy' | 'lantern';
+  fx?: 'sheen' | 'stars' | 'embers' | 'absolute' | 'snow' | 'waves' | 'math' | 'time' | 'xmas' | 'contract' | 'revolver' | 'cigar' | 'bullets' | 'fedora' | 'catburglar' | 'donut' | 'bunnyboss' | 'duckie' | 'hamster' | 'paws' | 'berry' | 'heartlock' | 'cloud' | 'candy' | 'lantern' | 'sunkiss' | 'poolside' | 'aviator' | 'palms' | 'orangeslice' | 'aether' | 'chimes' | 'feather' | 'gust' | 'lining';
 }
 /** An Undercover polaroid on the board. */
 export interface PolSkin {
@@ -114,7 +114,7 @@ export const RARITY_GRADIENT: Partial<Record<Rarity, string>> = { mythical: MYTH
 export const RARITY_ORDER: Rarity[] = ['common', 'rare', 'epic', 'legendary', 'mythical', 'special', 'eternal', 'celestial'];
 
 // ------------------------------------------------------------------ banners
-export type BannerId = 'standard' | 'limited' | 'observatory' | 'abyss' | 'swan' | 'carnival' | 'masquerade' | 'lantern' | 'moon' | 'lup' | 'xmas' | 'charm' | 'dusk' | 'ink' | 'lamp' | 'luna' | 'vigil' | 'oath' | 'dream' | 'sweet' | 'sticker' | 'aurora';
+export type BannerId = 'standard' | 'limited' | 'observatory' | 'abyss' | 'swan' | 'carnival' | 'masquerade' | 'lantern' | 'moon' | 'lup' | 'xmas' | 'charm' | 'dusk' | 'ink' | 'lamp' | 'luna' | 'vigil' | 'oath' | 'dream' | 'sweet' | 'sticker' | 'aurora' | 'sunkiss' | 'aether' | 'ocean' | 'bloodmoon';
 export interface Banner {
   id: BannerId;
   /** what it drops: avatar frames, Mafia role cards, or Undercover polaroids */
@@ -174,6 +174,16 @@ export const CARNIVAL_ENDS = WIB(2027, 2, 12);
 export const MASQUERADE_STARTS = WIB(2027, 2, 5);
 export const MASQUERADE_ENDS = WIB(2027, 2, 26);
 /** Lantern Night runs with the Lantern Festival (lantern.ts keeps the same dates; they can't be imported here without a cycle). */
+/** Mafia cards and Luna, a new pair every 21 days: Sunkiss and Ocean Friends from 1 January, then
+ *  Aether and The Wind and Blood Moon from 22 January to 12 February (midnight in Jakarta). */
+export const SUNKISS_STARTS = WIB(2027, 1, 1);
+export const SUNKISS_ENDS = WIB(2027, 1, 22);
+export const AETHER_STARTS = WIB(2027, 1, 22);
+export const AETHER_ENDS = WIB(2027, 2, 12);
+export const OCEAN_STARTS = SUNKISS_STARTS;
+export const OCEAN_ENDS = SUNKISS_ENDS;
+export const BLOODMOON_STARTS = AETHER_STARTS;
+export const BLOODMOON_ENDS = AETHER_ENDS;
 export const LANTERN_BANNER_STARTS = WIB(2027, 1, 29);
 export const LANTERN_BANNER_ENDS = WIB(2027, 2, 22);
 export const BANNERS: Banner[] = [
@@ -194,6 +204,10 @@ export const BANNERS: Banner[] = [
   { id: 'ink', slot: 'sketchbook', name: 'Ink & Paper', mythical: 0.2, featured: ['sk-starry', 'sk-atelier', 'sk-parchment'] },
   { id: 'lamp', slot: 'casefile', name: 'Lamplight Archive', mythical: 0.2, featured: ['cf-web', 'cf-rain', 'cf-yard'] },
   { id: 'luna', slot: 'moth', name: 'Moonward Wings', mythical: 0.2, featured: ['moth-deathshead', 'moth-phoenix', 'moth-gold'] },
+  { id: 'sunkiss', slot: 'card', name: 'Sunkiss', mythical: 0.2, startsAt: SUNKISS_STARTS, endsAt: SUNKISS_ENDS, featured: ['card-sunkiss', 'card-poolside', 'card-aviator', 'card-palms', 'card-orangeslice'], blurb: 'Limited Mafia cards for a summer on the Riviera: the Mythical Sunkissed Riviera, where the sun sinks into a glittering sea; the Legendary Poolside Don and Gold Aviators; the Epic Palm shade and Orange slice. Paid with Shards of Moon. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
+  { id: 'aether', slot: 'card', name: 'Aether and The Wind', mythical: 0.2, startsAt: AETHER_STARTS, endsAt: AETHER_ENDS, featured: ['card-aether', 'card-chimes', 'card-feather', 'card-gust', 'card-lining'], blurb: 'Limited Mafia cards of the open sky: the Mythical Aether, where the wind writes its sigil across the clouds; the Legendary Wind Chimes and Skyward Feather; the Epic Gust and Silver lining. Paid with Shards of Moon. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
+  { id: 'ocean', slot: 'moth', name: 'Ocean Friends', mythical: 0.2, startsAt: OCEAN_STARTS, endsAt: OCEAN_ENDS, featured: ['moth-whale', 'moth-seahorse', 'moth-shrimp', 'moth-coral', 'moth-tide', 'moth-seafoam', 'moth-lagoon', 'moth-sandbar'], blurb: 'Limited Luna skins from under the sea: two Mythicals with a shape of their own (Little Whale and Seahorse), the Legendary Sweet Shrimp and Jellyfish, and four Epics full of bubbles. Paid with Shards of Luna. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
+  { id: 'bloodmoon', slot: 'moth', name: 'Blood Moon', mythical: 0.2, startsAt: BLOODMOON_STARTS, endsAt: BLOODMOON_ENDS, featured: ['moth-werewolf', 'moth-vampire', 'moth-crimsonmoon', 'moth-wolfsbane', 'moth-ashen', 'moth-gravemist', 'moth-rust', 'moth-nightshade'], blurb: 'Limited Luna skins for a red night: two Mythicals (the Werewolf, who leaps from cloud to cloud, and the Little Vampire, who sweeps its cape open), the Legendary Crimson Ghost and Blood Raven, and four Epics. Paid with Shards of Luna. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
   { id: 'oath', slot: 'card', name: 'Blood Oath', mythical: 0.2, endsAt: OATH_ENDS, featured: ['card-contract', 'card-revolver', 'card-cigar', 'card-bullets', 'card-fedora'], blurb: 'Limited Mafia cards: the Mythical Bloody Contract, signed in blood under a beating wax seal; the Legendary Velvet Revolver and Cigar Lounge; the Epic Bullet holes and Fedora shadow. Paid with Shards of Moon. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
   { id: 'sweet', slot: 'card', name: 'Sweet Heist', mythical: 0.2, endsAt: SWEET_ENDS, featured: ['card-catburglar', 'card-donut', 'card-bunnyboss', 'card-duckie', 'card-hamster', 'card-paws', 'card-berry', 'card-heartlock', 'card-cloud', 'card-candy'], blurb: 'Cute limited Mafia cards: the Mythical Cat Burglar and Donut Detective, three Legendary crooks and five Epic sweet backs. Paid with Shards of Moon. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
   { id: 'sticker', slot: 'polaroid', name: 'Sticker Party', mythical: 0.2, endsAt: SWEET_ENDS, featured: ['pol-kitty', 'pol-bakery', 'pol-stickers', 'pol-rainbow', 'pol-bubbles', 'pol-bubblegum', 'pol-lemonade', 'pol-matcha', 'pol-lavmilk', 'pol-peachsoda'], blurb: 'Cute limited Undercover photos: the Mythical Kitty Cam and Sweet Bakery, three Legendary sticker frames and five Epic pastel papers with washi tape. Paid with Shards of Lup. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
@@ -205,16 +219,34 @@ export const BANNERS: Banner[] = [
 export type WishGame = 'profile' | 'mafia' | 'uc' | 'cc' | 'sk' | 'cases' | 'dc';
 export const WISH_GAMES: { id: WishGame; name: string; icon: string; banners: BannerId[] }[] = [
   { id: 'profile', name: 'Profile frames', icon: '🪞', banners: ['standard', 'observatory', 'swan', 'carnival', 'masquerade', 'lantern', 'abyss', 'aurora', 'charm', 'xmas', 'limited'] },
-  { id: 'mafia', name: 'Mafia', icon: '🔪', banners: ['moon', 'oath', 'sweet', 'lantern', 'xmas'] },
+  { id: 'mafia', name: 'Mafia', icon: '🔪', banners: ['moon', 'sunkiss', 'aether', 'oath', 'sweet', 'lantern', 'xmas'] },
   { id: 'uc', name: 'Undercover', icon: '🕵️', banners: ['lup', 'sticker', 'lantern', 'xmas'] },
   { id: 'cc', name: 'Cold Case', icon: '🗂️', banners: ['dusk', 'lantern', 'xmas'] },
   { id: 'sk', name: 'Sketch Artist', icon: '✏️', banners: ['ink', 'lantern', 'xmas'] },
   { id: 'cases', name: 'Case of the Day', icon: '🔍', banners: ['lamp', 'lantern', 'xmas'] },
-  { id: 'dc', name: 'Deep Cover', icon: '🦋', banners: ['luna', 'dream', 'vigil', 'lantern', 'xmas'] }
+  { id: 'dc', name: 'Deep Cover', icon: '🦋', banners: ['luna', 'ocean', 'bloodmoon', 'dream', 'vigil', 'lantern', 'xmas'] }
 ];
 export const bannerOpen = (b: Banner, now = Date.now()) => (!b.startsAt || now >= b.startsAt) && (!b.endsAt || now < b.endsAt);
 /** On a 2-week banner the Mythical is one of its three at random; elsewhere the player may pick theirs. */
 export const canPick = (b: Banner) => b.track !== 'fortnight';
+/** When a skin comes out: the first opening of a scheduled banner that shows it. A skin that no scheduled banner shows
+ *  (the standing pools, an always-open banner, the event shops) is out from the start. */
+let RELEASE: Map<string, number> | undefined;
+export function releasedAt(id: string): number {
+  if (!RELEASE) {
+    RELEASE = new Map();
+    const always = new Set(BANNERS.filter((b) => !b.startsAt).flatMap((b) => b.featured));
+    for (const b of BANNERS) {
+      if (!b.startsAt) continue;
+      for (const f of b.featured) if (!always.has(f)) RELEASE.set(f, Math.min(RELEASE.get(f) ?? Infinity, b.startsAt));
+    }
+  }
+  return RELEASE.get(id) ?? 0;
+}
+/** Out yet? Collection totals, medals and "still to find" count only skins that are out, so they grow with each banner. */
+export const isReleased = (f: FrameDef | string, now = Date.now()) => now >= releasedAt(typeof f === 'string' ? f : f.id);
+/** the skins that count toward a complete collection right now (out, and not an event-shop skin) */
+export const collectibleFrames = (now = Date.now()) => FRAMES.filter((f) => !isEventTier(f.rarity) && isReleased(f, now));
 /** What a banner holds besides the skins it shows: the Legendaries and Epics that can also drop. */
 export function bannerExtras(b: Banner): { legendary: number; epic: number } {
   const slots = b.slots ?? [b.slot];
@@ -249,7 +281,7 @@ export const MOON_NAME = 'Shards of Moon';
 export const LUP_NAME = 'Shards of Lup';
 /** Shards of Dusk (Cold Case), Ink (Sketch Artist) and Lamp (Case of the Day) work the same way for their games. */
 export const fateName = (k: FateKind) => (k === 'enhanced' ? FATE_NAME : k === 'moon' ? MOON_NAME : k === 'lup' ? LUP_NAME : k === 'dusk' ? 'Shards of Dusk' : k === 'ink' ? 'Shards of Ink' : k === 'lamp' ? 'Shards of Lamp' : k === 'luna' ? 'Shards of Luna' : STD_FATE_NAME);
-export const fateFor = (bannerId: BannerId): FateKind => (bannerId === 'limited' || bannerId === 'observatory' || bannerId === 'abyss' || bannerId === 'swan' || bannerId === 'carnival' || bannerId === 'masquerade' || bannerId === 'lantern' || bannerId === 'xmas' || bannerId === 'charm' || bannerId === 'aurora' ? 'enhanced' : bannerId === 'moon' || bannerId === 'lup' || bannerId === 'dusk' || bannerId === 'ink' || bannerId === 'lamp' || bannerId === 'luna' ? bannerId : bannerId === 'vigil' || bannerId === 'dream' ? 'luna' : bannerId === 'oath' || bannerId === 'sweet' ? 'moon' : bannerId === 'sticker' ? 'lup' : 'standard');
+export const fateFor = (bannerId: BannerId): FateKind => (bannerId === 'limited' || bannerId === 'observatory' || bannerId === 'abyss' || bannerId === 'swan' || bannerId === 'carnival' || bannerId === 'masquerade' || bannerId === 'lantern' || bannerId === 'xmas' || bannerId === 'charm' || bannerId === 'aurora' ? 'enhanced' : bannerId === 'moon' || bannerId === 'lup' || bannerId === 'dusk' || bannerId === 'ink' || bannerId === 'lamp' || bannerId === 'luna' ? bannerId : bannerId === 'vigil' || bannerId === 'dream' || bannerId === 'ocean' || bannerId === 'bloodmoon' ? 'luna' : bannerId === 'oath' || bannerId === 'sweet' || bannerId === 'sunkiss' || bannerId === 'aether' ? 'moon' : bannerId === 'sticker' ? 'lup' : 'standard');
 /** the shard kinds that come from playing one game */
 export const GAME_KINDS: FateKind[] = ['moon', 'lup', 'dusk', 'ink', 'lamp', 'luna'];
 const FATE_FIELD: Record<FateKind, 'fates' | 'stdFates' | 'moonShards' | 'lupShards' | 'duskShards' | 'inkShards' | 'lampShards' | 'lunaShards'> = { enhanced: 'fates', standard: 'stdFates', moon: 'moonShards', lup: 'lupShards', dusk: 'duskShards', ink: 'inkShards', lamp: 'lampShards', luna: 'lunaShards' };
@@ -467,6 +499,18 @@ export const FRAMES: FrameDef[] = [
   { id: 'card-heartlock', slot: 'card', name: 'Heart lock', rarity: 'epic', pool: 'limited', ring: {}, card: { back: 'linear-gradient(180deg, #ffeef4, #ffd0e0)', edge: '#c9a020', ink: '#5a1a2a', stamp: '#ff4a7a', emblem: 'key', fx: 'heartlock' } },
   { id: 'card-cloud', slot: 'card', name: 'Cotton cloud', rarity: 'epic', pool: 'limited', ring: {}, card: { back: 'linear-gradient(180deg, #e8f0ff, #c8d8ff)', edge: '#8a9ae8', ink: '#2a3a6a', stamp: '#8a9ae8', emblem: 'moon', fx: 'cloud' } },
   { id: 'card-candy', slot: 'card', name: 'Candy file', rarity: 'epic', pool: 'limited', ring: {}, card: { back: 'linear-gradient(180deg, #fff8fc, #ffe6f2)', edge: '#ff6a9a', ink: '#5a2a3a', stamp: '#ff6a9a', emblem: 'star4', fx: 'candy' } },
+  // limited: Sunkiss (1–22 January 2027)
+  { id: 'card-sunkiss', slot: 'card', name: 'Sunkissed Riviera', rarity: 'mythical', pool: 'limited', ring: {}, card: { back: 'linear-gradient(180deg, #ff9a5a, #ff5a7a 45%, #2a6aa8)', edge: '#ffe0a0', ink: '#fff6e0', stamp: '#ffd27a', emblem: 'sun', fx: 'sunkiss' } },
+  { id: 'card-poolside', slot: 'card', name: 'Poolside Don', rarity: 'legendary', pool: 'limited', ring: {}, card: { back: 'linear-gradient(180deg, #7ae0ff, #2ab0e0 60%, #1a7ab8)', edge: '#ffffff', ink: '#ffffff', stamp: '#ff7aa8', emblem: 'sun', fx: 'poolside' } },
+  { id: 'card-aviator', slot: 'card', name: 'Gold Aviators', rarity: 'legendary', pool: 'limited', ring: {}, card: { back: 'linear-gradient(180deg, #3a1a2a, #7a2a3a 55%, #ff8a4a)', edge: '#ffd24a', ink: '#ffe8a8', stamp: '#ffd24a', emblem: 'crown', fx: 'aviator' } },
+  { id: 'card-palms', slot: 'card', name: 'Palm shade', rarity: 'epic', pool: 'limited', ring: {}, card: { back: 'linear-gradient(180deg, #fff2d0, #ffd89a)', edge: '#2a7a4a', ink: '#1a4a2a', stamp: '#ff7a3a', emblem: 'sun', fx: 'palms' } },
+  { id: 'card-orangeslice', slot: 'card', name: 'Orange slice', rarity: 'epic', pool: 'limited', ring: {}, card: { back: 'linear-gradient(180deg, #fff8e8, #ffe0b0)', edge: '#ff8a1a', ink: '#5a2a0a', stamp: '#ff8a1a', emblem: 'sun', fx: 'orangeslice' } },
+  // limited: Aether and The Wind (22 January – 12 February 2027)
+  { id: 'card-aether', slot: 'card', name: 'Aether', rarity: 'mythical', pool: 'limited', ring: {}, card: { back: 'linear-gradient(180deg, #eaf6ff, #a8d4ff 55%, #6a8ae0)', edge: '#f2d58a', ink: '#ffffff', stamp: '#f2d58a', emblem: 'star4', fx: 'aether' } },
+  { id: 'card-chimes', slot: 'card', name: 'Wind Chimes', rarity: 'legendary', pool: 'limited', ring: {}, card: { back: 'linear-gradient(180deg, #1a2a5a, #3a5a9a 60%, #8ab8e8)', edge: '#d8e8ff', ink: '#eaf4ff', stamp: '#d8e8ff', emblem: 'moon', fx: 'chimes' } },
+  { id: 'card-feather', slot: 'card', name: 'Skyward Feather', rarity: 'legendary', pool: 'limited', ring: {}, card: { back: 'linear-gradient(180deg, #f8f4ec, #d8e8f8)', edge: '#c9a36a', ink: '#3a4a6a', stamp: '#c9a36a', emblem: 'star4', fx: 'feather' } },
+  { id: 'card-gust', slot: 'card', name: 'Gust', rarity: 'epic', pool: 'limited', ring: {}, card: { back: 'linear-gradient(180deg, #e8f4ff, #b8d8f8)', edge: '#5a8ac8', ink: '#2a4a7a', stamp: '#5a8ac8', emblem: 'star4', fx: 'gust' } },
+  { id: 'card-lining', slot: 'card', name: 'Silver lining', rarity: 'epic', pool: 'limited', ring: {}, card: { back: 'linear-gradient(180deg, #4a5a7a, #8a9ab8)', edge: '#eef2f8', ink: '#ffffff', stamp: '#eef2f8', emblem: 'moon', fx: 'lining' } },
   { id: 'card-midnight', slot: 'card', name: 'Midnight velvet', rarity: 'legendary', ring: {}, card: { back: 'radial-gradient(80% 60% at 50% 30%, #2a3a7a, #0b1030 60%, #05061a)', edge: '#ffe08a', ink: '#ffe08a', stamp: '#ffe08a', emblem: 'crown', fx: 'stars' } },
 
   // ---- Undercover polaroids (standard banner only)
@@ -552,6 +596,24 @@ export const FRAMES: FrameDef[] = [
   { id: 'moth-dewdrop', slot: 'moth', name: 'Dewdrop', rarity: 'epic', pool: 'limited', ring: {}, moth: { w1: '#f0fbff', w2: '#8ab8d8', edge: '#3a5a7a', spot: '#d8f4ff', body: '#f6fdff', eye: '#0e1a26', glow: '#c8ecff', fx: 'frost' } },
   { id: 'moth-mossy', slot: 'moth', name: 'Mossy', rarity: 'epic', pool: 'limited', ring: {}, moth: { w1: '#e4f0c8', w2: '#6a8a3a', edge: '#3a4a1a', spot: '#a8c84a', body: '#eef4dc', eye: '#141a08', glow: '#c8e08a', fx: 'dust' } },
   { id: 'moth-bark2', slot: 'moth', name: 'Midnight bark', rarity: 'epic', pool: 'limited', ring: {}, moth: { w1: '#b8a8c8', w2: '#3a2a4a', edge: '#1a1222', spot: '#8a6aa8', body: '#c8bcd8', eye: '#0a0612', glow: '#b8a0d8', fx: 'dust' } },
+  // limited: Ocean Friends (1–22 January 2027)
+  { id: 'moth-whale', slot: 'moth', name: 'Little Whale', rarity: 'mythical', pool: 'limited', ring: {}, moth: { w1: '#bfe8ff', w2: '#3a8ae0', edge: '#1a4a8a', spot: '#ffb3c8', body: '#5aa8f0', eye: '#0a1a3a', glow: '#8ad8ff', fx: 'whale', shape: 'whale', moon: [170, 220, 255] } },
+  { id: 'moth-seahorse', slot: 'moth', name: 'Seahorse', rarity: 'mythical', pool: 'limited', ring: {}, moth: { w1: '#fff0d8', w2: '#ffb06a', edge: '#c8602a', spot: '#ff7a9a', body: '#ffb878', eye: '#3a1a0a', glow: '#ffd0a0', fx: 'seahorse', shape: 'seahorse', moon: [255, 214, 170] } },
+  { id: 'moth-shrimp', slot: 'moth', name: 'Sweet Shrimp', rarity: 'legendary', pool: 'limited', ring: {}, moth: { w1: '#ffe4d8', w2: '#ff8a6a', edge: '#c8483a', spot: '#ffd0c0', body: '#ff9a7a', eye: '#2a0a08', glow: '#ffb8a0', fx: 'shrimp', shape: 'shrimp' } },
+  { id: 'moth-coral', slot: 'moth', name: 'Jellyfish', rarity: 'legendary', pool: 'limited', ring: {}, moth: { w1: '#ffd8f4', w2: '#b07ae8', edge: '#6a3aa8', spot: '#ff8ad0', body: '#f4e8ff', eye: '#3a1a5a', glow: '#e0a8ff', fx: 'jelly', shape: 'jelly' } },
+  { id: 'moth-tide', slot: 'moth', name: 'Tide pool', rarity: 'epic', pool: 'limited', ring: {}, moth: { w1: '#e0fbff', w2: '#3ac8d8', edge: '#1a6a7a', spot: '#ffffff', body: '#effdff', eye: '#0a2a30', glow: '#a8f0ff', fx: 'bubble' } },
+  { id: 'moth-seafoam', slot: 'moth', name: 'Sea foam', rarity: 'epic', pool: 'limited', ring: {}, moth: { w1: '#f4fffa', w2: '#8ae8c8', edge: '#3a8a7a', spot: '#ffffff', body: '#f8fffc', eye: '#0a2a22', glow: '#c8fff0', fx: 'bubble' } },
+  { id: 'moth-lagoon', slot: 'moth', name: 'Lagoon', rarity: 'epic', pool: 'limited', ring: {}, moth: { w1: '#d8f0ff', w2: '#2a6ad8', edge: '#14306a', spot: '#8ae8ff', body: '#e8f4ff', eye: '#0a142a', glow: '#8ab8ff', fx: 'bubble' } },
+  { id: 'moth-sandbar', slot: 'moth', name: 'Sandbar', rarity: 'epic', pool: 'limited', ring: {}, moth: { w1: '#fff8e8', w2: '#e8c88a', edge: '#9a7a4a', spot: '#5ad0e0', body: '#fffaf0', eye: '#2a1e0a', glow: '#ffe8b8', fx: 'bubble' } },
+  // limited: Blood Moon (22 January – 12 February 2027)
+  { id: 'moth-werewolf', slot: 'moth', name: 'Werewolf', rarity: 'mythical', pool: 'limited', ring: {}, moth: { w1: '#c8c0d8', w2: '#5a5070', edge: '#2a2236', spot: '#ff3a3a', body: '#6a6080', eye: '#ffd24a', glow: '#ff5a5a', fx: 'werewolf', shape: 'werewolf', moon: [255, 120, 110] } },
+  { id: 'moth-vampire', slot: 'moth', name: 'Little Vampire', rarity: 'mythical', pool: 'limited', ring: {}, moth: { w1: '#c8102c', w2: '#1c0a14', edge: '#0a0408', spot: '#ff2a3a', body: '#f6e8ee', eye: '#d0142c', glow: '#ff3a4a', fx: 'vampire', shape: 'vampire', moon: [255, 140, 140] } },
+  { id: 'moth-crimsonmoon', slot: 'moth', name: 'Crimson Ghost', rarity: 'legendary', pool: 'limited', ring: {}, moth: { w1: '#f0e4ec', w2: '#f0e4ec', edge: '#8a6a7a', spot: '#ff3a3a', body: '#ffffff', eye: '#2a1420', glow: '#ff6a6a', fx: 'ghost', shape: 'ghost' } },
+  { id: 'moth-wolfsbane', slot: 'moth', name: 'Blood Raven', rarity: 'legendary', pool: 'limited', ring: {}, moth: { w1: '#6a5a80', w2: '#14101c', edge: '#05040a', spot: '#d0142c', body: '#1e1828', eye: '#ff2a3a', glow: '#ff4a5a', fx: 'raven', shape: 'raven' } },
+  { id: 'moth-ashen', slot: 'moth', name: 'Ashen', rarity: 'epic', pool: 'limited', ring: {}, moth: { w1: '#d8d4d0', w2: '#5a5450', edge: '#2a2624', spot: '#ff5a3a', body: '#e4e0dc', eye: '#140e0c', glow: '#c8b8b0', fx: 'dust' } },
+  { id: 'moth-gravemist', slot: 'moth', name: 'Grave mist', rarity: 'epic', pool: 'limited', ring: {}, moth: { w1: '#e0eae4', w2: '#5a7a6a', edge: '#24342c', spot: '#c8e8d8', body: '#eef4f0', eye: '#0a140e', glow: '#b8d8c8', fx: 'dust' } },
+  { id: 'moth-rust', slot: 'moth', name: 'Rust', rarity: 'epic', pool: 'limited', ring: {}, moth: { w1: '#ffd8b8', w2: '#a84a1a', edge: '#4a1a08', spot: '#ffb06a', body: '#ffe8d4', eye: '#2a0e04', glow: '#ffa870', fx: 'dust' } },
+  { id: 'moth-nightshade', slot: 'moth', name: 'Nightshade', rarity: 'epic', pool: 'limited', ring: {}, moth: { w1: '#d8c8f0', w2: '#3a1a5a', edge: '#160a24', spot: '#ff4a8a', body: '#e8dcf8', eye: '#0e0618', glow: '#c8a0ff', fx: 'dust' } },
   { id: 'moth-firefly', slot: 'moth', name: 'Lantern firefly', rarity: 'legendary', pool: 'limited', ring: {}, moth: { w1: '#e8f4ff', w2: '#2a1d12', edge: '#120b05', spot: '#d8ff5a', body: '#1a120a', eye: '#000000', glow: '#e6ff7a', fx: 'firefly', shape: 'firefly' } },
   { id: 'cf-rain', slot: 'casefile', name: 'Lamplight Noir', rarity: 'mythical', ring: {}, doc: { bg: 'radial-gradient(60% 50% at 80% 0%, rgba(255,214,120,0.35), transparent 70%), linear-gradient(180deg, #16202c, #0a0f16)', ink: '#ffe9b0', accent: '#ffd27a', line: 'rgba(255,233,176,0.14)', fx: 'rain' } },
   // ---- the December drop: more skins for every game
@@ -637,8 +699,8 @@ const CONS_BY_ART: Record<string, [string, ConsCharm]> = {
 };
 const CONS_BY_ID: Record<string, [string, ConsCharm]> = {
   gold: ['#f2c94a', 'star'], 'blood-moon': ['#ff3b4e', 'moon'], ghost: ['#e8f4ff', 'star'], spy: ['#f2c94a', 'star'], fire: ['#ff7a1a', 'flame'], ice: ['#bfeaff', 'snow'], rose: ['#e86a92', 'flower'],
-  'card-contract': ['#ff3045', 'skull'], 'card-revolver': ['#e9c46a', 'star'], 'card-cigar': ['#ffb86a', 'flame'], 'card-catburglar': ['#ffb3d6', 'paw'], 'card-donut': ['#ff8ab8', 'heart'], 'card-bunnyboss': ['#ffb3cf', 'bow'], 'card-duckie': ['#ffd84a', 'star'], 'card-hamster': ['#ffd24a', 'sun'], 'pol-kitty': ['#ff8ab8', 'paw'], 'pol-bakery': ['#ff5a7a', 'berry'], 'pol-stickers': ['#ffd24a', 'star'], 'pol-rainbow': ['#8ab8ff', 'heart'], 'pol-bubbles': ['#8ad8ff', 'pearl'], 'card-xmas': ['#ffd24a', 'tree'], 'pol-xmas': ['#ff6a78', 'cane'], 'cc-xmas': ['#ffd27a', 'gift'], 'sk-xmas': ['#ff5a6a', 'bell'], 'cf-xmas': ['#7fe0a0', 'stocking'], 'moth-xmas': ['#ffe9a8', 'bauble'],
-  'moth-gold': ['#ffd96a', 'star'], 'moth-shadow': ['#ff2b3d', 'moon'], 'moth-deathshead': ['#ff4a5a', 'skull'], 'moth-phoenix': ['#ff8a3a', 'flame'], 'moth-aurora': ['#7affd4', 'snow'], 'moth-owl': ['#9fc2ff', 'feather'], 'moth-bat': ['#c8b8ff', 'moon'], 'moth-wisp': ['#8af0ff', 'flame'], 'moth-glowcap': ['#b8ff7a', 'clover'], 'moth-bunny': ['#ff9ec7', 'heart'], 'moth-kitty': ['#b8c8ff', 'paw'], 'moth-strawberry': ['#ff6f98', 'berry'], 'moth-cottoncandy': ['#e0b8ff', 'star'], 'moth-honeybee': ['#ffc93a', 'flower'], 'moth-firefly': ['#e6ff7a', 'star']
+  'card-contract': ['#ff3045', 'skull'], 'card-revolver': ['#e9c46a', 'star'], 'card-cigar': ['#ffb86a', 'flame'], 'card-catburglar': ['#ffb3d6', 'paw'], 'card-donut': ['#ff8ab8', 'heart'], 'card-bunnyboss': ['#ffb3cf', 'bow'], 'card-duckie': ['#ffd84a', 'star'], 'card-hamster': ['#ffd24a', 'sun'], 'card-sunkiss': ['#ffb04a', 'sun'], 'card-poolside': ['#5ad8ff', 'pearl'], 'card-aviator': ['#ffd24a', 'star'], 'card-aether': ['#bfe6ff', 'feather'], 'card-chimes': ['#d8e8ff', 'star'], 'card-feather': ['#f2e6c8', 'feather'], 'pol-kitty': ['#ff8ab8', 'paw'], 'pol-bakery': ['#ff5a7a', 'berry'], 'pol-stickers': ['#ffd24a', 'star'], 'pol-rainbow': ['#8ab8ff', 'heart'], 'pol-bubbles': ['#8ad8ff', 'pearl'], 'card-xmas': ['#ffd24a', 'tree'], 'pol-xmas': ['#ff6a78', 'cane'], 'cc-xmas': ['#ffd27a', 'gift'], 'sk-xmas': ['#ff5a6a', 'bell'], 'cf-xmas': ['#7fe0a0', 'stocking'], 'moth-xmas': ['#ffe9a8', 'bauble'],
+  'moth-gold': ['#ffd96a', 'star'], 'moth-shadow': ['#ff2b3d', 'moon'], 'moth-deathshead': ['#ff4a5a', 'skull'], 'moth-phoenix': ['#ff8a3a', 'flame'], 'moth-aurora': ['#7affd4', 'snow'], 'moth-owl': ['#9fc2ff', 'feather'], 'moth-whale': ['#6ac8ff', 'pearl'], 'moth-seahorse': ['#ffb08a', 'heart'], 'moth-shrimp': ['#ff8a6a', 'star'], 'moth-coral': ['#e0a8ff', 'pearl'], 'moth-werewolf': ['#ff3a3a', 'moon'], 'moth-vampire': ['#ff2a3a', 'skull'], 'moth-crimsonmoon': ['#ff4a4a', 'flame'], 'moth-wolfsbane': ['#ff4a5a', 'feather'], 'moth-bat': ['#c8b8ff', 'moon'], 'moth-wisp': ['#8af0ff', 'flame'], 'moth-glowcap': ['#b8ff7a', 'clover'], 'moth-bunny': ['#ff9ec7', 'heart'], 'moth-kitty': ['#b8c8ff', 'paw'], 'moth-strawberry': ['#ff6f98', 'berry'], 'moth-cottoncandy': ['#e0b8ff', 'star'], 'moth-honeybee': ['#ffc93a', 'flower'], 'moth-firefly': ['#e6ff7a', 'star']
 };
 export function consTheme(f: FrameDef): { color: string; charm: ConsCharm } {
   const t = (f.art && CONS_BY_ART[f.art]) || CONS_BY_ID[f.id];

@@ -344,3 +344,87 @@ describe('Eclipse Masquerade (21 days), from 5 February', () => {
     } finally { vi.useRealTimers(); }
   });
 });
+
+describe('January 2027 limited banners: Sunkiss and Aether (Mafia cards), Ocean Friends and Blood Moon (Luna)', () => {
+  const at = (s: string) => Date.parse(s);
+  it('run 21 days each from Jakarta midnight: the first pair 1–22 January, the second 22 January–12 February', async () => {
+    const { BANNERS, bannerOpen } = await import('./cosmetics');
+    const b = (id: string) => BANNERS.find((x) => x.id === id)!;
+    for (const [first, second] of [['sunkiss', 'aether'], ['ocean', 'bloodmoon']]) {
+      expect(b(first).track).toBeUndefined();
+      expect(bannerOpen(b(first), at('2026-12-31T23:59:00+07:00'))).toBe(false);
+      expect(bannerOpen(b(first), at('2027-01-01T00:00:00+07:00'))).toBe(true);
+      expect(bannerOpen(b(first), at('2027-01-21T23:59:00+07:00'))).toBe(true);
+      expect(bannerOpen(b(second), at('2027-01-21T23:59:00+07:00'))).toBe(false);
+      expect(bannerOpen(b(first), at('2027-01-22T00:00:00+07:00'))).toBe(false);
+      expect(bannerOpen(b(second), at('2027-01-22T00:00:00+07:00'))).toBe(true);
+      expect(bannerOpen(b(second), at('2027-02-11T23:59:00+07:00'))).toBe(true);
+      expect(bannerOpen(b(second), at('2027-02-12T00:00:00+07:00'))).toBe(false);
+    }
+  });
+  it('are paid with the right shards', async () => {
+    const { fateFor } = await import('./cosmetics');
+    expect(fateFor('sunkiss')).toBe('moon');
+    expect(fateFor('aether')).toBe('moon');
+    expect(fateFor('ocean')).toBe('luna');
+    expect(fateFor('bloodmoon')).toBe('luna');
+  });
+  const roll = (id: string, when: string, seed0: number, field: 'moonShards' | 'lunaShards') => {
+    let seed = seed0;
+    const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    setPrefs({ [field]: 1000000, owned: [], pity: 0, mythicPity: 0, mythicGuaranteed: false, bannerPity: {}, cloudUid: undefined, luckyAt: undefined, luckyDone: undefined } as any);
+    return (async () => {
+      const { vi } = await import('vitest');
+      vi.useFakeTimers({ now: at(when), toFake: ['Date'] });
+      try { return Array.from({ length: 400 }, () => pull(10, id as any, rng)!).flat(); } finally { vi.useRealTimers(); }
+    })();
+  };
+  it('the card banners drop only cards, and a won 50/50 is their own Mythical', async () => {
+    for (const [id, when, myth] of [['sunkiss', '2027-01-05T12:00:00+07:00', 'card-sunkiss'], ['aether', '2027-01-25T12:00:00+07:00', 'card-aether']]) {
+      const got = await roll(id, when, 5, 'moonShards');
+      expect(got.every((r) => slotOf(r.frame) === 'card')).toBe(true);
+      const won = got.filter((r) => r.frame.rarity === 'mythical' && !r.lost);
+      expect(won.length).toBeGreaterThan(0);
+      expect(won.every((r) => r.frame.id === myth)).toBe(true);
+    }
+  });
+  it('the Luna banners drop only Luna skins, and a won 50/50 is one of their two Mythicals', async () => {
+    for (const [id, when, myths] of [['ocean', '2027-01-05T12:00:00+07:00', ['moth-seahorse', 'moth-whale']], ['bloodmoon', '2027-01-25T12:00:00+07:00', ['moth-vampire', 'moth-werewolf']]] as const) {
+      const got = await roll(id, when, 9, 'lunaShards');
+      expect(got.every((r) => slotOf(r.frame) === 'moth')).toBe(true);
+      const won = new Set(got.filter((r) => r.frame.rarity === 'mythical' && !r.lost).map((r) => r.frame.id));
+      expect([...won].sort()).toEqual([...myths]);
+    }
+  });
+  it('the standard Mafia and Luna banners never give the new skins, and the new Mythicals have their own shapes', async () => {
+    const fresh = ['card-sunkiss', 'card-aether', 'card-poolside', 'card-chimes', 'moth-whale', 'moth-seahorse', 'moth-shrimp', 'moth-werewolf', 'moth-vampire', 'moth-coral'];
+    const moon = await roll('moon', '2027-01-05T12:00:00+07:00', 13, 'moonShards');
+    const luna = await roll('luna', '2027-01-25T12:00:00+07:00', 17, 'lunaShards');
+    expect([...moon, ...luna].some((r) => fresh.includes(r.frame.id))).toBe(false);
+    expect(itemById('moth-whale')?.moth?.shape).toBe('whale');
+    expect(itemById('moth-seahorse')?.moth?.shape).toBe('seahorse');
+    expect(itemById('moth-shrimp')?.moth?.shape).toBe('shrimp');
+    expect(itemById('moth-werewolf')?.moth?.shape).toBe('werewolf');
+    expect(itemById('moth-vampire')?.moth?.shape).toBe('vampire');
+    expect(itemById('moth-coral')?.moth?.shape).toBe('jelly');
+    expect(itemById('moth-crimsonmoon')?.moth?.shape).toBe('ghost');
+    expect(itemById('moth-wolfsbane')?.moth?.shape).toBe('raven');
+  });
+});
+
+describe('skins count from the day their banner opens', async () => {
+  const { releasedAt, isReleased, collectibleFrames, FRAMES, isEventTier } = await import('./cosmetics');
+  const at = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d) - 7 * 3600_000;
+  it('dates each skin by the first banner that brings it', () => {
+    expect(releasedAt('card-sunkiss')).toBe(at(2027, 1, 1));
+    expect(isReleased('card-sunkiss', at(2026, 12, 31))).toBe(false);
+    expect(isReleased('card-sunkiss', at(2027, 1, 1))).toBe(true);
+  });
+  it('grows the collection with every banner and never counts event skins', () => {
+    const n = (t: number) => collectibleFrames(t).length;
+    expect(n(at(2026, 12, 16))).toBeLessThan(n(at(2027, 1, 1)));
+    expect(n(at(2027, 1, 1))).toBeLessThan(n(at(2027, 2, 5)));
+    expect(n(at(2030, 1, 1))).toBe(FRAMES.filter((f) => !isEventTier(f.rarity)).length);
+    expect(collectibleFrames(at(2030, 1, 1)).some((f) => isEventTier(f.rarity))).toBe(false);
+  });
+});

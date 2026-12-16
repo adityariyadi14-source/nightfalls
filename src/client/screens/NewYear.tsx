@@ -8,6 +8,7 @@ import { itemById, RARITY, RARITY_GRADIENT, SPECIAL_GRADIENT, myFrame } from '..
 import { Avatar } from '../components/Avatar';
 import { Fireworks } from '../components/Fireworks';
 import { sfx } from '../lib/audio';
+import { useCalm } from '../lib/motion';
 import { toast } from '../lib/toast';
 import { t } from '../lib/i18n';
 
@@ -38,7 +39,7 @@ export function NewYear() {
   const h = Math.floor(left / 3600000), m = Math.floor((left % 3600000) / 60000), s = Math.floor((left % 60000) / 1000);
   return (
     <div className="relative min-h-full overflow-hidden pb-16 text-white" style={{ background: 'radial-gradient(80% 50% at 50% 0%, rgba(120,90,255,0.35), transparent 70%), radial-gradient(70% 50% at 50% 100%, rgba(255,140,60,0.18), transparent 70%), linear-gradient(180deg, #0a0820, #05040e)' }}>
-      <Fireworks key={burst} rate={struck ? 1.4 : left < 60000 ? 1.2 : 0.35} burst={struck ? 8 : 0} z={1} className="fixed inset-0" />
+      <Fireworks key={burst} rate={struck ? 0.8 : left < 60000 ? 0.6 : 0.25} burst={struck ? 4 : 0} z={1} className="fixed inset-0" />
       <div className="relative z-10 mx-auto max-w-3xl px-4 pt-12">
         <button type="button" data-edge="left" onClick={() => { sfx.click(); navigate('/'); }} className="rounded-full border border-white/20 bg-black/40 px-3 py-1.5 text-[13px]">← {t('Back')}</button>
         <div className="mt-8 text-center" data-ny-head>
@@ -91,11 +92,16 @@ export function NewYear() {
         )}
 
         {/* Your 2026 */}
-        <section className="mt-5 overflow-hidden rounded-[18px] border border-white/15 p-5" style={{ background: 'radial-gradient(70% 90% at 100% 0%, rgba(180,140,255,0.3), transparent 70%), rgba(0,0,0,0.35)' }}>
-          <div className="text-[11px] font-bold uppercase tracking-[0.3em] text-white/60">{t('Your year')}</div>
-          <div className="title mt-1 text-[2rem] leading-none">{t('Your {y} in Nightfalls', { y: NY_YEAR - 1 })}</div>
-          <p className="mt-2 text-[13px] text-white/70">{t('Every game, every wish, every flight to the moon. A look back, with a picture to share.')}</p>
-          <button type="button" data-ny-story onClick={() => { sfx.click(); setStory(true); }} className="mt-4 w-full rounded-[12px] py-3 text-[15px] font-bold text-[#1a0f2a]" style={{ background: 'linear-gradient(90deg, #ffd98a, #ffb0d8, #b48cff)' }}>▶ {t('Watch my year')}</button>
+        <section data-wrap-entry className="relative mt-5 overflow-hidden rounded-[22px] p-[1.5px]" style={{ background: 'linear-gradient(120deg, #ffd98a, #ff8ac8, #b48cff, #7cc4ff)' }}>
+          <div className="relative overflow-hidden rounded-[21px] p-5" style={{ background: 'radial-gradient(70% 90% at 100% 0%, rgba(255,138,200,0.35), transparent 70%), radial-gradient(60% 80% at 0% 100%, rgba(124,196,255,0.25), transparent 70%), #0d0a22' }}>
+            <div className="text-[11px] font-black uppercase tracking-[0.35em] text-white/70">{t('Your year')} · {NY_YEAR - 1}</div>
+            <div className="title mt-1 text-[2.6rem] leading-[0.95]">Nightfalls <span style={{ background: 'linear-gradient(90deg, #ffd98a, #ff8ac8 45%, #b48cff 75%, #7cc4ff)', WebkitBackgroundClip: 'text', color: 'transparent' }}>Wrapped</span></div>
+            <p className="mt-2 text-[13px] text-white/75">{t('Every game, every wish, every flight to the moon. A look back, with a picture to share.')}</p>
+            <div className="mt-3 flex flex-wrap gap-1.5 text-[12px] font-bold">
+              {['🔪', '🌙', '✦', '🎁', '🏆'].map((e, k) => <motion.span key={k} className="rounded-full bg-white/10 px-2.5 py-1" animate={{ y: [0, -4, 0] }} transition={{ duration: 2.4, repeat: Infinity, delay: k * 0.25 }}>{e}</motion.span>)}
+            </div>
+            <button type="button" data-ny-story onClick={() => { sfx.click(); setStory(true); }} className="mt-4 w-full rounded-[14px] py-3.5 text-[16px] font-black text-[#1a0f2a]" style={{ background: 'linear-gradient(90deg, #ffd98a, #ff8ac8 45%, #b48cff 75%, #7cc4ff)', boxShadow: '0 0 30px rgba(255,138,200,0.35)' }}>▶ {t('Watch my Wrapped')}</button>
+          </div>
         </section>
 
         {/* the year-end exchange */}
@@ -132,114 +138,280 @@ export function NewYear() {
   );
 }
 
-/* ------------------------------------------------------------ the story of the year */
-interface Slide { bg: string; render: (r: YearRecap) => React.ReactNode }
-const Big = ({ n, label, c = '#fff' }: { n: number | string; label: string; c?: string }) => (
-  <div className="text-center">
-    <motion.div initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 140, damping: 12, delay: 0.2 }} className="title text-[clamp(4rem,22vw,7rem)] leading-none tabular-nums" style={{ color: c, textShadow: `0 0 30px ${c}66` }}>{typeof n === 'number' ? n.toLocaleString('id-ID') : n}</motion.div>
-    <div className="mt-1 text-[15px] text-white/80">{label}</div>
-  </div>
+/* ------------------------------------------------------------ Nightfalls Wrapped: the story of the year
+ * Told like a story: each slide sets up a line, then the number counts up. Hold to pause, tap the left side to go
+ * back, the right side to go on. It ends on a card with everything at once and a picture to share. */
+const WRAP_GRAD = 'linear-gradient(90deg, #ffd98a, #ff8ac8 45%, #b48cff 75%, #7cc4ff)';
+interface Slide { key: string; a: string; b: string; base: string; render: (r: YearRecap) => React.ReactNode }
+
+/** a number that counts up once its slide shows */
+function CountUp({ to, delay = 0.35, dur = 1.5, suffix = '' }: { to: number; delay?: number; dur?: number; suffix?: string }) {
+  const calm = useCalm();
+  const [v, setV] = useState(calm ? to : 0);
+  useEffect(() => {
+    if (calm || to <= 0) { setV(to); return; }
+    let raf = 0;
+    const start = performance.now() + delay * 1000;
+    const step = (now: number) => {
+      const k = Math.min(1, Math.max(0, (now - start) / (dur * 1000)));
+      setV(Math.round(to * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [to, calm]);
+  return <>{v.toLocaleString('id-ID')}{suffix}</>;
+}
+
+/** the slide's sky: two slow glowing blobs and a few stars */
+const STARS = Array.from({ length: 26 }, (_, i) => ({ x: (i * 37.7) % 100, y: (i * 61.3) % 100, s: 1 + (i % 3), d: (i % 5) * 0.7 }));
+function Sky({ a, b, base }: { a: string; b: string; base: string }) {
+  const calm = useCalm();
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" style={{ background: base, transition: 'background 0.7s' }}>
+      <motion.div className="absolute -left-[20%] -top-[15%] h-[70vmax] w-[70vmax] rounded-full opacity-60 blur-[80px]" style={{ background: a }} animate={calm ? undefined : { x: ['0%', '18%', '0%'], y: ['0%', '12%', '0%'] }} transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }} />
+      <motion.div className="absolute -bottom-[20%] -right-[20%] h-[65vmax] w-[65vmax] rounded-full opacity-50 blur-[90px]" style={{ background: b }} animate={calm ? undefined : { x: ['0%', '-15%', '0%'], y: ['0%', '-10%', '0%'] }} transition={{ duration: 17, repeat: Infinity, ease: 'easeInOut' }} />
+      {STARS.map((s, i) => (
+        <motion.span key={i} className="absolute rounded-full bg-white" style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.s, height: s.s }} animate={calm ? { opacity: 0.5 } : { opacity: [0.15, 0.9, 0.15] }} transition={{ duration: 3 + s.d, repeat: Infinity, delay: s.d }} />
+      ))}
+    </div>
+  );
+}
+
+/** a small line that sets up what comes next */
+const Hook = ({ children, d = 0.1 }: { children: React.ReactNode; d?: number }) => (
+  <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: d, duration: 0.5 }} className="text-center text-[13px] font-bold uppercase tracking-[0.35em] text-white/70">{children}</motion.div>
 );
-const Line = ({ children, d = 0.6 }: { children: React.ReactNode; d?: number }) => (
+const Big = ({ children, c = '#fff', d = 0.3 }: { children: React.ReactNode; c?: string; d?: number }) => (
+  <motion.div initial={{ scale: 0.4, opacity: 0, filter: 'blur(12px)' }} animate={{ scale: 1, opacity: 1, filter: 'blur(0px)' }} transition={{ type: 'spring', stiffness: 130, damping: 13, delay: d }} className="title mt-3 text-center text-[clamp(4.2rem,24vw,8rem)] leading-none tabular-nums" style={{ color: c, textShadow: `0 0 40px ${c}88` }}>{children}</motion.div>
+);
+const Line = ({ children, d = 0.9 }: { children: React.ReactNode; d?: number }) => (
   <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: d }} className="mt-3 text-center text-[16px] text-white/85">{children}</motion.div>
 );
+/** a bar that fills to a share */
+const Bar = ({ k, c, d = 1.1 }: { k: number; c: string; d?: number }) => (
+  <div className="mx-auto mt-2 h-3 w-full max-w-[280px] overflow-hidden rounded-full bg-white/15">
+    <motion.div className="h-full rounded-full" style={{ background: c, boxShadow: `0 0 14px ${c}` }} initial={{ width: '0%' }} animate={{ width: `${Math.round(Math.max(0, Math.min(1, k)) * 100)}%` }} transition={{ delay: d, duration: 1.2, ease: 'easeOut' }} />
+  </div>
+);
+const Chip = ({ children, d = 1.2 }: { children: React.ReactNode; d?: number }) => (
+  <motion.span initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: d, type: 'spring', stiffness: 200, damping: 14 }} className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[13px] font-bold backdrop-blur">{children}</motion.span>
+);
+const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0);
 
 function YearStory({ onClose, name, avatar, photo, frame }: { onClose: () => void; name: string; avatar: number; photo?: string; frame?: string }) {
   const r = yearRecap();
+  const year = NY_YEAR - 1;
   const rarest = r.rarest ? itemById(r.rarest.id) : undefined;
+  const rareColor = r.rarest ? (r.rarest.rarity === 'mythical' ? '#ff8a9a' : RARITY[r.rarest.rarity as 'legendary']?.color ?? '#fff') : '#fff';
+  const topMafia = r.mafia >= r.uc;
   const slides: Slide[] = [
-    { bg: 'radial-gradient(80% 60% at 50% 30%, #3a2a7a, #0a0820)', render: () => (
+    { key: 'intro', a: '#6a3cff', b: '#ff5fa8', base: '#0a0820', render: () => (
       <div className="text-center">
-        <motion.div initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="mx-auto mb-5 w-fit"><Avatar index={avatar} photo={photo} frame={frame} size={96} /></motion.div>
-        <div className="text-[13px] uppercase tracking-[0.4em] text-white/60">{name || t('Detective')}</div>
-        <div className="title mt-2 text-[clamp(2.4rem,11vw,3.6rem)] leading-none">{t('Your {y} in Nightfalls', { y: NY_YEAR - 1 })}</div>
-        <Line d={0.8}>{t('Let’s look back.')}</Line>
+        <motion.div initial={{ scale: 0.4, opacity: 0, rotate: -20 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 110, damping: 12 }} className="relative mx-auto mb-6 w-fit">
+          <motion.span aria-hidden className="absolute -inset-3 rounded-full" style={{ background: 'conic-gradient(from 0deg, #ffd98a, #ff8ac8, #b48cff, #7cc4ff, #ffd98a)', filter: 'blur(6px)', opacity: 0.85 }} animate={{ rotate: 360 }} transition={{ duration: 6, repeat: Infinity, ease: 'linear' }} />
+          <span className="relative block"><Avatar index={avatar} photo={photo} frame={frame} size={104} /></span>
+        </motion.div>
+        <Hook d={0.4}>{name || t('Detective')}</Hook>
+        <motion.div initial={{ opacity: 0, letterSpacing: '0.6em' }} animate={{ opacity: 1, letterSpacing: '0.18em' }} transition={{ delay: 0.6, duration: 1 }} className="mt-4 text-[15px] font-black uppercase text-white/90">Nightfalls</motion.div>
+        <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.9, type: 'spring', stiffness: 120, damping: 14 }} className="title text-[clamp(3.4rem,17vw,5.6rem)] leading-[0.9]" style={{ background: WRAP_GRAD, backgroundSize: '200% 100%', WebkitBackgroundClip: 'text', color: 'transparent', filter: 'drop-shadow(0 0 24px rgba(255,138,200,0.45))' }}>Wrapped</motion.div>
+        <motion.div initial={{ opacity: 0, scale: 1.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 1.3, duration: 0.6 }} className="title text-[clamp(2.6rem,12vw,4rem)] leading-none text-white">{year}</motion.div>
+        <Line d={1.9}>{t('Ready to see your year?')}</Line>
       </div>) },
-    { bg: 'radial-gradient(80% 60% at 50% 30%, #6a0a1a, #120206)', render: (y) => (
+    { key: 'games', a: '#ff3a5a', b: '#ff9a3a', base: '#140208', render: (y) => (
       <div>
-        <Big n={y.games} label={t('games played')} c="#ff8a96" />
-        <Line>{t('{w} wins · {o} online', { w: y.wins, o: y.online })}</Line>
-        <Line d={0.9}>🔪 {t('Mafia')} ×{y.mafia} · 🕵️ {t('Undercover')} ×{y.uc}</Line>
-        {y.roles > 0 && <Line d={1.2}>{t('{n} different Mafia roles tried', { n: y.roles })}</Line>}
-      </div>) },
-    { bg: 'radial-gradient(80% 60% at 50% 30%, #2a4a9a, #050a1a)', render: (y) => (
-      <div className="text-center">
-        <Big n={y.pulls} label={t('wishes made')} c="#9fd8ff" />
-        <Line>{t('{n} skins collected', { n: y.owned })}</Line>
-        {y.rarest && (
-          <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 1 }} className="mt-6">
-            {rarest && !rarest.slot && <div className="mx-auto mb-8 mt-8 w-fit"><Avatar index={avatar} photo={photo} frame={rarest.id} size={80} ring={false} /></div>}
-            <div className="text-[12px] uppercase tracking-[0.3em]" style={{ color: y.rarest.rarity === 'mythical' ? '#ff8a9a' : RARITY[y.rarest.rarity as 'legendary'].color }}>{t('Rarest find')} · {t(RARITY[y.rarest.rarity as 'legendary'].name)}</div>
-            <div className="title mt-1 text-[1.8rem]">{t(y.rarest.name)}</div>
+        <Hook>{t('This year you played')}</Hook>
+        <Big c="#ff8a96"><CountUp to={y.games} /></Big>
+        <Line d={1.4}>{t('games of Nightfalls')}</Line>
+        {y.games > 0 && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.9 }} className="mt-6 text-center">
+            <div className="text-[13px] text-white/70">{t('You won {p}% of them', { p: pct(y.wins, y.games) })}</div>
+            <Bar k={y.wins / Math.max(1, y.games)} c="#ffd24a" d={2} />
+            {y.online > 0 && <div className="mt-3 text-[13px] text-white/70">🌐 {t('{n} played online with friends', { n: y.online })}</div>}
           </motion.div>
         )}
       </div>) },
-    { bg: 'radial-gradient(80% 60% at 50% 20%, #2a3a6a, #06081a)', render: (y) => (
-      <div>
-        <Big n={`${y.deepBest.toLocaleString('id-ID')} m`} label={t('Luna’s highest flight')} c="#cfe3ff" />
-        <Line>{t('{n} days flown', { n: y.deepDays })}</Line>
-        <Line d={0.9}>🔍 {t('{n} cases solved', { n: y.cases })}</Line>
-      </div>) },
-    { bg: 'radial-gradient(80% 60% at 50% 30%, #1f7a3a, #06140c)', render: (y) => (
-      <div>
-        <Big n={`${y.advent}/25`} label={t('advent doors opened')} c="#ffd98a" />
-        <Line>🍪 {t('{n} gingerbread left', { n: y.candy })}</Line>
-      </div>) },
-    { bg: 'radial-gradient(80% 60% at 50% 30%, #7a4a0a, #140a02)', render: (y) => (
+    { key: 'mode', a: '#a0143a', b: '#3a4aff', base: '#0c0414', render: (y) => (
       <div className="text-center">
-        <div className="text-[13px] uppercase tracking-[0.4em] text-white/60">{t('Your title for {y}', { y: NY_YEAR - 1 })}</div>
-        <motion.div initial={{ scale: 0.6, opacity: 0, rotate: -6 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 120, damping: 10, delay: 0.3 }} className="title mt-3 text-[clamp(2.4rem,11vw,3.6rem)] leading-none" style={{ color: GOLD, textShadow: '0 0 30px rgba(255,210,74,0.5)' }}>{t(y.title)}</motion.div>
-        <Line d={1}>{t('See you in {y}!', { y: NY_YEAR })}</Line>
-        <motion.button initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.4 }} type="button" data-ny-share onClick={(e) => { e.stopPropagation(); void shareYear(y, name); }} className="mt-6 rounded-full px-6 py-3 text-[15px] font-bold text-[#2a1a04]" style={{ background: GOLD }}>📤 {t('Share my year')}</motion.button>
+        <Hook>{t('Your favourite game')}</Hook>
+        <motion.div initial={{ scale: 0.3, opacity: 0, rotate: topMafia ? -25 : 25 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 140, damping: 10, delay: 0.4 }} className="mt-4 text-[5rem] leading-none">{topMafia ? '🔪' : '🕵️'}</motion.div>
+        <Big c={topMafia ? '#ff6b78' : '#7cc4ff'} d={0.7}>{topMafia ? t('Mafia') : t('Undercover')}</Big>
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.4 }} className="mx-auto mt-6 max-w-[300px]">
+          <div className="flex justify-between text-[12px] font-bold text-white/75"><span>🔪 {t('Mafia')} ×{y.mafia}</span><span>🕵️ {t('Undercover')} ×{y.uc}</span></div>
+          <div className="mt-1.5 flex h-3 overflow-hidden rounded-full bg-white/15">
+            <motion.div style={{ background: '#ff6b78' }} initial={{ width: '0%' }} animate={{ width: `${pct(y.mafia, y.mafia + y.uc)}%` }} transition={{ delay: 1.6, duration: 1.1 }} />
+            <motion.div style={{ background: '#7cc4ff' }} initial={{ width: '0%' }} animate={{ width: `${y.mafia + y.uc ? 100 - pct(y.mafia, y.mafia + y.uc) : 0}%` }} transition={{ delay: 1.6, duration: 1.1 }} />
+          </div>
+        </motion.div>
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          {y.roles > 0 && <Chip d={2.1}>🎭 {t('{n} roles tried', { n: y.roles })}</Chip>}
+          {y.bestStreak > 1 && <Chip d={2.3}>🔥 {t('{n} wins in a row', { n: y.bestStreak })}</Chip>}
+        </div>
+      </div>) },
+    { key: 'wishes', a: '#2a6aff', b: '#b48cff', base: '#04081a', render: (y) => (
+      <div className="text-center">
+        <Hook>{t('You made a wish')}</Hook>
+        <Big c="#9fd8ff"><CountUp to={y.pulls} /></Big>
+        <Line d={1.4}>{t('times under the stars')}</Line>
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <Chip d={1.8}>🖼️ {t('{n} skins collected', { n: y.owned })}</Chip>
+          {y.mythicals > 0 && <Chip d={2}>✦ {t('{n} Mythical', { n: y.mythicals })}</Chip>}
+        </div>
+      </div>) },
+    ...(r.rarest ? [{ key: 'rarest', a: rareColor, b: '#ffd98a', base: '#0e0612', render: (y: YearRecap) => (
+      <div className="text-center">
+        <Hook>{t('And your rarest find was…')}</Hook>
+        <motion.div initial={{ scale: 0, rotate: -180, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ delay: 1, type: 'spring', stiffness: 90, damping: 11 }} className="relative mx-auto mt-10 w-fit">
+          <motion.span aria-hidden className="absolute left-1/2 top-1/2 h-[260px] w-[260px] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: `radial-gradient(circle, ${rareColor}aa, transparent 65%)` }} animate={{ scale: [0.9, 1.15, 0.9] }} transition={{ duration: 2.4, repeat: Infinity }} />
+          <motion.span aria-hidden className="absolute left-1/2 top-1/2 h-[300px] w-[300px] -translate-x-1/2 -translate-y-1/2" style={{ background: `repeating-conic-gradient(from 0deg, ${rareColor}55 0deg 6deg, transparent 6deg 20deg)`, maskImage: 'radial-gradient(circle, black 30%, transparent 70%)', WebkitMaskImage: 'radial-gradient(circle, black 30%, transparent 70%)' }} animate={{ rotate: 360 }} transition={{ duration: 20, repeat: Infinity, ease: 'linear' }} />
+          <span className="relative block p-6">
+            {rarest && !rarest.slot ? <Avatar index={avatar} photo={photo} frame={rarest.id} size={96} ring={false} /> : <span className="block text-[4rem]">✦</span>}
+          </span>
+        </motion.div>
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.8 }} className="mt-8">
+          <div className="text-[12px] font-black uppercase tracking-[0.35em]" style={{ background: RARITY_GRADIENT[y.rarest!.rarity as 'legendary'] ?? rareColor, WebkitBackgroundClip: 'text', color: 'transparent' }}>{t(RARITY[y.rarest!.rarity as 'legendary']?.name ?? '')}</div>
+          <div className="title mt-1 text-[clamp(2rem,9vw,2.8rem)] leading-tight">{t(y.rarest!.name)}</div>
+        </motion.div>
+      </div>) }] : []),
+    { key: 'luna', a: '#3a5aaa', b: '#cfe3ff', base: '#050818', render: (y) => (
+      <div className="text-center">
+        <motion.div initial={{ y: 120, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 1.6, ease: 'easeOut' }} className="mx-auto mb-2 h-16 w-16 rounded-full" style={{ background: 'radial-gradient(circle at 35% 35%, #fffbe8, #e8dcae 55%, #b8a878)', boxShadow: '0 0 60px rgba(255,245,200,0.6)' }} />
+        <Hook d={0.5}>{t('Luna flew as high as')}</Hook>
+        <Big c="#e6f0ff" d={0.7}><CountUp to={y.deepBest} delay={0.8} suffix=" m" /></Big>
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <Chip d={1.8}>🌙 {t('{n} days flown', { n: y.deepDays })}</Chip>
+          <Chip d={2}>🔍 {t('{n} cases solved', { n: y.cases })}</Chip>
+          {y.heists > 0 && <Chip d={2.2}>💰 {t('{n} heists', { n: y.heists })}</Chip>}
+        </div>
+      </div>) },
+    { key: 'advent', a: '#1f8a3a', b: '#d0142c', base: '#04100a', render: (y) => (
+      <div className="text-center">
+        <Hook>{t('This December you opened')}</Hook>
+        <Big c="#ffd98a">{y.advent}<span className="text-[0.4em] text-white/60">/25</span></Big>
+        <Line d={1.1}>{t('advent doors')}</Line>
+        <div className="mx-auto mt-5 grid w-fit grid-cols-5 gap-1.5">
+          {Array.from({ length: 25 }, (_, i) => (
+            <motion.span key={i} className="h-5 w-5 rounded-[5px]" style={{ background: i < y.advent ? '#ffd98a' : 'rgba(255,255,255,0.12)', boxShadow: i < y.advent ? '0 0 8px #ffd98a' : undefined }} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.3 + i * 0.04 }} />
+          ))}
+        </div>
+        {y.candy > 0 && <Line d={2.6}>🍪 {t('{n} gingerbread left', { n: y.candy })}</Line>}
+      </div>) },
+    { key: 'title', a: '#ff9a3a', b: '#ffd24a', base: '#140a02', render: (y) => (
+      <div className="text-center">
+        <Hook>{t('So your title for {y} is', { y: year })}</Hook>
+        <motion.div initial={{ scale: 0.2, opacity: 0, rotate: -8 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 110, damping: 9, delay: 1.1 }} className="title mt-6 text-[clamp(2.6rem,12vw,4rem)] leading-[1.02]" style={{ color: GOLD, textShadow: '0 0 40px rgba(255,210,74,0.6)' }}>{t(y.title)}</motion.div>
+        <motion.div initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 1.7, duration: 0.7 }} className="mx-auto mt-5 h-[2px] w-40" style={{ background: WRAP_GRAD }} />
+      </div>) },
+    { key: 'card', a: '#6a3cff', b: '#ff8ac8', base: '#08061a', render: (y) => (
+      <div className="text-center">
+        <motion.div initial={{ y: 40, opacity: 0, rotateX: 30 }} animate={{ y: 0, opacity: 1, rotateX: 0 }} transition={{ type: 'spring', stiffness: 100, damping: 14 }} className="relative overflow-hidden rounded-[24px] border border-white/20 p-5 text-left" style={{ background: 'linear-gradient(160deg, rgba(255,255,255,0.14), rgba(255,255,255,0.04))', backdropFilter: 'blur(10px)', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }} data-wrap-card>
+          <div aria-hidden className="absolute inset-x-0 top-0 h-1" style={{ background: WRAP_GRAD }} />
+          <div className="flex items-center gap-3">
+            <Avatar index={avatar} photo={photo} frame={frame} size={52} />
+            <div className="min-w-0">
+              <div className="truncate text-[15px] font-bold">{name || t('Detective')}</div>
+              <div className="text-[11px] font-black uppercase tracking-[0.25em]" style={{ background: WRAP_GRAD, WebkitBackgroundClip: 'text', color: 'transparent' }}>Nightfalls Wrapped {year}</div>
+            </div>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            {([[y.games, t('games played')], [y.wins, t('wins')], [y.pulls, t('wishes made')], [y.owned, t('skins collected')], [`${y.deepBest.toLocaleString('id-ID')} m`, t('Luna’s highest flight')], [`${y.advent}/25`, t('advent doors opened')]] as [number | string, string][]).map(([n, l], i) => (
+              <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 + i * 0.08 }} className="rounded-[14px] bg-black/25 px-3 py-2">
+                <div className="title text-[1.6rem] leading-none tabular-nums">{typeof n === 'number' ? n.toLocaleString('id-ID') : n}</div>
+                <div className="mt-0.5 text-[11px] text-white/65">{l}</div>
+              </motion.div>
+            ))}
+          </div>
+          <div className="mt-4 text-[10px] font-bold uppercase tracking-[0.3em] text-white/55">{t('Your title for {y}', { y: year })}</div>
+          <div className="title text-[1.5rem] leading-tight" style={{ color: GOLD }}>{t(y.title)}</div>
+        </motion.div>
+        <motion.button initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 1 }} type="button" data-ny-share onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); void shareYear(y, name); }} className="mt-5 rounded-full px-7 py-3 text-[15px] font-bold text-[#1a0f2a]" style={{ background: WRAP_GRAD, boxShadow: '0 0 30px rgba(255,138,200,0.45)' }}>📤 {t('Share my year')}</motion.button>
+        <Line d={1.3}>{t('See you in {y}!', { y: NY_YEAR })}</Line>
       </div>) }
   ];
   const [i, setI] = useState(0);
-  const next = () => (i < slides.length - 1 ? setI(i + 1) : onClose());
-  useEffect(() => { if (i === slides.length - 1) return; const id = setTimeout(next, 5200); return () => clearTimeout(id); }, [i]);
+  const [held, setHeld] = useState(false);
+  const lastI = slides.length - 1;
+  const go = (n: number) => {
+    if (n > lastI) { onClose(); return; }
+    const k = Math.max(0, n);
+    if (k !== i) { sfx.whoosh?.(); if (slides[k].key === 'title' || slides[k].key === 'rarest') setTimeout(() => sfx.reveal?.(), 900); }
+    setI(k);
+  };
+  const ms = slides[i].key === 'intro' ? 4200 : slides[i].key === 'rarest' || slides[i].key === 'title' ? 5600 : 6000;
+  // how far this slide has run; holding stops the clock
+  const [run, setRun] = useState(0);
+  useEffect(() => { setRun(0); }, [i]);
+  useEffect(() => {
+    if (i === lastI || held) return;
+    const id = setInterval(() => setRun((v) => v + 100), 100);
+    return () => clearInterval(id);
+  }, [i, held]);
+  useEffect(() => { if (i < lastI && run >= ms) go(i + 1); }, [run]);
+  const s = slides[i];
   return (
-    <motion.div className="fixed inset-0 z-[90] flex flex-col text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ background: slides[i].bg, transition: 'background 0.6s' }} onClick={next} data-story-slide={i}>
-      <div className="flex gap-1 px-3 pt-3">
-        {slides.map((_, k) => <div key={k} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/25"><motion.div key={`${k}-${i}`} className="h-full bg-white" initial={{ width: k < i ? '100%' : '0%' }} animate={{ width: k < i ? '100%' : k === i ? '100%' : '0%' }} transition={{ duration: k === i && i < slides.length - 1 ? 5.2 : 0, ease: 'linear' }} /></div>)}
+    <motion.div className="fixed inset-0 z-[90] flex select-none flex-col text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} data-story-slide={i}
+      onPointerDown={() => setHeld(true)} onPointerUp={(e) => { setHeld(false); const w = (e.currentTarget as HTMLElement).clientWidth; go(e.clientX < w * 0.3 ? i - 1 : i + 1); }} onPointerLeave={() => setHeld(false)} onPointerCancel={() => setHeld(false)}>
+      <Sky a={s.a} b={s.b} base={s.base} />
+      {(s.key === 'title' || s.key === 'card') && <Fireworks key={s.key} rate={0.35} burst={2} z={0} className="absolute inset-0 opacity-60" />}
+      <div className="relative z-10 flex gap-1 px-3 pt-3">
+        {slides.map((sl, k) => (
+          <div key={sl.key} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/25">
+            <div className="h-full bg-white" style={{ width: `${k < i || (k === i && i === lastI) ? 100 : k === i ? Math.min(100, (run / ms) * 100) : 0}%`, transition: k === i && run > 0 ? 'width 0.1s linear' : 'none' }} />
+          </div>
+        ))}
       </div>
-      <button type="button" onClick={(e) => { e.stopPropagation(); onClose(); }} className="absolute right-3 top-6 rounded-full bg-black/30 px-3 py-1 text-[13px]">✕</button>
-      <div className="flex flex-1 items-center justify-center px-6">
-        <AnimatePresence mode="wait"><motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.4 }} className="w-full max-w-md">{slides[i].render(r)}</motion.div></AnimatePresence>
+      <div className="relative z-10 flex items-center justify-between px-4 pt-3">
+        <span className="text-[11px] font-black uppercase tracking-[0.3em]" style={{ background: WRAP_GRAD, WebkitBackgroundClip: 'text', color: 'transparent' }}>Nightfalls Wrapped</span>
+        <button type="button" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onClose(); }} className="rounded-full bg-black/30 px-3 py-1 text-[13px]">✕</button>
       </div>
-      {i === slides.length - 1 && <Fireworks rate={0.6} burst={3} z={0} className="absolute inset-0 opacity-50" />}
-      <div className="pb-6 text-center text-[11px] uppercase tracking-[0.3em] text-white/45">{t('Tap to continue')}</div>
+      <div className="relative z-10 flex flex-1 items-center justify-center px-6" style={{ perspective: 900 }}>
+        <AnimatePresence mode="wait"><motion.div key={s.key} initial={{ opacity: 0, y: 30, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -30, scale: 1.03 }} transition={{ duration: 0.45 }} className="w-full max-w-md">{s.render(r)}</motion.div></AnimatePresence>
+      </div>
+      <div className="relative z-10 pb-6 text-center text-[11px] uppercase tracking-[0.3em] text-white/45">{held ? t('Paused') : i === lastI ? t('Tap to close') : t('Tap to continue · hold to pause')}</div>
     </motion.div>
   );
 }
+
 /** The year as a story-sized picture to share. */
 async function shareYear(y: YearRecap, name: string) {
   const W = 1080, H = 1920;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'); if (!g) return;
-  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#2a1a5a'); bg.addColorStop(0.6, '#0a0820'); bg.addColorStop(1, '#140a02');
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#2a1260'); bg.addColorStop(0.55, '#0a0820'); bg.addColorStop(1, '#2a0a24');
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  // fireworks dots
-  const cols = ['#ff4d5a', '#ffd24a', '#4dd68a', '#5ab4ff', '#ff8af0'];
-  for (let b = 0; b < 4; b++) { const cx = 180 + b * 240, cy = 200 + (b % 2) * 120; for (let i = 0; i < 40; i++) { const a = (i / 40) * Math.PI * 2, rr = 60 + (i % 3) * 25; g.fillStyle = cols[(b + i) % 5]; g.globalAlpha = 0.7; g.beginPath(); g.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 4, 0, Math.PI * 2); g.fill(); } }
+  // two glows
+  const glow = (x: number, yy: number, r: number, col: string) => { const rg = g.createRadialGradient(x, yy, 0, x, yy, r); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(0, 0, W, H); };
+  glow(180, 260, 620, 'rgba(255,95,168,0.35)'); glow(940, 1500, 700, 'rgba(124,196,255,0.28)');
+  // stars
+  for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,255,255,${0.2 + (i % 5) * 0.15})`; g.beginPath(); g.arc((i * 377) % W, (i * 613) % H, 1 + (i % 3), 0, Math.PI * 2); g.fill(); }
+  // a firework over the title
+  const cols = ['#ffd98a', '#ff8ac8', '#b48cff', '#7cc4ff'];
+  for (let b = 0; b < 3; b++) { const cx = 220 + b * 320, cy = 190 + (b % 2) * 70; for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2, rr = 50 + (i % 4) * 22; g.fillStyle = cols[(b + i) % 4]; g.globalAlpha = 0.75; g.beginPath(); g.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 4, 0, Math.PI * 2); g.fill(); } }
   g.globalAlpha = 1; g.textAlign = 'center';
-  g.fillStyle = 'rgba(255,255,255,0.7)'; g.font = '600 34px system-ui, sans-serif'; g.fillText(`${name || ''} · NIGHTFALLS`, W / 2, 470);
-  g.fillStyle = '#ffd98a'; g.font = '900 120px system-ui, sans-serif'; g.fillText(t('Your {y}', { y: NY_YEAR - 1 }).toUpperCase(), W / 2, 610);
+  const grad = g.createLinearGradient(140, 0, W - 140, 0); grad.addColorStop(0, '#ffd98a'); grad.addColorStop(0.45, '#ff8ac8'); grad.addColorStop(0.75, '#b48cff'); grad.addColorStop(1, '#7cc4ff');
+  g.fillStyle = 'rgba(255,255,255,0.75)'; g.font = '700 36px system-ui, sans-serif'; g.fillText(`${(name || '').toUpperCase()}${name ? '  ·  ' : ''}NIGHTFALLS`, W / 2, 430);
+  g.fillStyle = grad; g.font = '900 170px system-ui, sans-serif'; g.fillText('WRAPPED', W / 2, 590);
+  g.fillStyle = '#fff'; g.font = '900 110px system-ui, sans-serif'; g.fillText(String(NY_YEAR - 1), W / 2, 710);
   const rows: [string, string][] = [
     [y.games.toLocaleString('id-ID'), t('games played')], [y.wins.toLocaleString('id-ID'), t('wins')], [y.pulls.toLocaleString('id-ID'), t('wishes made')],
     [y.owned.toLocaleString('id-ID'), t('skins collected')], [`${y.deepBest.toLocaleString('id-ID')} m`, t('Luna’s highest flight')], [`${y.advent}/25`, t('advent doors opened')]
   ];
+  const round = (x: number, yy: number, w: number, h: number, rad: number) => { g.beginPath(); g.moveTo(x + rad, yy); g.arcTo(x + w, yy, x + w, yy + h, rad); g.arcTo(x + w, yy + h, x, yy + h, rad); g.arcTo(x, yy + h, x, yy, rad); g.arcTo(x, yy, x + w, yy, rad); g.closePath(); };
   rows.forEach(([n, l], i) => {
-    const x = i % 2 ? W * 0.72 : W * 0.28, yy = 800 + Math.floor(i / 2) * 230;
-    g.fillStyle = '#fff'; g.font = '900 96px system-ui, sans-serif'; g.fillText(n, x, yy);
-    g.fillStyle = 'rgba(255,255,255,0.7)'; g.font = '500 32px system-ui, sans-serif'; g.fillText(l, x, yy + 50);
+    const cx = i % 2 ? W * 0.735 : W * 0.265, top = 800 + Math.floor(i / 2) * 230;
+    g.fillStyle = 'rgba(255,255,255,0.09)'; round(cx - 220, top, 440, 200, 36); g.fill();
+    g.fillStyle = '#fff'; g.font = '900 86px system-ui, sans-serif'; g.fillText(n, cx, top + 110);
+    g.fillStyle = 'rgba(255,255,255,0.7)'; g.font = '500 30px system-ui, sans-serif'; g.fillText(l, cx, top + 160);
   });
-  g.fillStyle = 'rgba(255,255,255,0.6)'; g.font = '600 32px system-ui, sans-serif'; g.fillText(t('Your title for {y}', { y: NY_YEAR - 1 }).toUpperCase(), W / 2, 1560);
-  g.fillStyle = '#ffd98a'; g.font = '900 78px system-ui, sans-serif'; g.fillText(t(y.title), W / 2, 1650);
+  g.fillStyle = 'rgba(255,255,255,0.6)'; g.font = '700 32px system-ui, sans-serif'; g.fillText(t('Your title for {y}', { y: NY_YEAR - 1 }).toUpperCase(), W / 2, 1560);
+  g.fillStyle = '#ffd98a'; g.font = '900 80px system-ui, sans-serif'; g.fillText(t(y.title), W / 2, 1655);
+  g.fillStyle = grad; g.fillRect(W / 2 - 120, 1700, 240, 5);
   g.fillStyle = 'rgba(255,255,255,0.5)'; g.font = '500 30px system-ui, sans-serif'; g.fillText('nightfalls.my.id', W / 2, H - 60);
   const blob: Blob | null = await new Promise((res) => c.toBlob(res, 'image/png'));
   if (!blob) return;
-  const file = new File([blob], `nightfalls-${NY_YEAR - 1}.png`, { type: 'image/png' });
+  const file = new File([blob], `nightfalls-wrapped-${NY_YEAR - 1}.png`, { type: 'image/png' });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
-  try { if (nav.canShare?.({ files: [file] })) { await nav.share({ files: [file], title: 'Nightfalls', text: 'nightfalls.my.id' }); return; } } catch { return; }
+  try { if (nav.canShare?.({ files: [file] })) { await nav.share({ files: [file], title: 'Nightfalls Wrapped', text: 'nightfalls.my.id' }); return; } } catch { return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast(t('Picture saved'), 'success');
@@ -258,12 +430,12 @@ export function NewYearLayer({ inGame }: { inGame: boolean }) {
       return () => clearTimeout(id);
     }
   }, [inGame]);
-  useEffect(() => { if (!show) return; sfx.wishFanfare?.(4); const id = setTimeout(() => setShow(false), 9000); return () => clearTimeout(id); }, [show]);
+  useEffect(() => { if (!show) return; sfx.wishFanfare?.(4); const id = setTimeout(() => setShow(false), 11000); return () => clearTimeout(id); }, [show]);
   return (
     <AnimatePresence>
       {show && (
         <motion.div data-ny-layer className="fixed inset-0 z-[150] flex items-center justify-center bg-black/55" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.8 }} onClick={() => setShow(false)}>
-          <Fireworks rate={2.2} burst={10} z={0} className="absolute inset-0" />
+          <Fireworks rate={0.9} burst={4} z={0} className="absolute inset-0" />
           <motion.div className="relative text-center text-white" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 110, damping: 11, delay: 0.4 }}>
             <div className="text-[13px] font-bold uppercase tracking-[0.5em]" style={{ color: GOLD }}>✦ {t('Happy New Year')} ✦</div>
             <div className="title text-[clamp(5rem,28vw,10rem)] leading-none" style={{ background: 'linear-gradient(180deg, #fff7d6, #ffd24a 50%, #ff8a3a)', WebkitBackgroundClip: 'text', color: 'transparent', filter: 'drop-shadow(0 0 30px rgba(255,190,90,0.6))' }}>{NY_YEAR}</div>
