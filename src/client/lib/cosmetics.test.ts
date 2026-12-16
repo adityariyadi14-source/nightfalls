@@ -405,5 +405,6 @@ describe('January 2027 limited banners: Sunkiss and Aether (Mafia cards), Ocean 
     expect(itemById('moth-seahorse')?.moth?.shape).toBe('seahorse');
     expect(itemById('moth-shrimp')?.moth?.shape).toBe('shrimp');
     expect(itemById('moth-werewolf')?.moth?.shape).toBe('werewolf');
+    expect(itemById('moth-vampire')?.moth?.shape).toBe('vampire');
   });
 });
