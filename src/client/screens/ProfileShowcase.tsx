@@ -152,6 +152,58 @@ function SkinView({ item, avatar, photo, size, still }: { item: FlexItem; avatar
   return still ? <Still>{el}</Still> : el;
 }
 
+/* ------------------------------------------------------------ the stage, dressed for the rarest
+ * A Legendary gets a gold stage: a slow fan of gold rays, gold dust rising, a gilded rim on the pedestal.
+ * A Mythical gets the most: two sets of holographic rays turning against each other, an aurora, stars in orbit
+ * round the skin, prism shards drifting up and a holographic pedestal. Only transforms and opacity move
+ * (the compositor's work); the battery saver's Max holds them all still. */
+const HOLO = 'conic-gradient(from 0deg, #ff8fb1, #ffd36b, #7affd4, #7fb8ff, #c79bff, #ff8fb1)';
+function StageFx({ tier, size, bottom }: { tier: number; size: number; bottom: string }) {
+  if (tier < 3) return null;
+  const myth = tier === 4;
+  const R = size * 2.3;
+  const centre = { left: '50%', bottom: `calc(${bottom} + ${size * 0.12 + size * 0.95}px)`, width: R * 2, height: R * 2, marginLeft: -R, marginBottom: -R };
+  const rays = (colA: string, colB: string, cls: string, op: number, step: number) => (
+    <div className={`${cls} pointer-events-none absolute`} style={{ ...centre, opacity: op, background: `repeating-conic-gradient(${colA} 0deg ${step * 0.25}deg, transparent ${step * 0.25}deg ${step * 0.5}deg, ${colB} ${step * 0.5}deg ${step * 0.7}deg, transparent ${step * 0.7}deg ${step}deg)`, WebkitMaskImage: 'radial-gradient(closest-side, #000 18%, transparent 72%)', maskImage: 'radial-gradient(closest-side, #000 18%, transparent 72%)' }} />
+  );
+  const motes = Array.from({ length: myth ? 18 : 14 }, (_, k) => ({ x: 50 + Math.sin(k * 2.4) * (18 + (k % 5) * 6), d: 4 + (k % 5) * 0.9, dl: -(k * 0.73) % 5, s: 2 + (k % 3) }));
+  return (
+    <>
+      {/* a soft halo in the rarity's colours behind everything */}
+      <div className="pointer-events-none absolute" style={{ ...centre, background: myth ? 'radial-gradient(closest-side, rgba(255,143,177,0.38), rgba(127,184,255,0.18) 45%, transparent 75%)' : 'radial-gradient(closest-side, rgba(255,201,74,0.4), rgba(255,160,40,0.12) 45%, transparent 75%)' }} />
+      {myth && <div className="nf-rot90 pointer-events-none absolute" style={{ ...centre, opacity: 0.32, background: HOLO, WebkitMaskImage: 'radial-gradient(closest-side, #000 30%, transparent 70%)', maskImage: 'radial-gradient(closest-side, #000 30%, transparent 70%)' }} />}
+      {rays(myth ? 'rgba(255,170,210,0.55)' : 'rgba(255,214,120,0.6)', myth ? 'rgba(140,220,255,0.35)' : 'rgba(255,240,200,0.3)', 'nf-rot60', myth ? 0.9 : 0.85, 15)}
+      {myth && rays('rgba(200,160,255,0.4)', 'rgba(255,230,140,0.3)', 'nf-rot80r', 0.7, 22.5)}
+      {/* stars in orbit round the skin */}
+      {myth && (
+        <div className="nf-rot30 pointer-events-none absolute" style={{ ...centre, width: size * 2.2, height: size * 2.2, marginLeft: -size * 1.1, marginBottom: -size * 1.1 }}>
+          {Array.from({ length: 6 }, (_, k) => {
+            const a = (k / 6) * Math.PI * 2;
+            return <span key={k} className="absolute text-[14px] leading-none" style={{ left: `${50 + Math.cos(a) * 50}%`, top: `${50 + Math.sin(a) * 50}%`, transform: 'translate(-50%, -50%)', color: ['#ff8fb1', '#ffd36b', '#7affd4', '#7fb8ff', '#c79bff', '#fff'][k], textShadow: '0 0 8px currentColor' }}>✦</span>;
+          })}
+        </div>
+      )}
+      {/* gold dust, or prism shards, drifting up */}
+      {motes.map((m, k) => (
+        <span key={`m${k}`} className="nf-mote pointer-events-none absolute" style={{ left: `${m.x}%`, bottom: bottom, width: myth && k % 3 === 0 ? m.s + 3 : m.s, height: myth && k % 3 === 0 ? m.s + 3 : m.s, borderRadius: myth && k % 3 === 0 ? 1 : 999, rotate: myth ? '45deg' : undefined,
+          background: myth ? ['#ff8fb1', '#ffd36b', '#7affd4', '#7fb8ff', '#c79bff'][k % 5] : k % 3 ? '#ffd36b' : '#fff6d0', boxShadow: `0 0 6px ${myth ? '#ffb3d6' : '#ffc94a'}`, animationDuration: `${m.d}s`, animationDelay: `${m.dl}s` }} />
+      ))}
+    </>
+  );
+}
+/** the pedestal's rim: gold leaf, or a turning holographic band */
+function StageRim({ tier }: { tier: number }) {
+  if (tier < 3) return null;
+  const myth = tier === 4;
+  const ring = { WebkitMask: 'radial-gradient(closest-side, transparent 80%, #000 82%, #000 97%, transparent 99%)', mask: 'radial-gradient(closest-side, transparent 80%, #000 82%, #000 97%, transparent 99%)' } as React.CSSProperties;
+  return (
+    <>
+      <div className={`absolute inset-[4%] rounded-[50%] ${myth ? '' : ''}`} style={{ ...ring, background: myth ? HOLO : 'conic-gradient(from 30deg, #fff2b8, #c99a2e, #ffe08a, #8a5c12, #fff2b8, #c99a2e, #ffe08a, #fff2b8)', filter: myth ? 'saturate(1.3)' : undefined }} />
+      <div className="nf-glow absolute inset-[4%] rounded-[50%]" style={{ boxShadow: myth ? '0 0 34px rgba(255,143,177,0.7), 0 0 60px rgba(127,184,255,0.35)' : '0 0 34px rgba(255,201,74,0.7)' }} />
+    </>
+  );
+}
+
 /* ------------------------------------------------------------ the stage */
 function Stage({ items, sel, setSel, size, onFlex }: { items: FlexItem[]; sel: number; setSel: (n: number) => void; size: number; onFlex: () => void }) {
   const prefs = usePrefs();
@@ -159,6 +211,7 @@ function Stage({ items, sel, setSel, size, onFlex }: { items: FlexItem[]; sel: n
   const cur = items[sel];
   const def = cur ? itemById(cur.id) : undefined;
   const col = def ? RCOL[def.rarity] : '#9db8ff';
+  const tier = def ? (def.rarity === 'mythical' ? 4 : def.rarity === 'legendary' ? 3 : 0) : 0;
   const step = (d: number) => { if (items.length < 2) return; sfx.select(); setSel((sel + d + items.length) % items.length); };
   const short = typeof window !== 'undefined' && window.innerHeight < 520;
   const side = `flex ${short ? 'w-[44px] py-1.5' : 'w-[64px] py-2'} flex-col items-center gap-1 rounded-[12px] border border-white/10 bg-black/35 text-[10px] font-semibold text-white/85 backdrop-blur-sm transition active:scale-95`;
@@ -167,6 +220,8 @@ function Stage({ items, sel, setSel, size, onFlex }: { items: FlexItem[]; sel: n
       <div className="absolute inset-y-0 left-0" style={{ right: short ? 56 : 80 }}>
       {/* the spotlight from above */}
       <div className="nf-glow pointer-events-none absolute left-1/2 top-[-10%] h-[85%] w-[70%] -translate-x-1/2" style={{ background: `linear-gradient(180deg, ${col}55, ${col}10 70%, transparent)`, clipPath: 'polygon(42% 0, 58% 0, 100% 100%, 0 100%)', filter: 'blur(6px)' }} />
+      {/* Legendary and Mythical: rays, a halo, dust or shards, stars in orbit */}
+      <AnimatePresence>{tier >= 3 && <motion.div key={`fx-${cur?.id}`} className="pointer-events-none absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}><StageFx tier={tier} size={size} bottom={short ? '27%' : '17%'} /></motion.div>}</AnimatePresence>
       {/* the pedestal */}
       <div className="pointer-events-none absolute left-1/2 -translate-x-1/2" style={{ bottom: short ? '27%' : '17%', width: size * 2.6, height: size * 0.62 }}>
         <div className="absolute inset-0 rounded-[50%]" style={{ background: `radial-gradient(closest-side, ${col}66, ${col}18 60%, transparent)` }} />
@@ -174,6 +229,7 @@ function Stage({ items, sel, setSel, size, onFlex }: { items: FlexItem[]; sel: n
         <svg viewBox="0 0 200 50" className="absolute inset-0 h-full w-full">
           <ellipse className="nf-dash" cx="100" cy="25" rx="96" ry="22" fill="none" stroke={col} strokeOpacity="0.55" strokeWidth="1.2" strokeDasharray="6 10" />
         </svg>
+        <StageRim tier={tier} />
       </div>
       <AnimatePresence mode="wait">
         {cur ? (
@@ -192,10 +248,17 @@ function Stage({ items, sel, setSel, size, onFlex }: { items: FlexItem[]; sel: n
       <div className="absolute inset-x-0 bottom-[3%] z-10 flex flex-col items-center px-16 text-center">
         {def ? (
           <>
-            <div className="text-[11px] font-bold uppercase tracking-[0.25em]" style={{ color: col }}>{t(RARITY[def.rarity].name)}</div>
-            <div className="line-clamp-1 text-[clamp(16px,2.2vw,24px)] font-bold text-white drop-shadow">{t(def.name)}</div>
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.25em]" style={{ color: col, textShadow: tier >= 3 ? `0 0 10px ${col}` : undefined }}>
+              {tier >= 3 && <span className="h-px w-8" style={{ background: `linear-gradient(90deg, transparent, ${col})` }} />}
+              {tier >= 3 && <span>{tier === 4 ? '✦' : '◆'}</span>}
+              {t(RARITY[def.rarity].name)}
+              {tier >= 3 && <span>{tier === 4 ? '✦' : '◆'}</span>}
+              {tier >= 3 && <span className="h-px w-8" style={{ background: `linear-gradient(270deg, transparent, ${col})` }} />}
+            </div>
+            {tier >= 3 && <div className="text-[11px] tracking-[0.3em]" style={{ color: col }}>{'★'.repeat(tier + 2)}</div>}
+            <div className="line-clamp-1 text-[clamp(16px,2.2vw,24px)] font-bold drop-shadow" style={tier >= 3 ? { backgroundImage: tier === 4 ? 'linear-gradient(90deg, #ff8fb1, #ffd36b, #7affd4, #7fb8ff, #c79bff)' : 'linear-gradient(180deg, #fff6c8, #ffd36b 50%, #c99a2e)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', filter: `drop-shadow(0 0 10px ${col}88)` } : { color: '#fff' }}>{t(def.name)}</div>
             <div className="mt-1 flex gap-1">
-              {[1, 2, 3, 4, 5, 6].map((c) => <span key={c} className="rounded-full px-1.5 text-[9px] font-bold" style={{ background: c <= cur.cons ? col : 'rgba(255,255,255,0.08)', color: c <= cur.cons ? '#16101e' : 'rgba(255,255,255,0.4)' }}>C{c}</span>)}
+              {[1, 2, 3, 4, 5, 6].map((c) => <span key={c} className="rounded-full px-1.5 text-[9px] font-bold" style={{ background: c <= cur.cons ? (tier === 4 ? 'linear-gradient(135deg, #ff8fb1, #c79bff, #7fb8ff)' : tier === 3 ? 'linear-gradient(180deg, #fff2b8, #e0b13e)' : col) : 'rgba(255,255,255,0.08)', color: c <= cur.cons ? '#16101e' : 'rgba(255,255,255,0.4)', boxShadow: c <= cur.cons && tier >= 3 ? `0 0 8px ${col}88` : undefined }}>C{c}</span>)}
             </div>
           </>
         ) : <div className="text-[13px] text-white/60">{t('Pick the skins you want to show off on your profile.')}</div>}

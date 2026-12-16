@@ -815,3 +815,13 @@ html.lite .nf-bob6, html.lite .nf-lampsway { animation: none; }
 html.saver .glitch, html.saver .shimmer { animation: none; }
 
 .nf-loadspin { animation: nf-spin 0.9s linear infinite; }
+
+/* profile stage for Legendary and Mythical skins (ProfileShowcase StageFx) */
+.nf-rot30 { animation: nf-spin 30s linear infinite; }
+.nf-rot60 { animation: nf-spin 60s linear infinite; }
+.nf-rot90 { animation: nf-spin 90s linear infinite; }
+.nf-rot80r { animation: nf-spin 80s linear infinite reverse; }
+.nf-mote { opacity: 0; animation: nf-mote 5s ease-out infinite; }
+@keyframes nf-mote { 0% { opacity: 0; transform: translate3d(0, 0, 0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate3d(8px, -42vh, 0); } }
+html.lite .nf-rot30, html.lite .nf-rot60, html.lite .nf-rot90, html.lite .nf-rot80r, html.lite .nf-mote { animation: none; }
+html.lite .nf-mote { opacity: 0.6; }
