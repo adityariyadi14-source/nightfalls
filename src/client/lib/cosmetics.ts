@@ -229,6 +229,24 @@ export const WISH_GAMES: { id: WishGame; name: string; icon: string; banners: Ba
 export const bannerOpen = (b: Banner, now = Date.now()) => (!b.startsAt || now >= b.startsAt) && (!b.endsAt || now < b.endsAt);
 /** On a 2-week banner the Mythical is one of its three at random; elsewhere the player may pick theirs. */
 export const canPick = (b: Banner) => b.track !== 'fortnight';
+/** When a skin comes out: the first opening of a scheduled banner that shows it. A skin that no scheduled banner shows
+ *  (the standing pools, an always-open banner, the event shops) is out from the start. */
+let RELEASE: Map<string, number> | undefined;
+export function releasedAt(id: string): number {
+  if (!RELEASE) {
+    RELEASE = new Map();
+    const always = new Set(BANNERS.filter((b) => !b.startsAt).flatMap((b) => b.featured));
+    for (const b of BANNERS) {
+      if (!b.startsAt) continue;
+      for (const f of b.featured) if (!always.has(f)) RELEASE.set(f, Math.min(RELEASE.get(f) ?? Infinity, b.startsAt));
+    }
+  }
+  return RELEASE.get(id) ?? 0;
+}
+/** Out yet? Collection totals, medals and "still to find" count only skins that are out, so they grow with each banner. */
+export const isReleased = (f: FrameDef | string, now = Date.now()) => now >= releasedAt(typeof f === 'string' ? f : f.id);
+/** the skins that count toward a complete collection right now (out, and not an event-shop skin) */
+export const collectibleFrames = (now = Date.now()) => FRAMES.filter((f) => !isEventTier(f.rarity) && isReleased(f, now));
 /** What a banner holds besides the skins it shows: the Legendaries and Epics that can also drop. */
 export function bannerExtras(b: Banner): { legendary: number; epic: number } {
   const slots = b.slots ?? [b.slot];

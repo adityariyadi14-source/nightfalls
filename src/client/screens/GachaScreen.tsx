@@ -21,6 +21,7 @@ import {
   setMythicTarget,
   clearWishStart,
   wishStart,
+  isReleased,
 } from '../lib/cosmetics';
 import type { Banner, BannerId, FateKind, FrameDef, PullResult, Rarity, Slot, WishGame } from '../lib/cosmetics';
 import { AccountChip } from './AccountScreen';
@@ -882,7 +883,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
 
         {tab === 'closet' && (() => {
           const slotIcon: Record<Slot, string> = { frame: '👤', card: '🃏', polaroid: '📸', dossier: '🗂️', sketchbook: '✏️', casefile: '📒', moth: '🦋' };
-          const items = FRAMES.filter((f) => slotOf(f) === slot);
+          const items = FRAMES.filter((f) => slotOf(f) === slot && (owned.has(f.id) || isReleased(f)));
           const have = items.filter((f) => owned.has(f.id)).length;
           const shown = items.filter((f) => owned.has(f.id)).sort((a, b) => rank(b.rarity) - rank(a.rarity));
           const missing = items.filter((f) => !owned.has(f.id));
@@ -1744,8 +1745,8 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
               </div>
             ))}
             {!FRAMES.some((f) => slotOf(f) === slot && owned.has(f.id)) && <p className="my-6 text-center text-[13px] text-[#c9bfe0]">{t('Nothing here yet. Wish on a banner to find some.')}</p>}
-            <MissingStrip classic items={FRAMES.filter((f) => slotOf(f) === slot && !owned.has(f.id))} />
-            <p className="mt-3 text-center text-[12px] text-[#9d93b4]">{t('{n} of {m} collected', { n: FRAMES.filter((f) => slotOf(f) === slot && owned.has(f.id)).length, m: FRAMES.filter((f) => slotOf(f) === slot).length })}</p>
+            <MissingStrip classic items={FRAMES.filter((f) => slotOf(f) === slot && !owned.has(f.id) && isReleased(f))} />
+            <p className="mt-3 text-center text-[12px] text-[#9d93b4]">{t('{n} of {m} collected', { n: FRAMES.filter((f) => slotOf(f) === slot && owned.has(f.id)).length, m: FRAMES.filter((f) => slotOf(f) === slot && (owned.has(f.id) || isReleased(f))).length })}</p>
             </div>
           </div>
         )}

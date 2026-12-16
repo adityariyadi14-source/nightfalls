@@ -411,3 +411,20 @@ describe('January 2027 limited banners: Sunkiss and Aether (Mafia cards), Ocean 
     expect(itemById('moth-wolfsbane')?.moth?.shape).toBe('raven');
   });
 });
+
+describe('skins count from the day their banner opens', async () => {
+  const { releasedAt, isReleased, collectibleFrames, FRAMES, isEventTier } = await import('./cosmetics');
+  const at = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d) - 7 * 3600_000;
+  it('dates each skin by the first banner that brings it', () => {
+    expect(releasedAt('card-sunkiss')).toBe(at(2027, 1, 1));
+    expect(isReleased('card-sunkiss', at(2026, 12, 31))).toBe(false);
+    expect(isReleased('card-sunkiss', at(2027, 1, 1))).toBe(true);
+  });
+  it('grows the collection with every banner and never counts event skins', () => {
+    const n = (t: number) => collectibleFrames(t).length;
+    expect(n(at(2026, 12, 16))).toBeLessThan(n(at(2027, 1, 1)));
+    expect(n(at(2027, 1, 1))).toBeLessThan(n(at(2027, 2, 5)));
+    expect(n(at(2030, 1, 1))).toBe(FRAMES.filter((f) => !isEventTier(f.rarity)).length);
+    expect(collectibleFrames(at(2030, 1, 1)).some((f) => isEventTier(f.rarity))).toBe(false);
+  });
+});

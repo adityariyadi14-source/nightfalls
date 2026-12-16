@@ -8,7 +8,7 @@ import { MiniMoth } from '../components/Luna';
 import { Still } from '../components/Still';
 import { FlexPicker, openProfile } from '../components/PlayerProfile';
 import { IOS } from '../components/ios';
-import { FRAMES, countedOwned, isEventTier, itemById, myFrame, RARITY, slotOf, wallet, type Slot } from '../lib/cosmetics';
+import { FRAMES, collectibleFrames, countedOwned, isReleased, itemById, myFrame, RARITY, slotOf, wallet, type Slot } from '../lib/cosmetics';
 import { myFlex, useSocial, type FlexItem } from '../lib/social';
 import { ACHIEVEMENTS, XP_EACH, achState, nextLevelMilestone, playerLevel, playerXp, stats } from '../lib/progress';
 import { usePrefs, type Prefs } from '../lib/prefs';
@@ -88,8 +88,12 @@ function collectorTitle() {
   const owned = countedOwned();
   const count = (r: string) => owned.filter((id) => itemById(id)?.rarity === r).length;
   const m = count('mythical'), l = count('legendary');
-  const name = m >= 6 ? 'Mythic curator' : m >= 3 ? 'Expert collector' : m >= 1 ? 'Collector' : l >= 1 ? 'Rising collector' : 'Newcomer';
-  const share = owned.length / FRAMES.filter((f) => !isEventTier(f.rarity)).length;
+  // the bar rises with every banner: a share of the Mythicals that are out so far
+  const all = collectibleFrames();
+  const myths = all.filter((f) => f.rarity === 'mythical').length;
+  const curator = Math.max(3, Math.ceil(myths * 0.1)), expert = Math.max(2, Math.ceil(myths * 0.05));
+  const name = m >= curator ? 'Mythic curator' : m >= expert ? 'Expert collector' : m >= 1 ? 'Collector' : l >= 1 ? 'Rising collector' : 'Newcomer';
+  const share = owned.length / Math.max(1, all.length);
   return `${t(name)} ${share >= 0.66 ? 'III' : share >= 0.33 ? 'II' : 'I'}`;
 }
 
@@ -115,6 +119,13 @@ const TIERS = [
 const TOP = 7;
 /** 0 locked, then a tier for every step passed (seven steps). */
 const tierOf = (v: number, steps: number[]) => Math.min(TOP, Math.max(v > 0 ? 1 : 0, steps.filter((s) => v >= s).length));
+/** The Collection medal's seven steps, as shares of the skins out so far: each new banner raises every step. */
+export function collectionSteps(of: number): number[] {
+  const out: number[] = [];
+  for (const f of [0.033, 0.1, 0.2, 0.33, 0.5, 0.66]) out.push(Math.max((out[out.length - 1] ?? 0) + 1, Math.round(of * f)));
+  out.push(Math.max(of, (out[out.length - 1] ?? 0) + 1));
+  return out;
+}
 const TIER_NAME = ['', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Mythic', 'Master'];
 /** the colours each tier glows and sparkles in */
 const TIER_FX: Record<number, { glow: string; spark: string[]; rays?: [string, string]; rays2?: [string, string] }> = {
@@ -322,7 +333,7 @@ function ProfileTab({ accent, display, onPick, onEdit }: { accent: string; displ
   const medals: { icon: string; tier: number; value: string; label: string }[] = [
     { icon: 'moon', tier: tierOf(n.dcBest, [100, 300, 600, 1000, 2000, 3500, 6000]), value: `${fmt(n.dcBest)} m`, label: t('Deepest dive') },
     { icon: 'crown', tier: tierOf(st.wins, [5, 20, 50, 100, 200, 400, 800]), value: fmt(st.wins), label: t('Wins') },
-    { icon: 'sheriff', tier: tierOf(n.owned, [10, 30, 60, 100, 150, 190, n.of]), value: `${n.owned}/${n.of}`, label: t('Collection') },
+    { icon: 'sheriff', tier: tierOf(n.owned, collectionSteps(n.of)), value: `${n.owned}/${n.of}`, label: t('Collection') },
     { icon: 'mafia', tier: tierOf(st.mafiaGames, [5, 20, 50, 100, 200, 400, 800]), value: fmt(st.mafiaGames), label: t('Mafia games') },
     { icon: 'witness', tier: tierOf(st.ucGames, [5, 20, 50, 100, 200, 400, 800]), value: fmt(st.ucGames), label: t('Undercover games') },
     { icon: 'detective', tier: tierOf(n.caseStars, [3, 10, 25, 50, 100, 200, 400]), value: `${n.caseStars} ★`, label: t('Case stars') }
@@ -428,7 +439,7 @@ function CollectionTab({ onFlex, onPick, accent }: { onFlex: () => void; onPick:
       </div>
       <div className="rounded-[18px] border border-white/10 bg-black/30 p-3">
         {SLOTS.map(([slot, name]) => {
-          const all = FRAMES.filter((f) => slotOf(f) === slot);
+          const all = FRAMES.filter((f) => slotOf(f) === slot && (owned.includes(f.id) || isReleased(f)));
           const have = all.filter((f) => owned.includes(f.id)).length;
           return (
             <div key={slot} className="py-1.5">
