@@ -839,3 +839,8 @@ html.saver .nf-medal-glint { animation: none; opacity: 0; }
 .nf-ember { opacity: 0; animation: nf-ember 2.8s ease-out infinite; }
 @keyframes nf-ember { 0% { opacity: 0; transform: translate3d(0, 0, 0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate3d(4px, -46px, 0); } }
 html.lite .nf-ember { animation: none; }
+
+/* a player tile in a C6 card skin: a slow sheen */
+.nf-tile-sheen { left: -60%; animation: nf-tile-sheen 5s ease-in-out infinite; }
+@keyframes nf-tile-sheen { 0%, 60% { transform: translateX(0); } 100% { transform: translateX(320%); } }
+html.lite .nf-tile-sheen, html.saver .nf-tile-sheen { animation: none; opacity: 0; }

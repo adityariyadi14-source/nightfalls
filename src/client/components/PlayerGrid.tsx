@@ -6,7 +6,7 @@ import { Icon } from './Icon';
 import { t } from '../lib/i18n';
 import { traitById } from '../../engine';
 import { sfx } from '../lib/audio';
-import { CardChip } from './PlayerCard';
+import { cardTile } from './PlayerCard';
 
 export function PlayerCard({
   p,
@@ -30,6 +30,8 @@ export function PlayerCard({
   highlight?: string;
 }) {
   const selectable = !!onSelect && !disabled;
+  // dressed in the player's card skin, unless it is picked or highlighted (that has to stay clear)
+  const dress = !selected && !highlight ? cardTile(p.frame) : null;
   return (
     <motion.div
       layout
@@ -44,8 +46,9 @@ export function PlayerCard({
         }
       }}
       className={`card-player ${selectable ? 'selectable' : ''} ${selected ? 'selected' : ''} ${!p.alive ? 'dead' : ''} ${small ? '!p-2' : ''}`}
-      style={highlight ? { borderColor: highlight, boxShadow: `0 0 24px -6px ${highlight}` } : undefined}
+      style={highlight ? { borderColor: highlight, boxShadow: `0 0 24px -6px ${highlight}` } : dress?.style}
     >
+      {dress?.sheen && <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden"><span className="nf-tile-sheen absolute inset-y-0 w-1/2" style={{ background: 'linear-gradient(105deg, transparent, rgba(255,255,255,0.14), transparent)' }} /></span>}
       <div className="relative">
         <Avatar index={p.avatar} photo={p.photo} frame={p.frame} size={small ? 40 : 56} dead={!p.alive} />
         {!p.alive && <span className="absolute -left-1.5 -top-1.5 border border-danger bg-ink p-0.5 text-danger"><Icon name="skull" size={small ? 10 : 12} /></span>}
@@ -55,7 +58,6 @@ export function PlayerCard({
       </div>
       <div className="flex max-w-full items-center gap-1">
         <span className={`truncate ${small ? 'text-[11px]' : 'text-[13px]'} font-bold uppercase tracking-wide`}>{p.name}</span>
-        <CardChip tag={p.frame} h={small ? 16 : 20} />
         {p.isHost && <span title="Host" className="text-accent"><Icon name="crown" size={12} /></span>}
       </div>
       {p.id === meId && <span className="chip !py-0 !text-[9px]">{t("you")}</span>}

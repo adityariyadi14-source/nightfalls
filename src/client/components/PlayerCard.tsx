@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { motion } from 'framer-motion';
 import { ROLES, type RoleId } from '../../engine';
 import { parseCard, type CardSkin } from '../lib/cosmetics';
@@ -19,6 +19,24 @@ function PlainBack() {
       <span className="text-accent"><Icon name="eye" size={18} strokeWidth={1.4} /></span>
     </div>
   );
+}
+
+/** A player's tile in the Mafia list, dressed in their card skin: its edge as the border, its paper (darkened, so
+ *  the name stays readable) behind, a glow that grows with the constellation and, from C6, a slow sheen.
+ *  Returns nothing for a player with no card skin. */
+export function cardTile(tag?: string | null): { style: CSSProperties; sheen: boolean } | null {
+  const c = parseCard(tag);
+  if (!c) return null;
+  const glow = 6 + c.cons * 4;
+  return {
+    style: {
+      borderColor: c.skin.edge,
+      borderWidth: c.cons >= 3 ? 2 : 1,
+      background: `linear-gradient(rgba(10,8,12,0.66), rgba(10,8,12,0.8)), ${c.skin.back}`,
+      boxShadow: `inset 0 0 0 1px ${c.skin.edge}44, 0 0 ${glow}px -2px ${c.skin.edge}${c.cons >= 4 ? 'cc' : '88'}`
+    },
+    sheen: c.cons >= 6
+  };
 }
 
 /** a small card back beside a player: only for a player who wears a card skin */
