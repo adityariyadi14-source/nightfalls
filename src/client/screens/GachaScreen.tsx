@@ -26,7 +26,7 @@ import type { Banner, BannerId, FateKind, FrameDef, PullResult, Rarity, Slot, Wi
 import { AccountChip } from './AccountScreen';
 import { claimable } from '../lib/progress';
 import { useLook } from '../lib/look';
-import { useLite } from '../lib/motion';
+import { saverLevel, useLite } from '../lib/motion';
 import { Group, IOS, IosButton, IosPage, NavBar, Row, Segmented, SPRING } from '../components/ios';
 import { Still } from '../components/Still';
 import { CardPack, CocoonHatch } from '../components/WishOpeners';
@@ -402,7 +402,9 @@ const CAMERA: Record<WishStage, { animate: TargetAndTransition; transition: Tran
  */
 /** The wish: the full show, or in lite mode (Battery saver on) the results at once. */
 function WishCinematic(props: { results: PullResult[]; onClose: () => void; kind?: FateKind }) {
-  return useLite() ? <WishSimple results={props.results} onClose={props.onClose} /> : <WishShow {...props} />;
+  // frames still go to the photo booth on the saver, in its light 2D version
+  const frames = props.results.every((r) => slotOf(r.frame) === 'frame');
+  return useLite() && !frames ? <WishSimple results={props.results} onClose={props.onClose} /> : <WishShow {...props} />;
 }
 
 /** Lite mode's wish: no stars, comets or openers, just what came out, best first, and OK. */
@@ -521,7 +523,7 @@ function WishShow({ results, onClose, kind = 'enhanced' }: { results: PullResult
     <motion.div ref={coverRef} data-live className="fixed inset-0 z-[70] overflow-hidden bg-black text-white" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={next}>
       {opening && (
         <div className="absolute inset-0 z-10">
-          {opener === 'booth' ? <PhotoBooth onDone={onClose}
+          {opener === 'booth' ? <PhotoBooth onDone={onClose} flat={saverLevel() >= 4}
             photos={order.map((r, k) => ({
               key: k,
               rank: rank(r.frame.rarity),

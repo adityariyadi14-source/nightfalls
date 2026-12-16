@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, MotionConfig, MotionGlobalConfig, motion } from 'framer-motion';
 import { sfx } from '../lib/audio';
 import { t } from '../lib/i18n';
 
@@ -49,7 +49,7 @@ const TINT = ['#ffffff', '#7fb8ff', '#c79bff', '#ffd36b', '#ff8fb1'];
  * popping round it. Legendary: a gold foil edge, a gold sheen, gold dust rising and a little jump.
  * Mythical: a turning holographic edge, a rose glow, sparks and a bigger jump. `instant`: all shown at once.
  */
-function Photo({ p, w, at, instant, wait, tease, onOpen }: { p: BoothPhoto; w: number; at: number; instant?: boolean; wait?: boolean; tease?: boolean; onOpen?: () => void }) {
+function Photo({ p, w, at, instant, wait, tease, flat, onOpen }: { p: BoothPhoto; w: number; at: number; instant?: boolean; wait?: boolean; tease?: boolean; flat?: boolean; onOpen?: () => void }) {
   const r = p.rank;
   const go = instant || !wait; // the photo stays blank until the camera reaches it
   const dev = DEV[r];
@@ -58,15 +58,15 @@ function Photo({ p, w, at, instant, wait, tease, onOpen }: { p: BoothPhoto; w: n
   const now = instant ? { duration: 0 } : null;
   const rays = (op: number) => <div className="booth-rays pointer-events-none absolute -inset-[75%]" style={{ opacity: op, background: `repeating-conic-gradient(${tint}66 0deg 5deg, transparent 5deg 20deg)` }} />;
   return (
-    <motion.div className={`relative ${tease && !go ? 'booth-tremble' : ''}`} style={{ width: w, height: w * 1.05 }}
+    <motion.div className={`relative ${tease && !go && !flat ? 'booth-tremble' : ''}`} style={{ width: w, height: w * 1.05 }}
       initial={false} animate={r >= 3 && !instant && go ? { scale: [1, r === 4 ? 1.16 : 1.1, 1] } : { scale: 1 }}
       transition={{ delay: after, duration: 0.55, ease: [0.3, 1.6, 0.5, 1] }}>
       {/* the teaser: before a Legendary or Mythical develops, light gathers behind it and it shivers */}
       {r >= 3 && tease && !go && (
         <>
-          <motion.div className="pointer-events-none absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}>{rays(0.9)}</motion.div>
+          {!flat && <motion.div className="pointer-events-none absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}>{rays(0.9)}</motion.div>}
           <motion.div className="pointer-events-none absolute -inset-[3px] rounded-[3px]" animate={{ boxShadow: [`0 0 4px 0px ${tint}`, `0 0 34px 10px ${tint}`, `0 0 4px 0px ${tint}`] }} transition={{ duration: r === 4 ? 0.5 : 0.7, repeat: Infinity }} />
-          {Array.from({ length: 12 }, (_, k) => {
+          {Array.from({ length: flat ? 0 : 12 }, (_, k) => {
             const ang = (k / 12) * Math.PI * 2;
             return <motion.span key={`c${k}`} className="pointer-events-none absolute left-1/2 top-1/2 h-[5px] w-[5px] rounded-full" style={{ background: k % 3 ? tint : '#fff', boxShadow: `0 0 8px ${tint}`, marginLeft: -2.5, marginTop: -2.5 }}
               animate={{ x: [Math.cos(ang) * w * 1.1, 0], y: [Math.sin(ang) * w * 1.1, 0], opacity: [0, 1, 0] }} transition={{ duration: 0.9, repeat: Infinity, delay: (k % 6) * 0.15, ease: 'easeIn' }} />;
@@ -74,7 +74,7 @@ function Photo({ p, w, at, instant, wait, tease, onOpen }: { p: BoothPhoto; w: n
         </>
       )}
       {/* after a Legendary or Mythical: its rays keep turning slowly behind it */}
-      {r >= 3 && go && <motion.div className="pointer-events-none absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={now ?? { delay: after, duration: 0.8 }}>{rays(r === 4 ? 0.7 : 0.5)}</motion.div>}
+      {r >= 3 && go && !flat && <motion.div className="pointer-events-none absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={now ?? { delay: after, duration: 0.8 }}>{rays(r === 4 ? 0.7 : 0.5)}</motion.div>}
       {/* the glow behind a Legendary or Mythical */}
       {r >= 3 && <motion.div className="pointer-events-none absolute -inset-[18%] rounded-full" style={{ background: `radial-gradient(closest-side, ${tint}66, transparent 70%)` }} initial={{ opacity: 0 }} animate={{ opacity: go ? [0, 1, 0.55] : 0 }} transition={now ?? { delay: after, duration: 1.4 }} />}
       {/* the holographic edge of a Mythical */}
@@ -93,7 +93,7 @@ function Photo({ p, w, at, instant, wait, tease, onOpen }: { p: BoothPhoto; w: n
           <motion.span className="pointer-events-none absolute inset-y-0 w-[45%]" style={{ background: `linear-gradient(100deg, transparent, ${tint}${r >= 3 ? 'cc' : '88'}, transparent)`, mixBlendMode: 'screen' }}
             initial={{ x: '-120%' }} animate={{ x: '260%' }} transition={{ delay: after, duration: r >= 3 ? 0.9 : 0.7, ease: 'easeInOut' }} />
         )}
-        {r === 4 && tease && !go && (
+        {r === 4 && tease && !go && !flat && (
           <>
             <motion.span className="booth-holo pointer-events-none absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 0.55 }} transition={{ duration: 2.6, ease: 'easeIn' }} />
             {[[18, 30, -24], [8, 62, 14], [40, 78, -8], [30, 44, 32]].map(([x, y, a], k) => (
@@ -106,7 +106,7 @@ function Photo({ p, w, at, instant, wait, tease, onOpen }: { p: BoothPhoto; w: n
         <span className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(135deg, rgba(255,255,255,0.18), transparent 40%)' }} />
       </button>
       {/* shockwaves when a Legendary or Mythical comes through */}
-      {r >= 3 && go && !instant && [0, 0.18].map((dl, k) => (
+      {r >= 3 && go && !instant && (flat ? [0] : [0, 0.18]).map((dl, k) => (
         <motion.span key={`w${k}`} className="pointer-events-none absolute left-1/2 top-1/2 rounded-full" style={{ width: w, height: w, marginLeft: -w / 2, marginTop: -w / 2, border: `${k ? 2 : 4}px solid ${tint}`, boxShadow: `0 0 18px ${tint}` }}
           initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: [0.4, 2.6], opacity: [1, 0] }} transition={{ delay: at + dl, duration: 0.9, ease: 'easeOut' }} />
       ))}
@@ -121,7 +121,7 @@ function Photo({ p, w, at, instant, wait, tease, onOpen }: { p: BoothPhoto; w: n
         );
       })}
       {/* gold dust (or rose sparks) rising from a Legendary or Mythical */}
-      {r >= 3 && !instant && go && Array.from({ length: r === 4 ? 14 : 9 }, (_, k) => (
+      {r >= 3 && !instant && go && !flat && Array.from({ length: r === 4 ? 14 : 9 }, (_, k) => (
         <motion.span key={`d${k}`} className="pointer-events-none absolute rounded-full" style={{ left: `${8 + ((k * 37) % 84)}%`, bottom: '4%', width: 2 + (k % 3), height: 2 + (k % 3), background: k % 3 ? tint : '#ffffff', boxShadow: `0 0 6px ${tint}` }}
           initial={{ y: 0, opacity: 0 }} animate={{ y: -w * (0.7 + (k % 4) * 0.15), opacity: [0, 1, 0] }} transition={{ delay: after + 0.15 + (k % 5) * 0.08, duration: 1.6, ease: 'easeOut' }} />
       ))}
@@ -158,17 +158,12 @@ function Sticker({ st, tier, w }: { st: (typeof STICKERS)[number]; tier: number;
   );
 }
 
-/** The booth as a box in 3D: front (marquee, curtain, coin slot, photo slot), back, both sides and the roof. */
-function Booth3D({ w, jam, stickers, paid, strips, coin }: { w: number; jam: boolean; stickers: number; paid: boolean; strips: number[] | null; coin: 'off' | 'wait' | 'go' }) {
-  const { h, d, mh } = boothSize(w);
-  const cAt = panelPoint(w, SLOT_COIN), oAt = panelPoint(w, SLOT_OUT);
-  const ws = Math.round(w * 0.17), sq = ws - 6; // a strip's width, and a photo on it
-  const side = (shade: number) => `linear-gradient(180deg, rgba(0,0,0,${shade}), rgba(0,0,0,${shade + 0.15})), linear-gradient(180deg, #5a0e1c, #2a060d)`;
+/** The booth's front: marquee, curtain, the coin slot, the lamp and the photo slot (in the flat booth the strips
+ *  come out of it here, in 2D). */
+function BoothFront({ w, jam, stickers, paid, strips2d = null }: { w: number; jam: boolean; stickers: number; paid: boolean; strips2d?: number[] | null }) {
+  const { mh } = boothSize(w);
   const mine = STICKERS.filter((x) => x.tier <= stickers);
   return (
-    <div className="relative" style={{ width: w, height: h, transformStyle: 'preserve-3d' }}>
-      {/* front */}
-      {face({ width: w, height: h, marginLeft: -w / 2, marginTop: -h / 2, transform: `translateZ(${d / 2}px)` }, (
         <div className="relative flex h-full w-full flex-col" style={{ border: `3px solid ${GOLDLINE}`, borderRadius: '22px 22px 4px 4px', background: '#1a0d10' }}>
           <div className="flex flex-col items-center justify-center text-center" style={{ height: mh, background: 'linear-gradient(180deg, #5a0e1c, #320710)', borderBottom: `3px solid ${GOLDLINE}` }}>
             <div className="flex justify-center gap-[6px]"><Bulbs n={11} on={!jam} /></div>
@@ -182,7 +177,19 @@ function Booth3D({ w, jam, stickers, paid, strips, coin }: { w: number; jam: boo
               <div className="absolute left-1/2 rounded-full" style={{ top: `${SLOT_COIN * 100}%`, width: 8, height: 26, marginLeft: -4, marginTop: -13, background: '#000', boxShadow: paid ? `inset 0 0 0 2px #3dff8a, 0 0 12px #3dff8a` : `inset 0 0 0 2px ${GOLDLINE}`, transition: 'box-shadow 0.3s' }} />
               <motion.span className="absolute left-1/2 h-3 w-3 rounded-full" style={{ top: `${SLOT_LAMP * 100}%`, marginLeft: -6, background: jam ? '#ff2a3a' : paid ? '#3dff8a' : '#4a0d15', boxShadow: jam || paid ? `0 0 8px ${jam ? '#ff2a3a' : '#3dff8a'}` : 'none' }} animate={jam ? { opacity: [1, 0.2, 1] } : { opacity: 1 }} transition={jam ? { duration: 0.35, repeat: Infinity } : undefined} />
               {/* the photo slot: a dark mouth in a gold bezel */}
-              <div className="absolute left-[14%] right-[14%]" style={{ top: `${SLOT_OUT * 100}%`, height: 12, marginTop: -6, borderRadius: 4, background: 'linear-gradient(180deg, #000 0%, #000 55%, #2b1a10 100%)', boxShadow: `0 0 0 3px ${GOLDLINE}, 0 3px 6px rgba(0,0,0,0.6), inset 0 4px 6px rgba(0,0,0,0.9)` }} />
+              {strips2d && (
+                <div className="absolute bottom-0 left-[14%] right-[14%] overflow-hidden" style={{ top: `${SLOT_OUT * 100}%` }}>
+                  {strips2d.map((len, k) => (
+                    <motion.div key={k} className="absolute left-[22%] right-[22%] top-0 flex flex-col gap-[3px] p-[3px]" style={{ background: `linear-gradient(180deg, rgba(0,0,0,0.4), transparent 14%), ${CREAM}`, boxShadow: '0 4px 8px rgba(0,0,0,0.5)' }}
+                      initial={{ y: '-101%' }}
+                      animate={{ y: ['-101%', '-74%', '-74%', '-46%', '-46%', '-18%', '-18%', '0%', '0%', '160%'] }}
+                      transition={{ delay: 0.5 + k * EJECT, duration: EJECT, times: [0, 0.14, 0.22, 0.36, 0.44, 0.58, 0.66, 0.78, 0.86, 1], ease: 'easeInOut' }}>
+                      {Array.from({ length: len }, (_, j) => <span key={j} className="block aspect-[1/1.05] w-full" style={{ background: '#cfc4ae' }} />)}
+                    </motion.div>
+                  ))}
+                </div>
+              )}
+              <div className="absolute left-[14%] right-[14%]" style={{ top: `${SLOT_OUT * 100}%`, height: 12, zIndex: 2, marginTop: -6, borderRadius: 4, background: 'linear-gradient(180deg, #000 0%, #000 55%, #2b1a10 100%)', boxShadow: `0 0 0 3px ${GOLDLINE}, 0 3px 6px rgba(0,0,0,0.6), inset 0 4px 6px rgba(0,0,0,0.9)` }} />
             </div>
             {jam && [0, 1, 2, 3].map((k) => (
               <motion.span key={k} className="absolute rounded-full" style={{ left: `${58 + k * 8}%`, bottom: '6%', width: 26 + k * 6, height: 26 + k * 6, background: 'radial-gradient(circle, rgba(200,200,210,0.55), transparent 70%)' }}
@@ -191,7 +198,20 @@ function Booth3D({ w, jam, stickers, paid, strips, coin }: { w: number; jam: boo
           </div>
           {mine.map((st, k) => <Sticker key={k} st={st} tier={stickers} w={w} />)}
         </div>
-      ), 'front')}
+  );
+}
+
+/** The booth as a box in 3D: front (marquee, curtain, coin slot, photo slot), back, both sides and the roof. */
+function Booth3D({ w, jam, stickers, paid, strips, coin }: { w: number; jam: boolean; stickers: number; paid: boolean; strips: number[] | null; coin: 'off' | 'wait' | 'go' }) {
+  const { h, d, mh } = boothSize(w);
+  const cAt = panelPoint(w, SLOT_COIN), oAt = panelPoint(w, SLOT_OUT);
+  const ws = Math.round(w * 0.17), sq = ws - 6; // a strip's width, and a photo on it
+  const side = (shade: number) => `linear-gradient(180deg, rgba(0,0,0,${shade}), rgba(0,0,0,${shade + 0.15})), linear-gradient(180deg, #5a0e1c, #2a060d)`;
+  const mine = STICKERS.filter((x) => x.tier <= stickers);
+  return (
+    <div className="relative" style={{ width: w, height: h, transformStyle: 'preserve-3d' }}>
+      {/* front */}
+      {face({ width: w, height: h, marginLeft: -w / 2, marginTop: -h / 2, transform: `translateZ(${d / 2}px)` }, <BoothFront w={w} jam={jam} stickers={stickers} paid={paid} />, 'front')}
       {/* back: the maker's plate and vents */}
       {face({ width: w, height: h, marginLeft: -w / 2, marginTop: -h / 2, transform: `rotateY(180deg) translateZ(${d / 2}px)` }, (
         <div className="relative flex h-full w-full flex-col items-center justify-between py-6" style={{ border: `3px solid ${GOLDLINE}`, borderRadius: '22px 22px 4px 4px', background: side(0.25) }}>
@@ -253,6 +273,24 @@ const boothSize = (w: number) => ({ h: Math.round(w * 1.5), d: Math.round(w * 0.
 /** a point on the right-hand panel, from the booth's middle */
 const panelPoint = (w: number, frac: number) => { const { h, mh } = boothSize(w); return { x: w * 0.3, y: -h / 2 + mh + (h - mh) * frac }; };
 
+const LEATHER = 'repeating-linear-gradient(45deg, #1d1d22 0 3px, #24242a 3px 6px)';
+const CHROME = 'linear-gradient(180deg, #e8e8ec, #9a9aa3 50%, #d4d4da)';
+/** the camera's front plate (with `lens`: the lens drawn on too, for the flat camera) */
+function CameraFront({ w, flash, lens }: { w: number; flash: boolean; lens?: boolean }) {
+  const h = Math.round(w * 0.62), r = Math.round(h * 0.36);
+  const leather = LEATHER, chrome = CHROME;
+  return (
+        <div className="relative h-full w-full" style={{ background: leather, borderRadius: 10, boxShadow: 'inset 0 0 0 2px #3a3a42' }}>
+          <div className="absolute inset-x-0 top-0" style={{ height: h * 0.2, background: chrome, borderRadius: '10px 10px 0 0' }} />
+          <div className="absolute rounded-[3px]" style={{ right: w * 0.07, top: h * 0.04, width: w * 0.2, height: h * 0.12, background: flash ? '#fff' : 'linear-gradient(180deg, #fffbe8, #cfc7a8)', boxShadow: flash ? '0 0 40px 18px #fff' : 'inset 0 0 0 2px #777' }} />
+          <div className="absolute font-mono uppercase tracking-[0.3em]" style={{ left: w * 0.07, top: h * 0.05, fontSize: h * 0.075, color: '#2a2a30' }}>Nightfalls</div>
+          <motion.span className="absolute rounded-full" style={{ left: w * 0.08, bottom: h * 0.1, width: 8, height: 8, background: '#ff2a3a', boxShadow: '0 0 8px #ff2a3a' }} animate={{ opacity: [1, 0.2, 1] }} transition={{ duration: 1, repeat: Infinity }} />
+          {/* the flat camera has its lens drawn on */}
+          {lens && <div className="absolute left-1/2 top-1/2 rounded-full" style={{ width: r * 2, height: r * 2, marginLeft: -r, marginTop: -r + h * 0.06, background: 'radial-gradient(circle at 38% 32%, #b7c8ff 0 6%, #3b4c78 14%, #0b0f1c 55%, #000 70%)', boxShadow: `0 0 0 ${Math.round(r * 0.14)}px #121216, 0 0 0 ${Math.round(r * 0.22)}px #8a8a92, 0 0 0 ${Math.round(r * 0.3)}px #2b2c33, 0 8px 18px rgba(0,0,0,0.6)` }} />}
+        </div>
+  );
+}
+
 /** An old camera in 3D: a leather box with a lens barrel (rings stacked out from the front) and a flash. */
 function Camera3D({ w, flash }: { w: number; flash: boolean }) {
   const h = Math.round(w * 0.62), d = Math.round(w * 0.42), r = Math.round(h * 0.36);
@@ -261,14 +299,7 @@ function Camera3D({ w, flash }: { w: number; flash: boolean }) {
   return (
     <div className="relative" style={{ width: w, height: h, transformStyle: 'preserve-3d' }}>
       {/* front: chrome top band, leather, the flash window */}
-      {face({ width: w, height: h, marginLeft: -w / 2, marginTop: -h / 2, transform: `translateZ(${d / 2}px)`, borderRadius: 10 }, (
-        <div className="relative h-full w-full" style={{ background: leather, borderRadius: 10, boxShadow: 'inset 0 0 0 2px #3a3a42' }}>
-          <div className="absolute inset-x-0 top-0" style={{ height: h * 0.2, background: chrome, borderRadius: '10px 10px 0 0' }} />
-          <div className="absolute rounded-[3px]" style={{ right: w * 0.07, top: h * 0.04, width: w * 0.2, height: h * 0.12, background: flash ? '#fff' : 'linear-gradient(180deg, #fffbe8, #cfc7a8)', boxShadow: flash ? '0 0 40px 18px #fff' : 'inset 0 0 0 2px #777' }} />
-          <div className="absolute font-mono uppercase tracking-[0.3em]" style={{ left: w * 0.07, top: h * 0.05, fontSize: h * 0.075, color: '#2a2a30' }}>Nightfalls</div>
-          <motion.span className="absolute rounded-full" style={{ left: w * 0.08, bottom: h * 0.1, width: 8, height: 8, background: '#ff2a3a', boxShadow: '0 0 8px #ff2a3a' }} animate={{ opacity: [1, 0.2, 1] }} transition={{ duration: 1, repeat: Infinity }} />
-        </div>
-      ), 'front')}
+      {face({ width: w, height: h, marginLeft: -w / 2, marginTop: -h / 2, transform: `translateZ(${d / 2}px)`, borderRadius: 10 }, <CameraFront w={w} flash={flash} />, 'front')}
       {/* back: the little screen */}
       {face({ width: w, height: h, marginLeft: -w / 2, marginTop: -h / 2, transform: `rotateY(180deg) translateZ(${d / 2}px)`, borderRadius: 10 }, (
         <div className="flex h-full w-full items-center justify-center" style={{ background: leather, borderRadius: 10 }}>
@@ -300,10 +331,10 @@ function Camera3D({ w, flash }: { w: number; flash: boolean }) {
 }
 
 /** The doors in front of it all: they swing open onto the booth. */
-function Doors({ open }: { open: boolean }) {
+function Doors({ open, flat }: { open: boolean; flat?: boolean }) {
   const door = (side: 'l' | 'r') => (
     <motion.div className="absolute inset-y-0 w-1/2" style={{ [side === 'l' ? 'left' : 'right']: 0, transformOrigin: side === 'l' ? '0% 50%' : '100% 50%', background: 'linear-gradient(90deg, #3b2216, #5a3520 40%, #3b2216)', boxShadow: 'inset 0 0 0 6px #241208, inset 0 0 40px rgba(0,0,0,0.6)', backfaceVisibility: 'hidden' } as React.CSSProperties}
-      initial={false} animate={{ rotateY: open ? (side === 'l' ? -108 : 108) : 0 }} transition={{ duration: 1.3, ease: [0.55, 0, 0.25, 1] }}>
+      initial={false} animate={flat ? { x: open ? (side === 'l' ? '-102%' : '102%') : '0%' } : { rotateY: open ? (side === 'l' ? -108 : 108) : 0 }} transition={{ duration: flat ? 0.9 : 1.3, ease: [0.55, 0, 0.25, 1] }}>
       {/* panels and a round window with warm light */}
       <div className="absolute inset-x-[16%] top-[8%] h-[22%] rounded-full" style={{ background: 'radial-gradient(circle, #ffd59a, #b86a2a 60%, #4a2410)', boxShadow: 'inset 0 0 0 6px #241208, 0 0 0 3px #c9a24a' }} />
       <div className="absolute inset-x-[16%] top-[38%] h-[22%] rounded-[6px]" style={{ boxShadow: 'inset 0 0 0 4px #241208, inset 0 0 18px rgba(0,0,0,0.5)' }} />
@@ -321,7 +352,20 @@ function Doors({ open }: { open: boolean }) {
   );
 }
 
-export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: () => void }) {
+/** `flat`: the light version for the battery saver's High and Max: the same steps, all in 2D (no turning box, a flat
+ *  camera, the strips sliding out flat), and quieter reveals. It still moves: the Max saver's "nothing moves"
+ *  is lifted while it plays. */
+export function PhotoBooth(props: { photos: BoothPhoto[]; onDone: () => void; flat?: boolean }) {
+  // High and Max also turn on Reduce motion, which would make every move jump to its end: the flat booth keeps them
+  return props.flat ? <MotionConfig reducedMotion="never"><Booth {...props} /></MotionConfig> : <Booth {...props} />;
+}
+function Booth({ photos, onDone, flat = false }: { photos: BoothPhoto[]; onDone: () => void; flat?: boolean }) {
+  useEffect(() => {
+    if (!flat) return;
+    const was = MotionGlobalConfig.skipAnimations;
+    MotionGlobalConfig.skipAnimations = false;
+    return () => { MotionGlobalConfig.skipAnimations = was; };
+  }, [flat]);
   const n = photos.length;
   const single = n === 1;
   const best = Math.max(...photos.map((p) => p.rank));
@@ -420,9 +464,9 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
     clear();
     if (phase === 'door') {
       later(500, () => { setDoorOpen(true); sfx.unlock(); later(250, () => sfx.whoosh()); });
-      later(1500, () => setPhase('turn'));
+      later(flat ? 1100 : 1500, () => setPhase('turn'));
     }
-    if (phase === 'turn') { sfx.whoosh(); later(2500, () => setPhase('coin')); }
+    if (phase === 'turn') { sfx.whoosh(); later(flat ? 1100 : 2500, () => setPhase('coin')); }
     if (phase === 'coin') {
       // the camera moves in on the slot, a coin spins in and drops: the slot lights up green
       // the camera moves in on the slot; the coin waits in front of it for your tap
@@ -431,9 +475,10 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
       // the camera turns round to face you, then 3·2·1, one flash, one heavy clack
       setCount(0); setFlash(false);
       sfx.whoosh();
-      [3, 2, 1].forEach((c, k) => later(1900 + 600 * k, () => { setCount(c); sfx.tick(); }));
-      later(3700, () => { setFlash(true); sfx.bigShutter(); });
-      later(4800, () => setPhase(afterShot()));
+      const t0 = flat ? 800 : 1900;
+      [3, 2, 1].forEach((c, k) => later(t0 + 600 * k, () => { setCount(c); sfx.tick(); }));
+      later(t0 + 1800, () => { setFlash(true); sfx.bigShutter(); });
+      later(t0 + 2900, () => setPhase(afterShot()));
     }
     if (phase === 'jam') {
       sfx.glitch(); later(500, () => sfx.buzz()); later(1500, () => sfx.glitch());
@@ -490,7 +535,32 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
         {outside && (
           <motion.div key="booth" className="absolute inset-0 flex items-center justify-center" style={{ perspective: 1100 }}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.3 } }}>
-            <motion.div style={{ transformStyle: 'preserve-3d', transformOrigin: `${boothW / 2 + pivot.x}px ${boothH / 2 + pivot.y}px ${pivot.z}px`, willChange: 'transform' }}
+            {flat ? (
+              <>
+                {/* the flat booth: it comes up, then the camera moves in on the coin slot, later on the photo slot */}
+                <motion.div style={{ willChange: 'transform' }}
+                  initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                  animate={phase === 'door' ? { opacity: 0, scale: 0.9, y: 20, x: 0 }
+                    : phase === 'coin' ? { opacity: 1, x: -coinAt.x * ZC, y: -coinAt.y * ZC, scale: ZC }
+                    : phase === 'eject' ? { opacity: 1, x: -outAt.x * ZO, y: -(outAt.y + boothW * 0.3) * ZO, scale: ZO }
+                    : phase === 'jam' ? { opacity: 1, y: 0, scale: 1, x: [0, -6, 7, -5, 6, -3, 0] }
+                    : { opacity: 1, x: 0, y: 0, scale: 1 }}
+                  transition={phase === 'coin' || phase === 'eject' ? { duration: 0.8, ease: [0.45, 0, 0.25, 1] } : phase === 'jam' ? { x: { duration: 0.6, repeat: 3 } } : { duration: 0.6, ease: 'easeOut' }}>
+                  <div style={{ width: boothW, height: boothH, boxShadow: '0 30px 60px -20px #000', borderRadius: '22px 22px 4px 4px' }}>
+                    <BoothFront w={boothW} jam={phase === 'jam'} stickers={stickers} paid={paid} strips2d={phase === 'eject' ? strips.map((st) => st.length) : null} />
+                  </div>
+                </motion.div>
+                {/* the coin waits under the slot, then goes up and in, turning thin as it does */}
+                {phase === 'coin' && (
+                  <motion.div data-booth-coin className="absolute left-1/2 top-1/2 flex items-center justify-center rounded-full font-['Anton'] text-[22px] text-[#7a5200]"
+                    style={{ width: 50, height: 50, marginLeft: -25, marginTop: -25, background: 'radial-gradient(circle at 35% 30%, #fff6c8, #f2c443 45%, #b8861e 80%)', boxShadow: 'inset 0 0 0 4px #d9a72e, inset 0 0 0 6px #fff1b0, 0 6px 14px rgba(0,0,0,0.5)' }}
+                    initial={{ y: vh * 0.3, opacity: 0, scaleX: 1 }}
+                    animate={coinGo ? { y: [vh * 0.3, 0, -4], scaleX: [1, 0.25, 0.12], opacity: [1, 1, 0] } : { y: vh * 0.3, opacity: 1, scaleX: 1 }}
+                    transition={coinGo ? { duration: 0.9, times: [0, 0.75, 1], ease: 'easeInOut' } : { delay: 0.6, duration: 0.4 }}>N</motion.div>
+                )}
+              </>
+            ) : (
+              <motion.div style={{ transformStyle: 'preserve-3d', transformOrigin: `${boothW / 2 + pivot.x}px ${boothH / 2 + pivot.y}px ${pivot.z}px`, willChange: 'transform' }}
               initial={phase === 'door' ? { rotateY: 200, rotateX: -10, y: 30, scale: 0.85 } : false}
               animate={phase === 'door' ? { rotateY: 200, rotateX: -10, x: 0, y: 30, scale: 0.85 }
                 : phase === 'coin' ? { rotateY: -24, rotateX: -8, x: -coinAt.x, y: -coinAt.y - vh * 0.04, scale: ZC }
@@ -500,10 +570,11 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
               transition={phase === 'turn' ? { duration: 2.3, ease: [0.25, 0.1, 0.1, 1] } : phase === 'coin' || phase === 'eject' ? { duration: 0.9, ease: [0.45, 0, 0.25, 1] } : phase === 'jam' ? { x: { duration: 0.6, repeat: 3 } } : { duration: 0.5 }}>
               <Booth3D w={boothW} jam={phase === 'jam'} stickers={stickers} paid={paid} strips={phase === 'eject' ? strips.map((st) => st.length) : null} coin={phase !== 'coin' ? 'off' : coinGo ? 'go' : 'wait'} />
             </motion.div>
+            )}
             <div className="pointer-events-none absolute inset-x-0 bottom-[9%] text-center text-[13px] uppercase tracking-[0.3em] text-white/75">
               {phase === 'jam' ? t('The machine is stuck…') : phase === 'coin' ? (paid ? t('Paid ✓') : coinGo ? '' : t('Tap the coin to pay')) : phase === 'eject' ? t('Printing…') : ''}
             </div>
-            {phase === 'door' && <Doors open={doorOpen} />}
+            {phase === 'door' && <Doors open={doorOpen} flat={flat} />}
           </motion.div>
         )}
       </AnimatePresence>
@@ -514,12 +585,18 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
           <div className="mb-8 h-16 font-['Anton'] text-[56px] leading-none text-white">
             {count > 0 && !flash && <motion.div key={count} initial={{ scale: 1.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>{count}</motion.div>}
           </div>
+          {flat ? (
+            <motion.div style={{ width: camW, height: Math.round(camW * 0.62), borderRadius: 10, boxShadow: '0 24px 50px -16px #000' }} initial={{ y: 60, opacity: 0 }} animate={flash ? { y: 0, opacity: 1, scale: [1, 0.96, 1] } : { y: 0, opacity: 1, scale: 1 }} transition={flash ? { duration: 0.3 } : { duration: 0.7, ease: 'easeOut' }}>
+              <CameraFront w={camW} flash={flash} lens />
+            </motion.div>
+          ) : (
           <motion.div style={{ transformStyle: 'preserve-3d' }}
             initial={{ rotateY: -230, rotateX: 25, scale: 0.7, y: 40 }}
             animate={flash ? { rotateY: 0, rotateX: -6, scale: [1, 0.95, 1], y: 0 } : { rotateY: 0, rotateX: -6, scale: 1, y: 0 }}
             transition={flash ? { duration: 0.3 } : { duration: 1.8, ease: [0.3, 0.1, 0.15, 1] }}>
             <Camera3D w={camW} flash={flash} />
           </motion.div>
+          )}
           <div className="mt-10 font-mono text-[13px] uppercase tracking-[0.3em] text-white/70">{flash ? `📸 × ${n}` : count > 0 ? t('Smile!') : ''}</div>
         </motion.div>
       )}
@@ -541,7 +618,7 @@ export function PhotoBooth({ photos, onDone }: { photos: BoothPhoto[]; onDone: (
               initial={{ y: -(worldH + 300) }} animate={{ y: 0 }} transition={{ delay: s * 0.25, type: 'spring', stiffness: 90, damping: 16, mass: 0.9 }}>
               {st.map((i) => (
                 <div key={photos[i].key} className="flex flex-col items-center">
-                  <Photo p={photos[i]} w={CELL} tease={tease === i} wait={shown <= i} at={shown === i + 1 && focus === i ? 0.05 : 0} instant={instant} onOpen={phase === 'done' ? () => { sfx.select(); setBig(photos[i]); } : undefined} />
+                  <Photo p={photos[i]} w={CELL} flat={flat} tease={tease === i} wait={shown <= i} at={shown === i + 1 && focus === i ? 0.05 : 0} instant={instant} onOpen={phase === 'done' ? () => { sfx.select(); setBig(photos[i]); } : undefined} />
                   <div className="w-full truncate pt-1 text-center text-[13px] font-semibold leading-tight text-[#2a1a10]" style={{ height: LABEL - 4 }}>{photos[i].name}</div>
                 </div>
               ))}
