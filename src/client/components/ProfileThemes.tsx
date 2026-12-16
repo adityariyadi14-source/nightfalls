@@ -1,7 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react';
 
 /* ============================================================ profile themes
- * The Mythical frames of the three-week banners (Aurora, Abyss, Eclipse Masquerade) and Galaxy Rift dress the
+ * The Mythical frames of the three-week banners (Aurora, Abyss, Eclipse Masquerade), Galaxy Rift, Silent Night and
+ * Lantern Night dress the
  * profile card of whoever wears them, and everyone who opens that profile sees it. The frame's constellation
  * decides how far it goes:
  *   C0  the card takes the frame's colour, with a few ornaments
@@ -13,7 +14,7 @@ import type { CSSProperties, ReactNode } from 'react';
  *   C6  the theme spills over the whole profile, not just the card
  * Each frame has its own colours, ornament, pattern and particles. */
 
-type Fx = 'snow' | 'stars' | 'bubbles' | 'plankton' | 'embers' | 'confetti' | 'cosmos';
+type Fx = 'snow' | 'stars' | 'bubbles' | 'plankton' | 'embers' | 'confetti' | 'cosmos' | 'lanterns';
 interface Theme {
   id: string;
   /** main and second colour, and the dark of the card */
@@ -70,6 +71,32 @@ const Planet = (c: string) => (
   </g>
 );
 
+const Wreath = (c: string) => (
+  <g>
+    {Array.from({ length: 9 }, (_, i) => <ellipse key={i} cx="0" cy="-6.4" rx="2" ry="3.4" fill={c} transform={`rotate(${i * 40}) rotate(28 0 -6.4)`} />)}
+    {[20, 140, 260].map((r) => <g key={r} transform={`rotate(${r})`}><circle cx="0" cy="-6.6" r="1.4" fill="#e8323c" /><circle cx="1.4" cy="-5.6" r="1.1" fill="#e8323c" /></g>)}
+    <path d="M-2.6 6.2 L0 4.6 L2.6 6.2 L1.6 9 L0 7.4 L-1.6 9 Z" fill="#e8323c" />
+  </g>
+);
+const Cloud = (c: string) => (
+  <g>
+    <path d="M-9.5 4 Q-10 -1 -5 -1.4 Q-4.4 -7 1 -6.6 Q6.6 -6.4 6.6 -1.4 Q10 -1.2 9.6 4 Z" fill={c} opacity="0.92" />
+    <path d="M-5 2.4 q0 -2.6 2.4 -2.6 q2 0 2 1.8 q0 1.4 -1.4 1.4 q-1 0 -1 -1" fill="none" stroke="#2a0408" strokeWidth="0.9" strokeLinecap="round" />
+    <path d="M2 2.4 q0 -2.6 2.4 -2.6 q2 0 2 1.8" fill="none" stroke="#2a0408" strokeWidth="0.9" strokeLinecap="round" />
+    <circle cx="0" cy="-8.4" r="1.6" fill="#fff6d0" />
+  </g>
+);
+const Lantern = (c: string) => (
+  <g>
+    <circle r="9.4" fill={c} opacity="0.22" />
+    <ellipse rx="6" ry="7" fill={c} />
+    <path d="M-2 -6.8 Q-3.6 0 -2 6.8 M2 -6.8 Q3.6 0 2 6.8" fill="none" stroke="#7a1a08" strokeWidth="0.7" opacity="0.6" />
+    <rect x="-3" y="-8.6" width="6" height="2" rx="0.6" fill="#7a1a08" />
+    <rect x="-3" y="6.6" width="6" height="2" rx="0.6" fill="#7a1a08" />
+    <ellipse cx="-1.6" cy="-2" rx="1.4" ry="2.6" fill="#fff6d0" opacity="0.55" />
+  </g>
+);
+
 /* ---------------------------------------------------------------- the big ornaments for C6 */
 const AuroraCurtains = (a: string, b: string) => (
   <>
@@ -119,6 +146,34 @@ export const THEMES: Record<string, Theme> = {
     pattern: (a) => `repeating-linear-gradient(45deg, ${a}22 0 1px, transparent 1px 14px), repeating-linear-gradient(-45deg, ${a}22 0 1px, transparent 1px 14px)`,
     hero: (a, b) => <>{HeroGlyph(Mask, 260, { right: '-30px', top: '2%' }, a)}<div className="absolute inset-x-0 top-0 h-[30%]" style={{ background: `linear-gradient(180deg, ${b}33, transparent)` }} /></>
   },
+  'xmas-wreath': {
+    id: 'xmas-wreath', a: '#8fe8c0', b: '#ffd25a', deep: '#060a24', glyph: Wreath, fx: 'snow',
+    pattern: (a, b) => `repeating-linear-gradient(0deg, ${b}1c 0 2px, transparent 2px 22px), repeating-linear-gradient(90deg, #e8323c1c 0 2px, transparent 2px 22px), radial-gradient(circle, ${a}66 0.8px, transparent 1.4px) 0 0 / 11px 11px`,
+    hero: (a, b) => <>
+      {HeroGlyph(Wreath, 260, { right: '-30px', top: '0%' }, a, 'pt-spin-slow')}
+      {HeroGlyph(Star4, 70, { right: '84px', top: '96px' }, b, 'pt-twinkle')}
+      <div className="absolute inset-x-0 bottom-0 h-[26%]" style={{ background: `linear-gradient(0deg, #ffffff22, transparent)` }} />
+    </>
+  },
+  'lny-dragon': {
+    id: 'lny-dragon', a: '#ffd25a', b: '#ff4a3a', deep: '#2a0408', glyph: Cloud, fx: 'embers',
+    pattern: (a) => `radial-gradient(circle at 50% 100%, transparent 5px, ${a}44 5.6px, transparent 7px) 0 0 / 14px 9px, radial-gradient(circle at 50% 100%, transparent 5px, ${a}44 5.6px, transparent 7px) 7px 4.5px / 14px 9px`,
+    hero: (a, b) => <>
+      <div className="pt-pulse absolute right-[6%] top-[6%] h-[160px] w-[160px] rounded-full blur-[24px]" style={{ background: `radial-gradient(circle, ${a}aa, ${b}55 50%, transparent 72%)` }} />
+      {HeroGlyph(Cloud, 280, { right: '-50px', top: '10%' }, a)}
+      {HeroGlyph(Cloud, 160, { left: '-20px', bottom: '8%' }, b, 'pt-float')}
+    </>
+  },
+  'lny-sky': {
+    id: 'lny-sky', a: '#ffb03a', b: '#ff6a4a', deep: '#14081e', glyph: Lantern, fx: 'lanterns',
+    pattern: (a, b) => `radial-gradient(circle, ${a}55 1.2px, transparent 3px) 0 0 / 30px 34px, radial-gradient(circle, ${b}44 1px, transparent 2.6px) 15px 17px / 30px 34px, linear-gradient(0deg, ${a}1a, transparent 60%)`,
+    hero: (a, b) => <>
+      {HeroGlyph(Lantern, 180, { right: '4%', top: '4%' }, a)}
+      {HeroGlyph(Lantern, 110, { left: '10%', top: '22%' }, b, 'pt-float')}
+      {HeroGlyph(Lantern, 80, { right: '30%', bottom: '18%' }, a, 'pt-float')}
+      <div className="absolute inset-x-0 bottom-0 h-[34%]" style={{ background: `linear-gradient(0deg, ${a}22, transparent)` }} />
+    </>
+  },
   galaxy: {
     id: 'galaxy', a: '#b48cff', b: '#ff8ac8', deep: '#0a0620', glyph: Planet, fx: 'cosmos',
     pattern: (a, b) => `conic-gradient(from 30deg at 82% 28%, ${a}33, ${b}26, transparent 40%, ${a}26 70%, ${a}33), radial-gradient(circle, #ffffff88 0.7px, transparent 1.3px) 0 0 / 20px 20px`,
@@ -146,14 +201,14 @@ export function themeOf(tag?: string): { theme: Theme; cons: number } | null {
 const SPOTS = Array.from({ length: 22 }, (_, i) => ({ x: (i * 41.3 + 7) % 100, y: (i * 67.1 + 13) % 100, d: 4 + ((i * 7) % 6), dl: -((i * 13) % 9), s: 0.7 + ((i * 3) % 5) / 6 }));
 const CONFETTI = ['#ffd98a', '#ff8ac8', '#b48cff', '#7cc4ff', '#fff4d6'];
 function Particles({ fx, a, b, n, h }: { fx: Fx; a: string; b: string; n: number; h: number }) {
-  const rise = fx === 'bubbles' || fx === 'embers' || fx === 'plankton';
+  const rise = fx === 'bubbles' || fx === 'embers' || fx === 'plankton' || fx === 'lanterns';
   const fall = fx === 'snow' || fx === 'confetti';
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
       {SPOTS.slice(0, n).map((s, i) => {
-        const size = (fx === 'confetti' ? 6 : fx === 'bubbles' ? 7 : fx === 'snow' ? 4 : 3) * s.s;
+        const size = (fx === 'confetti' ? 6 : fx === 'bubbles' ? 7 : fx === 'lanterns' ? 7 : fx === 'snow' ? 4 : 3) * s.s;
         const st: CSSProperties = {
-          left: `${s.x}%`, width: size, height: fx === 'confetti' ? size * 0.5 : size,
+          left: `${s.x}%`, width: size, height: fx === 'confetti' ? size * 0.5 : fx === 'lanterns' ? size * 1.25 : size,
           ['--h' as string]: `${h}px`, animationDuration: `${s.d + (rise || fall ? 3 : 0)}s`, animationDelay: `${s.dl}s`
         };
         if (rise) Object.assign(st, { bottom: -10 });
@@ -163,6 +218,7 @@ function Particles({ fx, a, b, n, h }: { fx: Fx; a: string; b: string; n: number
         const look: CSSProperties = fx === 'bubbles'
           ? { border: `1px solid ${col}`, background: `radial-gradient(circle at 30% 30%, #ffffffaa, transparent 45%)`, borderRadius: '50%' }
           : fx === 'confetti' ? { background: col, borderRadius: 1 }
+          : fx === 'lanterns' ? { background: `radial-gradient(circle at 50% 40%, #fff3c4, ${col} 55%, #9a2a0a)`, borderRadius: '45%', boxShadow: `0 0 10px ${col}, 0 0 22px ${col}88` }
           : { background: col, borderRadius: '50%', boxShadow: `0 0 ${fx === 'snow' ? 3 : 8}px ${col}` };
         return <span key={i} className={`absolute ${rise ? 'pt-rise' : fall ? (fx === 'confetti' ? 'pt-fall-spin' : 'pt-fall') : 'pt-twinkle'}`} style={{ ...st, ...look }} />;
       })}
