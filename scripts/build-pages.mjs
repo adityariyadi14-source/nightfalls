@@ -3,7 +3,7 @@
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 const TMP = 'artifact/.p2p.html';
-execSync('node scripts/build-artifact.mjs', { stdio: 'inherit', env: { ...process.env, VITE_P2P: '1', OUT_FILE: TMP } });
+execSync('node scripts/build-artifact.mjs', { stdio: 'inherit', env: { ...process.env, VITE_P2P: '1', OUT_FILE: TMP, SPLIT: '1', CHUNKS_TO: 'docs' } });
 const page = fs.readFileSync(TMP, 'utf8');
 fs.rmSync(TMP, { force: true });
 const split = page.indexOf('<div id="root"></div>');
@@ -27,4 +27,5 @@ ${body}</body>
 `;
 fs.mkdirSync('docs', { recursive: true });
 fs.writeFileSync('docs/index.html', html);
-console.log(`docs/index.html ${(html.length / 1024).toFixed(0)} KB`);
+const chunks = fs.readdirSync('docs').filter((f) => /^nf-.*\.js$/.test(f));
+console.log(`docs/index.html ${(html.length / 1024).toFixed(0)} KB + ${chunks.length} game files (${(chunks.reduce((n, f) => n + fs.statSync('docs/' + f).size, 0) / 1024).toFixed(0)} KB, loaded when needed)`);

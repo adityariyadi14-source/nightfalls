@@ -52,6 +52,8 @@ const srv = http.createServer((q, r) => {
     });
     return;
   }
+  const f = (q.url || '').split(/[?#]/)[0];
+  if (/^\/nf-[\w.-]+\.js$/.test(f) && fs.existsSync('docs' + f)) { r.writeHead(200, { 'content-type': 'text/javascript' }); return r.end(fs.readFileSync('docs' + f)); }
   r.writeHead(200, { 'content-type': 'text/html' }); r.end(html);
 }).listen(PORT);
 

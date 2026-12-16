@@ -15,7 +15,7 @@ const ROOM_PORT = 9061, WEB_PORT = 9062;
 const peerSrv = spawn('npx', ['wrangler', 'dev', '--local', '--port', String(ROOM_PORT), '--ip', '127.0.0.1'], { cwd: 'worker', stdio: ['ignore', 'pipe', 'pipe'], detached: true });
 for (let i = 0; i < 60; i++) { try { const r = await fetch(`http://127.0.0.1:${ROOM_PORT}/rooms/new`); if (r.ok) break; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 1000)); }
 const html = fs.readFileSync('docs/index.html');
-const web = http.createServer((_q, r) => { r.writeHead(200, { 'content-type': 'text/html' }); r.end(html); }).listen(WEB_PORT);
+const web = http.createServer((q, r) => { const f = (q.url || '').split(/[?#]/)[0]; if (/^\/nf-[\w.-]+\.js$/.test(f) && fs.existsSync('docs' + f)) { r.writeHead(200, { 'content-type': 'text/javascript' }); return r.end(fs.readFileSync('docs' + f)); } r.writeHead(200, { 'content-type': 'text/html' }); r.end(html); }).listen(WEB_PORT);
 const BASE = `http://localhost:${WEB_PORT}/`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let failed = false;

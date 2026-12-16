@@ -9,7 +9,7 @@ try { pw = req('playwright'); } catch { pw = req(process.env.PLAYWRIGHT_PATH ?? 
 const { chromium } = pw;
 const PORT = 9072;
 const html = fs.readFileSync('docs/index.html');
-const web = http.createServer((_q, r) => { r.writeHead(200, { 'content-type': 'text/html' }); r.end(html); }).listen(PORT);
+const web = http.createServer((q, r) => { const f = (q.url || '').split(/[?#]/)[0]; if (/^\/nf-[\w.-]+\.js$/.test(f) && fs.existsSync('docs' + f)) { r.writeHead(200, { 'content-type': 'text/javascript' }); return r.end(fs.readFileSync('docs' + f)); } r.writeHead(200, { 'content-type': 'text/html' }); r.end(html); }).listen(PORT);
 const BASE = `http://localhost:${PORT}/`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let failed = false;
@@ -103,7 +103,7 @@ try {
   if (shots) await p2.screenshot({ path: shots + '/dc-board.png', fullPage: true });
   await ctx2.close();
   await p.goto(BASE + '#deepcover'); await p.reload();
-  assert(await p.isVisible('text=new cases at midnight'), 'the hub shows today as done');
+  assert(await p.waitForSelector('text=new cases at midnight', { timeout: 8000 }).then(() => true, () => false), 'the hub shows today as done');
 
   // Ascent 20: the moon glitches, cracks and breaks
   await p.goto(BASE + '#deepcover-ascent-20'); await p.reload();

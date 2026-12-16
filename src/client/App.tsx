@@ -1,12 +1,51 @@
 import { GameIntro } from './components/GameIntro';
-import { XmasEvent } from './screens/XmasEvent';
 import { NewYear, NewYearLayer } from './screens/NewYear';
 import { FriendRequestPopup, Friends, InvitePopup } from './screens/Friends';
 import { ProfileHost } from './components/PlayerProfile';
 import { startFriendNet } from './lib/friends';
 import { XmasGameFx, XmasIntroLayer, XmasLayer } from './components/XmasFx';
 import { FpsMeter } from './components/FpsMeter';
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
+/* Games, the wish screens and the room load as their own files, when first opened (the page itself stays small).
+ * If one cannot be fetched because a new version replaced it, the page reloads once to pick the new one up. */
+function load<T>(f: () => Promise<T>): Promise<T> {
+  return f().then((m) => { try { sessionStorage.removeItem('nf.reloaded'); } catch { /* private mode */ } return m; }, (e) => {
+    let again = false;
+    try { again = !sessionStorage.getItem('nf.reloaded'); if (again) sessionStorage.setItem('nf.reloaded', '1'); } catch { /* private mode */ }
+    if (again && navigator.onLine !== false) { location.reload(); return new Promise<T>(() => {}); }
+    throw e;
+  });
+}
+const UndercoverHub = lazy(() => load(() => import('./undercover/UndercoverHub')).then((m) => ({ default: m.UndercoverHub })));
+const UndercoverLocal = lazy(() => load(() => import('./undercover/UndercoverHub')).then((m) => ({ default: m.UndercoverLocal })));
+const UcTutorial = lazy(() => load(() => import('./undercover/UcTutorial')).then((m) => ({ default: m.UcTutorial })));
+const ColdCaseHub = lazy(() => load(() => import('./coldcase/ColdCase')).then((m) => ({ default: m.ColdCaseHub })));
+const ColdCaseLocal = lazy(() => load(() => import('./coldcase/ColdCase')).then((m) => ({ default: m.ColdCaseLocal })));
+const SketchHub = lazy(() => load(() => import('./sketch/Sketch')).then((m) => ({ default: m.SketchHub })));
+const SketchLocal = lazy(() => load(() => import('./sketch/Sketch')).then((m) => ({ default: m.SketchLocal })));
+const CaseRun = lazy(() => load(() => import('./cases/Cases')).then((m) => ({ default: m.CaseRun })));
+const CasesHub = lazy(() => load(() => import('./cases/Cases')).then((m) => ({ default: m.CasesHub })));
+const DeepCoverHub = lazy(() => load(() => import('./deepcover/DeepCover')).then((m) => ({ default: m.DeepCoverHub })));
+const DeepCoverRun = lazy(() => load(() => import('./deepcover/DeepCover')).then((m) => ({ default: m.DeepCoverRun })));
+const DeepCoverBoard = lazy(() => load(() => import('./deepcover/Board')).then((m) => ({ default: m.DeepCoverBoard })));
+const AlibiDaily = lazy(() => load(() => import('./alibi/Alibi')).then((m) => ({ default: m.AlibiDaily })));
+const AlibiHub = lazy(() => load(() => import('./alibi/Alibi')).then((m) => ({ default: m.AlibiHub })));
+const BlackjackTable = lazy(() => load(() => import('./casino/Casino')).then((m) => ({ default: m.BlackjackTable })));
+const CasinoHub = lazy(() => load(() => import('./casino/Casino')).then((m) => ({ default: m.CasinoHub })));
+const DiceTable = lazy(() => load(() => import('./casino/Casino')).then((m) => ({ default: m.DiceTable })));
+const RouletteTable = lazy(() => load(() => import('./casino/Casino')).then((m) => ({ default: m.RouletteTable })));
+const SlotsTable = lazy(() => load(() => import('./casino/Casino')).then((m) => ({ default: m.SlotsTable })));
+const VaultHeist = lazy(() => load(() => import('./casino/Casino')).then((m) => ({ default: m.VaultHeist })));
+const GachaScreen = lazy(() => load(() => import('./screens/GachaScreen')).then((m) => ({ default: m.GachaScreen })));
+const AdminScreen = lazy(() => load(() => import('./screens/AdminScreen')).then((m) => ({ default: m.AdminScreen })));
+const XmasEvent = lazy(() => load(() => import('./screens/XmasEvent')).then((m) => ({ default: m.XmasEvent })));
+const OnlineRoom = lazy(() => load(() => import('./screens/OnlineRoom')).then((m) => ({ default: m.OnlineRoom })));
+const LocalPlay = lazy(() => load(() => import('./screens/LocalPlay')).then((m) => ({ default: m.LocalPlay })));
+const LocalSetup = lazy(() => load(() => import('./screens/LocalSetup')).then((m) => ({ default: m.LocalSetup })));
+const PracticeSetup = lazy(() => load(() => import('./screens/PracticeSetup')).then((m) => ({ default: m.PracticeSetup })));
+const RewardsScreen = lazy(() => load(() => import('./screens/RewardsScreen')).then((m) => ({ default: m.RewardsScreen })));
+const StatsScreen = lazy(() => load(() => import('./screens/StatsScreen')).then((m) => ({ default: m.StatsScreen })));
+const RulesScreen = lazy(() => load(() => import('./screens/RulesScreen')).then((m) => ({ default: m.RulesScreen })));
 import { startEdges } from './lib/edges';
 import { MotionConfig, motion } from 'framer-motion';
 import { useCalm } from './lib/motion';
@@ -19,33 +58,15 @@ import { Home } from './screens/Home';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { Landing } from './screens/Landing';
 import { useLook } from './lib/look';
-import { AdminScreen } from './screens/AdminScreen';
 import { Intro } from './components/Intro';
 import { TutorialGate } from './components/SlideTutorial';
 import { MainMenu } from './screens/MainMenu';
 import { CreateRoom } from './screens/CreateRoom';
 import { JoinRoom } from './screens/JoinRoom';
-import { OnlineRoom } from './screens/OnlineRoom';
-import { LocalSetup } from './screens/LocalSetup';
-import { LocalPlay } from './screens/LocalPlay';
-import { StatsScreen } from './screens/StatsScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
-import { RulesScreen } from './screens/RulesScreen';
 import { ProfileGate } from './screens/ProfileGate';
 import { IntroScreen } from './screens/IntroScreen';
-import { PracticeSetup } from './screens/PracticeSetup';
-import { UndercoverHub, UndercoverLocal } from './undercover/UndercoverHub';
-import { UcTutorial } from './undercover/UcTutorial';
-import { ColdCaseHub, ColdCaseLocal } from './coldcase/ColdCase';
-import { SketchHub, SketchLocal } from './sketch/Sketch';
-import { CaseRun, CasesHub } from './cases/Cases';
-import { DeepCoverHub, DeepCoverRun } from './deepcover/DeepCover';
-import { DeepCoverBoard } from './deepcover/Board';
-import { AlibiDaily, AlibiHub } from './alibi/Alibi';
-import { BlackjackTable, CasinoHub, DiceTable, RouletteTable, SlotsTable, VaultHeist } from './casino/Casino';
 import { CorkBoard } from './undercover/kit';
-import { GachaScreen } from './screens/GachaScreen';
-import { RewardsScreen } from './screens/RewardsScreen';
 import { bootCloud } from './lib/cloud';
 import { ROOMS_AVAILABLE } from './lib/env';
 
@@ -80,7 +101,7 @@ export default function App() {
   const inGame = route.name === 'room' || route.name === 'local-play';
   const ucRoute = route.name.startsWith('undercover') && route.name !== 'undercover-join';
   const routes = () => (
-    <>
+    <Suspense fallback={<Loading />}>
           {route.name === 'landing' && (look === 'classic' ? <Landing /> : <Home />)}
           {route.name === 'menu' && <><MainMenu /><TutorialGate game="mafia" /><GameIntro game="mafia" /></>}
           {(route.name === 'create' || route.name === 'join') && !prefs.onboarded && <ProfileGate joining={route.name === 'join' ? route.code : undefined} />}
@@ -125,7 +146,7 @@ export default function App() {
           {route.name === 'newyear' && <NewYear />}
           {route.name === 'friends' && <Friends />}
           {route.name === 'undercover-join' && <JoinRoom back="/undercover" />}
-    </>
+    </Suspense>
   );
   return (
     <MotionConfig reducedMotion={calm ? 'always' : 'never'}>
@@ -143,5 +164,14 @@ export default function App() {
           {ucRoute ? <CorkBoard>{routes()}</CorkBoard> : routes()}
         </motion.div>
     </MotionConfig>
+  );
+}
+
+/** while a game's file is on its way (a moment, once; after that it is cached) */
+function Loading() {
+  return (
+    <div className="flex min-h-[60vh] items-center justify-center" aria-busy="true">
+      <motion.span className="block h-8 w-8 rounded-full border-2 border-white/15 border-t-white/70" animate={{ rotate: 360 }} transition={{ duration: 0.9, repeat: Infinity, ease: 'linear' }} />
+    </div>
   );
 }

@@ -8,9 +8,21 @@
  */
 import Peer, { type DataConnection, type PeerOptions } from 'peerjs';
 import type { WebSocket } from 'ws';
-import { Room, send as roomSend, type Client } from '../../../server/room';
-import { clientFrom, cleanGuestId, restoreRoom, roomAction, snapshotRoom, type SavedRoom } from '../../../server/hub';
+import type { Room, Client } from '../../../server/room';
+import type { SavedRoom } from '../../../server/hub';
 export type { SavedRoom } from '../../../server/hub';
+
+/* The room code (server/room.ts with every game's engine and Deep Cover's word lists) is only needed by a
+ * device that hosts a peer room, which is rare now that rooms live on the room server: it is loaded the
+ * first time this device hosts, not with the page. */
+type RoomCode = typeof import('../../../server/room') & typeof import('../../../server/hub');
+let code_: RoomCode | null = null;
+export function loadRoomCode(): Promise<RoomCode> {
+  if (code_) return Promise.resolve(code_);
+  return Promise.all([import('../../../server/room'), import('../../../server/hub')]).then(([r, h]) => (code_ = { ...r, ...h }));
+}
+const rc = () => { if (!code_) throw new Error('room code not loaded'); return code_; };
+const roomSend: RoomCode['send'] = (...a) => rc().send(...a);
 import { randomId, roomCode } from '../../engine';
 import type { GameSettings } from '../../engine';
 import type { C2S, S2C } from '../../shared/protocol';
@@ -113,8 +125,8 @@ export class HostServer {
   private loopback: FakeSocket | null = null;
 
   constructor(code: string, hostId: string, settings: Partial<GameSettings> | undefined, restore?: SavedRoom) {
-    this.room = new Room(code, false, hostId, settings);
-    if (restore) restoreRoom(this.room, restore, hostId);
+    this.room = new (rc().Room)(code, false, hostId, settings);
+    if (restore) rc().restoreRoom(this.room, restore, hostId);
     this.timer = setInterval(() => {
       // a device that vanished (closed tab, phone asleep) stops pinging: free its seat's socket
       const now = Date.now();
@@ -134,7 +146,7 @@ export class HostServer {
   }
 
   private save() {
-    const data = snapshotRoom(this.room);
+    const data = rc().snapshotRoom(this.room);
     safeStorage.set(HOST_SAVE_KEY, JSON.stringify(data));
     this.backup(data);
   }
@@ -157,7 +169,7 @@ export class HostServer {
   }
 
   private snapshot(): SavedRoom {
-    return snapshotRoom(this.room);
+    return rc().snapshotRoom(this.room);
   }
 
 
@@ -181,8 +193,8 @@ export class HostServer {
     const reply = (m: S2C) => roomSend(ws, m);
     const fail = (message: string) => reply({ t: 'error', message });
     if (msg.t === 'hello') {
-      const guestId = cleanGuestId(msg.guestId) ?? randomId(12);
-      const client: Client = clientFrom(ws, guestId, msg);
+      const guestId = rc().cleanGuestId(msg.guestId) ?? randomId(12);
+      const client: Client = rc().clientFrom(ws, guestId, msg);
       this.clients.set(sock, client);
       const seated = !!this.room.member(guestId);
       reply({ t: 'welcome', guestId, secret: 'p2p', roomCode: seated ? this.room.code : null, username: null, v: GAME_VERSION });
@@ -215,7 +227,7 @@ export class HostServer {
         reply({ t: 'left' });
         break;
       default: {
-        const r = roomAction(room, c, msg);
+        const r = rc().roomAction(room, c, msg);
         if (r === undefined) return fail('This needs the online server version of Nightfall.');
         err = r;
       }
@@ -294,7 +306,7 @@ export function loadSavedHost(): SavedRoom | null {
  */
 export function startHost(hostId: string, settings: Partial<GameSettings> | undefined, h: LinkHandlers, restore?: SavedRoom, opts: { takeover?: boolean } = {}): Promise<{ code: string; link: Link }> {
   stopHost();
-  return new Promise((resolve) => {
+  return loadRoomCode().then(() => new Promise((resolve) => {
     let attempts = 0;
     const tryCode = (code: string) => {
       attempts++;
@@ -382,7 +394,7 @@ export function startHost(hostId: string, settings: Partial<GameSettings> | unde
       });
     };
     void primeIce().then(() => tryCode(restore?.code ?? roomCode()));
-  });
+  }));
 }
 
 export function stopHost() {

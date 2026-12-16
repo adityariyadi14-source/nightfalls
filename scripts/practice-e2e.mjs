@@ -1,5 +1,10 @@
 // Plays a whole practice game (one human vs bots) in a browser, tapping through every screen.
 import { createRequire } from 'node:module';
+import http from 'node:http';
+import fs from 'node:fs';
+// the site loads its games as separate files, so it is served over http (a file:// page cannot load them)
+const html = fs.readFileSync('docs/index.html');
+const web = http.createServer((q, r) => { const f = (q.url || '').split(/[?#]/)[0]; if (/^\/nf-[\w.-]+\.js$/.test(f) && fs.existsSync('docs' + f)) { r.writeHead(200, { 'content-type': 'text/javascript' }); return r.end(fs.readFileSync('docs' + f)); } r.writeHead(200, { 'content-type': 'text/html' }); r.end(html); }).listen(9161);
 const { chromium } = createRequire(import.meta.url)('/opt/node-tools/node_modules/playwright');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const b = await chromium.launch();
@@ -8,7 +13,7 @@ await ctx.addInitScript(() => localStorage.setItem('nightfall.prefs.v1', JSON.st
 const p = await ctx.newPage();
 const errs = [];
 p.on('pageerror', (e) => errs.push(e.message));
-await p.goto('file://' + process.cwd() + '/docs/index.html#practice');
+await p.goto('http://127.0.0.1:9161/#practice');
 await p.click('button:has-text("Chaos")');
 await p.click('button:has-text("Start practice")');
 const seen = new Set();
@@ -66,4 +71,4 @@ console.log('seen', [...seen].join(','), 'bot chat lines', botLines, 'errors', e
 await p.screenshot({ path: '/tmp/nf-shots/practice-end.png' });
 if (!over || errs.length || seen.has('PASS-SCREEN-SHOWN') || !botLines) { console.error('PRACTICE FAIL', { over }); process.exit(1); }
 console.log('PRACTICE E2E OK');
-await b.close();
+await b.close(); web.close();

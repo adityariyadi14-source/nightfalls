@@ -14,6 +14,8 @@ const srv = http.createServer((q, r) => {
     if (q.method === 'POST') { let b = ''; q.on('data', (c) => (b += c)); q.on('end', () => { docs[m[1]] = { ...(docs[m[1]] ?? {}), ...JSON.parse(b) }; r.writeHead(200, cors); r.end('{}'); }); return; }
     r.writeHead(200, { ...cors, 'content-type': 'application/json' }); return r.end(JSON.stringify({ data: docs[m[1]] ?? null }));
   }
+  const f = (q.url || '').split(/[?#]/)[0];
+  if (/^\/nf-[\w.-]+\.js$/.test(f) && fs.existsSync('docs' + f)) { r.writeHead(200, { 'content-type': 'text/javascript' }); return r.end(fs.readFileSync('docs' + f)); }
   r.writeHead(200, { 'content-type': 'text/html' }); r.end(html);
 }).listen(PORT);
 const FAKE = {

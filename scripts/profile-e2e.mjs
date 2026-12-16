@@ -12,7 +12,7 @@ const { chromium } = pw;
 const PEER_PORT = 9019, WEB_PORT = 9020;
 const peerSrv = spawn('node_modules/.bin/peerjs', ['--port', String(PEER_PORT), '--path', '/nf', '--host', '127.0.0.1'], { stdio: ['ignore', 'pipe', 'pipe'] });
 const html = fs.readFileSync('docs/index.html');
-const web = http.createServer((_q, r) => { r.writeHead(200, { 'content-type': 'text/html' }); r.end(html); }).listen(WEB_PORT);
+const web = http.createServer((q, r) => { const f = (q.url || '').split(/[?#]/)[0]; if (/^\/nf-[\w.-]+\.js$/.test(f) && fs.existsSync('docs' + f)) { r.writeHead(200, { 'content-type': 'text/javascript' }); return r.end(fs.readFileSync('docs' + f)); } r.writeHead(200, { 'content-type': 'text/html' }); r.end(html); }).listen(WEB_PORT);
 await new Promise((r) => setTimeout(r, 1500));
 const BASE = `http://localhost:${WEB_PORT}/`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
