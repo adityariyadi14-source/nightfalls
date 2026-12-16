@@ -513,21 +513,28 @@ export function consTheme(f: FrameDef): { color: string; charm: ConsCharm } {
 
 export function parseFrame(v?: string | null): { def: FrameDef; level: number; cons: number } | undefined {
   if (!v) return undefined;
-  const part = v.split('~')[0];
+  const part = v.split('^')[0].split('~')[0];
   const [id, lv] = part.split('#')[0].split('@');
   const def = FRAMES.find((f) => f.id === id && slotOf(f) === 'frame');
   if (!def) return undefined;
   return { def, level: Math.max(1, Math.min(MAX_LEVEL, Number(lv) || 1)), cons: consIn(part) };
 }
 /** Constellation level of the polaroid inside a worn tag. */
-export const polaroidCons = (v?: string | null) => (v?.includes('~') ? consIn(v.split('~')[1]) : 0);
+export const polaroidCons = (v?: string | null) => { const h = v?.split('^')[0]; return h?.includes('~') ? consIn(h.split('~')[1]) : 0; };
+/** The Mafia card skin inside a worn tag (after "^"), with its constellation. */
+export function parseCard(v?: string | null): { def: FrameDef; skin: CardSkin; cons: number } | undefined {
+  const part = v?.split('^')[1];
+  if (!part) return undefined;
+  const def = itemById(part.split('#')[0]);
+  return def?.card ? { def, skin: def.card, cons: consIn(part) } : undefined;
+}
 /** Constellation level the player has reached on an item. */
 export const consOf = (id?: string | null) => (id ? getPrefs().cons?.[id] ?? 0 : 0);
 export const frameById = (v?: string | null) => parseFrame(v)?.def;
 export const itemById = (id?: string | null) => (id ? FRAMES.find((f) => f.id === id) : undefined);
 /** The polaroid skin inside a worn tag. */
 export function parsePolaroid(v?: string | null): FrameDef | undefined {
-  const id = v?.split('~')[1]?.split('#')[0];
+  const id = v?.split('^')[0].split('~')[1]?.split('#')[0];
   const def = itemById(id);
   return def && slotOf(def) === 'polaroid' ? def : undefined;
 }
@@ -559,7 +566,9 @@ export function wornTag(): string | null {
   const c = (id: string) => (p.cons?.[id] ? `#${p.cons[id]}` : '');
   const frame = p.frame ? (lv > 1 ? `${p.frame}@${lv}` : p.frame) + c(p.frame) : '';
   const pol = p.polaroid && itemById(p.polaroid) ? `~${p.polaroid}${c(p.polaroid)}` : '';
-  return frame + pol || null;
+  // the Mafia card skin rides along after "^", so other players see it when a role is revealed
+  const card = p.cardSkin && itemById(p.cardSkin)?.card ? `^${p.cardSkin}${c(p.cardSkin)}` : '';
+  return frame + pol + card || null;
 }
 
 /** The frame I wear, with its level and constellation, for my own avatar (`frame={myFrame()}`). */
@@ -623,7 +632,7 @@ export function constellate(id: string): number | null {
   if (have < 1 || lit >= MAX_CONS) return null;
   setPrefs({ cons: { ...w.cons, [id]: lit + 1 }, stellas: { ...w.stellas, [id]: have - 1 } });
   const p = getPrefs();
-  if (p.frame === id || p.polaroid === id) syncProfile(); // the room sees the new effect
+  if (p.frame === id || p.polaroid === id || p.cardSkin === id) syncProfile(); // the room sees the new effect
   return lit + 1;
 }
 
@@ -638,7 +647,7 @@ export function equip(id: string | undefined, slot: Slot = 'frame') {
   const def = itemById(id);
   const s = def ? slotOf(def) : slot;
   setPrefs({ [SLOT_FIELD[s]]: id });
-  if (s === 'frame' || s === 'polaroid') syncProfile();
+  if (s === 'frame' || s === 'polaroid' || s === 'card') syncProfile();
 }
 
 /** Once per calendar day: a few free coins. Returns the bonus paid, or 0. */

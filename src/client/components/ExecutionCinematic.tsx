@@ -5,6 +5,7 @@ import { ROLES } from '../../engine';
 import { Avatar } from './Avatar';
 import { sfx } from '../lib/audio';
 import { t } from '../lib/i18n';
+import { RoleFlip } from './PlayerCard';
 
 function Person({ x, y, s = 1, fill = '#d8d0c4' }: { x: number; y: number; s?: number; fill?: string }) {
   return (
@@ -205,11 +206,7 @@ export function ExecutionCinematic({ view, result, victim, onDone }: { view: Cli
               {jester ? t('It was the Jester all along. They wanted this!') : bomb ? t('They were a Bomb, and took someone with them.') : lovers ? t('Somewhere, a lover’s heart breaks.') : t(CAPTION[map] ?? CAPTION.village)}
             </div>
           </div>
-          {role && (
-            <motion.div initial={{ scale: 2.2, opacity: 0, rotate: -14 }} animate={{ scale: 1, opacity: 1, rotate: -6 }} transition={{ delay: 0.4, type: 'spring', stiffness: 300, damping: 14 }} className="shrink-0 border-2 px-2 py-0.5 font-display text-xl uppercase tracking-widest" style={{ borderColor: role.color, color: role.color }}>
-              {t(role.name)}
-            </motion.div>
-          )}
+          {role && victim.role && <RoleFlip tag={victim.frame} role={victim.role} w={76} delay={0.7} />}
         </motion.div>
       )}
       <button type="button" onClick={() => { sfx.click(); onDone(); }} className="absolute bottom-6 right-4 border border-line px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-muted hover:text-fg" style={{ marginBottom: 'env(safe-area-inset-bottom)' }}>

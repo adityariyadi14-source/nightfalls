@@ -13,7 +13,7 @@ export const cleanName = (n: unknown) => String(n ?? '').replace(/[^\p{L}\p{N} _
 export const cleanPhoto = (p: unknown) => (typeof p === 'string' && p.length <= 24000 && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(p) ? p : undefined);
 /** Frame ids are short slugs from the cosmetics catalog. */
 export function cleanFrame(v: unknown): string | undefined {
-  return typeof v === 'string' && /^(?=.)([a-z0-9-]{1,24}(@[1-3])?(#[1-6])?)?(~[a-z0-9-]{1,24}(#[1-6])?)?$/.test(v) ? v : undefined;
+  return typeof v === 'string' && /^(?=.)([a-z0-9-]{1,24}(@[1-3])?(#[1-6])?)?(~[a-z0-9-]{1,24}(#[1-6])?)?(\^[a-z0-9-]{1,24}(#[1-6])?)?$/.test(v) ? v : undefined;
 }
 export const cleanAvatar = (a: unknown) => Math.max(0, Math.min(23, Number(a) || 0));
 export const cleanGuestId = (g: unknown) => (typeof g === 'string' && /^[a-z0-9]{6,24}$/.test(g) ? g : null);

@@ -21,6 +21,7 @@ import { FloorPlan } from '../components/FloorPlan';
 import { SignalError } from '../components/SignalError';
 import { HackChoice, HackPuzzle, HackStatus, HackedNotice } from '../components/Hack';
 import { Breakers, Constellation, Roulette, Tuner, Defib, Focus, Lens, Lockpick, RansomNote, Scrub, Spotlight, WaxSeal, Wires } from '../components/Minigames';
+import { CardChip } from '../components/PlayerCard';
 
 export const PROMPT_TITLE: Record<NightPrompt['kind'], { title: string; verb: string }> = {
   mafia: { title: 'Choose a victim', verb: 'Eliminate' },
@@ -186,6 +187,7 @@ export function NightScreen({ view, actions }: { view: ClientView; actions: Game
                 return (
                   <div key={a.id} className="flex items-center gap-1.5 bg-ink/50 px-2 py-1 text-xs">
                     <Avatar index={a.avatar} photo={a.photo} frame={a.frame} size={22} ring={false} />
+                    <CardChip tag={a.frame} h={20} />
                     <span className={`font-semibold ${!a.alive ? 'line-through opacity-60' : ''}`}>{a.name}</span>
                     {a.alive && <span className="text-muted">→ {tg === undefined ? '…' : tp ? tp.name : t('no kill')}</span>}
                   </div>

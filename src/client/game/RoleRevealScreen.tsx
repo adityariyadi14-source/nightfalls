@@ -8,6 +8,7 @@ import { Button } from '../components/ui';
 import { Timer } from '../components/Timer';
 import { t } from '../lib/i18n';
 import type { GameActions } from './types';
+import { RoleFlip } from '../components/PlayerCard';
 
 export function RoleRevealScreen({ view, actions }: { view: ClientView; actions: GameActions }) {
   const [flipped, setFlipped] = useState(false);
@@ -27,6 +28,7 @@ export function RoleRevealScreen({ view, actions }: { view: ClientView; actions:
             <div className="flex flex-wrap gap-3">
               {allies.map((a) => (
                 <div key={a.id} className="flex items-center gap-2">
+                  {a.role && <RoleFlip tag={a.frame} role={a.role} w={44} delay={1.2} sound={false} />}
                   <Avatar index={a.avatar} photo={a.photo} frame={a.frame} size={36} />
                   <div>
                     <div className="text-sm font-semibold">{a.name}</div>

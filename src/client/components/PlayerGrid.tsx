@@ -6,6 +6,7 @@ import { Icon } from './Icon';
 import { t } from '../lib/i18n';
 import { traitById } from '../../engine';
 import { sfx } from '../lib/audio';
+import { CardChip } from './PlayerCard';
 
 export function PlayerCard({
   p,
@@ -54,6 +55,7 @@ export function PlayerCard({
       </div>
       <div className="flex max-w-full items-center gap-1">
         <span className={`truncate ${small ? 'text-[11px]' : 'text-[13px]'} font-bold uppercase tracking-wide`}>{p.name}</span>
+        <CardChip tag={p.frame} h={small ? 16 : 20} />
         {p.isHost && <span title="Host" className="text-accent"><Icon name="crown" size={12} /></span>}
       </div>
       {p.id === meId && <span className="chip !py-0 !text-[9px]">{t("you")}</span>}

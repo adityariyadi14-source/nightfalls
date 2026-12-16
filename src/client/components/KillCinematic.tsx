@@ -5,6 +5,7 @@ import { ROLES } from '../../engine';
 import { Avatar } from './Avatar';
 import { sfx } from '../lib/audio';
 import { t } from '../lib/i18n';
+import { RoleFlip } from './PlayerCard';
 
 /* ------------------------------------------------------------------ what kind of scene */
 
@@ -337,12 +338,8 @@ function OneKill({ death, victim, onDone }: { death: Death; victim: PublicPlayer
               <div className="title text-3xl text-danger">{victim.name}</div>
               <div className="text-[12px] text-fg/80">{death.scene ? t(death.scene.method) : ''}</div>
               <div className="mt-0.5 text-[11px] uppercase tracking-[0.18em] text-muted">{t(death.cause === 'sheriff' ? 'The Sheriff fired. One shot was enough.' : death.cause === 'veteran' ? 'They knocked on the wrong door.' : 'The killer vanished without a trace.')}</div>
-              {victim.role && (
-                <motion.div initial={{ scale: 2, opacity: 0, rotate: -12 }} animate={{ scale: 1, opacity: 1, rotate: -6 }} transition={{ delay: 0.5, type: 'spring', stiffness: 300, damping: 14 }} className="mt-2 inline-block border-2 px-2 py-0.5 font-display text-xl uppercase tracking-widest" style={{ borderColor: ROLES[victim.role].color, color: ROLES[victim.role].color }}>
-                  {t(ROLES[victim.role].name)}
-                </motion.div>
-              )}
             </div>
+            {victim.role && <RoleFlip tag={victim.frame} role={victim.role} w={76} delay={0.8} />}
           </motion.div>
         )}
       </AnimatePresence>

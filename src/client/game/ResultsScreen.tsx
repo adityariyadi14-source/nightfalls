@@ -16,6 +16,7 @@ import { rewardGame } from '../lib/cosmetics';
 import { toast } from '../lib/toast';
 import { Icon, RoleIcon } from '../components/Icon';
 import { GameRecap } from './GameRecap';
+import { RoleFlip } from '../components/PlayerCard';
 
 export function ResultsScreen({ view, actions }: { view: ClientView; actions: GameActions }) {
   const win = view.winner!;
@@ -84,7 +85,7 @@ function Row({ p, i, won }: { p: { id: string; name: string; avatar: number; pho
         <div className="flex items-center gap-1.5 truncate font-semibold">{p.name} {!p.alive && <span title="Died" className="text-danger"><Icon name="skull" size={14} /></span>}</div>
         {p.role && <div className="text-[11px] text-muted">{t(ROLES[p.role].short)}</div>}
       </div>
-      {p.role && <RoleBadge role={p.role} />}
+      {p.role ? <RoleFlip tag={p.frame} role={p.role} w={40} delay={0.5 + 0.12 * i} sound={i === 0} /> : null}
     </motion.div>
   );
 }
