@@ -12,6 +12,7 @@ import { weekKey } from './progress';
  * Deals!        three bundles a day at a discount, one of each.
  * Roulette      one free spin a day.
  * Daily Moonstone  5 Moonstone free, claimed by hand once a day.
+ * Weekly Moon Pack  paid once with Moonstone, then a Fate and shards to claim every day for 7 days.
  * Days and weeks follow the player's own clock, like the daily missions (weeks start on Monday). */
 
 export const STAR_LEG_PRICE = 800;
@@ -231,6 +232,37 @@ export function buyMoon(id: string): BuyResult {
   grantPrize(it.prize);
   return 'ok';
 }
+/** The Weekly Moon Pack: bought once with Moonstone, then each of the next 7 days (the day it is bought included) has
+ * an Enhanced Fate and 100 shards to claim by hand. A day not claimed is gone. It can be bought again once it ends.
+ * Worth it: 7 Fates (112 Moonstone in the shop) and 700 shards (70) for 90. */
+export const WEEK_PACK_COST = 90;
+export const WEEK_PACK_DAYS = 7;
+export const WEEK_PACK_DAILY: Prize = { fates: { enhanced: 1 }, shards: 100 };
+const dayFrom = (key: string) => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+/** which day of the pack today is (0..6), or null when there is no pack running */
+export function weekPackDay(now = new Date()): number | null {
+  const p = getPrefs().weekPack;
+  if (!p) return null;
+  const i = Math.round((dayFrom(dayKey(now)) - dayFrom(p.from)) / 86400000);
+  return i >= 0 && i < WEEK_PACK_DAYS ? i : null;
+}
+export const weekPackReady = (now = new Date()) => { const i = weekPackDay(now); return i !== null && !(getPrefs().weekPack?.got ?? []).includes(i); };
+export function buyWeekPack(now = new Date()): BuyResult {
+  if (weekPackDay(now) !== null) return 'limit';
+  const w = wallet();
+  if (w.moonstones < WEEK_PACK_COST) return 'poor';
+  setPrefs({ moonstones: w.moonstones - WEEK_PACK_COST, weekPack: { from: dayKey(now), got: [] } });
+  return 'ok';
+}
+export function claimWeekPack(now = new Date()): BuyResult {
+  const i = weekPackDay(now);
+  if (i === null || !weekPackReady(now)) return 'limit';
+  grantPrize(WEEK_PACK_DAILY);
+  const p = getPrefs().weekPack!;
+  setPrefs({ weekPack: { ...p, got: [...p.got, i] } });
+  return 'ok';
+}
+
 /** Top-up packs in rupiah, shown for when paying with real money is set up. Nothing can be bought yet.
  * The first buy of each pack doubles it (100% bonus); every buy after that adds 20%. */
 export interface MoonPack { ms: number; price: number }

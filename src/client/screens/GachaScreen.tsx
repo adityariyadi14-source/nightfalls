@@ -29,10 +29,10 @@ import { AccountChip } from './AccountScreen';
 import { claimable } from '../lib/progress';
 import { useLook } from '../lib/look';
 import { saverLevel, useLite, useCalm, useSaverLevel } from '../lib/motion';
-import { MOON_SHOP, MOON_PACKS, buyMoon, packBonus, packFirst, DAILY_MS, msClaimedToday, claimDailyMs } from '../lib/shop';
+import { MOON_SHOP, MOON_PACKS, buyMoon, packBonus, packFirst, DAILY_MS, msClaimedToday, claimDailyMs, WEEK_PACK_COST, WEEK_PACK_DAYS, weekPackDay, weekPackReady, buyWeekPack, claimWeekPack } from '../lib/shop';
 import type { MoonItem, MoonPack } from '../lib/shop';
 import { MoonstoneIcon } from '../components/Moonstone';
-import { FREE_TRACK, PREMIUM_TRACK, PASS_ITEMS, PASS_NAME, PASS_DAYS, PASS_STARTS, PASS_ENDS, PASS_LEVELS, LEVEL_XP, LEVEL_PRICE, PREMIUM_PRICE, PREMIUM_PLUS_PRICE, PLUS_LEVELS, XP_GAME, XP_WIN, TASKS, PERIODS, passState, passLevel, passOpen, claimWaiting, claimLevel, claimAll, buyPremium, buyLevel, trackTotal, checkedIn, passCheckIn, passTrack, taskState, claimTask, claimTasks, tasksReady, periodEnds, shopStart } from '../lib/pass';
+import { FREE_TRACK, PREMIUM_TRACK, PASS_ITEMS, PASS_NAME, PASS_DAYS, PASS_STARTS, PASS_ENDS, PASS_LEVELS, LEVEL_XP, LEVEL_PRICE, PREMIUM_PRICE, PREMIUM_PLUS_PRICE, PLUS_LEVELS, XP_GAME, XP_WIN, TASKS, PERIODS, passState, passLevel, passOpen, claimWaiting, claimLevel, claimAll, buyPremium, buyLevel, trackTotal, checkedIn, passCheckIn, passTrack, taskState, claimTask, claimTasks, tasksReady, periodEnds, shopStart, doubleXpOn, doubleXpSoon } from '../lib/pass';
 import type { PassTask, Period, Metric } from '../lib/pass';
 import type { PassReward as PassRewardT, Track } from '../lib/pass';
 import { starLegendaries, starMythicals, starLeft, buyStar, copyState, tradesLeft, tradeForGame, boosts, buyBoost, todaysDeals, dealBought, buyDeal, WHEEL, spunToday, spin, dayEnds, weekEnds, starRound, STAR_LEG_PRICE, STAR_LEG_LIMIT, STAR_MYTH_PRICE, STAR_MYTH_LIMIT, STAR_MYTHS, TRADE_LIMIT, XP_CARD_PRICE, COIN_CARD_PRICE, BOOST_GAMES } from '../lib/shop';
@@ -1155,6 +1155,7 @@ function BattlePass() {
             <div className="text-[22px] font-bold leading-tight tracking-tight text-white sm:text-[28px]" style={{ fontFamily: IOS.display }}>{PASS_NAME}</div>
             <div className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[12px] text-white/55 sm:justify-start sm:text-[13px]">
               {open ? <span className="flex items-center gap-1.5 font-semibold tabular-nums" style={{ color: GOLD }}>{t('Ends in')} <EndsIn end={PASS_ENDS} /></span> : <span style={{ color: GOLD }}>{t(Date.now() < PASS_STARTS ? 'Not open yet' : 'Ended: claim what you earned')}</span>}
+              {(doubleXpOn() || doubleXpSoon()) && <span className="rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider" style={{ background: 'linear-gradient(180deg, #2f8a4a, #1c5a30)', color: '#fff6d8', boxShadow: 'inset 0 0 0 1px rgba(255,214,120,0.5)' }}>🎄 {doubleXpOn() ? t('2× pass XP for Christmas') : t('2× pass XP on 24 to 26 Dec')}</span>}
               {s.premium && <span className="sov-sheen rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider" style={{ background: 'linear-gradient(180deg, #fff2c4, #e8c27a 50%, #b07f34)', color: '#1c1408' }}>Premium · Sovereign</span>}
             </div>
             {/* level and XP */}
@@ -1322,6 +1323,18 @@ function ShopMall() {
     price: <>{t('Claim')} ›</>,
     onBuy: () => after(claimDailyMs(), () => { sfx.coin(); toast(t('+{n} Moonstone', { n: DAILY_MS }), 'success'); }, 'ms')
   };
+  const wpDay = weekPackDay(), wpReady = weekPackReady();
+  const weekPackItem: MallItem = wpDay === null ? {
+    key: 'week-pack', name: t('Weekly Moon Pack'), tone: 'ice', badge: t('Worth {n}', { n: '182 🌙' }),
+    art: <span className="flex items-center"><FateIcon size={56} kind="enhanced" /><span className="-ml-3"><ShardIcon size={40} /></span></span>,
+    sub: t('1 Enhanced Fate + 100 shards a day for {n} days', { n: WEEK_PACK_DAYS }), price: moon(WEEK_PACK_COST), disabled: w.moonstones < WEEK_PACK_COST,
+    onBuy: () => after(buyWeekPack(), () => { sfx.coin(); toast(t('Weekly Moon Pack on: claim day 1 now'), 'success'); }, 'ms')
+  } : {
+    key: 'week-pack', name: t('Weekly Moon Pack'), tone: 'ice', badge: t('Day {n} of {m}', { n: wpDay + 1, m: WEEK_PACK_DAYS }),
+    art: <span className="flex items-center"><FateIcon size={56} kind="enhanced" /><span className="-ml-3"><ShardIcon size={40} /></span></span>,
+    sub: wpReady ? t('1 Enhanced Fate + 100 shards') : t('Come back tomorrow'), soldOut: wpReady ? undefined : t('Claimed'), price: <>{t('Claim')} ›</>,
+    onBuy: () => after(claimWeekPack(), () => { sfx.coin(); toast(t('+1 Enhanced Fate, +100 shards'), 'success'); }, 'ms')
+  };
   const pw = claimWaiting(), pl = passLevel().level;
   const passItem: MallItem = { key: 'pass', name: PASS_NAME, art: <Preview frame={itemById('bp1-crown')} size={70} />, tone: 'ice', badge: pw > 0 ? t('{n} to claim', { n: pw }) : t('New'), sub: `Lv ${pl} / ${PASS_LEVELS} · ${t('Moon Heist')}`, price: <>{t('Open')} ›</>, onBuy: () => { sfx.click(); setCat('pass'); setSub(0); } };
   const deals = todaysDeals();
@@ -1330,11 +1343,11 @@ function ShopMall() {
 
   const CATS: { id: MallCat; label: string; icon: string; dot?: boolean; tabs: { label: string; strip?: ReactNode; items?: MallItem[]; body?: ReactNode }[] }[] = [
     { id: 'hot', label: 'Hot Picks', icon: '🔥', tabs: [{ label: 'Hot Picks', items: [
-      ...(passOpen() || claimWaiting() > 0 ? [passItem] : []), ...(msDone ? [] : [dailyMsItem]), wheelItem, ...deals.slice(0, 2).map(dealItem), ...(!w.firstTenUsed ? [fateItem('standard', 10, 'violet')] : []), fateItem('enhanced', 10, 'violet'), fateItem('enhanced', 1, 'violet'), fateItem('standard', 1, 'warm'), boostItem('coin'), ...starMythicals().slice(0, 1).map(starItem), rewardsItem
+      ...(passOpen() || claimWaiting() > 0 ? [passItem] : []), ...(msDone ? [] : [dailyMsItem]), ...(wpReady ? [weekPackItem] : []), wheelItem, ...deals.slice(0, 2).map(dealItem), ...(!w.firstTenUsed ? [fateItem('standard', 10, 'violet')] : []), fateItem('enhanced', 10, 'violet'), fateItem('enhanced', 1, 'violet'), fateItem('standard', 1, 'warm'), boostItem('coin'), ...starMythicals().slice(0, 1).map(starItem), rewardsItem
     ] }] },
     { id: 'pass', label: 'Battle Pass', icon: '🎫', dot: passOpen() && (claimWaiting() > 0 || !checkedIn()), tabs: [{ label: 'Battle Pass', body: <BattlePass /> }] },
-    { id: 'moon', label: 'Moonstone', icon: '🌙', dot: !msDone, tabs: [
-      { label: 'Spend', strip: <ShopStrip text={t('Moonstone is the premium currency. Spend it for Fates, shards and Stardust at a much better rate.')} />, items: [dailyMsItem, ...MOON_SHOP.map(moonItem)] },
+    { id: 'moon', label: 'Moonstone', icon: '🌙', dot: !msDone || wpReady, tabs: [
+      { label: 'Spend', strip: <ShopStrip text={t('Moonstone is the premium currency. Spend it for Fates, shards and Stardust at a much better rate.')} />, items: [dailyMsItem, weekPackItem, ...MOON_SHOP.map(moonItem)] },
       { label: 'Top up', strip: <ShopStrip text={t('The first buy of each pack doubles it, every buy after that adds 20%. Buying is not open yet: for now you get Moonstone every day for free, and from achievements, level rewards, events and the roulette jackpot.')} />, items: MOON_PACKS.map(packItem) }
     ] },
     { id: 'deals', label: 'Deals!', icon: '🏷️', tabs: [{ label: 'Today’s Deals', strip: <ShopStrip text={t('Three new deals every day, one of each.')} end={dayEnds()} />, items: deals.map(dealItem) }] },

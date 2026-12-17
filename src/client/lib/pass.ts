@@ -13,6 +13,7 @@ import { weekKey } from './progress';
  *    Premium also earns 10% more pass XP. Premium+ adds 15 levels at once; single levels can be bought.
  *  - After level 60 every further 1,000 XP is a bonus level (Stardust, and a Standard Fate on Premium).
  *  - The premium skins are Sovereign, the tier above Celestial; the free ones are Special. Never in a wish.
+ *  - Christmas: every pass XP gain counts twice from 24 to 26 December (the player's own days).
  * Days and weeks follow the player's own clock, like the daily missions and the Shop. */
 
 const WIB = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d) - 7 * 3600000;
@@ -73,6 +74,11 @@ export function periodEnds(p: Period, now = new Date()): number {
 
 /** Premium earns this much more pass XP */
 export const PREMIUM_XP = 1.1;
+/** double pass XP over Christmas, 24 to 26 December 2026, by the player's own clock */
+export const XMAS_XP_FROM = new Date(2026, 11, 24).getTime();
+export const XMAS_XP_TO = new Date(2026, 11, 27).getTime();
+export const doubleXpOn = (now = Date.now()) => now >= XMAS_XP_FROM && now < XMAS_XP_TO;
+export const doubleXpSoon = (now = Date.now()) => now < XMAS_XP_FROM && XMAS_XP_FROM - now < 7 * 86400000;
 
 export const passOpen = (now = Date.now()) => now >= PASS_STARTS && now < PASS_ENDS;
 
@@ -166,8 +172,8 @@ export function passLevel(xp = passState().xp) {
   return { level, into: level < PASS_LEVELS ? into : into % LEVEL_XP, need: LEVEL_XP, bonusEarned };
 }
 
-function addXp(s: PassState, n: number): PassState {
-  const gain = Math.round(n * (s.premium ? PREMIUM_XP : 1));
+function addXp(s: PassState, n: number, now: Date): PassState {
+  const gain = Math.round(n * (s.premium ? PREMIUM_XP : 1) * (doubleXpOn(now.getTime()) ? 2 : 1));
   return { ...s, xp: s.xp + gain };
 }
 
@@ -198,7 +204,7 @@ export function passGame(info: { won: boolean; game?: string; online?: boolean }
   let s = passState();
   const before = s.xp;
   const card = boosts().xp > 0 ? 2 : 1;
-  s = addXp(s, (XP_GAME + (info.won ? XP_WIN : 0)) * card);
+  s = addXp(s, (XP_GAME + (info.won ? XP_WIN : 0)) * card, now);
   s = count(s, { game: 1, win: info.won ? 1 : 0, mafia: info.game === 'mafia' ? 1 : 0, uc: info.game === 'uc' ? 1 : 0, online: info.online ? 1 : 0 }, now);
   save(s);
   return s.xp - before;
@@ -219,7 +225,7 @@ export function claimTask(id: string, now = new Date()): number {
   const b = bucket(s, task.period, now);
   s = { ...s, tasks: { ...s.tasks, [task.period]: { ...b, done: [...b.done, id] } } };
   const before = s.xp;
-  s = addXp(s, task.xp);
+  s = addXp(s, task.xp, now);
   save(s);
   return s.xp - before;
 }

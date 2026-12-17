@@ -9,6 +9,7 @@ const { wallet, itemById, isEventTier, RARITY_ORDER } = await import('./cosmetic
 
 const DAY1 = new Date(2026, 11, 18, 10);
 const DAY2 = new Date(2026, 11, 19, 10);
+const XMAS = new Date(2026, 11, 25, 10);
 
 describe('Moon’s Battle Pass I', () => {
   beforeEach(() => setPrefs({ coins: 0, shards: 0, owned: [], stdFates: 0, fates: 0, moonstones: 0, bpass: undefined, boosts: undefined, moonShards: 0, lunaShards: 0 } as any));
@@ -62,6 +63,13 @@ describe('Moon’s Battle Pass I', () => {
     expect(P.taskState(d('m-online'), DAY2).have).toBe(1);
     setPrefs({ boosts: { xp: 5, coin: 0, bonusXp: 0 } } as any);
     expect(P.passGame({ won: false }, DAY2)).toBe(2 * P.XP_GAME);
+  });
+
+  it('pass XP counts twice from 24 to 26 December', () => {
+    expect(P.doubleXpOn(DAY1.getTime())).toBe(false);
+    expect(P.doubleXpOn(XMAS.getTime())).toBe(true);
+    expect(P.doubleXpOn(new Date(2026, 11, 27, 0, 0, 1).getTime())).toBe(false);
+    expect(P.passGame({ won: true }, XMAS)).toBe(2 * (P.XP_GAME + P.XP_WIN));
   });
 
   it('every period has tasks, and a busy month is enough to finish the pass', () => {
