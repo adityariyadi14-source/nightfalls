@@ -66,6 +66,17 @@ describe('the Shop extras', () => {
     expect(wallet().coins).toBe(5000 - d.price);
   });
 
+  it('5 free Moonstone once a day', () => {
+    setPrefs({ moonstones: 0 } as any);
+    expect(shop.msClaimedToday(THU)).toBe(false);
+    expect(shop.claimDailyMs(THU)).toBe('ok');
+    expect(wallet().moonstones).toBe(shop.DAILY_MS);
+    expect(shop.claimDailyMs(THU)).toBe('limit');
+    expect(wallet().moonstones).toBe(5);
+    expect(shop.claimDailyMs(NEXT_MON)).toBe('ok');
+    expect(wallet().moonstones).toBe(10);
+  });
+
   it('the roulette spins once a day', () => {
     expect(shop.spin(THU, () => 0)).toBe(0);
     expect(wallet().coins).toBe(5000 + 150);
