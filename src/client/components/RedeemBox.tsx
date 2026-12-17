@@ -4,6 +4,7 @@ import { redeemCode, type Redeemed } from '../lib/redeem';
 import { itemById } from '../lib/cosmetics';
 import { StardustIcon } from './Stardust';
 import { GingerbreadIcon } from './Gingerbread';
+import { MoonstoneIcon } from './Moonstone';
 import { sfx } from '../lib/audio';
 import { toast } from '../lib/toast';
 import { t } from '../lib/i18n';
@@ -40,6 +41,7 @@ export function RedeemBox() {
               {got.label && <div className="mt-1 text-[13px] text-white/75">{got.label}</div>}
               <div className="mt-3 flex flex-wrap justify-center gap-2 text-[15px] font-bold">
                 {!!got.stardust && <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1"><StardustIcon size={16} />{got.stardust.toLocaleString('id-ID')}</span>}
+                {!!got.moonstone && <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1"><MoonstoneIcon size={16} />{got.moonstone.toLocaleString('id-ID')}</span>}
                 {!!got.enh && <span className="rounded-full bg-white/10 px-3 py-1">✦ {got.enh}</span>}
                 {!!got.std && <span className="rounded-full bg-white/10 px-3 py-1">✧ {got.std}</span>}
                 {!!got.gingerbread && <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1"><GingerbreadIcon size={16} />{got.gingerbread}</span>}
