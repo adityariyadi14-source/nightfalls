@@ -77,6 +77,26 @@ describe('the Shop extras', () => {
     expect(wallet().moonstones).toBe(10);
   });
 
+  it('the Weekly Moon Pack pays a Fate and shards each of its 7 days', () => {
+    setPrefs({ moonstones: 100, weekPack: undefined } as any);
+    expect(shop.claimWeekPack(THU)).toBe('limit');
+    expect(shop.buyWeekPack(THU)).toBe('ok');
+    expect(wallet().moonstones).toBe(100 - shop.WEEK_PACK_COST);
+    expect(shop.buyWeekPack(THU)).toBe('limit');
+    const enh = fatesOf('enhanced'), sh = wallet().shards;
+    expect(shop.claimWeekPack(THU)).toBe('ok');
+    expect(fatesOf('enhanced')).toBe(enh + 1);
+    expect(wallet().shards).toBe(sh + 100);
+    expect(shop.claimWeekPack(THU)).toBe('limit');
+    expect(shop.weekPackDay(NEXT_MON)).toBe(4);
+    expect(shop.weekPackReady(NEXT_MON)).toBe(true);
+    const LAST = new Date(2026, 11, 23, 10), AFTER = new Date(2026, 11, 24, 10);
+    expect(shop.weekPackDay(LAST)).toBe(6);
+    expect(shop.weekPackDay(AFTER)).toBeNull();
+    setPrefs({ moonstones: 100 } as any);
+    expect(shop.buyWeekPack(AFTER)).toBe('ok');
+  });
+
   it('the roulette spins once a day', () => {
     expect(shop.spin(THU, () => 0)).toBe(0);
     expect(wallet().coins).toBe(5000 + 150);

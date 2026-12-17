@@ -2028,6 +2028,10 @@ export const ID: Record<string, string> = {
   "Avatar frame": "Bingkai avatar",
   "Duplicate → +{n} shards": "Duplikat → +{n} kepingan",
   "tap to continue": "ketuk untuk lanjut",
+  "Loot secured": "Jarahan aman",
+  "The heist is done": "Perampokan berhasil",
+  "the vault is open": "brankas terbuka",
+  "Level {n}": "Level {n}",
   "Wish banner": "Banner harapan",
   "Night’s Fate": "Night’s Fate",
   "Four Legendary frames are waiting in the dark. One in fifty pulls finds one, and the {n}th pull always does.": "Empat bingkai Legendary menunggu dalam gelap. Rata-rata 1 dari 50 tarikan, dan tarikan ke-{n} pasti dapat.",
@@ -4316,5 +4320,14 @@ export const ID: Record<string, string> = {
   "Daily Moonstone": "Moonstone Harian",
   "{n} Moonstone, once a day": "{n} Moonstone, sekali sehari",
   "+{n} Moonstone": "+{n} Moonstone",
-  "Free every day · claim it in the Shop": "Gratis tiap hari · klaim di Toko"
+  "Free every day · claim it in the Shop": "Gratis tiap hari · klaim di Toko",
+  "Weekly Moon Pack": "Paket Bulan Mingguan",
+  "Worth {n}": "Senilai {n}",
+  "1 Enhanced Fate + 100 shards a day for {n} days": "1 Enhanced Fate + 100 shard tiap hari selama {n} hari",
+  "Weekly Moon Pack on: claim day 1 now": "Paket Bulan Mingguan aktif: klaim hari ke-1 sekarang",
+  "Day {n} of {m}": "Hari {n} dari {m}",
+  "1 Enhanced Fate + 100 shards": "1 Enhanced Fate + 100 shard",
+  "+1 Enhanced Fate, +100 shards": "+1 Enhanced Fate, +100 shard",
+  "2× pass XP for Christmas": "XP pass 2× buat Natal",
+  "2× pass XP on 24 to 26 Dec": "XP pass 2× tanggal 24 sampai 26 Des"
 };
