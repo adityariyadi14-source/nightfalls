@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
 /*
- * "Swan Lake Garden" (2-week frame banner, 15–29 January 2027): a garden lake at dusk.
+ * "Swan Lake Garden" (2-week frame banner, 31 December 2026 – 14 January 2027): a garden lake at dusk.
  * Mythicals (one at random on a won 50/50): Black Swan, Koi Pond, Sakura Storm.
  * Legendaries: Velvet Rose, Golden Feather, Jade Vine. Epics: Ivy Vine, Pearl String, Ocean Wave.
  * The photo is the circle at 50,50 with radius 50 inside MythicArt's -45..145 view box.

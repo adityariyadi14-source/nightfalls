@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
 /*
- * "Eclipse Masquerade" (21-day frame banner, 5–26 February 2027): a masked ball under a blood-red eclipse.
+ * "Eclipse Masquerade" (21-day frame banner, 7–28 January 2027): a masked ball under a blood-red eclipse.
  * Mythicals (pick one): Crimson Eclipse, Masquerade Mask. Legendaries: Opera Curtain, Silver Mask, Ruby Veil.
  * Epics: Black Feather, Gold Filigree, Velvet Ribbon.
  * The photo is the circle at 50,50 with radius 50 inside MythicArt's -45..145 view box.

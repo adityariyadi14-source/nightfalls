@@ -1,5 +1,5 @@
 /*
- * "Neon Carnival" (2-week frame banner, 29 January – 12 February 2027): a night fair in neon.
+ * "Neon Carnival" (2-week frame banner, 14–28 January 2027): a night fair in neon.
  * Mythicals (one at random on a won 50/50): Midnight Carnival, Stained Glass, Thunder Crown.
  * Legendaries: Neon Noir, Obsidian Shard, Ferris Wheel. Epics: Pixel Border, Candy Stripe, Copper Wire.
  * The photo is the circle at 50,50 with radius 50 inside MythicArt's -45..145 view box.

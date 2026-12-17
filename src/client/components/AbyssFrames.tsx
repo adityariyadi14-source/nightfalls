@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
 /*
- * "Abyss" (21-day frame banner, 15 January – 5 February 2027): the deep sea, glowing in the dark.
+ * "Abyss" (21-day frame banner, 17 December 2026 – 7 January 2027): the deep sea, glowing in the dark.
  * Mythicals (pick one): Jellyfish Queen, Anglerfish. Legendaries: Bioluminescent, Sunken Pearl, Kraken Arm.
  * Epics: Bubble Ring, Coral, Deep Blue.
  * The photo is the circle at 50,50 with radius 50 inside MythicArt's -45..145 view box.

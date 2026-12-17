@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // a tiny in-memory localStorage so prefs work under node
 const store = new Map<string, string>();
@@ -7,6 +7,9 @@ const store = new Map<string, string>();
 const { pull, itemById, slotOf } = await import('./cosmetics');
 const { setPrefs } = await import('./prefs');
 
+describe('the December banners, on 16 December before the new rotation', () => {
+  beforeEach(() => { vi.useFakeTimers({ now: Date.parse('2026-12-16T12:00:00+07:00'), toFake: ['Date'] }); });
+  afterEach(() => { vi.useRealTimers(); });
 describe('Owl’s Vigil, the limited Luna banner', () => {
   beforeEach(() => setPrefs({ lunaShards: 100000, owned: [], pity: 0, mythicPity: 0, mythicGuaranteed: false, bannerPity: {} } as any));
   it('only ever drops Luna skins, and its Mythicals are the owl or a standard Luna one', () => {
@@ -236,19 +239,21 @@ describe('the frame rotation: scheduled banners, no pick on 2-week banners, the 
   });
 });
 
+});
+
 describe('Starlit Observatory, the first 2-week banner', () => {
-  it('is closed before 1 January and after 15 January (Jakarta midnight), open between', async () => {
+  it('is closed before 17 December and from 31 December (Jakarta midnight), open between', async () => {
     const { BANNERS, bannerOpen } = await import('./cosmetics');
     const b = BANNERS.find((x) => x.id === 'observatory')!;
     expect(b.track).toBe('fortnight');
-    expect(bannerOpen(b, Date.parse('2026-12-31T23:59:00+07:00'))).toBe(false);
-    expect(bannerOpen(b, Date.parse('2027-01-01T00:00:00+07:00'))).toBe(true);
-    expect(bannerOpen(b, Date.parse('2027-01-14T23:59:00+07:00'))).toBe(true);
-    expect(bannerOpen(b, Date.parse('2027-01-15T00:00:00+07:00'))).toBe(false);
+    expect(bannerOpen(b, Date.parse('2026-12-16T23:59:00+07:00'))).toBe(false);
+    expect(bannerOpen(b, Date.parse('2026-12-17T00:00:00+07:00'))).toBe(true);
+    expect(bannerOpen(b, Date.parse('2026-12-30T23:59:00+07:00'))).toBe(true);
+    expect(bannerOpen(b, Date.parse('2026-12-31T00:00:00+07:00'))).toBe(false);
   });
   it('drops only frames; a won 50/50 is any of its three Mythicals; its skins stay on it', async () => {
     const { vi } = await import('vitest');
-    vi.useFakeTimers({ now: Date.parse('2027-01-05T12:00:00+07:00'), toFake: ['Date'] });
+    vi.useFakeTimers({ now: Date.parse('2026-12-20T12:00:00+07:00'), toFake: ['Date'] });
     try {
       setPrefs({ fates: 1000000, owned: [], pity: 0, mythicPity: 0, mythicGuaranteed: false, mythicTargets: { observatory: 'obs-nebula' } } as any);
       let seed = 11;
@@ -265,22 +270,23 @@ describe('Starlit Observatory, the first 2-week banner', () => {
   });
 });
 
-describe('Abyss (21 days) and Swan Lake Garden (2 weeks), from 15 January', () => {
-  it('open on schedule: Swan until 29 January, Abyss until 5 February', async () => {
+describe('Abyss (21 days, from 17 December) and Swan Lake Garden (2 weeks, from 31 December)', () => {
+  it('open on schedule: Abyss 17 December to 7 January, Swan 31 December to 14 January', async () => {
     const { BANNERS, bannerOpen } = await import('./cosmetics');
     const at = (s: string) => Date.parse(s);
     const swan = BANNERS.find((x) => x.id === 'swan')!, abyss = BANNERS.find((x) => x.id === 'abyss')!, obs = BANNERS.find((x) => x.id === 'observatory')!;
-    expect(bannerOpen(swan, at('2027-01-14T23:59:00+07:00'))).toBe(false);
-    expect(bannerOpen(obs, at('2027-01-14T23:59:00+07:00'))).toBe(true);
-    expect(bannerOpen(swan, at('2027-01-15T00:00:00+07:00'))).toBe(true);
-    expect(bannerOpen(abyss, at('2027-01-15T00:00:00+07:00'))).toBe(true);
-    expect(bannerOpen(swan, at('2027-01-29T00:00:00+07:00'))).toBe(false);
-    expect(bannerOpen(abyss, at('2027-02-04T23:59:00+07:00'))).toBe(true);
-    expect(bannerOpen(abyss, at('2027-02-05T00:00:00+07:00'))).toBe(false);
+    expect(bannerOpen(abyss, at('2026-12-16T23:59:00+07:00'))).toBe(false);
+    expect(bannerOpen(abyss, at('2026-12-17T00:00:00+07:00'))).toBe(true);
+    expect(bannerOpen(swan, at('2026-12-30T23:59:00+07:00'))).toBe(false);
+    expect(bannerOpen(obs, at('2026-12-30T23:59:00+07:00'))).toBe(true);
+    expect(bannerOpen(swan, at('2026-12-31T00:00:00+07:00'))).toBe(true);
+    expect(bannerOpen(swan, at('2027-01-14T00:00:00+07:00'))).toBe(false);
+    expect(bannerOpen(abyss, at('2027-01-06T23:59:00+07:00'))).toBe(true);
+    expect(bannerOpen(abyss, at('2027-01-07T00:00:00+07:00'))).toBe(false);
   });
   it('Abyss gives the picked Mythical on a won 50/50; Swan gives any of its three', async () => {
     const { vi } = await import('vitest');
-    vi.useFakeTimers({ now: Date.parse('2027-01-20T12:00:00+07:00'), toFake: ['Date'] });
+    vi.useFakeTimers({ now: Date.parse('2027-01-03T12:00:00+07:00'), toFake: ['Date'] });
     try {
       let seed = 3;
       const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -294,21 +300,21 @@ describe('Abyss (21 days) and Swan Lake Garden (2 weeks), from 15 January', () =
   });
 });
 
-describe('Neon Carnival (2 weeks), from 29 January', () => {
-  it('opens as Swan Lake Garden closes and ends on 12 February', async () => {
+describe('Neon Carnival (2 weeks), from 14 January', () => {
+  it('opens as Swan Lake Garden closes and ends on 28 January', async () => {
     const { BANNERS, bannerOpen } = await import('./cosmetics');
     const at = (s: string) => Date.parse(s);
     const carn = BANNERS.find((x) => x.id === 'carnival')!, swan = BANNERS.find((x) => x.id === 'swan')!;
-    expect(bannerOpen(carn, at('2027-01-28T23:59:00+07:00'))).toBe(false);
-    expect(bannerOpen(swan, at('2027-01-28T23:59:00+07:00'))).toBe(true);
-    expect(bannerOpen(carn, at('2027-01-29T00:00:00+07:00'))).toBe(true);
-    expect(bannerOpen(swan, at('2027-01-29T00:00:00+07:00'))).toBe(false);
-    expect(bannerOpen(carn, at('2027-02-11T23:59:00+07:00'))).toBe(true);
-    expect(bannerOpen(carn, at('2027-02-12T00:00:00+07:00'))).toBe(false);
+    expect(bannerOpen(carn, at('2027-01-13T23:59:00+07:00'))).toBe(false);
+    expect(bannerOpen(swan, at('2027-01-13T23:59:00+07:00'))).toBe(true);
+    expect(bannerOpen(carn, at('2027-01-14T00:00:00+07:00'))).toBe(true);
+    expect(bannerOpen(swan, at('2027-01-14T00:00:00+07:00'))).toBe(false);
+    expect(bannerOpen(carn, at('2027-01-27T23:59:00+07:00'))).toBe(true);
+    expect(bannerOpen(carn, at('2027-01-28T00:00:00+07:00'))).toBe(false);
   });
   it('a won 50/50 gives one of its three Mythicals at random', async () => {
     const { vi } = await import('vitest');
-    vi.useFakeTimers({ now: Date.parse('2027-02-01T12:00:00+07:00'), toFake: ['Date'] });
+    vi.useFakeTimers({ now: Date.parse('2027-01-20T12:00:00+07:00'), toFake: ['Date'] });
     try {
       let seed = 7;
       const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -319,21 +325,21 @@ describe('Neon Carnival (2 weeks), from 29 January', () => {
   });
 });
 
-describe('Eclipse Masquerade (21 days), from 5 February', () => {
-  it('opens as Abyss closes and ends on 26 February', async () => {
+describe('Eclipse Masquerade (21 days), from 7 January', () => {
+  it('opens as Abyss closes and ends on 28 January', async () => {
     const { BANNERS, bannerOpen } = await import('./cosmetics');
     const at = (s: string) => Date.parse(s);
     const masq = BANNERS.find((x) => x.id === 'masquerade')!, abyss = BANNERS.find((x) => x.id === 'abyss')!;
-    expect(bannerOpen(masq, at('2027-02-04T23:59:00+07:00'))).toBe(false);
-    expect(bannerOpen(abyss, at('2027-02-04T23:59:00+07:00'))).toBe(true);
-    expect(bannerOpen(masq, at('2027-02-05T00:00:00+07:00'))).toBe(true);
-    expect(bannerOpen(abyss, at('2027-02-05T00:00:00+07:00'))).toBe(false);
-    expect(bannerOpen(masq, at('2027-02-25T23:59:00+07:00'))).toBe(true);
-    expect(bannerOpen(masq, at('2027-02-26T00:00:00+07:00'))).toBe(false);
+    expect(bannerOpen(masq, at('2027-01-06T23:59:00+07:00'))).toBe(false);
+    expect(bannerOpen(abyss, at('2027-01-06T23:59:00+07:00'))).toBe(true);
+    expect(bannerOpen(masq, at('2027-01-07T00:00:00+07:00'))).toBe(true);
+    expect(bannerOpen(abyss, at('2027-01-07T00:00:00+07:00'))).toBe(false);
+    expect(bannerOpen(masq, at('2027-01-27T23:59:00+07:00'))).toBe(true);
+    expect(bannerOpen(masq, at('2027-01-28T00:00:00+07:00'))).toBe(false);
   });
   it('gives the picked Mythical on a won 50/50', async () => {
     const { vi } = await import('vitest');
-    vi.useFakeTimers({ now: Date.parse('2027-02-10T12:00:00+07:00'), toFake: ['Date'] });
+    vi.useFakeTimers({ now: Date.parse('2027-01-15T12:00:00+07:00'), toFake: ['Date'] });
     try {
       let seed = 11;
       const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -345,21 +351,21 @@ describe('Eclipse Masquerade (21 days), from 5 February', () => {
   });
 });
 
-describe('January 2027 limited banners: Sunkiss and Aether (Mafia cards), Ocean Friends and Blood Moon (Luna)', () => {
+describe('The new Mafia and Luna banners: Sunkiss and Aether (Mafia cards), Ocean Friends and Blood Moon (Luna)', () => {
   const at = (s: string) => Date.parse(s);
-  it('run 21 days each from Jakarta midnight: the first pair 1–22 January, the second 22 January–12 February', async () => {
+  it('run 21 days each from Jakarta midnight: the first pair 17 December–7 January, the second 7–28 January', async () => {
     const { BANNERS, bannerOpen } = await import('./cosmetics');
     const b = (id: string) => BANNERS.find((x) => x.id === id)!;
     for (const [first, second] of [['sunkiss', 'aether'], ['ocean', 'bloodmoon']]) {
       expect(b(first).track).toBeUndefined();
-      expect(bannerOpen(b(first), at('2026-12-31T23:59:00+07:00'))).toBe(false);
-      expect(bannerOpen(b(first), at('2027-01-01T00:00:00+07:00'))).toBe(true);
-      expect(bannerOpen(b(first), at('2027-01-21T23:59:00+07:00'))).toBe(true);
-      expect(bannerOpen(b(second), at('2027-01-21T23:59:00+07:00'))).toBe(false);
-      expect(bannerOpen(b(first), at('2027-01-22T00:00:00+07:00'))).toBe(false);
-      expect(bannerOpen(b(second), at('2027-01-22T00:00:00+07:00'))).toBe(true);
-      expect(bannerOpen(b(second), at('2027-02-11T23:59:00+07:00'))).toBe(true);
-      expect(bannerOpen(b(second), at('2027-02-12T00:00:00+07:00'))).toBe(false);
+      expect(bannerOpen(b(first), at('2026-12-16T23:59:00+07:00'))).toBe(false);
+      expect(bannerOpen(b(first), at('2026-12-17T00:00:00+07:00'))).toBe(true);
+      expect(bannerOpen(b(first), at('2027-01-06T23:59:00+07:00'))).toBe(true);
+      expect(bannerOpen(b(second), at('2027-01-06T23:59:00+07:00'))).toBe(false);
+      expect(bannerOpen(b(first), at('2027-01-07T00:00:00+07:00'))).toBe(false);
+      expect(bannerOpen(b(second), at('2027-01-07T00:00:00+07:00'))).toBe(true);
+      expect(bannerOpen(b(second), at('2027-01-27T23:59:00+07:00'))).toBe(true);
+      expect(bannerOpen(b(second), at('2027-01-28T00:00:00+07:00'))).toBe(false);
     }
   });
   it('are paid with the right shards', async () => {
@@ -380,7 +386,7 @@ describe('January 2027 limited banners: Sunkiss and Aether (Mafia cards), Ocean 
     })();
   };
   it('the card banners drop only cards, and a won 50/50 is their own Mythical', async () => {
-    for (const [id, when, myth] of [['sunkiss', '2027-01-05T12:00:00+07:00', 'card-sunkiss'], ['aether', '2027-01-25T12:00:00+07:00', 'card-aether']]) {
+    for (const [id, when, myth] of [['sunkiss', '2026-12-20T12:00:00+07:00', 'card-sunkiss'], ['aether', '2027-01-10T12:00:00+07:00', 'card-aether']]) {
       const got = await roll(id, when, 5, 'moonShards');
       expect(got.every((r) => slotOf(r.frame) === 'card')).toBe(true);
       const won = got.filter((r) => r.frame.rarity === 'mythical' && !r.lost);
@@ -389,7 +395,7 @@ describe('January 2027 limited banners: Sunkiss and Aether (Mafia cards), Ocean 
     }
   });
   it('the Luna banners drop only Luna skins, and a won 50/50 is one of their two Mythicals', async () => {
-    for (const [id, when, myths] of [['ocean', '2027-01-05T12:00:00+07:00', ['moth-seahorse', 'moth-whale']], ['bloodmoon', '2027-01-25T12:00:00+07:00', ['moth-vampire', 'moth-werewolf']]] as const) {
+    for (const [id, when, myths] of [['ocean', '2026-12-20T12:00:00+07:00', ['moth-seahorse', 'moth-whale']], ['bloodmoon', '2027-01-10T12:00:00+07:00', ['moth-vampire', 'moth-werewolf']]] as const) {
       const got = await roll(id, when, 9, 'lunaShards');
       expect(got.every((r) => slotOf(r.frame) === 'moth')).toBe(true);
       const won = new Set(got.filter((r) => r.frame.rarity === 'mythical' && !r.lost).map((r) => r.frame.id));
@@ -398,8 +404,8 @@ describe('January 2027 limited banners: Sunkiss and Aether (Mafia cards), Ocean 
   });
   it('the standard Mafia and Luna banners never give the new skins, and the new Mythicals have their own shapes', async () => {
     const fresh = ['card-sunkiss', 'card-aether', 'card-poolside', 'card-chimes', 'moth-whale', 'moth-seahorse', 'moth-shrimp', 'moth-werewolf', 'moth-vampire', 'moth-coral'];
-    const moon = await roll('moon', '2027-01-05T12:00:00+07:00', 13, 'moonShards');
-    const luna = await roll('luna', '2027-01-25T12:00:00+07:00', 17, 'lunaShards');
+    const moon = await roll('moon', '2026-12-20T12:00:00+07:00', 13, 'moonShards');
+    const luna = await roll('luna', '2027-01-10T12:00:00+07:00', 17, 'lunaShards');
     expect([...moon, ...luna].some((r) => fresh.includes(r.frame.id))).toBe(false);
     expect(itemById('moth-whale')?.moth?.shape).toBe('whale');
     expect(itemById('moth-seahorse')?.moth?.shape).toBe('seahorse');
@@ -416,14 +422,14 @@ describe('skins count from the day their banner opens', async () => {
   const { releasedAt, isReleased, collectibleFrames, FRAMES, isEventTier } = await import('./cosmetics');
   const at = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d) - 7 * 3600_000;
   it('dates each skin by the first banner that brings it', () => {
-    expect(releasedAt('card-sunkiss')).toBe(at(2027, 1, 1));
-    expect(isReleased('card-sunkiss', at(2026, 12, 31))).toBe(false);
-    expect(isReleased('card-sunkiss', at(2027, 1, 1))).toBe(true);
+    expect(releasedAt('card-sunkiss')).toBe(at(2026, 12, 17));
+    expect(isReleased('card-sunkiss', at(2026, 12, 16))).toBe(false);
+    expect(isReleased('card-sunkiss', at(2026, 12, 17))).toBe(true);
   });
   it('grows the collection with every banner and never counts event skins', () => {
     const n = (t: number) => collectibleFrames(t).length;
-    expect(n(at(2026, 12, 16))).toBeLessThan(n(at(2027, 1, 1)));
-    expect(n(at(2027, 1, 1))).toBeLessThan(n(at(2027, 2, 5)));
+    expect(n(at(2026, 12, 16))).toBeLessThan(n(at(2026, 12, 17)));
+    expect(n(at(2026, 12, 17))).toBeLessThan(n(at(2027, 1, 7)));
     expect(n(at(2030, 1, 1))).toBe(FRAMES.filter((f) => !isEventTier(f.rarity)).length);
     expect(collectibleFrames(at(2030, 1, 1)).some((f) => isEventTier(f.rarity))).toBe(false);
   });
