@@ -29,7 +29,7 @@ import { AccountChip } from './AccountScreen';
 import { claimable } from '../lib/progress';
 import { useLook } from '../lib/look';
 import { saverLevel, useLite, useCalm, useSaverLevel } from '../lib/motion';
-import { MOON_SHOP, MOON_PACKS, buyMoon, packBonus, packFirst } from '../lib/shop';
+import { MOON_SHOP, MOON_PACKS, buyMoon, packBonus, packFirst, DAILY_MS, msClaimedToday, claimDailyMs } from '../lib/shop';
 import type { MoonItem, MoonPack } from '../lib/shop';
 import { MoonstoneIcon } from '../components/Moonstone';
 import { FREE_TRACK, PREMIUM_TRACK, PASS_ITEMS, PASS_NAME, PASS_DAYS, PASS_STARTS, PASS_ENDS, PASS_LEVELS, LEVEL_XP, LEVEL_PRICE, PREMIUM_PRICE, PREMIUM_PLUS_PRICE, PLUS_LEVELS, XP_GAME, XP_WIN, TASKS, PERIODS, passState, passLevel, passOpen, claimWaiting, claimLevel, claimAll, buyPremium, buyLevel, trackTotal, checkedIn, passCheckIn, passTrack, taskState, claimTask, claimTasks, tasksReady, periodEnds, shopStart } from '../lib/pass';
@@ -1122,7 +1122,7 @@ function BattlePass() {
     // only when the rewards open
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
-  const poorMs = () => { sfx.error(); toast(t('Not enough Moonstone. Get it from achievements, level rewards, events and the roulette jackpot.'), 'warn'); };
+  const poorMs = () => { sfx.error(); toast(t('Not enough Moonstone. Claim your free Moonstone every day, or get it from achievements, level rewards, events and the roulette jackpot.'), 'warn'); };
   const premium = (plus: boolean) => {
     const r = buyPremium(plus);
     if (r === 'ok') { sfx.wishFanfare(4); setParty(plus); }
@@ -1242,9 +1242,9 @@ function BattlePass() {
 function ShopMall() {
   usePrefs();
   const w = wallet();
-  const [cat, setCat] = useState<MallCat>(() => (shopStart() === 'pass' ? 'pass' : 'hot'));
+  const [cat, setCat] = useState<MallCat>(() => { const s = shopStart(); return s === 'pass' ? 'pass' : s === 'moon' ? 'moon' : 'hot'; });
   const [sub, setSub] = useState(0);
-  const poor = (what: 'coins' | 'shards' | 'ms') => { sfx.error(); toast(what === 'coins' ? t('Not enough Stardust. Play a game or claim the daily bonus.') : what === 'ms' ? t('Not enough Moonstone. Get it from achievements, level rewards, events and the roulette jackpot.') : t('Not enough shards. Duplicates from wishes turn into shards.'), 'warn'); };
+  const poor = (what: 'coins' | 'shards' | 'ms') => { sfx.error(); toast(what === 'coins' ? t('Not enough Stardust. Play a game or claim the daily bonus.') : what === 'ms' ? t('Not enough Moonstone. Claim your free Moonstone every day, or get it from achievements, level rewards, events and the roulette jackpot.') : t('Not enough shards. Duplicates from wishes turn into shards.'), 'warn'); };
   const after = (r: BuyResult, ok: () => void, what: 'coins' | 'shards' | 'ms') => { if (r === 'ok') ok(); else if (r === 'poor') poor(what); else { sfx.error(); toast(r === 'full' ? t('That one is already at C6.') : t('Sold out for now. It comes back when the timer runs out.'), 'warn'); } };
   const buy = (n: 1 | 10, kind: FateKind) => () => {
     if (buyFates(n, kind)) { sfx.coin(); toast(t('+{n} {item}', { n, item: t(fateName(kind)) }), 'success'); } else poor('coins');
@@ -1314,6 +1314,14 @@ function ShopMall() {
       price: <>Rp {num(pk.price)}</>, onBuy: () => {}
     };
   };
+  const msDone = msClaimedToday();
+  const dailyMsItem: MallItem = {
+    key: 'daily-ms', name: t('Daily Moonstone'), tone: 'ice', badge: msDone ? undefined : t('Free'),
+    art: <span className="flex items-end"><MoonstoneIcon size={56} /><span className="-ml-4"><MoonstoneIcon size={44} /></span></span>,
+    sub: msDone ? t('Come back tomorrow') : t('{n} Moonstone, once a day', { n: DAILY_MS }), soldOut: msDone ? t('Claimed') : undefined,
+    price: <>{t('Claim')} ›</>,
+    onBuy: () => after(claimDailyMs(), () => { sfx.coin(); toast(t('+{n} Moonstone', { n: DAILY_MS }), 'success'); }, 'ms')
+  };
   const pw = claimWaiting(), pl = passLevel().level;
   const passItem: MallItem = { key: 'pass', name: PASS_NAME, art: <Preview frame={itemById('bp1-crown')} size={70} />, tone: 'ice', badge: pw > 0 ? t('{n} to claim', { n: pw }) : t('New'), sub: `Lv ${pl} / ${PASS_LEVELS} · ${t('Moon Heist')}`, price: <>{t('Open')} ›</>, onBuy: () => { sfx.click(); setCat('pass'); setSub(0); } };
   const deals = todaysDeals();
@@ -1322,12 +1330,12 @@ function ShopMall() {
 
   const CATS: { id: MallCat; label: string; icon: string; dot?: boolean; tabs: { label: string; strip?: ReactNode; items?: MallItem[]; body?: ReactNode }[] }[] = [
     { id: 'hot', label: 'Hot Picks', icon: '🔥', tabs: [{ label: 'Hot Picks', items: [
-      ...(passOpen() || claimWaiting() > 0 ? [passItem] : []), wheelItem, ...deals.slice(0, 2).map(dealItem), ...(!w.firstTenUsed ? [fateItem('standard', 10, 'violet')] : []), fateItem('enhanced', 10, 'violet'), fateItem('enhanced', 1, 'violet'), fateItem('standard', 1, 'warm'), boostItem('coin'), ...starMythicals().slice(0, 1).map(starItem), rewardsItem
+      ...(passOpen() || claimWaiting() > 0 ? [passItem] : []), ...(msDone ? [] : [dailyMsItem]), wheelItem, ...deals.slice(0, 2).map(dealItem), ...(!w.firstTenUsed ? [fateItem('standard', 10, 'violet')] : []), fateItem('enhanced', 10, 'violet'), fateItem('enhanced', 1, 'violet'), fateItem('standard', 1, 'warm'), boostItem('coin'), ...starMythicals().slice(0, 1).map(starItem), rewardsItem
     ] }] },
     { id: 'pass', label: 'Battle Pass', icon: '🎫', dot: passOpen() && (claimWaiting() > 0 || !checkedIn()), tabs: [{ label: 'Battle Pass', body: <BattlePass /> }] },
-    { id: 'moon', label: 'Moonstone', icon: '🌙', tabs: [
-      { label: 'Spend', strip: <ShopStrip text={t('Moonstone is the premium currency. Spend it for Fates, shards and Stardust at a much better rate.')} />, items: MOON_SHOP.map(moonItem) },
-      { label: 'Top up', strip: <ShopStrip text={t('The first buy of each pack doubles it, every buy after that adds 20%. Buying is not open yet: for now you get Moonstone from achievements, level rewards, events and the roulette jackpot.')} />, items: MOON_PACKS.map(packItem) }
+    { id: 'moon', label: 'Moonstone', icon: '🌙', dot: !msDone, tabs: [
+      { label: 'Spend', strip: <ShopStrip text={t('Moonstone is the premium currency. Spend it for Fates, shards and Stardust at a much better rate.')} />, items: [dailyMsItem, ...MOON_SHOP.map(moonItem)] },
+      { label: 'Top up', strip: <ShopStrip text={t('The first buy of each pack doubles it, every buy after that adds 20%. Buying is not open yet: for now you get Moonstone every day for free, and from achievements, level rewards, events and the roulette jackpot.')} />, items: MOON_PACKS.map(packItem) }
     ] },
     { id: 'deals', label: 'Deals!', icon: '🏷️', tabs: [{ label: 'Today’s Deals', strip: <ShopStrip text={t('Three new deals every day, one of each.')} end={dayEnds()} />, items: deals.map(dealItem) }] },
     { id: 'fates', label: 'Fates', icon: '✦', tabs: [

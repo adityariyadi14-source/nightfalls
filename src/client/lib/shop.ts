@@ -11,6 +11,7 @@ import { weekKey } from './progress';
  * Boost cards   2× XP or 2× Stardust for your next games.
  * Deals!        three bundles a day at a discount, one of each.
  * Roulette      one free spin a day.
+ * Daily Moonstone  5 Moonstone free, claimed by hand once a day.
  * Days and weeks follow the player's own clock, like the daily missions (weeks start on Monday). */
 
 export const STAR_LEG_PRICE = 800;
@@ -58,7 +59,7 @@ const log = (): Log => getPrefs().shopLog ?? {};
 const count = (key: string) => log()[key] ?? 0;
 function bump(key: string, now = new Date()) {
   // only this round's keys are kept
-  const keep = [`d:${dayKey(now)}`, `spin:${dayKey(now)}`, `w:${weekKey(now)}`, `s:${starRound(now).n}:`];
+  const keep = [`d:${dayKey(now)}`, `spin:${dayKey(now)}`, `ms:${dayKey(now)}`, `w:${weekKey(now)}`, `s:${starRound(now).n}:`];
   const next: Log = {};
   for (const [k, v] of Object.entries(log())) if (keep.some((p) => k.startsWith(p))) next[k] = v;
   next[key] = (next[key] ?? 0) + 1;
@@ -202,6 +203,15 @@ export function spin(now = new Date(), r: () => number = Math.random): number | 
 }
 
 // ---------------------------------------------------------------- Moonstone, the premium currency
+/** Free Moonstone, once a day: a reason to come back, and a slow way to save up for the pass. */
+export const DAILY_MS = 5;
+export const msClaimedToday = (now = new Date()) => count(`ms:${dayKey(now)}`) > 0;
+export function claimDailyMs(now = new Date()): BuyResult {
+  if (msClaimedToday(now)) return 'limit';
+  grantPrize({ ms: DAILY_MS });
+  bump(`ms:${dayKey(now)}`, now);
+  return 'ok';
+}
 /** What Moonstone buys. It is the fast way: a Fate for 16, where Stardust takes 160. */
 export interface MoonItem { id: string; name: string; cost: number; prize: Prize; icon: 'enhanced' | 'standard' | 'shards' | 'coins' | 'cards'; count?: number }
 export const MOON_SHOP: MoonItem[] = [
