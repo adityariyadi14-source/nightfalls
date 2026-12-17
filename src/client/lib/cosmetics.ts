@@ -142,8 +142,10 @@ export interface Banner {
 /** Galaxy Rift runs for 24 days: 27 Nov to 21 Dec 2026 (ends at midnight, Jakarta time). */
 /** Galaxy Rift closed early, on 15 Dec 2026, for Aurora. */
 export const LIMITED_ENDS = Date.UTC(2026, 11, 14, 17, 0, 0);
-/** Aurora: 15 Dec 2026 to 15 Jan 2027 (ends at midnight, Jakarta time). */
-export const AURORA_ENDS = Date.UTC(2027, 0, 14, 17, 0, 0);
+/** 17 Dec 2026, 00:00 in Jakarta: the old limited banners closed and the new rotation began. */
+export const ROTATION_STARTS = Date.UTC(2026, 11, 16, 17, 0, 0);
+/** Aurora: 15 to 17 Dec 2026, closed early for the new rotation (Abyss). */
+export const AURORA_ENDS = ROTATION_STARTS;
 export const MYTHIC_PITY = 90;
 /** How many pulls the wish history keeps. */
 export const WISH_LOG_MAX = 600;
@@ -155,36 +157,34 @@ export function wishHistory(): WishEntry[] {
     return { at: parseInt(ts.split('.')[0], 36), banner: banner as BannerId, id, pity: Number(pity) || 0, lost: lost === '1' };
   }).filter((e) => Number.isFinite(e.at) && !!e.id).reverse();
 }
-/** Every other limited banner runs to the end of December (midnight on New Year's Eve, Jakarta time). */
-/** Blood Oath, the limited Mafia card banner: until 1 January 2027, 00:00 in Jakarta (the end of December) */
-export const OATH_ENDS = Date.UTC(2026, 11, 31, 17, 0, 0);
-/** Sweet Dreams, the cute limited Luna banner: until 1 January 2027, 00:00 in Jakarta (the end of December) */
-export const DREAM_ENDS = Date.UTC(2026, 11, 31, 17, 0, 0);
-/** Sweet Heist (cute Mafia cards) and Sticker Party (cute Undercover photos): until 1 January 2027, 00:00 in Jakarta (the end of December) */
-export const SWEET_ENDS = Date.UTC(2026, 11, 31, 17, 0, 0);
+/** Blood Oath, Sweet Heist (Mafia cards), Sweet Dreams, Owl's Vigil (Luna) and Ribbon & Lace (frames) closed early on
+ *  17 Dec 2026 for the first banners of the new rotation. Sticker Party and Silent Night still run to the end of December. */
+export const OATH_ENDS = ROTATION_STARTS;
+export const DREAM_ENDS = ROTATION_STARTS;
+export const SWEET_ENDS = ROTATION_STARTS;
+export const STICKER_ENDS = Date.UTC(2026, 11, 31, 17, 0, 0);
 export const XMAS_ENDS = Date.UTC(2026, 11, 31, 17, 0, 0);
-export const CHARM_ENDS = Date.UTC(2026, 11, 31, 17, 0, 0);
-/** Owl's Vigil runs to the end of December too (Galaxy Rift keeps LIMITED_ENDS) */
-export const VIGIL_ENDS = Date.UTC(2026, 11, 31, 17, 0, 0);
+export const CHARM_ENDS = ROTATION_STARTS;
+export const VIGIL_ENDS = ROTATION_STARTS;
 /** The frame rotation, all at midnight in Jakarta: 2-week banners and 21-day banners. */
 const WIB = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d) - 7 * 3600000;
-export const OBSERVATORY_STARTS = WIB(2027, 1, 1);
-export const OBSERVATORY_ENDS = WIB(2027, 1, 15);
-export const SWAN_STARTS = WIB(2027, 1, 15);
-export const SWAN_ENDS = WIB(2027, 1, 29);
-export const ABYSS_STARTS = WIB(2027, 1, 15);
-export const ABYSS_ENDS = WIB(2027, 2, 5);
-export const CARNIVAL_STARTS = WIB(2027, 1, 29);
-export const CARNIVAL_ENDS = WIB(2027, 2, 12);
-export const MASQUERADE_STARTS = WIB(2027, 2, 5);
-export const MASQUERADE_ENDS = WIB(2027, 2, 26);
+export const OBSERVATORY_STARTS = WIB(2026, 12, 17);
+export const OBSERVATORY_ENDS = WIB(2026, 12, 31);
+export const SWAN_STARTS = WIB(2026, 12, 31);
+export const SWAN_ENDS = WIB(2027, 1, 14);
+export const ABYSS_STARTS = WIB(2026, 12, 17);
+export const ABYSS_ENDS = WIB(2027, 1, 7);
+export const CARNIVAL_STARTS = WIB(2027, 1, 14);
+export const CARNIVAL_ENDS = WIB(2027, 1, 28);
+export const MASQUERADE_STARTS = WIB(2027, 1, 7);
+export const MASQUERADE_ENDS = WIB(2027, 1, 28);
 /** Lantern Night runs with the Lantern Festival (lantern.ts keeps the same dates; they can't be imported here without a cycle). */
-/** Mafia cards and Luna, a new pair every 21 days: Sunkiss and Ocean Friends from 1 January, then
- *  Aether and The Wind and Blood Moon from 22 January to 12 February (midnight in Jakarta). */
-export const SUNKISS_STARTS = WIB(2027, 1, 1);
-export const SUNKISS_ENDS = WIB(2027, 1, 22);
-export const AETHER_STARTS = WIB(2027, 1, 22);
-export const AETHER_ENDS = WIB(2027, 2, 12);
+/** Mafia cards and Luna, a new pair every 21 days: Sunkiss and Ocean Friends from 17 December, then
+ *  Aether and The Wind and Blood Moon from 7 to 28 January (midnight in Jakarta). */
+export const SUNKISS_STARTS = WIB(2026, 12, 17);
+export const SUNKISS_ENDS = WIB(2027, 1, 7);
+export const AETHER_STARTS = WIB(2027, 1, 7);
+export const AETHER_ENDS = WIB(2027, 1, 28);
 export const OCEAN_STARTS = SUNKISS_STARTS;
 export const OCEAN_ENDS = SUNKISS_ENDS;
 export const BLOODMOON_STARTS = AETHER_STARTS;
@@ -215,7 +215,7 @@ export const BANNERS: Banner[] = [
   { id: 'bloodmoon', slot: 'moth', name: 'Blood Moon', mythical: 0.2, startsAt: BLOODMOON_STARTS, endsAt: BLOODMOON_ENDS, featured: ['moth-werewolf', 'moth-vampire', 'moth-crimsonmoon', 'moth-wolfsbane', 'moth-ashen', 'moth-gravemist', 'moth-rust', 'moth-nightshade'], blurb: 'Limited Luna skins for a red night: two Mythicals (the Werewolf, who leaps from cloud to cloud, and the Little Vampire, who sweeps its cape open), the Legendary Crimson Ghost and Blood Raven, and four Epics. Paid with Shards of Luna. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
   { id: 'oath', slot: 'card', name: 'Blood Oath', mythical: 0.2, endsAt: OATH_ENDS, featured: ['card-contract', 'card-revolver', 'card-cigar', 'card-bullets', 'card-fedora'], blurb: 'Limited Mafia cards: the Mythical Bloody Contract, signed in blood under a beating wax seal; the Legendary Velvet Revolver and Cigar Lounge; the Epic Bullet holes and Fedora shadow. Paid with Shards of Moon. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
   { id: 'sweet', slot: 'card', name: 'Sweet Heist', mythical: 0.2, endsAt: SWEET_ENDS, featured: ['card-catburglar', 'card-donut', 'card-bunnyboss', 'card-duckie', 'card-hamster', 'card-paws', 'card-berry', 'card-heartlock', 'card-cloud', 'card-candy'], blurb: 'Cute limited Mafia cards: the Mythical Cat Burglar and Donut Detective, three Legendary crooks and five Epic sweet backs. Paid with Shards of Moon. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
-  { id: 'sticker', slot: 'polaroid', name: 'Sticker Party', mythical: 0.2, endsAt: SWEET_ENDS, featured: ['pol-kitty', 'pol-bakery', 'pol-stickers', 'pol-rainbow', 'pol-bubbles', 'pol-bubblegum', 'pol-lemonade', 'pol-matcha', 'pol-lavmilk', 'pol-peachsoda'], blurb: 'Cute limited Undercover photos: the Mythical Kitty Cam and Sweet Bakery, three Legendary sticker frames and five Epic pastel papers with washi tape. Paid with Shards of Lup. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
+  { id: 'sticker', slot: 'polaroid', name: 'Sticker Party', mythical: 0.2, endsAt: STICKER_ENDS, featured: ['pol-kitty', 'pol-bakery', 'pol-stickers', 'pol-rainbow', 'pol-bubbles', 'pol-bubblegum', 'pol-lemonade', 'pol-matcha', 'pol-lavmilk', 'pol-peachsoda'], blurb: 'Cute limited Undercover photos: the Mythical Kitty Cam and Sweet Bakery, three Legendary sticker frames and five Epic pastel papers with washi tape. Paid with Shards of Lup. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
   { id: 'dream', slot: 'moth', name: 'Sweet Dreams', mythical: 0.2, endsAt: DREAM_ENDS, featured: ['moth-bunny', 'moth-kitty', 'moth-strawberry', 'moth-cottoncandy', 'moth-honeybee', 'moth-peach', 'moth-lavender', 'moth-mintchoco', 'moth-lemon', 'moth-blueberry'], blurb: 'Cute limited Luna skins: two Mythicals with a shape of their own (Moon Bunny and Cloud Kitten), three Legendaries and five Epics in pastel. Paid with Shards of Luna. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
   { id: 'vigil', slot: 'moth', name: 'Owl’s Vigil', mythical: 0.2, endsAt: VIGIL_ENDS, featured: ['moth-owl', 'moth-bat', 'moth-firefly', 'moth-wisp', 'moth-glowcap', 'moth-pine', 'moth-dewdrop', 'moth-mossy', 'moth-bark2'], blurb: 'Limited Luna skins of the night woods: the Mythical Night owl and Moonlit Bat, the Legendary Lantern firefly, Will-o’-wisp and Glowcap, and four Epics. Paid with Shards of Luna. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' }
 ];
@@ -414,7 +414,7 @@ export const FRAMES: FrameDef[] = [
   { id: 'evt-snowglobe', name: 'Snow globe', rarity: 'eternal', pool: 'event', ring: {}, art: 'xglobe', round: true },
   { id: 'evt-gingerbread', name: 'Gingerbread house', rarity: 'eternal', pool: 'event', ring: {}, art: 'xginger', round: true },
   { id: 'evt-santa', name: 'Santa’s night', rarity: 'celestial', pool: 'event', ring: {}, art: 'xsanta', round: true },
-  // Starlit Observatory (2-week banner, 1–15 January 2027)
+  // Starlit Observatory (2-week banner, 17–31 December 2026)
   { id: 'obs-nebula', name: 'Nebula Bloom', rarity: 'mythical', ring: {}, art: 'nebulabloom', pool: 'limited', round: true },
   { id: 'obs-clockmoon', name: 'Clockwork Moon', rarity: 'mythical', ring: {}, art: 'clockmoon', pool: 'limited', round: true },
   { id: 'obs-cometcrown', name: 'Comet Crown', rarity: 'mythical', ring: {}, art: 'cometcrown', pool: 'limited', round: true },
@@ -424,7 +424,7 @@ export const FRAMES: FrameDef[] = [
   { id: 'obs-dots', name: 'Starlit Dots', rarity: 'epic', ring: {}, art: 'starlitdots', pool: 'limited', round: true },
   { id: 'obs-moonstone', name: 'Moonstone', rarity: 'epic', ring: {}, art: 'moonstone', pool: 'limited', round: true },
   { id: 'obs-smoke', name: 'Smoke Ring', rarity: 'epic', ring: {}, art: 'smokering', pool: 'limited', round: true },
-  // Abyss (21-day banner, 15 January – 5 February 2027)
+  // Abyss (21-day banner, 17 December 2026 – 7 January 2027)
   { id: 'abyss-jelly', name: 'Jellyfish Queen', rarity: 'mythical', ring: {}, art: 'jellyqueen', pool: 'limited', round: true },
   { id: 'abyss-angler', name: 'Anglerfish', rarity: 'mythical', ring: {}, art: 'angler', pool: 'limited', round: true },
   { id: 'abyss-biolum', name: 'Bioluminescent', rarity: 'legendary', ring: {}, art: 'biolum', pool: 'limited', round: true },
@@ -433,7 +433,7 @@ export const FRAMES: FrameDef[] = [
   { id: 'abyss-bubbles', name: 'Bubble Ring', rarity: 'epic', ring: {}, art: 'bubblering', pool: 'limited', round: true },
   { id: 'abyss-coral', name: 'Coral', rarity: 'epic', ring: {}, art: 'coral', pool: 'limited', round: true },
   { id: 'abyss-blue', name: 'Deep Blue', rarity: 'epic', ring: {}, art: 'deepblue', pool: 'limited', round: true },
-  // Swan Lake Garden (2-week banner, 15–29 January 2027)
+  // Swan Lake Garden (2-week banner, 31 December 2026 – 14 January 2027)
   { id: 'swan-black', name: 'Black Swan', rarity: 'mythical', ring: {}, art: 'blackswan', pool: 'limited', round: true },
   { id: 'swan-koi', name: 'Koi Pond', rarity: 'mythical', ring: {}, art: 'koipond', pool: 'limited', round: true },
   { id: 'swan-sakura', name: 'Sakura Storm', rarity: 'mythical', ring: {}, art: 'sakurastorm', pool: 'limited', round: true },

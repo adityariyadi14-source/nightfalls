@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
 /*
- * "Starlit Observatory" (the first 2-week frame banner, 1–15 January 2027): brass, deep navy and nebula light.
+ * "Starlit Observatory" (the first 2-week frame banner, 17–31 December 2026): brass, deep navy and nebula light.
  * Mythicals: Nebula Bloom, Clockwork Moon, Comet Crown. Legendaries: Comet Tail, Starfall Ring, Moonlit Lace.
  * Epics: Starlit Dots, Moonstone, Smoke Ring.
  * The photo is the circle at 50,50 with radius 50 inside MythicArt's -45..145 view box.
