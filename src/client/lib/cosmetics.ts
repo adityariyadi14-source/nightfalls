@@ -10,8 +10,9 @@ import type { GameInfo } from './progress';
 
 /** Event tiers, for skins from an event (its shop, calendar or gift), never from a wish, never back once it ends,
  *  and not counted in achievements: 'special' (in place of Epic), 'eternal' (Legendary), 'celestial' (Mythical). */
-export type Rarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythical' | 'special' | 'eternal' | 'celestial';
-export const EVENT_TIERS: Rarity[] = ['special', 'eternal', 'celestial'];
+export type Rarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythical' | 'special' | 'eternal' | 'celestial' | 'sovereign';
+/** Sovereign sits above everything: the paid track of a battle pass, bought with Moonstone. */
+export const EVENT_TIERS: Rarity[] = ['special', 'eternal', 'celestial', 'sovereign'];
 export const isEventTier = (r?: Rarity) => !!r && EVENT_TIERS.includes(r);
 /** The skins achievements and collection medals count: everything but the event tiers. */
 export const countedOwned = () => wallet().owned.filter((id) => !isEventTier(itemById(id)?.rarity));
@@ -45,7 +46,7 @@ export interface FrameDef {
 /** Luna's colours: fore and hind wing gradient, wing edge, eye spots, body, eyes, the glow round her. */
 export interface MothSkin {
   w1: string; w2: string; edge: string; spot: string; body: string; eye: string; glow: string;
-  fx?: 'dust' | 'fire' | 'skull' | 'frost' | 'atlas' | 'owl' | 'firefly' | 'xmas' | 'bunny' | 'kitty' | 'berry' | 'candy' | 'bee' | 'bat' | 'wisp' | 'shroom' | 'lantern' | 'whale' | 'seahorse' | 'shrimp' | 'jelly' | 'bubble' | 'werewolf' | 'vampire' | 'ghost' | 'raven';
+  fx?: 'dust' | 'fire' | 'skull' | 'frost' | 'atlas' | 'owl' | 'firefly' | 'xmas' | 'bunny' | 'kitty' | 'berry' | 'candy' | 'bee' | 'bat' | 'wisp' | 'shroom' | 'lantern' | 'whale' | 'seahorse' | 'shrimp' | 'jelly' | 'bubble' | 'werewolf' | 'vampire' | 'ghost' | 'raven' | 'regal';
   /** a different creature drawn in Luna's place */
   shape?: 'owl' | 'firefly' | 'bunny' | 'kitty' | 'bat' | 'whale' | 'seahorse' | 'shrimp' | 'werewolf' | 'vampire' | 'jelly' | 'ghost' | 'raven';
   /** the colour the moon starts from (it still turns red case by case), for the Mythicals */
@@ -59,7 +60,7 @@ export const slotOf = (f: FrameDef): Slot => f.slot ?? 'frame';
 export const SLOT_FIELD = { frame: 'frame', card: 'cardSkin', polaroid: 'polaroid', dossier: 'ccSkin', sketchbook: 'skSkin', casefile: 'caseSkin', moth: 'lunaSkin' } as const;
 
 /** A paper skin: the Cold Case folder, the Sketch Artist sheet, the Case of the Day notebook. */
-export type DocFx = 'sheen' | 'snow' | 'pulse' | 'stars' | 'radar' | 'cipher' | 'swirl' | 'gold' | 'web' | 'rain' | 'xmas' | 'lantern';
+export type DocFx = 'sheen' | 'snow' | 'pulse' | 'stars' | 'radar' | 'cipher' | 'swirl' | 'gold' | 'web' | 'rain' | 'xmas' | 'lantern' | 'regal';
 export interface DocSkin {
   /** the surface (CSS background) */
   bg: string;
@@ -81,7 +82,7 @@ export interface CardSkin {
   ink: string;
   stamp: string;
   emblem: 'eye' | 'moon' | 'skull' | 'crown' | 'key' | 'star4' | 'sun';
-  fx?: 'sheen' | 'stars' | 'embers' | 'absolute' | 'snow' | 'waves' | 'math' | 'time' | 'xmas' | 'contract' | 'revolver' | 'cigar' | 'bullets' | 'fedora' | 'catburglar' | 'donut' | 'bunnyboss' | 'duckie' | 'hamster' | 'paws' | 'berry' | 'heartlock' | 'cloud' | 'candy' | 'lantern' | 'sunkiss' | 'poolside' | 'aviator' | 'palms' | 'orangeslice' | 'aether' | 'chimes' | 'feather' | 'gust' | 'lining';
+  fx?: 'sheen' | 'stars' | 'embers' | 'absolute' | 'snow' | 'waves' | 'math' | 'time' | 'xmas' | 'contract' | 'revolver' | 'cigar' | 'bullets' | 'fedora' | 'catburglar' | 'donut' | 'bunnyboss' | 'duckie' | 'hamster' | 'paws' | 'berry' | 'heartlock' | 'cloud' | 'candy' | 'lantern' | 'sunkiss' | 'poolside' | 'aviator' | 'palms' | 'orangeslice' | 'aether' | 'chimes' | 'feather' | 'gust' | 'lining' | 'fullmoon' | 'moonlit';
 }
 /** An Undercover polaroid on the board. */
 export interface PolSkin {
@@ -101,7 +102,8 @@ export const RARITY: Record<Rarity, { name: string; color: string; weight: numbe
   mythical: { name: 'Mythical', color: '#3fe6d0', weight: 0, refund: 250, upgrade: 360 },
   special: { name: 'Special', color: '#ff5f8a', weight: 0, refund: 40, upgrade: 90 },
   eternal: { name: 'Eternal', color: '#ffd98a', weight: 0, refund: 100, upgrade: 180 },
-  celestial: { name: 'Celestial', color: '#b8c8ff', weight: 0, refund: 250, upgrade: 360 }
+  celestial: { name: 'Celestial', color: '#b8c8ff', weight: 0, refund: 250, upgrade: 360 },
+  sovereign: { name: 'Sovereign', color: '#ffe08a', weight: 0, refund: 400, upgrade: 520 }
 };
 /** Mythical is drawn as a teal-to-violet gradient wherever it appears. */
 export const MYTHIC_GRADIENT = 'linear-gradient(135deg, #3fe6d0 0%, #4aa3f0 45%, #8a4dff 100%)';
@@ -110,9 +112,11 @@ export const SPECIAL_GRADIENT = 'linear-gradient(135deg, #ffd36b 0%, #ff5f8a 50%
 /** Eternal: white gold. Celestial: starlight, white through ice blue to lilac and rose. */
 export const ETERNAL_GRADIENT = 'linear-gradient(135deg, #fff6d8 0%, #f2c14e 40%, #ffffff 60%, #e8a93a 100%)';
 export const CELESTIAL_GRADIENT = 'linear-gradient(135deg, #ffffff 0%, #9fd8ff 30%, #c6a8ff 62%, #ffd1f0 100%)';
+/** Sovereign: molten gold shot through with moonlight; drawn moving wherever it can (see .sov-text). */
+export const SOVEREIGN_GRADIENT = 'linear-gradient(110deg, #fff6dc 0%, #e8c27a 18%, #fff2c4 30%, #9fd8ff 44%, #c6a8ff 56%, #ffd1f0 66%, #e8c27a 80%, #fff6dc 100%)';
 /** The gradient a rarity's name is written in, if it has one. */
-export const RARITY_GRADIENT: Partial<Record<Rarity, string>> = { mythical: MYTHIC_GRADIENT, special: SPECIAL_GRADIENT, eternal: ETERNAL_GRADIENT, celestial: CELESTIAL_GRADIENT };
-export const RARITY_ORDER: Rarity[] = ['common', 'rare', 'epic', 'legendary', 'mythical', 'special', 'eternal', 'celestial'];
+export const RARITY_GRADIENT: Partial<Record<Rarity, string>> = { mythical: MYTHIC_GRADIENT, special: SPECIAL_GRADIENT, eternal: ETERNAL_GRADIENT, celestial: CELESTIAL_GRADIENT, sovereign: SOVEREIGN_GRADIENT };
+export const RARITY_ORDER: Rarity[] = ['common', 'rare', 'epic', 'legendary', 'mythical', 'special', 'eternal', 'celestial', 'sovereign'];
 
 // ------------------------------------------------------------------ banners
 export type BannerId = 'standard' | 'limited' | 'observatory' | 'abyss' | 'swan' | 'carnival' | 'masquerade' | 'lantern' | 'moon' | 'lup' | 'xmas' | 'charm' | 'dusk' | 'ink' | 'lamp' | 'luna' | 'vigil' | 'oath' | 'dream' | 'sweet' | 'sticker' | 'aurora' | 'sunkiss' | 'aether' | 'ocean' | 'bloodmoon';
@@ -395,15 +399,15 @@ export const FRAMES: FrameDef[] = [
   // Moon's Battle Pass I: Silver Moon (pass.ts). Event tiers, only from the pass.
   { id: 'bp1-crescent', name: 'Silver Crescent', rarity: 'special', pool: 'event', ring: {}, art: 'bpcrescent', round: true },
   { id: 'pol-bp1', slot: 'polaroid', name: 'Moonlit snapshot', rarity: 'special', pool: 'event', ring: {}, pol: { paper: '#eef3fb', ink: '#1a2238', pin: '#9fd8ff', extra: 'film', fx: 'sheen' } },
-  { id: 'card-bp1', slot: 'card', name: 'Moonlit Don', rarity: 'eternal', pool: 'event', ring: {}, card: { back: 'radial-gradient(70% 50% at 50% 20%, rgba(159,216,255,0.28), transparent 70%), linear-gradient(180deg, #0a1030, #24386e)', edge: '#cfe4ff', ink: '#eaf4ff', stamp: '#7cc4ff', emblem: 'moon', fx: 'stars' } },
-  { id: 'moth-bp1', slot: 'moth', name: 'Silver Tide Luna', rarity: 'eternal', pool: 'event', ring: {}, moth: { w1: '#dfeeff', w2: '#5a7fd0', edge: '#1c2a55', spot: '#9fd8ff', body: '#f4f8ff', eye: '#0a1430', glow: '#9fd8ff', fx: 'dust', moon: [220, 235, 255] } },
-  { id: 'bp1-tide', name: 'Silver Tide', rarity: 'eternal', pool: 'event', ring: {}, art: 'bptide', round: true },
-  { id: 'cc-bp1', slot: 'dossier', name: 'Moonlit dossier', rarity: 'eternal', pool: 'event', ring: {}, doc: { bg: 'radial-gradient(80% 60% at 50% 0%, rgba(159,216,255,0.25), transparent 70%), linear-gradient(170deg, #1c2a55, #0a1030)', ink: '#eaf4ff', accent: '#9fd8ff', edge: '#cfe4ff', fx: 'stars' } },
-  { id: 'cf-bp1', slot: 'casefile', name: 'Night tide ledger', rarity: 'eternal', pool: 'event', ring: {}, doc: { bg: 'radial-gradient(70% 50% at 50% 0%, rgba(223,233,247,0.2), transparent 70%), linear-gradient(180deg, #24386e, #0e1638)', ink: '#eaf4ff', accent: '#9fd8ff', line: 'rgba(159,216,255,0.16)', fx: 'stars' } },
-  { id: 'card-bp1b', slot: 'card', name: 'Full Moon Don', rarity: 'celestial', pool: 'event', ring: {}, card: { back: 'radial-gradient(45% 32% at 50% 30%, rgba(255,246,220,0.55), rgba(232,194,122,0.18) 55%, transparent 75%), linear-gradient(180deg, #070a1c, #1c2a55 60%, #0a1030)', edge: '#e8c27a', ink: '#fff6dc', stamp: '#e8c27a', emblem: 'crown', fx: 'stars' } },
-  { id: 'sk-bp1', slot: 'sketchbook', name: 'Moonlight sketch', rarity: 'eternal', pool: 'event', ring: {}, doc: { bg: 'radial-gradient(120% 90% at 50% 50%, transparent 62%, rgba(90,127,208,0.25) 100%), linear-gradient(180deg, #f8fbff, #e4ecf8)', ink: '#1a2238', accent: '#3a5aa8', edge: '#8fa6c8', fx: 'sheen' } },
-  { id: 'moth-bp1b', slot: 'moth', name: 'Moon Queen Luna', rarity: 'celestial', pool: 'event', ring: {}, moth: { w1: '#fff6dc', w2: '#9fb8ff', edge: '#e8c27a', spot: '#ffffff', body: '#fffaf0', eye: '#1a1040', glow: '#e8f0ff', fx: 'dust', moon: [255, 244, 214] } },
-  { id: 'bp1-crown', name: 'Moon’s Crown', rarity: 'celestial', pool: 'event', ring: {}, art: 'bpcrown', round: true },
+  { id: 'card-bp1', slot: 'card', name: 'Moonlit Don', rarity: 'sovereign', pool: 'event', ring: {}, card: { back: 'radial-gradient(70% 50% at 50% 20%, rgba(159,216,255,0.28), transparent 70%), linear-gradient(180deg, #0a1030, #24386e)', edge: '#e8c27a', ink: '#eaf4ff', stamp: '#7cc4ff', emblem: 'moon', fx: 'moonlit' } },
+  { id: 'moth-bp1', slot: 'moth', name: 'Silver Tide Luna', rarity: 'sovereign', pool: 'event', ring: {}, moth: { w1: '#dfeeff', w2: '#5a7fd0', edge: '#1c2a55', spot: '#9fd8ff', body: '#f4f8ff', eye: '#0a1430', glow: '#9fd8ff', fx: 'regal', moon: [220, 235, 255] } },
+  { id: 'bp1-tide', name: 'Silver Tide', rarity: 'sovereign', pool: 'event', ring: {}, art: 'bptide', round: true },
+  { id: 'cc-bp1', slot: 'dossier', name: 'Moonlit dossier', rarity: 'sovereign', pool: 'event', ring: {}, doc: { bg: 'radial-gradient(80% 60% at 50% 0%, rgba(159,216,255,0.25), transparent 70%), linear-gradient(170deg, #1c2a55, #0a1030)', ink: '#eaf4ff', accent: '#9fd8ff', edge: '#e8c27a', fx: 'regal' } },
+  { id: 'cf-bp1', slot: 'casefile', name: 'Night tide ledger', rarity: 'sovereign', pool: 'event', ring: {}, doc: { bg: 'radial-gradient(70% 50% at 50% 0%, rgba(223,233,247,0.2), transparent 70%), linear-gradient(180deg, #24386e, #0e1638)', ink: '#eaf4ff', accent: '#9fd8ff', line: 'rgba(159,216,255,0.16)', edge: '#e8c27a', fx: 'regal' } },
+  { id: 'card-bp1b', slot: 'card', name: 'Full Moon Don', rarity: 'sovereign', pool: 'event', ring: {}, card: { back: 'radial-gradient(45% 32% at 50% 30%, rgba(255,246,220,0.55), rgba(232,194,122,0.18) 55%, transparent 75%), linear-gradient(180deg, #070a1c, #1c2a55 60%, #0a1030)', edge: '#e8c27a', ink: '#fff6dc', stamp: '#e8c27a', emblem: 'crown', fx: 'fullmoon' } },
+  { id: 'sk-bp1', slot: 'sketchbook', name: 'Moonlight sketch', rarity: 'sovereign', pool: 'event', ring: {}, doc: { bg: 'radial-gradient(120% 90% at 50% 50%, transparent 62%, rgba(90,127,208,0.25) 100%), linear-gradient(180deg, #f8fbff, #e4ecf8)', ink: '#1a2238', accent: '#3a5aa8', edge: '#e8c27a', fx: 'regal' } },
+  { id: 'moth-bp1b', slot: 'moth', name: 'Moon Queen Luna', rarity: 'sovereign', pool: 'event', ring: {}, moth: { w1: '#fff6dc', w2: '#9fb8ff', edge: '#e8c27a', spot: '#ffffff', body: '#fffaf0', eye: '#1a1040', glow: '#e8f0ff', fx: 'regal', moon: [255, 244, 214] } },
+  { id: 'bp1-crown', name: 'Moon’s Crown', rarity: 'sovereign', pool: 'event', ring: {}, art: 'bpcrown', round: true },
   // Christmas event: never from WISH, only from the advent calendar and the Christmas shop
   { id: 'evt-candycane', name: 'Peppermint twist', rarity: 'special', pool: 'event', ring: {}, art: 'xcane', round: true },
   { id: 'evt-reindeer', name: 'Rudolph’s harness', rarity: 'special', pool: 'event', ring: {}, art: 'xdeer', round: true },

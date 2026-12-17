@@ -5,14 +5,14 @@ import { weekKey } from './progress';
 
 /* ============================================================ Moon's Battle Pass I: Silver Moon
  * 40 days, 17 December 2026 to 25 January 2027 (Jakarta time), 60 levels.
- *  - Pass XP comes from every finished game (more for a win), a daily check-in, a daily goal (3 games)
- *    and a weekly goal (15 games). An XP card doubles a game's pass XP too.
+ *  - Pass XP comes mostly from Tasks: daily, weekly and monthly (see TASKS), each claimed by hand once done.
+ *    Every finished game also gives a little (more for a win); an XP card doubles that.
  *  - Free track: something on every level, two event-only skins.
  *  - Premium (Moonstone): a much bigger reward on every level, 1,000 Moonstone back over the pass (more than
- *    it costs), 28 Enhanced Fates and nine event-only skins, ending in the Celestial frame Moon's Crown.
+ *    it costs), 28 Enhanced Fates and nine event-only skins, ending in the Sovereign frame Moon's Crown.
  *    Premium also earns 10% more pass XP. Premium+ adds 15 levels at once; single levels can be bought.
- *  - After level 60 every further 800 XP is a bonus level (Stardust, and a Standard Fate on Premium).
- *  - Event-tier skins (Special, Eternal, Celestial): never in a wish, gone when the pass ends.
+ *  - After level 60 every further 1,000 XP is a bonus level (Stardust, and a Standard Fate on Premium).
+ *  - The premium skins are Sovereign, the tier above Celestial; the free ones are Special. Never in a wish.
  * Days and weeks follow the player's own clock, like the daily missions and the Shop. */
 
 const WIB = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d) - 7 * 3600000;
@@ -24,7 +24,7 @@ export const PASS_STARTS = WIB(2026, 12, 17);
 export const PASS_ENDS = WIB(2027, 1, 26);
 export const PASS_DAYS = Math.round((PASS_ENDS - PASS_STARTS) / 86400000);
 export const PASS_LEVELS = 60;
-export const LEVEL_XP = 800;
+export const LEVEL_XP = 1000;
 export const BONUS_MAX = 40;
 
 export const PREMIUM_PRICE = 600;
@@ -32,13 +32,45 @@ export const PREMIUM_PLUS_PRICE = 960;
 export const PLUS_LEVELS = 15;
 export const LEVEL_PRICE = 30;
 
-export const XP_GAME = 120;
-export const XP_WIN = 60;
-export const XP_CHECKIN = 250;
-export const DAILY_GOAL = 3;
-export const XP_DAILY = 350;
-export const WEEKLY_GOAL = 15;
-export const XP_WEEKLY = 1500;
+/** every finished game gives a little pass XP; the Tasks give most of it */
+export const XP_GAME = 60;
+export const XP_WIN = 30;
+
+/* ---------------------------------------------------------------- Tasks
+ * Daily, weekly and monthly. Each counts something you do (games, wins, Mafia or Undercover games, online games,
+ * wishes, the Shop's roulette, check-ins); once it is done it waits for you to claim its pass XP.
+ * Daily tasks start over at midnight, weekly ones on Monday, monthly ones on the 1st (the player's own clock). */
+export type Period = 'daily' | 'weekly' | 'monthly';
+export type Metric = 'checkin' | 'game' | 'win' | 'mafia' | 'uc' | 'online' | 'wish' | 'spin';
+export interface PassTask { id: string; period: Period; metric: Metric; goal: number; xp: number; title: string }
+export const PERIODS: Period[] = ['daily', 'weekly', 'monthly'];
+export const TASKS: PassTask[] = [
+  { id: 'd-checkin', period: 'daily', metric: 'checkin', goal: 1, xp: 200, title: 'Check in' },
+  { id: 'd-play', period: 'daily', metric: 'game', goal: 3, xp: 300, title: 'Play {n} games' },
+  { id: 'd-win', period: 'daily', metric: 'win', goal: 1, xp: 250, title: 'Win {n} game' },
+  { id: 'd-spin', period: 'daily', metric: 'spin', goal: 1, xp: 150, title: 'Spin the roulette' },
+  { id: 'd-wish', period: 'daily', metric: 'wish', goal: 1, xp: 150, title: 'Make {n} wish' },
+  { id: 'w-play', period: 'weekly', metric: 'game', goal: 15, xp: 1200, title: 'Play {n} games' },
+  { id: 'w-win', period: 'weekly', metric: 'win', goal: 7, xp: 1000, title: 'Win {n} games' },
+  { id: 'w-mafia', period: 'weekly', metric: 'mafia', goal: 5, xp: 800, title: 'Play {n} Mafia games' },
+  { id: 'w-uc', period: 'weekly', metric: 'uc', goal: 5, xp: 800, title: 'Play {n} Undercover games' },
+  { id: 'w-checkin', period: 'weekly', metric: 'checkin', goal: 5, xp: 800, title: 'Check in on {n} days' },
+  { id: 'w-wish', period: 'weekly', metric: 'wish', goal: 10, xp: 600, title: 'Make {n} wishes' },
+  { id: 'm-play', period: 'monthly', metric: 'game', goal: 50, xp: 3000, title: 'Play {n} games' },
+  { id: 'm-win', period: 'monthly', metric: 'win', goal: 25, xp: 2500, title: 'Win {n} games' },
+  { id: 'm-checkin', period: 'monthly', metric: 'checkin', goal: 20, xp: 2500, title: 'Check in on {n} days' },
+  { id: 'm-online', period: 'monthly', metric: 'online', goal: 10, xp: 2000, title: 'Play {n} online games' },
+  { id: 'm-wish', period: 'monthly', metric: 'wish', goal: 40, xp: 1500, title: 'Make {n} wishes' }
+];
+export const monthKey = (now = new Date()) => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+const keyOf = (p: Period, now: Date) => (p === 'daily' ? dayKey(now) : p === 'weekly' ? weekKey(now) : monthKey(now));
+/** when this period starts over (local midnight of the next day, Monday, or the 1st) */
+export function periodEnds(p: Period, now = new Date()): number {
+  if (p === 'daily') return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+  if (p === 'weekly') return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7 - ((now.getDay() + 6) % 7)).getTime();
+  return new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime();
+}
+
 /** Premium earns this much more pass XP */
 export const PREMIUM_XP = 1.1;
 
@@ -113,7 +145,10 @@ export interface PassState {
   bonus: number;
   /** last check-in day; today's games and whether the daily goal paid; this week's games and whether the weekly goal paid */
   checkin?: string; day?: { key: string; n: number; paid: boolean }; week?: { key: string; n: number; paid: boolean };
+  /** the Tasks: per period, its key, what was counted and which tasks were claimed */
+  tasks?: Partial<Record<Period, Bucket>>;
 }
+export interface Bucket { key: string; n: Partial<Record<Metric, number>>; done: string[] }
 const fresh = (): PassState => ({ id: PASS_ID, xp: 0, premium: false, free: [], prem: [], bonus: 0 });
 export function passState(): PassState {
   const s = getPrefs().bpass;
@@ -136,33 +171,73 @@ function addXp(s: PassState, n: number): PassState {
   return { ...s, xp: s.xp + gain };
 }
 
-/** After every finished game: pass XP (doubled by an XP card that is still running), the daily and weekly goals. */
-export function passGame(won: boolean, now = new Date()): number {
+function bucket(s: PassState, p: Period, now: Date): Bucket {
+  const b = s.tasks?.[p];
+  const key = keyOf(p, now);
+  return b && b.key === key ? b : { key, n: {}, done: [] };
+}
+function count(s: PassState, add: Partial<Record<Metric, number>>, now: Date): PassState {
+  const tasks: Partial<Record<Period, Bucket>> = { ...s.tasks };
+  for (const p of PERIODS) {
+    const b = bucket(s, p, now);
+    const n = { ...b.n };
+    for (const [m, v] of Object.entries(add) as [Metric, number][]) n[m] = (n[m] ?? 0) + v;
+    tasks[p] = { ...b, n };
+  }
+  return { ...s, tasks };
+}
+/** Count something toward the Tasks (wishes, a roulette spin). */
+export function passTrack(metric: Metric, n = 1, now = new Date()) {
+  if (!passOpen(now.getTime()) || n <= 0) return;
+  save(count(passState(), { [metric]: n }, now));
+}
+
+/** After every finished game: a little pass XP (doubled by an XP card that is still running), and the Tasks count it. */
+export function passGame(info: { won: boolean; game?: string; online?: boolean }, now = new Date()): number {
   if (!passOpen(now.getTime())) return 0;
   let s = passState();
   const before = s.xp;
   const card = boosts().xp > 0 ? 2 : 1;
-  s = addXp(s, (XP_GAME + (won ? XP_WIN : 0)) * card);
-  const d = dayKey(now), w = weekKey(now);
-  const day = s.day?.key === d ? s.day : { key: d, n: 0, paid: false };
-  const week = s.week?.key === w ? s.week : { key: w, n: 0, paid: false };
-  const nextDay = { ...day, n: day.n + 1 }, nextWeek = { ...week, n: week.n + 1 };
-  if (!nextDay.paid && nextDay.n >= DAILY_GOAL) { s = addXp(s, XP_DAILY); nextDay.paid = true; }
-  if (!nextWeek.paid && nextWeek.n >= WEEKLY_GOAL) { s = addXp(s, XP_WEEKLY); nextWeek.paid = true; }
-  save({ ...s, day: nextDay, week: nextWeek });
+  s = addXp(s, (XP_GAME + (info.won ? XP_WIN : 0)) * card);
+  s = count(s, { game: 1, win: info.won ? 1 : 0, mafia: info.game === 'mafia' ? 1 : 0, uc: info.game === 'uc' ? 1 : 0, online: info.online ? 1 : 0 }, now);
+  save(s);
   return s.xp - before;
 }
 
+/** a task's progress now: counted, done, claimed */
+export function taskState(task: PassTask, now = new Date()) {
+  const b = bucket(passState(), task.period, now);
+  const have = Math.min(task.goal, b.n[task.metric] ?? 0);
+  return { have, done: have >= task.goal, claimed: b.done.includes(task.id) };
+}
+export const taskReady = (task: PassTask, now = new Date()) => { const t = taskState(task, now); return t.done && !t.claimed; };
+/** Claim one finished task's pass XP; returns the XP gained (0 if not ready). */
+export function claimTask(id: string, now = new Date()): number {
+  const task = TASKS.find((t) => t.id === id);
+  if (!task || !passOpen(now.getTime()) || !taskReady(task, now)) return 0;
+  let s = passState();
+  const b = bucket(s, task.period, now);
+  s = { ...s, tasks: { ...s.tasks, [task.period]: { ...b, done: [...b.done, id] } } };
+  const before = s.xp;
+  s = addXp(s, task.xp);
+  save(s);
+  return s.xp - before;
+}
+/** Claim every finished task (of one period, or all); returns the XP gained. */
+export function claimTasks(period?: Period, now = new Date()): number {
+  let xp = 0;
+  for (const t of TASKS) if ((!period || t.period === period) && taskReady(t, now)) xp += claimTask(t.id, now);
+  return xp;
+}
+export const tasksReady = (period?: Period, now = new Date()) => TASKS.filter((t) => (!period || t.period === period) && taskReady(t, now)).length;
+
 export const checkedIn = (now = new Date()) => passState().checkin === dayKey(now);
+/** The daily check-in: counts toward the check-in tasks and claims today's at once. Returns the XP gained. */
 export function passCheckIn(now = new Date()): number {
   if (!passOpen(now.getTime()) || checkedIn(now)) return 0;
-  const s = passState();
-  const next = addXp(s, XP_CHECKIN);
-  save({ ...next, checkin: dayKey(now) });
-  return next.xp - s.xp;
+  save({ ...count(passState(), { checkin: 1 }, now), checkin: dayKey(now) });
+  return claimTask('d-checkin', now);
 }
-export const todayGames = (now = new Date()) => { const s = passState(); return s.day?.key === dayKey(now) ? s.day.n : 0; };
-export const weekGames = (now = new Date()) => { const s = passState(); return s.week?.key === weekKey(now) ? s.week.n : 0; };
 
 function give(r: PassReward) {
   grantPrize(r);

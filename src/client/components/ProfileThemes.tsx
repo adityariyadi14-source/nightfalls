@@ -27,6 +27,8 @@ interface Theme {
   fx: Fx;
   /** a big, faint ornament for the whole profile at C6 */
   hero: (a: string, b: string) => ReactNode;
+  /** the constellation it always shows at least (the Sovereign battle-pass frames arrive fully dressed) */
+  floor?: number;
 }
 
 /* ---------------------------------------------------------------- ornaments, drawn in a -10..10 box */
@@ -111,7 +113,31 @@ const HeroGlyph = (glyph: (c: string) => ReactNode, size: number, pos: CSSProper
   <svg viewBox="-10 -10 20 20" width={size} height={size} className={`absolute ${cls}`} style={{ ...pos, opacity: 0.18, filter: `drop-shadow(0 0 18px ${c})` }} aria-hidden>{glyph(c)}</svg>
 );
 
+/* the Sovereign frames of Moon's Battle Pass I */
+const CrownG = (c: string) => <path d="M-9 5 L-7.5 -4 L-3.5 0.5 L0 -7 L3.5 0.5 L7.5 -4 L9 5 Z M-9 6 H9 V8 H-9 Z" fill={c} />;
+const MoonG = (c: string) => <path d="M2 -9 A9 9 0 1 0 2 9 A7 7 0 1 1 2 -9 Z" fill={c} />;
+const MoonHero = (a: string, b: string, crown: boolean) => (
+  <>
+    <div className="pt-spin-slow absolute -right-[160px] -top-[160px] h-[520px] w-[520px] rounded-full opacity-60" style={{ background: `repeating-conic-gradient(from 0deg, ${a}40 0 4deg, transparent 4deg 15deg)`, maskImage: 'radial-gradient(circle, black 10%, transparent 66%)', WebkitMaskImage: 'radial-gradient(circle, black 10%, transparent 66%)' }} />
+    <div className="absolute right-[8%] top-[5%] h-[150px] w-[150px] rounded-full" style={{ background: 'radial-gradient(circle at 40% 38%, #fffbea, #f6e3b0 55%, #d8b46a 80%, transparent 82%)', boxShadow: `0 0 60px ${a}, 0 0 140px ${b}88`, opacity: 0.55 }} />
+    {AuroraCurtains(b, '#c6a8ff')}
+    {crown && HeroGlyph(CrownG, 150, { left: '5%', bottom: '10%' }, a, 'pt-float-slow')}
+    {HeroGlyph(Star4, 90, { left: '40%', top: '12%' }, '#fff2c4', 'pt-twinkle')}
+    <div className="absolute inset-x-0 bottom-0 h-[30%]" style={{ background: `linear-gradient(0deg, ${a}26, transparent)` }} />
+  </>
+);
+
 export const THEMES: Record<string, Theme> = {
+  'bp1-crown': {
+    id: 'bp1-crown', a: '#f2cf7e', b: '#9fd8ff', deep: '#0b0a1e', glyph: CrownG, fx: 'stars', floor: 6,
+    pattern: (a, b) => `repeating-conic-gradient(from 0deg at 88% 10%, ${a}22 0 5deg, transparent 5deg 16deg), radial-gradient(circle, ${b}aa 0.8px, transparent 1.4px) 0 0 / 18px 18px`,
+    hero: (a, b) => MoonHero(a, b, true)
+  },
+  'bp1-tide': {
+    id: 'bp1-tide', a: '#9fd8ff', b: '#f2cf7e', deep: '#070c24', glyph: MoonG, fx: 'stars', floor: 6,
+    pattern: (a, b) => `repeating-radial-gradient(circle at 50% 120%, ${a}22 0 2px, transparent 2px 14px), radial-gradient(circle, ${b}99 0.8px, transparent 1.4px) 0 0 / 20px 20px`,
+    hero: (a, b) => MoonHero(a, b, false)
+  },
   'aurora-veil': {
     id: 'aurora-veil', a: '#7affd4', b: '#b48cff', deep: '#061826', glyph: Snowflake, fx: 'snow',
     pattern: (a, b) => `repeating-linear-gradient(168deg, ${a}26 0 6px, transparent 6px 20px), radial-gradient(80% 40% at 50% 0%, ${b}33, transparent 70%)`,
@@ -197,7 +223,8 @@ export function parseFrame(tag?: string): { id: string; cons: number } | null {
 export function themeOf(tag?: string): { theme: Theme; cons: number } | null {
   const p = parseFrame(tag);
   if (!p || !THEMES[p.id]) return null;
-  return { theme: THEMES[p.id], cons: p.cons };
+  const T = THEMES[p.id];
+  return { theme: T, cons: Math.max(p.cons, T.floor ?? 0) };
 }
 
 /* ---------------------------------------------------------------- particles */

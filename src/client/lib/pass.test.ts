@@ -5,7 +5,7 @@ const store = new Map<string, string>();
 
 const P = await import('./pass');
 const { setPrefs } = await import('./prefs');
-const { wallet, itemById, isEventTier } = await import('./cosmetics');
+const { wallet, itemById, isEventTier, RARITY_ORDER } = await import('./cosmetics');
 
 const DAY1 = new Date(2026, 11, 18, 10);
 const DAY2 = new Date(2026, 11, 19, 10);
@@ -29,21 +29,49 @@ describe('Moon’s Battle Pass I', () => {
     expect(prem.items).toBe(9);
     const ids = [...Object.values(P.PASS_ITEMS.free), ...Object.values(P.PASS_ITEMS.premium)];
     for (const id of ids) { const f = itemById(id); expect(f, id).toBeTruthy(); expect(isEventTier(f!.rarity)).toBe(true); }
-    expect(itemById('bp1-crown')!.rarity).toBe('celestial');
+    for (const id of Object.values(P.PASS_ITEMS.premium)) expect(itemById(id)!.rarity, id).toBe('sovereign');
+    expect(RARITY_ORDER[RARITY_ORDER.length - 1]).toBe('sovereign');
   });
 
-  it('games, the check-in and the daily goal fill the pass; an XP card doubles a game', () => {
-    expect(P.passCheckIn(DAY1)).toBe(P.XP_CHECKIN);
+  it('games give a little XP and count toward the tasks; tasks pay when claimed', () => {
+    const d = (id: string) => P.TASKS.find((x) => x.id === id)!;
+    expect(P.passCheckIn(DAY1)).toBe(d('d-checkin').xp);
     expect(P.passCheckIn(DAY1)).toBe(0);
-    P.passGame(true, DAY1);
-    P.passGame(false, DAY1);
-    const third = P.passGame(false, DAY1);
-    expect(third).toBe(P.XP_GAME + P.XP_DAILY);
-    expect(P.passState().xp).toBe(P.XP_CHECKIN + 3 * P.XP_GAME + P.XP_WIN + P.XP_DAILY);
-    expect(P.todayGames(DAY1)).toBe(3);
-    expect(P.todayGames(DAY2)).toBe(0);
+    expect(P.passGame({ won: true, game: 'mafia', online: true }, DAY1)).toBe(P.XP_GAME + P.XP_WIN);
+    P.passGame({ won: false, game: 'uc' }, DAY1);
+    expect(P.taskState(d('d-play'), DAY1)).toEqual({ have: 2, done: false, claimed: false });
+    P.passGame({ won: false, game: 'uc' }, DAY1);
+    expect(P.taskState(d('d-play'), DAY1).done).toBe(true);
+    expect(P.claimTask('d-spin', DAY1)).toBe(0);
+    P.passTrack('spin', 1, DAY1);
+    P.passTrack('wish', 10, DAY1);
+    // play 3, win 1, spin and wish are done today; the weekly wish task too
+    expect(P.tasksReady('daily', DAY1)).toBe(4);
+    expect(P.tasksReady('weekly', DAY1)).toBe(1);
+    const before = P.passState().xp;
+    const got = P.claimTasks(undefined, DAY1);
+    expect(got).toBe(['d-play', 'd-win', 'd-spin', 'd-wish', 'w-wish'].reduce((a, id) => a + d(id).xp, 0));
+    expect(P.passState().xp).toBe(before + got);
+    expect(P.claimTask('d-play', DAY1)).toBe(0);
+    // a new day starts the daily tasks over, the weekly count keeps going
+    expect(P.taskState(d('d-play'), DAY2)).toEqual({ have: 0, done: false, claimed: false });
+    expect(P.taskState(d('w-play'), DAY2).have).toBe(3);
+    expect(P.taskState(d('w-checkin'), DAY2).have).toBe(1);
+    P.passCheckIn(DAY2);
+    expect(P.taskState(d('w-checkin'), DAY2).have).toBe(2);
+    expect(P.taskState(d('m-online'), DAY2).have).toBe(1);
     setPrefs({ boosts: { xp: 5, coin: 0, bonusXp: 0 } } as any);
-    expect(P.passGame(false, DAY2)).toBe(2 * P.XP_GAME);
+    expect(P.passGame({ won: false }, DAY2)).toBe(2 * P.XP_GAME);
+  });
+
+  it('every period has tasks, and a busy month is enough to finish the pass', () => {
+    for (const p of P.PERIODS) expect(P.TASKS.filter((x) => x.period === p).length).toBeGreaterThanOrEqual(5);
+    const sum = (p: string) => P.TASKS.filter((x) => x.period === p).reduce((a, x) => a + x.xp, 0);
+    const reach = sum('daily') * P.PASS_DAYS + sum('weekly') * 5 + sum('monthly') * 1.5;
+    expect(reach).toBeGreaterThan((P.PASS_LEVELS - 1) * P.LEVEL_XP);
+    expect(P.periodEnds('daily', DAY1)).toBe(new Date(2026, 11, 19).getTime());
+    expect(P.periodEnds('weekly', DAY1)).toBe(new Date(2026, 11, 21).getTime());
+    expect(P.periodEnds('monthly', DAY1)).toBe(new Date(2027, 0, 1).getTime());
   });
 
   it('free rewards claim as you level; premium needs Moonstone and pays level 1 straight away', () => {

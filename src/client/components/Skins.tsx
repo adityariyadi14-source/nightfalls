@@ -1266,7 +1266,131 @@ function SkyPattern({ kind }: { kind: 'gust' | 'lining' }) {
 }
 
 /** Card backs drawn as a scene, by their fx: the title at the bottom and the rarity in the corner. */
+
+/* ------------------------------------------------ Sovereign: the paid track of Moon's Battle Pass I */
+const SV_STAR = 'M0 -3 L0.7 -0.7 L3 0 L0.7 0.7 L0 3 L-0.7 0.7 L-3 0 L-0.7 -0.7 Z';
+/** Gilt corners for the Sovereign cards. */
+function GiltCorners() {
+  const c = (x: number, y: number, sx: number, sy: number) => (
+    <g transform={`translate(${x} ${y}) scale(${sx} ${sy})`}>
+      <path d="M0 18 L0 0 L18 0 M4 14 L4 4 L14 4" fill="none" stroke="#e8c27a" strokeWidth="1.1" />
+      <path d={SV_STAR} transform="translate(4 4) scale(0.9)" fill="#fff2c4"><animate attributeName="opacity" values="0.3;1;0.3" dur="2.4s" repeatCount="indefinite" /></path>
+    </g>
+  );
+  return <>{c(5, 5, 1, 1)}{c(135, 5, -1, 1)}{c(5, 165, 1, -1)}{c(135, 165, -1, -1)}</>;
+}
+/** A comet streaking across now and then. */
+function SvComet({ y, dur, delay, color }: { y: number; dur: number; delay: number; color: string }) {
+  return (
+    <g opacity="0">
+      <animate attributeName="opacity" values="0;1;0;0" keyTimes="0;0.06;0.2;1" dur={`${dur}s`} begin={`${delay}s`} repeatCount="indefinite" />
+      <animateTransform attributeName="transform" type="translate" values={`160 ${y};-20 ${y + 40};-20 ${y + 40}`} keyTimes="0;0.2;1" dur={`${dur}s`} begin={`${delay}s`} repeatCount="indefinite" />
+      <g transform="rotate(167)"><path d="M0 0 L-30 -1.2 L-30 1.2 Z" fill={color} opacity="0.6" /><circle r="1.6" fill="#fff" /></g>
+    </g>
+  );
+}
+
+/** Moonlit Don: a silver moon over a calm sea, its path glittering on the water, the Don on the pier. */
+function MoonlitScene() {
+  return (
+    <g>
+      <defs>
+        <linearGradient id="ml-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#050818" /><stop offset="0.55" stopColor="#1c2a55" /><stop offset="1" stopColor="#0a1030" /></linearGradient>
+        <radialGradient id="ml-moon" cx="40%" cy="35%" r="70%"><stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#b8cbe6" /></radialGradient>
+        <radialGradient id="ml-glow"><stop offset="0" stopColor="#9fd8ff" stopOpacity="0.55" /><stop offset="1" stopColor="#9fd8ff" stopOpacity="0" /></radialGradient>
+      </defs>
+      <rect x="-10" y="-10" width="160" height="190" fill="url(#ml-sky)" />
+      {Array.from({ length: 22 }, (_, k) => <path key={k} d={SV_STAR} transform={`translate(${(k * 37 + 6) % 140} ${(k * 19 + 5) % 80}) scale(${k % 4 ? 0.25 : 0.55})`} fill="#fff"><animate attributeName="opacity" values="0.15;1;0.15" dur={`${1.6 + (k % 4) * 0.7}s`} begin={`${k * 0.17}s`} repeatCount="indefinite" /></path>)}
+      <circle cx="70" cy="58" r="40" fill="url(#ml-glow)"><animate attributeName="r" values="36;44;36" dur="5s" repeatCount="indefinite" /></circle>
+      <circle cx="70" cy="58" r="20" fill="url(#ml-moon)" />
+      <circle cx="63" cy="52" r="3" fill="#c8d8f0" opacity="0.6" /><circle cx="76" cy="63" r="4" fill="#c8d8f0" opacity="0.5" /><circle cx="74" cy="48" r="1.6" fill="#c8d8f0" opacity="0.6" />
+      <SvComet y={14} dur={7} delay={1.5} color="#9fd8ff" />
+      {/* the sea, and the moon's path on it */}
+      <rect x="-10" y="104" width="160" height="80" fill="#0a1030" />
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((k) => (
+        <rect key={k} x={70 - (4 + k * 3)} y={108 + k * 6} width={8 + k * 6} height="1.4" rx="0.7" fill="#dfe9f7">
+          <animate attributeName="opacity" values="0.2;0.9;0.2" dur={`${1.4 + (k % 3) * 0.5}s`} begin={`${k * 0.2}s`} repeatCount="indefinite" />
+          <animate attributeName="x" values={`${70 - (4 + k * 3)};${72 - (4 + k * 3)};${70 - (4 + k * 3)}`} dur="3s" repeatCount="indefinite" />
+        </rect>
+      ))}
+      {[0, 1].map((k) => <path key={`w${k}`} d="M-20 0 Q-10 -3 0 0 T20 0 T40 0 T60 0 T80 0 T100 0 T120 0 T140 0 T160 0" transform={`translate(0 ${118 + k * 16})`} fill="none" stroke="#5a7fd0" strokeWidth="0.8" opacity="0.6"><animateTransform attributeName="transform" type="translate" values={`0 ${118 + k * 16};-20 ${118 + k * 16}`} dur={`${3 + k}s`} repeatCount="indefinite" /></path>)}
+      {/* the pier and the Don in his fedora */}
+      <path d="M-10 146 L54 146 L54 150 L-10 150 Z" fill="#05070f" />
+      {[4, 18, 32, 46].map((x) => <rect key={x} x={x} y="150" width="2.4" height="30" fill="#05070f" />)}
+      <g transform="translate(30 146)" fill="#05070f">
+        <path d="M-7 0 L-6 -20 Q0 -24 6 -20 L7 0 Z" />
+        <circle cy="-26" r="4.4" />
+        <path d="M-8 -28.4 L8 -28.4 L5 -30 L4.4 -34 L-4.4 -34 L-5 -30 Z" />
+        <path d="M6 -16 L11 -10" stroke="#05070f" strokeWidth="2" />
+        <circle cx="11.6" cy="-9.4" r="0.9" fill="#ffb03a"><animate attributeName="opacity" values="0.4;1;0.4" dur="2s" repeatCount="indefinite" /></circle>
+      </g>
+      <GiltCorners />
+    </g>
+  );
+}
+
+/** Full Moon Don: a huge full moon breaking through god rays, the crowned Don before it, gold rising. */
+function FullMoonScene() {
+  return (
+    <g>
+      <defs>
+        <linearGradient id="fm-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#070a1c" /><stop offset="0.6" stopColor="#1c2a55" /><stop offset="1" stopColor="#2a1c3a" /></linearGradient>
+        <radialGradient id="fm-moon" cx="42%" cy="38%" r="65%"><stop offset="0" stopColor="#fffbea" /><stop offset="0.7" stopColor="#f6e3b0" /><stop offset="1" stopColor="#d8b46a" /></radialGradient>
+        <radialGradient id="fm-glow"><stop offset="0.3" stopColor="#fff2c4" stopOpacity="0.7" /><stop offset="0.65" stopColor="#9fd8ff" stopOpacity="0.2" /><stop offset="1" stopColor="#c6a8ff" stopOpacity="0" /></radialGradient>
+        <linearGradient id="fm-aur" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#9fd8ff" stopOpacity="0" /><stop offset="0.35" stopColor="#9fd8ff" /><stop offset="0.65" stopColor="#c6a8ff" /><stop offset="1" stopColor="#ffd1f0" stopOpacity="0" /></linearGradient>
+        <linearGradient id="fm-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fffbea" /><stop offset="0.5" stopColor="#e8c27a" /><stop offset="1" stopColor="#8a5a14" /></linearGradient>
+      </defs>
+      <rect x="-10" y="-10" width="160" height="190" fill="url(#fm-sky)" />
+      {/* aurora */}
+      {[0, 1].map((k) => (
+        <path key={k} fill="none" stroke="url(#fm-aur)" strokeWidth={8 - k * 3} opacity={0.4 - k * 0.1} strokeLinecap="round" d={k ? 'M-10 30 Q40 6 70 22 T150 14' : 'M-10 22 Q30 0 70 14 T150 6'}>
+          <animate attributeName="d" dur={`${7 + k * 2}s`} repeatCount="indefinite" values={k ? 'M-10 30 Q40 6 70 22 T150 14;M-10 26 Q40 14 70 16 T150 22;M-10 30 Q40 6 70 22 T150 14' : 'M-10 22 Q30 0 70 14 T150 6;M-10 16 Q30 10 70 8 T150 14;M-10 22 Q30 0 70 14 T150 6'} />
+        </path>
+      ))}
+      {/* god rays */}
+      <g transform="translate(70 70)">
+        <g>
+          <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="50s" repeatCount="indefinite" />
+          {Array.from({ length: 18 }, (_, k) => { const a = (k / 18) * Math.PI * 2, w = 0.07; return <path key={k} d={`M0 0 L${Math.cos(a - w) * 120} ${Math.sin(a - w) * 120} L${Math.cos(a + w) * 120} ${Math.sin(a + w) * 120} Z`} fill={k % 2 ? '#fff2c4' : '#9fd8ff'} opacity="0.12"><animate attributeName="opacity" values="0.04;0.2;0.04" dur={`${3 + (k % 3)}s`} begin={`${-k * 0.3}s`} repeatCount="indefinite" /></path>; })}
+        </g>
+      </g>
+      {Array.from({ length: 18 }, (_, k) => <path key={k} d={SV_STAR} transform={`translate(${(k * 41 + 8) % 140} ${(k * 23 + 30) % 100}) scale(${k % 5 ? 0.3 : 0.7})`} fill={k % 3 ? '#fff' : '#fff2c4'}><animate attributeName="opacity" values="0.15;1;0.15" dur={`${1.4 + (k % 4) * 0.6}s`} begin={`${k * 0.2}s`} repeatCount="indefinite" /></path>)}
+      <circle cx="70" cy="70" r="56" fill="url(#fm-glow)"><animate attributeName="opacity" values="0.7;1;0.7" dur="4s" repeatCount="indefinite" /></circle>
+      <circle cx="70" cy="70" r="34" fill="url(#fm-moon)" />
+      <circle cx="60" cy="60" r="5" fill="#e8cf94" opacity="0.5" /><circle cx="82" cy="76" r="7" fill="#e8cf94" opacity="0.4" /><circle cx="78" cy="56" r="2.6" fill="#e8cf94" opacity="0.5" /><circle cx="62" cy="84" r="3.4" fill="#e8cf94" opacity="0.4" />
+      <circle cx="70" cy="70" r="34" fill="none" stroke="#fff6dc" strokeWidth="0.8" opacity="0.8" />
+      <circle cx="70" cy="70" r="40" fill="none" stroke="#e8c27a" strokeWidth="0.6" strokeDasharray="1 3"><animateTransform attributeName="transform" type="rotate" from="0 70 70" to="360 70 70" dur="30s" repeatCount="indefinite" /></circle>
+      <SvComet y={6} dur={6} delay={0.8} color="#fff2c4" />
+      <SvComet y={40} dur={9} delay={4} color="#9fd8ff" />
+      {/* the crowned Don, a cape behind him */}
+      <g transform="translate(70 152)">
+        <path d="M-22 18 Q-16 -24 0 -30 Q16 -24 22 18 Z" fill="#0a0612" />
+        <path d="M-22 18 Q-16 -24 0 -30" fill="none" stroke="#e8c27a" strokeWidth="0.7" opacity="0.8" />
+        <path d="M22 18 Q16 -24 0 -30" fill="none" stroke="#e8c27a" strokeWidth="0.7" opacity="0.8" />
+        <path d="M-9 18 L-8 -22 Q0 -27 8 -22 L9 18 Z" fill="#05030a" />
+        <circle cy="-32" r="6.4" fill="#05030a" />
+        <g transform="translate(0 -40)">
+          <path d="M-7 3 L-6 -4 L-3 0 L0 -6 L3 0 L6 -4 L7 3 Z" fill="url(#fm-gold)" stroke="#6a4410" strokeWidth="0.4" />
+          <circle cy="-6" r="1" fill="#9fd8ff" />
+          <path d={SV_STAR} transform="translate(0 -10)" fill="#fff"><animate attributeName="opacity" values="0.3;1;0.3" dur="1.6s" repeatCount="indefinite" /></path>
+        </g>
+      </g>
+      {/* gold rising */}
+      {Array.from({ length: 12 }, (_, k) => {
+        const x = 8 + ((k * 29) % 124), d = 4 + (k % 4);
+        return <circle key={`g${k}`} cx={x} cy="172" r={k % 3 ? 0.8 : 1.4} fill={k % 4 ? '#fff2c4' : '#9fd8ff'}>
+          <animate attributeName="cy" values="176;20" dur={`${d}s`} begin={`${-k * 0.7}s`} repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0;1;0" dur={`${d}s`} begin={`${-k * 0.7}s`} repeatCount="indefinite" />
+        </circle>;
+      })}
+      <GiltCorners />
+    </g>
+  );
+}
+
 const SCENES: Record<string, { title: string; tag: string; cute?: boolean; el: JSX.Element }> = {
+  moonlit: { title: 'Moonlit Don', tag: 'Sovereign', el: <MoonlitScene /> },
+  fullmoon: { title: 'Full Moon Don', tag: 'Sovereign', el: <FullMoonScene /> },
   cigar: { title: 'Cigar Lounge', tag: 'Legendary', el: <CigarScene /> },
   lantern: { title: 'Lantern Night', tag: 'Legendary', el: <LanternScene /> },
   bullets: { title: 'Bullet holes', tag: 'Epic', el: <BulletScene /> },

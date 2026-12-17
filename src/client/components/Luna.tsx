@@ -15,7 +15,7 @@ export const LUNA_DEFAULT: MothSkin = { w1: '#f1ecff', w2: '#b8c6ff', edge: '#8e
 /** the skins that put on an idle show and leave a trail */
 const SHOWS = new Set(['skull', 'fire', 'owl', 'bunny', 'kitty', 'bat', 'whale', 'seahorse', 'werewolf', 'vampire']);
 export const hasShow = (s?: MothSkin) => !!s?.fx && SHOWS.has(s.fx);
-export const hasTrail = (s?: MothSkin) => hasShow(s) || s?.fx === 'firefly' || s?.fx === 'xmas' || s?.fx === 'lantern' || s?.fx === 'shrimp' || s?.fx === 'jelly' || s?.fx === 'ghost' || s?.fx === 'raven';
+export const hasTrail = (s?: MothSkin) => hasShow(s) || s?.fx === 'firefly' || s?.fx === 'xmas' || s?.fx === 'lantern' || s?.fx === 'shrimp' || s?.fx === 'jelly' || s?.fx === 'ghost' || s?.fx === 'raven' || s?.fx === 'regal';
 
 /** A small skull, for the Death's-head. */
 const SKULL = 'M0 -5 C3 -5 5 -3 5 0 C5 2 4 3 3 3.5 L3 5 L-3 5 L-3 3.5 C-4 3 -5 2 -5 0 C-5 -3 -3 -5 0 -5 Z M-2.2 -0.8 a1.3 1.4 0 1 0 0.01 0 Z M2.2 -0.8 a1.3 1.4 0 1 0 0.01 0 Z';
@@ -124,6 +124,7 @@ function Moth({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fly
         <radialGradient id={aura}><stop offset="0" stopColor={s.glow} stopOpacity="0.55" /><stop offset="1" stopColor={s.glow} stopOpacity="0" /></radialGradient>
       </defs>
       <circle r={flying && hasTrail(s) ? 74 : 62} fill={`url(#${aura})`} style={{ transition: 'r 0.6s' }} />
+      {s.fx === 'regal' && <RegalBack s={s} />}
       <g key={idle} className={showing && s.fx === 'fire' ? 'luna-show-flare' : undefined}>
         <Wings beat={showing ? beat * 2.2 : beat} show={fold}>{wingL}</Wings>
         <ellipse cx="0" cy="16" rx="6" ry="17" fill={s.body} stroke={s.edge} strokeWidth="1" />
@@ -156,6 +157,7 @@ function Moth({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fly
             <g><animateTransform attributeName="transform" type="rotate" values="-14 14 -24;14 14 -24;-14 14 -24" dur="1.8s" repeatCount="indefinite" /><circle cx="15.4" cy="-19.4" r="3" fill="#fff" stroke="#dfe6ea" strokeWidth="0.5" /></g>
           </>
         )}
+        {s.fx === 'regal' && <RegalCrown s={s} />}
         {/* the shows */}
         {showing && s.fx === 'skull' && (
           <>
@@ -179,7 +181,56 @@ function Moth({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fly
       {(s.fx === 'berry' || s.fx === 'candy' || s.fx === 'bee') && [0, 1, 2, 3].map((k) => <circle key={`c${k}`} className="luna-ember" cx={(k - 1.5) * 12} cy="32" r="1.4" fill={k % 2 ? '#fff' : s.spot} style={{ animationDelay: `${k * 0.35}s` }} />)}
       {s.fx === 'dust' && [0, 1, 2, 3, 4].map((k) => <circle key={k} className="luna-ember" cx={(k - 2) * 10} cy="34" r="1.2" fill={s.glow} style={{ animationDelay: `${k * 0.3}s` }} />)}
       {s.fx === 'bubble' && <Bubbles n={5} spread={34} y={30} color="#ffffff" />}
+      {s.fx === 'regal' && <RegalFront s={s} />}
     </svg>
+  );
+}
+
+/* The Sovereign Lunas (the paid battle-pass track): god rays and a gilt circlet behind her, a small crown,
+ * gold and moonlight sparks circling her and drifting down. */
+const R4 = 'M0 -3 L0.7 -0.7 L3 0 L0.7 0.7 L0 3 L-0.7 0.7 L-3 0 L-0.7 -0.7 Z';
+function RegalBack({ s }: { s: MothSkin }) {
+  return (
+    <g>
+      <g>
+        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="40s" repeatCount="indefinite" />
+        {Array.from({ length: 14 }, (_, k) => {
+          const a = (k / 14) * Math.PI * 2, w = 0.09;
+          return <path key={k} d={`M0 0 L${Math.cos(a - w) * 66} ${Math.sin(a - w) * 66} L${Math.cos(a + w) * 66} ${Math.sin(a + w) * 66} Z`} fill={k % 2 ? '#fff2c4' : s.glow} opacity="0.16"><animate attributeName="opacity" values="0.05;0.24;0.05" dur={`${3 + (k % 3)}s`} begin={`${-k * 0.4}s`} repeatCount="indefinite" /></path>;
+        })}
+      </g>
+      <circle r="46" fill="none" stroke="#e8c27a" strokeWidth="0.8" strokeDasharray="1.5 4" opacity="0.7">
+        <animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="30s" repeatCount="indefinite" />
+      </circle>
+      <circle r="52" fill="none" stroke="#fff2c4" strokeWidth="0.4" opacity="0.5" />
+    </g>
+  );
+}
+function RegalCrown({ s }: { s: MothSkin }) {
+  return (
+    <g transform="translate(0 -24)">
+      <ellipse rx="10" ry="5" cy="-1" fill="#fff2c4" opacity="0.25"><animate attributeName="opacity" values="0.1;0.4;0.1" dur="2.6s" repeatCount="indefinite" /></ellipse>
+      <path d="M-6.5 2 L-5.5 -4 L-2.6 -0.6 L0 -6 L2.6 -0.6 L5.5 -4 L6.5 2 Z" fill="#e8c27a" stroke="#8a5a14" strokeWidth="0.5" strokeLinejoin="round" />
+      <rect x="-6.5" y="1.2" width="13" height="2" rx="0.8" fill="#f6d98a" stroke="#8a5a14" strokeWidth="0.4" />
+      <circle cx="0" cy="-6" r="1.1" fill={s.spot} />
+      <circle cx="0" cy="2.2" r="0.9" fill="#9fd8ff" />
+      <path d={R4} transform="translate(0 -9.5) scale(0.9)" fill="#ffffff"><animate attributeName="opacity" values="0.3;1;0.3" dur="1.6s" repeatCount="indefinite" /></path>
+    </g>
+  );
+}
+function RegalFront({ s }: { s: MothSkin }) {
+  return (
+    <g>
+      {[0, 1, 2, 3, 4, 5].map((k) => (
+        <g key={k}>
+          <animateTransform attributeName="transform" type="rotate" from={`${k * 60}`} to={`${k * 60 + 360}`} dur={`${7 + (k % 3) * 2}s`} repeatCount="indefinite" />
+          <path d={R4} transform={`translate(${40 + (k % 2) * 8} 0) scale(${k % 2 ? 0.8 : 1.2})`} fill={k % 2 ? '#fff2c4' : s.glow}>
+            <animate attributeName="opacity" values="0.2;1;0.2" dur="2.2s" begin={`${-k * 0.35}s`} repeatCount="indefinite" />
+          </path>
+        </g>
+      ))}
+      {[0, 1, 2, 3, 4, 5, 6].map((k) => <circle key={`d${k}`} className="luna-ember" cx={(k - 3) * 9} cy="34" r={k % 2 ? 1.1 : 1.7} fill={k % 3 ? '#fff2c4' : '#9fd8ff'} style={{ animationDelay: `${k * 0.25}s` }} />)}
+    </g>
   );
 }
 

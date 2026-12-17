@@ -100,6 +100,27 @@ export function DocFx({ fx, accent, dense = 1 }: { fx?: DocFxKind; accent: strin
       ))}
     </span>
   );
+  if (fx === 'regal') return (
+    <span className={box}>
+      {/* Sovereign: a moon glowing at the top, a gilt border with light running round it, gold and moonlight rising */}
+      <span className="ds-glow absolute inset-0" style={{ background: 'radial-gradient(60% 34% at 50% 0%, rgba(255,242,196,0.45), transparent 70%)', boxShadow: 'inset 0 0 0 2px rgba(232,194,122,0.9), inset 0 0 0 4px rgba(10,16,48,0.6), inset 0 0 0 5px rgba(159,216,255,0.55), inset 0 0 30px rgba(232,194,122,0.45)' }} />
+      <span className="ds-sheen absolute inset-0" style={{ background: 'linear-gradient(105deg, transparent 36%, rgba(255,246,220,0.45) 48%, rgba(159,216,255,0.3) 54%, transparent 64%)' }} />
+      <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
+        {Array.from({ length: Math.round(12 * dense) + 4 }, (_, k) => (
+          <circle key={k} cx={(k * 31 + 5) % 96} cy="100" r={k % 3 ? 0.6 : 1.1} fill={k % 3 ? '#fff2c4' : '#9fd8ff'}>
+            <animate attributeName="cy" values="105;-5" dur={`${5 + (k % 4)}s`} begin={`${-(k * 0.8)}s`} repeatCount="indefinite" />
+            <animate attributeName="opacity" values="0;1;0" dur={`${5 + (k % 4)}s`} begin={`${-(k * 0.8)}s`} repeatCount="indefinite" />
+          </circle>
+        ))}
+        {[[4, 4, 1, 1], [96, 4, -1, 1], [4, 96, 1, -1], [96, 96, -1, -1]].map(([x, y, sx, sy], k) => (
+          <path key={`c${k}`} d="M0 10 L0 0 L10 0 M2.5 7 L2.5 2.5 L7 2.5" transform={`translate(${x} ${y}) scale(${sx} ${sy})`} fill="none" stroke="#e8c27a" strokeWidth="0.7" />
+        ))}
+      </svg>
+      {[[14, 22], [82, 40], [30, 70], [70, 86], [90, 16]].map(([x, y], k) => (
+        <span key={`s${k}`} className="ds-twinkle absolute text-[11px] leading-none" style={{ left: `${x}%`, top: `${y}%`, color: k % 2 ? '#9fd8ff' : '#fff2c4', textShadow: '0 0 8px #e8c27a', animationDelay: `${k * 0.5}s` }}>✦</span>
+      ))}
+    </span>
+  );
   if (fx === 'lantern') return (
     <span className={box}>
       {/* a warm glow, a sheen now and then, red lanterns hanging along the top and swaying, gold sparks rising */}
