@@ -1776,7 +1776,7 @@ function BannerInfo({ banner, onClose }: { banner: Banner; onClose: () => void }
               <li>• {t('Mythical guaranteed within {n} pulls. From pull {m} the chance climbs fast, so most land between 70 and 80.', { n: MYTHIC_PITY, m: MYTHIC_SOFT })}</li>
               {banner.endsAt && <li>• {canPick(banner) ? t('50/50: a Mythical here may be a standard one. If so, the next is guaranteed to be featured.') : t('50/50: win it and you get one of this banner’s Mythicals at random (no pick here). Lose it and the next one is guaranteed to be featured.')}</li>}
               <li data-pity-rule>• {t(PITY_TEXT[pityRule(banner)])}</li>
-              {banner.track && <li>• {t(banner.track === 'fortnight' ? (bannerMythicals(banner).length === 2 ? 'A limited banner with two new Mythicals: win the 50/50 and one of them comes at random.' : 'A limited banner with three new Mythicals: win the 50/50 and one of them comes at random.') : 'A limited banner with the grandest frames. Pick the Mythical you want.')}</li>}
+              {banner.track && <li>• {t(banner.track === 'fortnight' ? 'A limited banner with three new Mythicals: win the 50/50 and one of them comes at random.' : 'A limited banner with the grandest frames. Pick the Mythical you want.')}</li>}
               <li>• {t('Ten pulls always include a Rare or better.')}</li>
               <li>• {t('Duplicates become shards: trade them for Fates or upgrade your frames.')}</li>
             </ul>
