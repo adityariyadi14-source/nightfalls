@@ -28,17 +28,26 @@ describe('Owl’s Vigil, the limited Luna banner', () => {
   });
 });
 
-describe('Ribbon & Lace: choosing which Mythical to get', () => {
+describe('Ribbon & Lace, a 2-week banner from 17 December', () => {
   const run = (target?: string) => {
     setPrefs({ fates: 100000, owned: [], pity: 0, mythicPity: 0, mythicGuaranteed: false, bannerPity: {}, mythicTargets: target ? { charm: target } : {} } as any);
     let seed = 11;
     const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     return Array.from({ length: 400 }, () => pull(10, 'charm', rng)!).flat().filter((r) => r.frame.rarity === 'mythical' && !r.lost).map((r) => r.frame.id);
   };
-  it('a won 50/50 gives the chosen Mythical every time', () => {
-    const won = run('charm-lace');
-    expect(won.length).toBeGreaterThan(3);
-    expect(won.every((id) => id === 'charm-lace')).toBe(true);
+  it('runs 17 December to 1 January (Jakarta midnight) with no pick', async () => {
+    const { BANNERS, bannerOpen, canPick } = await import('./cosmetics');
+    const b = BANNERS.find((x) => x.id === 'charm')!;
+    expect(b.track).toBe('fortnight');
+    expect(canPick(b)).toBe(false);
+    expect(bannerOpen(b, Date.parse('2026-12-16T23:59:00+07:00'))).toBe(false);
+    expect(bannerOpen(b, Date.parse('2026-12-17T00:00:00+07:00'))).toBe(true);
+    expect(bannerOpen(b, Date.parse('2026-12-31T23:59:00+07:00'))).toBe(true);
+    expect(bannerOpen(b, Date.parse('2027-01-01T00:00:00+07:00'))).toBe(false);
+  });
+  it('an old pick is ignored: a won 50/50 gives either Mythical', () => {
+    const won = new Set(run('charm-lace'));
+    expect(won.has('charm-lace') && won.has('charm-kitten')).toBe(true);
   });
   it('without a choice, either featured Mythical can come', () => {
     const won = new Set(run());
