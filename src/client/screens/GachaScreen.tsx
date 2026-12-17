@@ -1151,7 +1151,7 @@ function BattlePass() {
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
           <span className="mx-auto shrink-0 p-3 sm:mx-0"><Preview frame={itemById('bp1-crown')} size={104} /></span>
           <div className="min-w-0 flex-1 text-center sm:text-left">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: ICE }}>{t('Silver Moon')} · {PASS_DAYS} {t('days')}</div>
+            <div className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: ICE }}>{t('Moon Heist')} · {PASS_DAYS} {t('days')}</div>
             <div className="text-[22px] font-bold leading-tight tracking-tight text-white sm:text-[28px]" style={{ fontFamily: IOS.display }}>{PASS_NAME}</div>
             <div className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[12px] text-white/55 sm:justify-start sm:text-[13px]">
               {open ? <span className="flex items-center gap-1.5 font-semibold tabular-nums" style={{ color: GOLD }}>{t('Ends in')} <EndsIn end={PASS_ENDS} /></span> : <span style={{ color: GOLD }}>{t(Date.now() < PASS_STARTS ? 'Not open yet' : 'Ended: claim what you earned')}</span>}
@@ -1315,7 +1315,7 @@ function ShopMall() {
     };
   };
   const pw = claimWaiting(), pl = passLevel().level;
-  const passItem: MallItem = { key: 'pass', name: PASS_NAME, art: <Preview frame={itemById('bp1-crown')} size={70} />, tone: 'ice', badge: pw > 0 ? t('{n} to claim', { n: pw }) : t('New'), sub: `Lv ${pl} / ${PASS_LEVELS} · ${t('Silver Moon')}`, price: <>{t('Open')} ›</>, onBuy: () => { sfx.click(); setCat('pass'); setSub(0); } };
+  const passItem: MallItem = { key: 'pass', name: PASS_NAME, art: <Preview frame={itemById('bp1-crown')} size={70} />, tone: 'ice', badge: pw > 0 ? t('{n} to claim', { n: pw }) : t('New'), sub: `Lv ${pl} / ${PASS_LEVELS} · ${t('Moon Heist')}`, price: <>{t('Open')} ›</>, onBuy: () => { sfx.click(); setCat('pass'); setSub(0); } };
   const deals = todaysDeals();
   const legs = starLegendaries();
   const round = starRound();

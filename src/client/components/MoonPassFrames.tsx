@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 
 /*
- * Moon's Battle Pass I: Silver Moon (17 December 2026 – 25 January 2027).
- * Event tiers, never in a WISH: Silver Crescent (Special, free track), Silver Tide and Moon's Crown
- * (Sovereign, the paid track: gilt rings, god rays, wings, comets).
+ * Moon's Battle Pass I: Moon Heist (17 December 2026 – 25 January 2027). The Mafia crew is out to steal
+ * the Moon's Crown from the museum. Event tiers, never in a WISH: Silver Crescent (Special, free track),
+ * Moon Vault and Moon's Crown (Sovereign, the paid track). Each premium piece acts out part of the heist.
  * The photo is the circle at 50,50 with radius 50 inside MythicArt's -45..145 view box.
  * SVG + SMIL, one animateTransform per element (nested groups when a piece both moves and turns).
  */
@@ -46,220 +46,327 @@ export function SilverCrescent({ id, small }: { id: string; small: boolean }) {
   );
 }
 
-/* ---------------------------------------------------------------- the Sovereign pieces, shared by both premium frames */
-const ROSE = '#ffd1f0', LILAC = '#c6a8ff';
+/* ---------------------------------------------------------------- shared heist pieces */
+const STEEL_HI = '#eef3fa', STEEL = '#8d9ab0', STEEL_LO = '#3a4558', RED = '#ff2a4a', GREEN = '#46f08a';
 
-/** God rays: thin wedges of light fanning from the photo, turning slowly and breathing. */
-function Rays({ n, r, dur, colors, op = 0.22, rev }: { n: number; r: number; dur: number; colors: string[]; op?: number; rev?: boolean }) {
-  const w = 360 / n / 2.6;
-  return (
-    <g>{spinAt(dur, rev)}
-      {Array.from({ length: n }, (_, k) => {
-        const [x1, y1] = P(k * (360 / n) - w, r);
-        const [x2, y2] = P(k * (360 / n) + w, r);
-        return (
-          <path key={k} d={`M50 50 L${x1} ${y1} L${x2} ${y2} Z`} fill={colors[k % colors.length]} opacity={op}>
-            <animate attributeName="opacity" values={`${op * 0.35};${op};${op * 0.35}`} dur={`${3 + (k % 4) * 0.7}s`} begin={`${-k * 0.4}s`} repeatCount="indefinite" />
-          </path>
-        );
-      })}
-    </g>
-  );
-}
-
-/** Motes of light drifting up past the photo and fading out. */
-function Motes({ n, color, spread = 90 }: { n: number; color: string; spread?: number }) {
-  return (
-    <>
-      {Array.from({ length: n }, (_, k) => {
-        const x = 50 - spread / 2 + ((k * 37) % spread);
-        const d = 4 + (k % 4) * 1.3;
-        return (
-          <circle key={k} cx={x} cy="128" r={k % 3 ? 0.9 : 1.6} fill={color}>
-            <animate attributeName="cy" values="132;-28" dur={`${d}s`} begin={`${-k * 0.9}s`} repeatCount="indefinite" />
-            <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.15;0.7;1" dur={`${d}s`} begin={`${-k * 0.9}s`} repeatCount="indefinite" />
-          </circle>
-        );
-      })}
-    </>
-  );
-}
-
-/** A comet that streaks across now and then. */
-function Comet({ from, to, dur, delay, color }: { from: [number, number]; to: [number, number]; dur: number; delay: number; color: string }) {
-  const ang = (Math.atan2(to[1] - from[1], to[0] - from[0]) * 180) / Math.PI;
-  return (
-    <g opacity="0">
-      <animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;0.04;0.16;0.22;1" dur={`${dur}s`} begin={`${delay}s`} repeatCount="indefinite" />
-      <animateTransform attributeName="transform" type="translate" values={`${from[0]} ${from[1]};${to[0]} ${to[1]};${to[0]} ${to[1]}`} keyTimes="0;0.22;1" dur={`${dur}s`} begin={`${delay}s`} repeatCount="indefinite" />
-      <g transform={`rotate(${ang})`}>
-        <path d="M0 0 L-26 -1.4 L-26 1.4 Z" fill={color} opacity="0.55" />
-        <circle r="1.8" fill="#ffffff" />
-        <circle r="4" fill={color} opacity="0.35" />
-      </g>
-    </g>
-  );
-}
-
-/** A thick gilded ring with a band of light running round it, and engraved ticks outside. */
-function GiltRing({ id, r, w, ticks }: { id: string; r: number; w: number; ticks: number }) {
-  const c = 2 * Math.PI * r;
-  return (
-    <>
-      {Array.from({ length: ticks }, (_, k) => {
-        const [x1, y1] = P(k * (360 / ticks), r + w / 2 + 1.2);
-        const [x2, y2] = P(k * (360 / ticks), r + w / 2 + (k % 3 ? 3 : 5.5));
-        return <line key={k} x1={x1} y1={y1} x2={x2} y2={y2} stroke={GOLD} strokeWidth={k % 3 ? 0.5 : 0.9} opacity="0.85" />;
-      })}
-      <circle cx="50" cy="50" r={r} fill="none" stroke={`url(#${id}-gilt)`} strokeWidth={w} />
-      <circle cx="50" cy="50" r={r} fill="none" stroke="#ffffff" strokeWidth={w * 0.55} strokeLinecap="round" strokeDasharray={`${c * 0.12} ${c * 0.88}`} opacity="0.85">
-        <animate attributeName="stroke-dashoffset" values={`0;${-c}`} dur="3.6s" repeatCount="indefinite" />
-      </circle>
-      <circle cx="50" cy="50" r={r - w / 2 - 0.4} fill="none" stroke="#8a5a14" strokeWidth="0.5" />
-      <circle cx="50" cy="50" r={r + w / 2 + 0.4} fill="none" stroke="#8a5a14" strokeWidth="0.5" />
-    </>
-  );
-}
-
+/** The lit part of the moon, lit fraction f, radius r, lit on the right (mirror it for a waning moon). */
+const phase = (f: number, r: number) => {
+  if (f >= 1) return `M0 ${-r} A${r} ${r} 0 1 1 0 ${r} A${r} ${r} 0 1 1 0 ${-r} Z`;
+  const rx = Math.abs(1 - 2 * f) * r;
+  return `M0 ${-r} A${r} ${r} 0 0 1 0 ${r} A${rx} ${r} 0 0 ${f > 0.5 ? 1 : 0} 0 ${-r} Z`;
+};
 const gilt = (id: string) => (
   <linearGradient id={`${id}-gilt`} x1="0" y1="0" x2="1" y2="1">
     <stop offset="0" stopColor="#fff6dc" /><stop offset="0.22" stopColor={GOLD} /><stop offset="0.45" stopColor="#9a6a20" />
-    <stop offset="0.6" stopColor="#fff2c4" /><stop offset="0.8" stopColor={ICE} /><stop offset="1" stopColor={GOLD} />
+    <stop offset="0.6" stopColor="#fff2c4" /><stop offset="0.8" stopColor="#c9a24e" /><stop offset="1" stopColor={GOLD} />
   </linearGradient>
 );
+/** One rotation that plays a list of angles on a timeline (calcMode linear). */
+const turn = (values: number[], keyTimes: number[], dur: number) => (
+  <animateTransform attributeName="transform" type="rotate" values={values.join(';')} keyTimes={keyTimes.join(';')} dur={`${dur}s`} repeatCount="indefinite" />
+);
+/** Opacity gate on the heist timeline: off, on between a and b, off again. */
+const gate = (a: number, b: number, dur: number, fade = 0.02) => (
+  <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes={`0;${a};${a + fade};${b};${b + fade};1`} dur={`${dur}s`} repeatCount="indefinite" />
+);
 
-/* ---------------------------------------------------------------- Sovereign: Silver Tide (premium, level 20) */
-export function SilverTide({ id, small }: { id: string; small: boolean }) {
-  // the eight phases of the moon round the photo: new, crescent, quarter, gibbous, full and back
-  const phases = around(8, 66, -90);
-  const lit = [0, 0.25, 0.5, 0.75, 1, 0.75, 0.5, 0.25];
+/** A gold coin that tumbles as it falls: it narrows to its edge and widens again. */
+function Coin({ x, drift, d, b, s = 1, gem }: { x: number; drift: number; d: number; b: number; s?: number; gem?: boolean }) {
+  return (
+    <g>
+      <animateTransform attributeName="transform" type="translate" values={`${x} 98;${x + drift * 0.5} 118;${x + drift} 150`} keyTimes="0;0.4;1" dur={`${d}s`} begin={`${-b}s`} repeatCount="indefinite" />
+      <g transform={`scale(${s})`}>
+        {gem ? (
+          <g>
+            <animateTransform attributeName="transform" type="rotate" values="0;360" dur={`${d * 0.8}s`} begin={`${-b}s`} repeatCount="indefinite" />
+            <path d={CRESCENT} transform="scale(0.42)" fill={PALE} stroke="#6a7fa6" strokeWidth="0.8" />
+          </g>
+        ) : (
+          <ellipse rx="3" ry="3" fill="#f1c95a" stroke="#8a5a14" strokeWidth="0.6">
+            <animate attributeName="rx" values="3;0.5;3" dur={`${0.5 + (b % 0.4)}s`} repeatCount="indefinite" />
+          </ellipse>
+        )}
+      </g>
+    </g>
+  );
+}
+
+/* ---------------------------------------------------------------- Sovereign: Moon Vault (premium, level 20) */
+/** The photo is the inside of a moon vault. A combination dial with the moon's phases on it turns left, right and left,
+ *  each right number lights a lamp, the wheel spins, the steel bolts slide back, the door swings open on its hinges
+ *  and moonlight pours out with a spill of gold coins and moon gems. Then the door shuts and the safecracker starts again. */
+export function MoonVault({ id, small }: { id: string; small: boolean }) {
+  const D = 10;
+  const dial = P(-42, 72), wheel = P(36, 72);
+  const lamps = [P(-76, 70), P(-69, 70), P(-62, 70)];
+  const lampAt = [0.12, 0.3, 0.46];
+  const coins = useMemo(() => Array.from({ length: small ? 5 : 14 }, (_, k) => ({ x: 22 + ((k * 23) % 56), drift: ((k * 17) % 30) - 15, d: 1.3 + (k % 4) * 0.25, b: k * 0.31, s: 0.8 + (k % 3) * 0.25, gem: k % 4 === 3 })), [small]);
   return (
     <>
       <defs>
-        {gilt(id)}
-        <radialGradient id={`${id}-m`} cx="40%" cy="35%" r="70%"><stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#b8cbe6" /></radialGradient>
-        <radialGradient id={`${id}-h`}><stop offset="0.55" stopColor={ICE} stopOpacity="0.45" /><stop offset="0.8" stopColor={LILAC} stopOpacity="0.15" /><stop offset="1" stopColor={ICE} stopOpacity="0" /></radialGradient>
-        <linearGradient id={`${id}-w`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor={ICE} stopOpacity="0" /><stop offset="0.5" stopColor={PALE} /><stop offset="1" stopColor={ICE} stopOpacity="0" /></linearGradient>
-        <clipPath id={`${id}-c`}><circle r="5.4" /></clipPath>
+        <linearGradient id={`${id}-st`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={STEEL_HI} /><stop offset="0.3" stopColor={STEEL} /><stop offset="0.55" stopColor="#d5dde9" /><stop offset="0.8" stopColor={STEEL_LO} /><stop offset="1" stopColor={STEEL} /></linearGradient>
+        <radialGradient id={`${id}-face`} cx="40%" cy="35%" r="70%"><stop offset="0" stopColor="#f6f9fd" /><stop offset="0.6" stopColor="#a9b6ca" /><stop offset="1" stopColor="#4a566c" /></radialGradient>
+        <linearGradient id={`${id}-bolt`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffffff" /><stop offset="0.5" stopColor="#9aa7bc" /><stop offset="1" stopColor="#4a566c" /></linearGradient>
+        <radialGradient id={`${id}-night`} cx="40%" cy="35%" r="70%"><stop offset="0" stopColor="#3a4f8a" /><stop offset="1" stopColor="#0e1634" /></radialGradient>
+        <radialGradient id={`${id}-pour`}><stop offset="0.5" stopColor="#fff6dc" stopOpacity="0" /><stop offset="0.56" stopColor="#fff6dc" stopOpacity="0.9" /><stop offset="1" stopColor="#ffe08a" stopOpacity="0" /></radialGradient>
       </defs>
-      <circle cx="50" cy="50" r="90" fill={`url(#${id}-h)`}><animate attributeName="opacity" values="0.55;1;0.55" dur="4.4s" repeatCount="indefinite" /></circle>
-      <Rays n={small ? 10 : 18} r={96} dur={70} colors={[ICE, PALE, GOLD]} op={0.2} />
-      {/* the tide: three silver waves rolling under the photo */}
-      {[0, 1, 2].map((k) => (
-        <path key={k} d="M-30 0 Q-15 -5 0 0 T30 0 T60 0 T90 0 T120 0 T150 0" transform={`translate(0 ${118 + k * 6})`} fill="none" stroke={`url(#${id}-w)`} strokeWidth={1.6 - k * 0.4} opacity={0.9 - k * 0.25}>
-          <animateTransform attributeName="transform" type="translate" values={`0 ${118 + k * 6};-30 ${118 + k * 6}`} dur={`${2.6 + k}s`} repeatCount="indefinite" />
-        </path>
-      ))}
-      <g>{spinAt(40)}<circle cx="50" cy="50" r="60" fill="none" stroke={ICE} strokeWidth="1.3" strokeDasharray="10 5" opacity="0.6" /></g>
-      {!small && <g>{spinAt(60, true)}<circle cx="50" cy="50" r="76" fill="none" stroke={SILVER} strokeWidth="0.6" strokeDasharray="2 6" opacity="0.6" /></g>}
-      {!small && <Motes n={12} color={PALE} />}
-      <GiltRing id={id} r={54} w={4} ticks={small ? 24 : 36} />
-      {phases.map(([x, y], k) => (
-        <g key={k} transform={`translate(${x} ${y})`}>
-          <circle r="7.5" fill={ICE} opacity="0.18"><animate attributeName="opacity" values="0.05;0.4;0.05" dur="4s" begin={`${-(k / 8) * 4}s`} repeatCount="indefinite" /></circle>
-          <circle r="5.4" fill={NAVY} stroke={GOLD} strokeWidth="0.7" />
-          {lit[k] === 1 && <circle r="5.4" fill={`url(#${id}-m)`} />}
-          {lit[k] > 0 && lit[k] < 1 && <ellipse cx={k < 4 ? 5.4 * (1 - lit[k]) : -5.4 * (1 - lit[k])} rx={5.4 * lit[k] + 0.4} ry="5.3" fill={`url(#${id}-m)`} clipPath={`url(#${id}-c)`} />}
-          <circle r="5.4" fill="#ffffff" opacity="0"><animate attributeName="opacity" values="0;0.6;0" dur="4s" begin={`${-(k / 8) * 4}s`} repeatCount="indefinite" /></circle>
+
+      {/* moonlight pouring out of the open vault */}
+      {!small && (
+        <g>{gate(0.6, 0.86, D, 0.04)}
+          <circle cx="50" cy="50" r="92" fill={`url(#${id}-pour)`} />
+          {Array.from({ length: 16 }, (_, k) => {
+            const [x1, y1] = P(k * 22.5 - 4, 60), [x2, y2] = P(k * 22.5 + 4, 60), [x3, y3] = P(k * 22.5 + 7, 94), [x4, y4] = P(k * 22.5 - 7, 94);
+            return <path key={k} d={`M${x1} ${y1} L${x2} ${y2} L${x3} ${y3} L${x4} ${y4} Z`} fill={k % 2 ? '#fff6dc' : PALE} opacity="0.28" />;
+          })}
+        </g>
+      )}
+
+      {/* the door, swung open on its hinges at the left */}
+      {!small && (
+        <g transform="translate(-6 50)">
+          <g>
+            <animateTransform attributeName="transform" type="scale" values="0 1;0 1;1 1;1 1;0 1;0 1" keyTimes="0;0.56;0.64;0.86;0.93;1" dur={`${D}s`} repeatCount="indefinite" />
+            <ellipse cx="-17" cy="0" rx="17" ry="47" fill={`url(#${id}-st)`} stroke={STEEL_LO} strokeWidth="1" />
+            <ellipse cx="-17" cy="0" rx="12" ry="36" fill={`url(#${id}-face)`} stroke={STEEL_LO} strokeWidth="0.6" />
+            <ellipse cx="-17" cy="0" rx="7" ry="22" fill="none" stroke={STEEL_LO} strokeWidth="0.6" />
+            <ellipse cx="-17" cy="0" rx="2.6" ry="7" fill={STEEL_LO} />
+            {[-30, -10, 10, 30].map((y) => <rect key={y} x="-2" y={y - 1.6} width="6" height="3.2" rx="1.2" fill={`url(#${id}-bolt)`} />)}
+          </g>
+        </g>
+      )}
+
+      {/* the steel rim with its rivets */}
+      <circle cx="50" cy="50" r="56" fill="none" stroke={`url(#${id}-st)`} strokeWidth="11" />
+      <circle cx="50" cy="50" r="61.6" fill="none" stroke={STEEL_LO} strokeWidth="0.8" />
+      <circle cx="50" cy="50" r="50.8" fill="none" stroke="#1a2130" strokeWidth="1.4" />
+      {around(small ? 16 : 28, 58.6).map(([x, y], k) => <circle key={k} cx={x} cy={y} r="0.95" fill="#f6f9fd" stroke={STEEL_LO} strokeWidth="0.35" />)}
+      <circle cx="50" cy="50" r="53.4" fill="none" stroke="#ffffff" strokeWidth="0.5" opacity="0.6" />
+
+      {/* the locking bolts: they reach into the opening, then slide back */}
+      {Array.from({ length: 8 }, (_, k) => (
+        <g key={k} transform={`rotate(${k * 45 + 22.5} 50 50)`}>
+          <g>
+            <animateTransform attributeName="transform" type="translate" values="0 0;0 0;9 0;9 0;0 0;0 0" keyTimes="0;0.5;0.56;0.92;0.97;1" dur={`${D}s`} repeatCount="indefinite" />
+            <rect x="97" y="46.8" width="13" height="6.4" rx="1.6" fill={`url(#${id}-bolt)`} stroke={STEEL_LO} strokeWidth="0.5" />
+            <rect x="97.4" y="48.2" width="2.2" height="3.6" rx="0.8" fill="#ffffff" opacity="0.85" />
+          </g>
         </g>
       ))}
-      {/* the full moon on top gets a flare */}
-      <g transform="translate(50 -16)">
-        <path d={STAR4} transform="scale(4.2)" fill="#ffffff" opacity="0.8"><animate attributeName="opacity" values="0.2;0.95;0.2" dur="2.6s" repeatCount="indefinite" /></path>
+
+      {/* hinges on the left */}
+      {[24, 76].map((y) => (
+        <g key={y}>
+          <rect x="-12" y={y - 7} width="9" height="14" rx="2.4" fill={`url(#${id}-st)`} stroke={STEEL_LO} strokeWidth="0.7" />
+          <line x1="-7.5" y1={y - 7} x2="-7.5" y2={y + 7} stroke={STEEL_LO} strokeWidth="0.6" />
+        </g>
+      ))}
+
+      {/* gold coins and moon gems spilling out */}
+      <g>{gate(0.6, 0.88, D, 0.03)}
+        {coins.map((c, k) => <Coin key={k} {...c} />)}
       </g>
-      {!small && <Comet from={[-30, 10]} to={[140, 80]} dur={7} delay={1} color={ICE} />}
-      <circle cx="50" cy="50" r="50.6" fill="none" stroke={PALE} strokeWidth="0.9" />
+
+      {/* three lamps: red until each number is right */}
+      {lamps.map(([x, y], k) => (
+        <g key={k}>
+          <circle cx={x} cy={y} r="3" fill="#1a2130" stroke={STEEL} strokeWidth="0.7" />
+          <circle cx={x} cy={y} r="2" fill={RED}>
+            <animate attributeName="fill" values={`${RED};${GREEN};${RED}`} keyTimes={`0;${lampAt[k]};0.96`} calcMode="discrete" dur={`${D}s`} repeatCount="indefinite" />
+          </circle>
+          <circle cx={x - 0.6} cy={y - 0.7} r="0.6" fill="#ffffff" opacity="0.8" />
+        </g>
+      ))}
+
+      {/* the combination dial, its numbers the eight phases of the moon */}
+      <g transform={`translate(${dial[0]} ${dial[1]})`}>
+        <circle r="17" fill={`url(#${id}-st)`} stroke={STEEL_LO} strokeWidth="0.8" />
+        <path d="M0 -19.5 L2.2 -16 L-2.2 -16 Z" fill={RED} stroke="#5a0a14" strokeWidth="0.4" />
+        <g>
+          {turn([0, -140, -140, 100, 100, -40, -40, 0, 0], [0, 0.12, 0.18, 0.3, 0.36, 0.46, 0.92, 0.98, 1], D)}
+          <circle r="14" fill={`url(#${id}-night)`} stroke={STEEL_LO} strokeWidth="0.6" />
+          {Array.from({ length: 32 }, (_, k) => { const a = (k * 360) / 32; return <line key={k} x1="0" y1="-14" x2="0" y2={k % 4 ? -12.8 : -11.6} transform={`rotate(${a})`} stroke={PALE} strokeWidth={k % 4 ? 0.3 : 0.55} opacity="0.8" />; })}
+          {[0, 0.25, 0.5, 0.75, 1, 0.75, 0.5, 0.25].map((lit, k) => {
+            const a = (k * 45 - 90) * (Math.PI / 180), x = Math.cos(a) * 8.4, y = Math.sin(a) * 8.4;
+            return (
+              <g key={k} transform={`translate(${x} ${y})`}>
+                <circle r="2.2" fill="#2c3d70" stroke="#5a6fa8" strokeWidth="0.25" />
+                {lit > 0 && <path d={phase(lit, 2.2)} transform={k > 4 ? 'scale(-1 1)' : undefined} fill={PALE} />}
+              </g>
+            );
+          })}
+          <circle r="3.4" fill={`url(#${id}-st)`} stroke={STEEL_LO} strokeWidth="0.5" />
+          <rect x="-0.6" y="-3.2" width="1.2" height="2.6" fill={STEEL_LO} />
+        </g>
+      </g>
+
+      {/* the spoked wheel that throws the bolts */}
+      <g transform={`translate(${wheel[0]} ${wheel[1]})`}>
+        <g>
+          {turn([0, 0, -270, -270, 0, 0], [0, 0.46, 0.55, 0.92, 0.97, 1], D)}
+          {[0, 120, 240].map((a) => (
+            <g key={a} transform={`rotate(${a})`}>
+              <rect x="-1.1" y="-13" width="2.2" height="13" fill={`url(#${id}-st)`} stroke={STEEL_LO} strokeWidth="0.4" />
+              <circle cy="-13.5" r="2.4" fill={`url(#${id}-bolt)`} stroke={STEEL_LO} strokeWidth="0.4" />
+            </g>
+          ))}
+          <circle r="4.6" fill={`url(#${id}-st)`} stroke={STEEL_LO} strokeWidth="0.6" />
+          <circle r="1.6" fill={STEEL_LO} />
+        </g>
+      </g>
+      <circle cx="50" cy="50" r="50.4" fill="none" stroke={STEEL_HI} strokeWidth="0.6" />
     </>
   );
 }
 
 /* ---------------------------------------------------------------- Sovereign: Moon's Crown (premium, level 60) */
+/** The crown on a velvet cushion under a glass bell jar, in a brass museum frame with a velvet rope.
+ *  Lasers sweep the room and a camera turns to and fro. A gloved hand drops on a rope and lifts the jar:
+ *  the alarm goes off, lights flash red, the hand shoots back up and the jar drops. The crown stays put. */
 export function MoonsCrown({ id, small }: { id: string; small: boolean }) {
-  const ring = useMemo(() => around(small ? 8 : 16, 70, -90), [small]);
-  // a wing of light: long feathers fanning out from the side of the photo
-  const wing = (side: 1 | -1) => (
-    <g transform={`translate(${50 + side * 50} 58) scale(${side} 1)`}>
-      <g>
-        <animateTransform attributeName="transform" type="rotate" values="0;-7;0" dur="4.2s" repeatCount="indefinite" />
-        {[0, 1, 2, 3, 4].map((k) => (
-          <path key={k} d={`M0 0 Q14 ${-10 - k * 6} ${26 + k * 3} ${-18 - k * 9} Q${18 + k * 2} ${-6 - k * 5} 0 0 Z`} fill={`url(#${id}-f)`} opacity={0.95 - k * 0.12} stroke={GOLD} strokeWidth="0.35" />
-        ))}
-      </g>
-    </g>
-  );
+  const D = 11;
+  // lasers: emitters at the left and right edges, each beam sweeping across the room
+  const beams = [
+    { x1: -40, y1: -24, x2: 140, ys: '18;132;18', d: 4.2 },
+    { x1: -40, y1: 124, x2: 140, ys: '84;-32;84', d: 5.1 },
+    { x1: 140, y1: -24, x2: -40, ys: '128;24;128', d: 4.7 },
+    { x1: 140, y1: 124, x2: -40, ys: '-30;76;-30', d: 5.6 }
+  ].slice(0, small ? 2 : 4);
   return (
     <>
       <defs>
         {gilt(id)}
-        <radialGradient id={`${id}-h`}><stop offset="0.5" stopColor="#fff2c4" stopOpacity="0.5" /><stop offset="0.72" stopColor={ICE} stopOpacity="0.25" /><stop offset="0.88" stopColor={LILAC} stopOpacity="0.14" /><stop offset="1" stopColor={ROSE} stopOpacity="0" /></radialGradient>
-        <linearGradient id={`${id}-g`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fffbea" /><stop offset="0.5" stopColor={GOLD} /><stop offset="1" stopColor="#8a5a14" /></linearGradient>
-        <linearGradient id={`${id}-f`} x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor={GOLD} /><stop offset="0.45" stopColor={PALE} /><stop offset="1" stopColor={ICE} stopOpacity="0.2" /></linearGradient>
-        <radialGradient id={`${id}-m`} cx="40%" cy="35%" r="70%"><stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#c8d8f0" /></radialGradient>
-        <radialGradient id={`${id}-j`} cx="35%" cy="30%" r="70%"><stop offset="0" stopColor="#ffffff" /><stop offset="0.4" stopColor={ICE} /><stop offset="1" stopColor="#3a5aa8" /></radialGradient>
-        <linearGradient id={`${id}-a`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor={ICE} stopOpacity="0" /><stop offset="0.3" stopColor={ICE} /><stop offset="0.6" stopColor={LILAC} /><stop offset="0.85" stopColor={ROSE} /><stop offset="1" stopColor={ROSE} stopOpacity="0" /></linearGradient>
+        <clipPath id={`${id}-m`}><path d="M-45 -45 H145 V145 H-45 Z M50 -10 A60 60 0 1 0 50.01 -10 Z" clipRule="evenodd" /></clipPath>
+        <clipPath id={`${id}-c`}><rect x="-45" y="-45" width="190" height="190" /></clipPath>
+        <clipPath id={`${id}-jar`}><path d="M31 -4 L31 -17 Q31 -27 50 -27 Q69 -27 69 -17 L69 -4 Z" /></clipPath>
+        <linearGradient id={`${id}-vel`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#c2183a" /><stop offset="1" stopColor="#5a0616" /></linearGradient>
+        <linearGradient id={`${id}-gold`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fffbea" /><stop offset="0.45" stopColor={GOLD} /><stop offset="1" stopColor="#7a4a10" /></linearGradient>
+        <linearGradient id={`${id}-marble`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#cfd6e2" /><stop offset="0.5" stopColor="#ffffff" /><stop offset="1" stopColor="#a9b2c2" /></linearGradient>
+        <radialGradient id={`${id}-alarm`}><stop offset="0.45" stopColor={RED} stopOpacity="0" /><stop offset="0.6" stopColor={RED} stopOpacity="0.45" /><stop offset="1" stopColor={RED} stopOpacity="0" /></radialGradient>
       </defs>
-      {/* the great halo and the god rays behind everything */}
-      <circle cx="50" cy="50" r="94" fill={`url(#${id}-h)`}><animate attributeName="opacity" values="0.65;1;0.65" dur="3.6s" repeatCount="indefinite" /></circle>
-      <Rays n={small ? 12 : 24} r={100} dur={55} colors={['#fff2c4', ICE, GOLD, LILAC]} op={0.26} />
-      {!small && <Rays n={10} r={84} dur={80} rev colors={[PALE]} op={0.14} />}
-      {/* an aurora ribbon arching over the crown */}
-      {!small && [0, 1].map((k) => (
-        <path key={k} fill="none" stroke={`url(#${id}-a)`} strokeWidth={5 - k * 2} strokeLinecap="round" opacity={0.55 - k * 0.15}
-          d={k ? 'M-20 30 Q20 -40 50 -30 T120 30' : 'M-24 40 Q10 -30 50 -22 T124 40'}>
-          <animate attributeName="d" dur={`${6 + k * 2}s`} repeatCount="indefinite"
-            values={k ? 'M-20 30 Q20 -40 50 -30 T120 30;M-20 26 Q16 -30 50 -36 T120 26;M-20 30 Q20 -40 50 -30 T120 30' : 'M-24 40 Q10 -30 50 -22 T124 40;M-24 36 Q14 -22 50 -28 T124 36;M-24 40 Q10 -30 50 -22 T124 40'} />
-        </path>
-      ))}
-      {/* wings of light either side */}
-      {wing(1)}{wing(-1)}
-      {/* three moons on their orbits */}
-      <g>{spinAt(18)}<g transform="translate(50 -28)"><circle r="7" fill={ICE} opacity="0.25" /><circle r="4.6" fill={`url(#${id}-m)`} /></g></g>
-      {!small && <g>{spinAt(26, true)}<g transform="translate(130 50)"><circle r="3.2" fill={`url(#${id}-m)`} opacity="0.9" /></g></g>}
-      {!small && <g>{spinAt(34)}<g transform="translate(-26 64)"><circle r="2.4" fill="#fff2c4" /></g></g>}
-      {/* a ring of four-point stars, turning slowly, each twinkling in turn */}
-      <g>{spinAt(90)}
-        {ring.map(([x, y], k) => (
-          <path key={k} d={STAR4} transform={`translate(${x} ${y}) scale(${k % 3 === 0 ? 1.6 : 0.95})`} fill={k % 2 ? GOLD : PALE}>
-            <animate attributeName="opacity" values="0.3;1;0.3" dur="3s" begin={`${-(k / ring.length) * 3}s`} repeatCount="indefinite" />
-          </path>
+
+      {/* the alarm washing the room red */}
+      <g>{gate(0.5, 0.8, D)}
+        <circle cx="50" cy="50" r="94" fill={`url(#${id}-alarm)`}>
+          <animate attributeName="opacity" values="1;0.2;1" dur="0.5s" repeatCount="indefinite" />
+        </circle>
+      </g>
+
+      {/* laser beams sweeping, never across the photo */}
+      <g clipPath={`url(#${id}-m)`}>
+        {beams.map((b, k) => (
+          <g key={k}>
+            <line x1={b.x1} y1={b.y1} x2={b.x2} y2="0" stroke={RED} strokeWidth="2.4" opacity="0.22"><animate attributeName="y2" values={b.ys} dur={`${b.d}s`} repeatCount="indefinite" /></line>
+            <line x1={b.x1} y1={b.y1} x2={b.x2} y2="0" stroke="#ff8a9c" strokeWidth="0.6"><animate attributeName="y2" values={b.ys} dur={`${b.d}s`} repeatCount="indefinite" /></line>
+          </g>
         ))}
       </g>
-      {!small && <Motes n={16} color="#fff2c4" />}
-      <g>{spinAt(50, true)}<circle cx="50" cy="50" r="61" fill="none" stroke={SILVER} strokeWidth="0.8" strokeDasharray="1 4" opacity="0.85" /></g>
-      <GiltRing id={id} r={54} w={5} ticks={small ? 24 : 48} />
-      {/* jewels set in the ring at the four corners */}
-      {around(4, 54, 0).map(([x, y], k) => (
-        <g key={k} transform={`translate(${x} ${y})`}>
-          <circle r="3.6" fill={`url(#${id}-j)`} stroke={GOLD} strokeWidth="0.8" />
-          <circle r="1" cx="-1" cy="-1" fill="#ffffff"><animate attributeName="opacity" values="0.3;1;0.3" dur="2.2s" begin={`${-k * 0.5}s`} repeatCount="indefinite" /></circle>
+      {beams.map((b, k) => (
+        <g key={k} transform={`translate(${b.x1} ${b.y1})`}>
+          <rect x="-3" y="-3" width="6" height="6" rx="1.2" fill="#1a1d26" stroke="#4a5062" strokeWidth="0.5" />
+          <circle r="1.3" fill={RED}><animate attributeName="opacity" values="0.5;1;0.5" dur="1s" repeatCount="indefinite" /></circle>
         </g>
       ))}
-      {/* the crown: five points with pearls, a sapphire in the band, the crescent over the middle */}
-      <g transform="translate(50 -2)">
-        <ellipse cx="0" cy="-4" rx="30" ry="18" fill="#fff2c4" opacity="0.18"><animate attributeName="opacity" values="0.08;0.32;0.08" dur="2.8s" repeatCount="indefinite" /></ellipse>
-        <path d="M-24 8 L-20 -8 L-12 1 L-7 -13 L0 -2 L7 -13 L12 1 L20 -8 L24 8 Z" fill={`url(#${id}-g)`} stroke="#6a4410" strokeWidth="0.6" strokeLinejoin="round" />
-        <path d="M0 -2 L0 -18" stroke={`url(#${id}-g)`} strokeWidth="3.2" strokeLinecap="round" />
-        <rect x="-24" y="6" width="48" height="5" rx="2" fill={`url(#${id}-g)`} stroke="#6a4410" strokeWidth="0.5" />
-        {[[-20, -8], [-7, -13], [7, -13], [20, -8]].map(([x, y], k) => <circle key={k} cx={x} cy={y} r="2.1" fill={PALE} stroke={GOLD} strokeWidth="0.4" />)}
-        {[-16, -8, 8, 16].map((x, k) => <circle key={k} cx={x} cy="8.5" r="1.2" fill={ICE} />)}
-        <ellipse cx="0" cy="8.5" rx="3" ry="2.2" fill={`url(#${id}-j)`} stroke={GOLD} strokeWidth="0.5" />
-        <g transform="translate(0 -26) rotate(-30) scale(1.35)">
-          <path d={CRESCENT} fill={`url(#${id}-m)`} stroke={GOLD} strokeWidth="0.4" />
-          <animateTransform attributeName="transform" type="scale" values="1.1;1.24;1.1" dur="3.4s" additive="sum" repeatCount="indefinite" />
+
+      {/* the security camera, turning to and fro */}
+      {!small && (
+        <g transform="translate(-30 -32)">
+          <rect x="-8" y="-3" width="5" height="6" rx="1" fill="#2a2f3c" />
+          <g>
+            {turn([18, -14, 18], [0, 0.5, 1], 6)}
+            <path d="M8 0 L44 -10 L44 22 Z" fill="#fff6dc" opacity="0.07" />
+            <rect x="-4" y="-3.6" width="13" height="7.2" rx="1.6" fill="#e8ecf3" stroke="#4a5062" strokeWidth="0.5" />
+            <rect x="9" y="-2.4" width="2.6" height="4.8" rx="0.6" fill="#2a2f3c" />
+            <circle cx="-1" cy="-1.4" r="0.9" fill={RED}><animate attributeName="opacity" values="1;0.1;1" dur="1.2s" repeatCount="indefinite" /></circle>
+          </g>
         </g>
-        <g transform="translate(0 -18)">
-          <path d={STAR4} transform="scale(1.6)" fill="#ffffff"><animate attributeName="opacity" values="0.4;1;0.4" dur="1.8s" repeatCount="indefinite" /></path>
-          <path d={STAR4} transform="rotate(45) scale(0.9)" fill="#fff2c4" />
-        </g>
-        {/* a glint that runs across the crown */}
-        <rect x="-30" y="-16" width="5" height="30" fill="#ffffff" opacity="0.55" transform="skewX(-20)">
-          <animate attributeName="x" values="-40;40;40" keyTimes="0;0.35;1" dur="3.2s" repeatCount="indefinite" />
-          <animate attributeName="opacity" values="0;0.7;0;0" keyTimes="0;0.18;0.35;1" dur="3.2s" repeatCount="indefinite" />
-        </rect>
+      )}
+
+      {/* the brass museum frame with its velvet lining */}
+      <circle cx="50" cy="50" r="56.4" fill="none" stroke={`url(#${id}-gilt)`} strokeWidth="6.4" />
+      <circle cx="50" cy="50" r="59.8" fill="none" stroke="#7a4a10" strokeWidth="0.6" />
+      <circle cx="50" cy="50" r="52.2" fill="none" stroke={`url(#${id}-vel)`} strokeWidth="2.6" />
+      {around(small ? 8 : 16, 56.4).map(([x, y], k) => <circle key={k} cx={x} cy={y} r="0.9" fill="#fff6dc" stroke="#7a4a10" strokeWidth="0.3" />)}
+      <g>{gate(0.5, 0.8, D)}
+        <circle cx="50" cy="50" r="56.4" fill="none" stroke={RED} strokeWidth="6.4"><animate attributeName="opacity" values="0.8;0;0.8" dur="0.5s" repeatCount="indefinite" /></circle>
       </g>
-      {!small && <Comet from={[150, -20]} to={[-40, 60]} dur={6} delay={0.5} color="#fff2c4" />}
-      {!small && <Comet from={[-40, -10]} to={[150, 40]} dur={8} delay={3.5} color={ICE} />}
-      <circle cx="50" cy="50" r="50.6" fill="none" stroke="#fff6dc" strokeWidth="1.1" />
+
+      {/* the velvet rope on brass posts, and the little plaque */}
+      {!small && (
+        <>
+          <path d="M-18 98 Q50 150 118 98" fill="none" stroke="#5a0616" strokeWidth="4.2" strokeLinecap="round" />
+          <path d="M-18 98 Q50 150 118 98" fill="none" stroke="#d01e44" strokeWidth="2.8" strokeLinecap="round" />
+          <path d="M-18 98 Q50 150 118 98" fill="none" stroke="#ff8aa0" strokeWidth="0.6" strokeDasharray="1.4 2.4" opacity="0.7" />
+          {[-18, 118].map((x) => (
+            <g key={x}>
+              <rect x={x - 1.8} y="96" width="3.6" height="40" rx="1.2" fill={`url(#${id}-gold)`} />
+              <ellipse cx={x} cy="137" rx="6" ry="2" fill={`url(#${id}-gold)`} />
+              <circle cx={x} cy="94" r="3.2" fill={`url(#${id}-gold)`} stroke="#7a4a10" strokeWidth="0.4" />
+            </g>
+          ))}
+          <rect x="39" y="108" width="22" height="7" rx="1.2" fill={`url(#${id}-gold)`} stroke="#7a4a10" strokeWidth="0.5" />
+          <line x1="42" y1="110.6" x2="58" y2="110.6" stroke="#7a4a10" strokeWidth="0.6" />
+          <line x1="44" y1="112.8" x2="56" y2="112.8" stroke="#7a4a10" strokeWidth="0.4" />
+        </>
+      )}
+
+      {/* alarm beacons on the posts (or on the frame when small) */}
+      {[small ? -6 : -18, small ? 106 : 118].map((x, k) => (
+        <g key={k} transform={`translate(${x} ${small ? 96 : 89})`}>
+          <path d="M-3.4 2 L-3.4 -1 A3.4 3.4 0 0 1 3.4 -1 L3.4 2 Z" fill="#5a0616" stroke="#2a0008" strokeWidth="0.4" />
+          <g>{gate(0.5, 0.8, D)}
+            <path d="M-3.4 2 L-3.4 -1 A3.4 3.4 0 0 1 3.4 -1 L3.4 2 Z" fill={RED} />
+            <g>
+              {turn([0, 360], [0, 1], 0.8)}
+              <path d="M0 -1 L22 -7 L22 5 Z" fill={RED} opacity="0.35" />
+            </g>
+          </g>
+        </g>
+      ))}
+
+      {/* the marble plinth, the velvet cushion and the crown */}
+      <rect x="34" y="-6" width="32" height="5" rx="1" fill={`url(#${id}-marble)`} stroke="#8a93a6" strokeWidth="0.4" />
+      <path d="M36 -6 Q50 -12 64 -6 Q50 -3 36 -6 Z" fill={`url(#${id}-vel)`} />
+      <circle cx="36.4" cy="-5" r="1" fill={GOLD} /><circle cx="63.6" cy="-5" r="1" fill={GOLD} />
+      <g transform="translate(50 -8) scale(0.88)">
+        <path d="M-11 0 L-12 -11 L-6.5 -5.5 L-3.2 -14 L0 -6.5 L3.2 -14 L6.5 -5.5 L12 -11 L11 0 Z" fill={`url(#${id}-gold)`} stroke="#6a4410" strokeWidth="0.5" />
+        <rect x="-11.4" y="-2.8" width="22.8" height="3.2" rx="0.8" fill={`url(#${id}-gold)`} stroke="#6a4410" strokeWidth="0.4" />
+        {[-7, 0, 7].map((x, k) => <circle key={k} cx={x} cy="-1.2" r="1" fill={k === 1 ? '#9fd8ff' : '#e0457a'} />)}
+        {[[-12, -11], [-3.2, -14], [3.2, -14], [12, -11]].map(([x, y], k) => <circle key={k} cx={x} cy={y} r="1.1" fill="#fffbea" />)}
+        {/* the moon jewel at its heart */}
+        <g transform="translate(0 -9.4)">
+          <circle r="2.8" fill="#1c2a55" stroke={GOLD} strokeWidth="0.5" />
+          <path d={CRESCENT} transform="scale(0.32)" fill={PALE} />
+        </g>
+      </g>
+
+      {/* the glass bell jar: lifted by the thief, dropped again */}
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 -7;0 -7;0 0;0 0" keyTimes="0;0.4;0.48;0.53;0.56;1" dur={`${D}s`} repeatCount="indefinite" />
+        <path d="M31 -4 L31 -17 Q31 -27 50 -27 Q69 -27 69 -17 L69 -4 Z" fill="#dff1ff" fillOpacity="0.1" stroke="#e8f6ff" strokeWidth="0.8" strokeOpacity="0.85" />
+        <path d="M34.6 -7 L34.6 -16 Q34.6 -23 41 -24.6" fill="none" stroke="#ffffff" strokeWidth="1.2" strokeLinecap="round" opacity="0.55" />
+        <g clipPath={`url(#${id}-jar)`}>
+          <rect x="10" y="-40" width="6" height="44" fill="#ffffff" opacity="0.4" transform="skewX(-20)">
+            <animate attributeName="x" values="10;10;90" keyTimes="0;0.7;1" dur="4s" repeatCount="indefinite" />
+          </rect>
+        </g>
+        <rect x="29" y="-5" width="42" height="1.6" rx="0.6" fill="#e8f6ff" opacity="0.7" />
+        <circle cx="50" cy="-28.6" r="1.8" fill="#e8f6ff" stroke="#8a93a6" strokeWidth="0.4" />
+      </g>
+
+      {/* the gloved hand on its rope */}
+      {!small && (
+        <g clipPath={`url(#${id}-c)`}>
+          <g>
+            <animateTransform attributeName="transform" type="translate" values="0 -60;0 -60;0 0;0 0;0 -7;0 -7;0 -60;0 -60" keyTimes="0;0.15;0.32;0.4;0.48;0.53;0.6;1" dur={`${D}s`} repeatCount="indefinite" />
+            <g transform="translate(0 6)">
+            <line x1="50" y1="-44" x2="50" y2="-110" stroke="#1a1d26" strokeWidth="0.9" />
+            <path d="M45 -48 L55 -48 L56 -41 L55 -36 L53.4 -36 L53 -39 L52 -35.4 L50.4 -35.4 L50 -39 L49 -35.4 L47.4 -35.4 L47 -39 L46 -36 L44.4 -36.4 L44 -41 Z" fill="#14161d" stroke="#3a3f4e" strokeWidth="0.4" />
+            <rect x="44.4" y="-50" width="11.2" height="3" rx="1" fill="#2a2f3c" />
+            </g>
+          </g>
+        </g>
+      )}
     </>
   );
 }

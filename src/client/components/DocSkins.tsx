@@ -4,6 +4,7 @@ import { SkinFx } from './Skins';
 import { ConsAura } from './ConsAura';
 import { consOf, consTheme, slotOf } from '../lib/cosmetics';
 import { useCalm } from '../lib/motion';
+import { t } from '../lib/i18n';
 import type { DocFx as DocFxKind, DocSkin, FrameDef } from '../lib/cosmetics';
 
 /* Paper skins for the newer games: the Cold Case folder, the Sketch Artist sheet, the Case of the Day notebook.
@@ -100,24 +101,100 @@ export function DocFx({ fx, accent, dense = 1 }: { fx?: DocFxKind; accent: strin
       ))}
     </span>
   );
-  if (fx === 'regal') return (
+  if (fx === 'blueprint') return (
     <span className={box}>
-      {/* Sovereign: a moon glowing at the top, a gilt border with light running round it, gold and moonlight rising */}
-      <span className="ds-glow absolute inset-0" style={{ background: 'radial-gradient(60% 34% at 50% 0%, rgba(255,242,196,0.45), transparent 70%)', boxShadow: 'inset 0 0 0 2px rgba(232,194,122,0.9), inset 0 0 0 4px rgba(10,16,48,0.6), inset 0 0 0 5px rgba(159,216,255,0.55), inset 0 0 30px rgba(232,194,122,0.45)' }} />
-      <span className="ds-sheen absolute inset-0" style={{ background: 'linear-gradient(105deg, transparent 36%, rgba(255,246,220,0.45) 48%, rgba(159,216,255,0.3) 54%, transparent 64%)' }} />
+      {/* Moon Heist: the plan of the museum. A dotted route runs from the side door to the vault, the thief's dot
+       *  creeps along it, a guard walks the hall with his torch, lasers sweep the vault and the X there pulses. */}
       <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
-        {Array.from({ length: Math.round(12 * dense) + 4 }, (_, k) => (
-          <circle key={k} cx={(k * 31 + 5) % 96} cy="100" r={k % 3 ? 0.6 : 1.1} fill={k % 3 ? '#fff2c4' : '#9fd8ff'}>
-            <animate attributeName="cy" values="105;-5" dur={`${5 + (k % 4)}s`} begin={`${-(k * 0.8)}s`} repeatCount="indefinite" />
-            <animate attributeName="opacity" values="0;1;0" dur={`${5 + (k % 4)}s`} begin={`${-(k * 0.8)}s`} repeatCount="indefinite" />
-          </circle>
+        <g fill="none" stroke="#eaf4ff" strokeWidth="0.45" opacity="0.4">
+          <rect x="6" y="6" width="88" height="88" strokeWidth="0.9" />
+          <path d="M38 6 L38 34 M38 44 L38 94 M38 52 L94 52 M38 40 L52 40 M62 40 L94 40" />
+          <path d="M60 6 L60 40" strokeWidth="0.9" /><path d="M61.4 6 L61.4 40" />
+          <path d="M38 34 A10 10 0 0 1 48 44" strokeDasharray="1 1" /><path d="M6 72 A8 8 0 0 1 14 80" strokeDasharray="1 1" />
+          {[18, 26, 70, 82].map((x) => <rect key={x} x={x - 3} y={x < 50 ? 18 : 70} width="6" height="6" />)}
+          <circle cx="24" cy="66" r="5" />
+        </g>
+        {/* lasers in the vault */}
+        {[0, 1].map((k) => (
+          <line key={k} x1="61.4" y1={10 + k * 14} x2="94" y2="20" stroke="#ff2a4a" strokeWidth="0.4" opacity="0.8">
+            <animate attributeName="y2" values={k ? '36;10;36' : '10;36;10'} dur={`${3 + k}s`} repeatCount="indefinite" />
+          </line>
         ))}
-        {[[4, 4, 1, 1], [96, 4, -1, 1], [4, 96, 1, -1], [96, 96, -1, -1]].map(([x, y, sx, sy], k) => (
-          <path key={`c${k}`} d="M0 10 L0 0 L10 0 M2.5 7 L2.5 2.5 L7 2.5" transform={`translate(${x} ${y}) scale(${sx} ${sy})`} fill="none" stroke="#e8c27a" strokeWidth="0.7" />
-        ))}
+        {/* the route and the thief creeping along it */}
+        <path d="M2 80 L24 80 L24 46 L52 46 L72 24 L78 22" fill="none" stroke="#ff5a6a" strokeWidth="0.8" strokeDasharray="1.6 1.4" opacity="0.85" />
+        <circle r="1.6" fill="#ff2a4a" stroke="#ffffff" strokeWidth="0.4">
+          <animateMotion dur="9s" repeatCount="indefinite" path="M2 80 L24 80 L24 46 L52 46 L72 24 L78 22" keyPoints="0;1;1" keyTimes="0;0.8;1" calcMode="linear" />
+        </circle>
+        <g transform="translate(78 22)">
+          <path d="M-3 -3 L3 3 M3 -3 L-3 3" stroke="#ff2a4a" strokeWidth="1.1" strokeLinecap="round" />
+          <circle r="5" fill="none" stroke="#ff2a4a" strokeWidth="0.5"><animate attributeName="r" values="3;7;3" dur="1.8s" repeatCount="indefinite" /><animate attributeName="opacity" values="1;0;1" dur="1.8s" repeatCount="indefinite" /></circle>
+        </g>
+        {/* the guard pacing the hall, torch ahead of him */}
+        <g>
+          <animateTransform attributeName="transform" type="translate" values="44 47;88 47;88 47;44 47;44 47" keyTimes="0;0.42;0.5;0.92;1" dur="10s" repeatCount="indefinite" />
+          <g>
+            <animateTransform attributeName="transform" type="scale" values="1 1;1 1;-1 1;-1 1;1 1" keyTimes="0;0.45;0.46;0.96;0.97" calcMode="discrete" dur="10s" repeatCount="indefinite" />
+            <path d="M1 0 L12 -4 L12 4 Z" fill="#ffe08a" opacity="0.3" />
+            <circle r="1.6" fill="#ffe08a" stroke="#1c2a55" strokeWidth="0.3" />
+          </g>
+        </g>
+        {/* a compass rose */}
+        <g transform="translate(86 86)" stroke="#eaf4ff" strokeWidth="0.4" fill="none" opacity="0.55">
+          <circle r="4" /><path d="M0 -6 L1 0 L0 6 L-1 0 Z M-6 0 L0 -1 L6 0 L0 1 Z" fill="#eaf4ff" fillOpacity="0.4" />
+        </g>
       </svg>
-      {[[14, 22], [82, 40], [30, 70], [70, 86], [90, 16]].map(([x, y], k) => (
-        <span key={`s${k}`} className="ds-twinkle absolute text-[11px] leading-none" style={{ left: `${x}%`, top: `${y}%`, color: k % 2 ? '#9fd8ff' : '#fff2c4', textShadow: '0 0 8px #e8c27a', animationDelay: `${k * 0.5}s` }}>✦</span>
+    </span>
+  );
+  if (fx === 'loot') return (
+    <span className={box}>
+      {/* Moon Heist: the crew's ledger of what they took. Down the margin, the crown, a gem, a gold bar and a sack of
+       *  coins are ticked off one by one; a coffee ring, a thumbprint, and the crew's moon seal in wax. */}
+      <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
+        <circle cx="16" cy="14" r="8" fill="none" stroke="#8a5a2a" strokeWidth="1.2" opacity="0.18" />
+        <circle cx="16.6" cy="14.4" r="7" fill="none" stroke="#8a5a2a" strokeWidth="0.4" opacity="0.15" />
+        <g opacity="0.14" fill="none" stroke="#3a2a1a" strokeWidth="0.35">
+          {[1, 2, 3, 4, 5].map((r) => <ellipse key={r} cx="30" cy="88" rx={r * 0.9} ry={r * 1.2} />)}
+        </g>
+        {[
+          <g key="c"><path d="M-4 2 L-4.6 -3 L-2 -1 L0 -4.6 L2 -1 L4.6 -3 L4 2 Z" fill="#e8c27a" stroke="#6a4410" strokeWidth="0.4" /></g>,
+          <g key="g"><path d="M0 -4 L3.2 -0.6 L0 4 L-3.2 -0.6 Z" fill="#9fd8ff" stroke="#2a4a8a" strokeWidth="0.4" /></g>,
+          <g key="b"><path d="M-4 2 L-2.6 -2 L2.6 -2 L4 2 Z" fill="#e8c27a" stroke="#6a4410" strokeWidth="0.4" /></g>,
+          <g key="s"><path d="M-3.4 3.6 C-5 0 -3 -2.4 -1 -3 L1 -3 C3 -2.4 5 0 3.4 3.6 Z" fill="#c9a26a" stroke="#4a3414" strokeWidth="0.4" /><circle cy="0.6" r="1.2" fill="#e8c27a" /></g>
+        ].map((icon, k) => (
+          <g key={k} transform={`translate(84 ${18 + k * 18})`}>
+            <g transform="scale(1.2)">{icon}</g>
+            <rect x="7" y="-3" width="6" height="6" rx="0.6" fill="none" stroke={accent} strokeWidth="0.5" opacity="0.8" />
+            <path d="M8 0 L9.6 1.8 L12.6 -2.4" fill="none" stroke="#c81e2e" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="8" strokeDashoffset="8">
+              <animate attributeName="stroke-dashoffset" values="8;8;0;0;8" keyTimes={`0;${(0.1 + k * 0.18).toFixed(2)};${(0.16 + k * 0.18).toFixed(2)};0.92;1`} dur="9s" repeatCount="indefinite" />
+            </path>
+          </g>
+        ))}
+        {/* the wax seal */}
+        <g transform="translate(14 84)">
+          <path d="M0 -7 C3 -7 4 -5 6 -4 C7 -2 6 0 7 2 C6 5 4 5 2 7 C0 7 -2 6 -4 6 C-6 5 -6 2 -7 0 C-7 -3 -5 -5 -3 -6 C-2 -7 -1 -7 0 -7 Z" fill="#a8182c" />
+          <circle r="4.6" fill="none" stroke="#ff8a9a" strokeWidth="0.4" opacity="0.6" />
+          <path d="M-1 -3 A3 3 0 1 0 2 2.4 A2.4 2.4 0 1 1 -1 -3 Z" fill="#ffd0d6" opacity="0.8" />
+        </g>
+      </svg>
+    </span>
+  );
+  if (fx === 'wanted') return (
+    <span className={box}>
+      {/* Moon Heist: the police poster for the crew. Nails in the corners, WANTED across the top, the reward at the
+       *  foot, a torn corner lifting in the wind, a police searchlight sweeping across the paper now and then. */}
+      <span className="absolute inset-x-0 top-[3%] text-center font-['Anton'] uppercase leading-none" style={{ color: accent, opacity: 0.55, fontSize: 'clamp(14px, 11cqh, 64px)', letterSpacing: '0.12em' }}>{t('Wanted')}</span>
+      <span className="absolute inset-x-0 bottom-[4%] text-center font-['Anton'] uppercase leading-none" style={{ color: accent, opacity: 0.45, fontSize: 'clamp(8px, 5cqh, 30px)', letterSpacing: '0.2em' }}>{t('Reward')} · 1,000,000 🌙</span>
+      <span className="ds-sheen absolute inset-0" style={{ background: 'linear-gradient(100deg, transparent 38%, rgba(255,246,200,0.35) 50%, transparent 62%)', animationDuration: '9s' }} />
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>
+        {[[4, 4], [96, 4], [4, 96]].map(([x, y], k) => <g key={k}><circle cx={x} cy={y} r="1.6" fill="#6a6f78" /><circle cx={x - 0.4} cy={y - 0.4} r="0.6" fill="#d8dde4" /></g>)}
+        {/* the torn corner, lifting */}
+        <path d="M100 86 L86 100 L100 100 Z" fill="#2a1a08" opacity="0.5" />
+        <path d="M100 86 L86 100 L96 96 Z" fill="#e6cf9c" stroke="#8a6a3a" strokeWidth="0.3">
+          <animate attributeName="d" values="M100 86 L86 100 L96 96 Z;M100 86 L86 100 L92 90 Z;M100 86 L86 100 L96 96 Z" dur="3.4s" repeatCount="indefinite" />
+        </path>
+      </svg>
+      {[[10, 30], [88, 46], [20, 76], [70, 18]].map(([x, y], k) => (
+        <span key={k} className="ds-fall absolute top-0 h-[3px] w-[3px] rounded-full" style={{ left: `${x}%`, background: '#8a6a3a', opacity: 0.35, animationDuration: `${12 + k * 3}s`, animationDelay: `${-(y / 10)}s` }} />
       ))}
     </span>
   );

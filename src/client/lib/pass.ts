@@ -3,7 +3,7 @@ import { wallet } from './cosmetics';
 import { boosts, dayKey, grantPrize, type Prize } from './shop';
 import { weekKey } from './progress';
 
-/* ============================================================ Moon's Battle Pass I: Silver Moon
+/* ============================================================ Moon's Battle Pass I: Moon Heist
  * 40 days, 17 December 2026 to 25 January 2027 (Jakarta time), 60 levels.
  *  - Pass XP comes mostly from Tasks: daily, weekly and monthly (see TASKS), each claimed by hand once done.
  *    Every finished game also gives a little (more for a win); an XP card doubles that.
@@ -18,7 +18,7 @@ import { weekKey } from './progress';
 const WIB = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d) - 7 * 3600000;
 export const PASS_ID = 'moon1';
 export const PASS_NAME = 'Moon’s Battle Pass I';
-export const PASS_THEME = 'Silver Moon';
+export const PASS_THEME = 'Moon Heist';
 export const PASS_STARTS = WIB(2026, 12, 17);
 /** the pass closes at midnight after 25 January */
 export const PASS_ENDS = WIB(2027, 1, 26);

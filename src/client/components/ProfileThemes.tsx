@@ -113,30 +113,90 @@ const HeroGlyph = (glyph: (c: string) => ReactNode, size: number, pos: CSSProper
   <svg viewBox="-10 -10 20 20" width={size} height={size} className={`absolute ${cls}`} style={{ ...pos, opacity: 0.18, filter: `drop-shadow(0 0 18px ${c})` }} aria-hidden>{glyph(c)}</svg>
 );
 
-/* the Sovereign frames of Moon's Battle Pass I */
-const CrownG = (c: string) => <path d="M-9 5 L-7.5 -4 L-3.5 0.5 L0 -7 L3.5 0.5 L7.5 -4 L9 5 Z M-9 6 H9 V8 H-9 Z" fill={c} />;
-const MoonG = (c: string) => <path d="M2 -9 A9 9 0 1 0 2 9 A7 7 0 1 1 2 -9 Z" fill={c} />;
-const MoonHero = (a: string, b: string, crown: boolean) => (
+/* the Sovereign frames of Moon's Battle Pass I: Moon Heist, the Mafia crew robbing the museum of the Moon's Crown */
+const CrownG = (c: string) => (
+  <g>
+    <path d="M-7.6 -6.4 L-7.6 -9 Q-7.6 -10 0 -10 Q7.6 -10 7.6 -9 L7.6 -6.4" fill="none" stroke={c} strokeWidth="0.7" opacity="0.6" />
+    <path d="M-7.6 -6.4 V4 M7.6 -6.4 V4" stroke={c} strokeWidth="0.7" opacity="0.6" />
+    <path d="M-5.6 2 L-4.8 -4.2 L-2.2 -1.2 L0 -6 L2.2 -1.2 L4.8 -4.2 L5.6 2 Z" fill={c} />
+    <circle cy="-2" r="1.2" fill="#fff" opacity="0.8" />
+    <rect x="-9.4" y="4" width="18.8" height="2.4" rx="0.6" fill={c} opacity="0.85" />
+    <rect x="-7.4" y="6.4" width="14.8" height="3.2" fill={c} opacity="0.55" />
+  </g>
+);
+const VaultG = (c: string) => (
+  <g>
+    <circle r="9" fill="none" stroke={c} strokeWidth="1.6" />
+    {Array.from({ length: 12 }, (_, i) => <path key={i} d="M0 -9 V-6.6" stroke={c} strokeWidth={i % 3 ? 0.6 : 1.2} transform={`rotate(${i * 30})`} />)}
+    <circle r="4.4" fill={c} opacity="0.9" />
+    <path d="M0 -4.4 V-8" stroke={c} strokeWidth="1.4" strokeLinecap="round" />
+    <path d="M1.4 -2.6 A3 3 0 1 0 1.4 2.6 A2.4 2.4 0 1 1 1.4 -2.6 Z" fill="#070c24" />
+  </g>
+);
+/* a big vault dial with the moon's phases round it, turning one way then back, as if someone were cracking it */
+const VaultHero = (a: string, b: string) => (
   <>
-    <div className="pt-spin-slow absolute -right-[160px] -top-[160px] h-[520px] w-[520px] rounded-full opacity-60" style={{ background: `repeating-conic-gradient(from 0deg, ${a}40 0 4deg, transparent 4deg 15deg)`, maskImage: 'radial-gradient(circle, black 10%, transparent 66%)', WebkitMaskImage: 'radial-gradient(circle, black 10%, transparent 66%)' }} />
-    <div className="absolute right-[8%] top-[5%] h-[150px] w-[150px] rounded-full" style={{ background: 'radial-gradient(circle at 40% 38%, #fffbea, #f6e3b0 55%, #d8b46a 80%, transparent 82%)', boxShadow: `0 0 60px ${a}, 0 0 140px ${b}88`, opacity: 0.55 }} />
-    {AuroraCurtains(b, '#c6a8ff')}
-    {crown && HeroGlyph(CrownG, 150, { left: '5%', bottom: '10%' }, a, 'pt-float-slow')}
-    {HeroGlyph(Star4, 90, { left: '40%', top: '12%' }, '#fff2c4', 'pt-twinkle')}
-    <div className="absolute inset-x-0 bottom-0 h-[30%]" style={{ background: `linear-gradient(0deg, ${a}26, transparent)` }} />
+    <svg viewBox="-100 -100 200 200" className="absolute -right-[120px] -top-[110px] h-[440px] w-[440px]" style={{ opacity: 0.3 }} aria-hidden>
+      <circle r="96" fill="none" stroke={a} strokeWidth="9" opacity="0.55" />
+      {Array.from({ length: 24 }, (_, i) => <circle key={i} cx="0" cy="-96" r="2.2" fill={b} transform={`rotate(${i * 15})`} />)}
+      <g className="pt-spin-slow" style={{ transformOrigin: '0 0' }}>
+        {Array.from({ length: 60 }, (_, i) => <path key={i} d={`M0 -84 V${i % 5 ? -79 : -73}`} stroke={a} strokeWidth={i % 5 ? 1 : 2} transform={`rotate(${i * 6})`} />)}
+        {Array.from({ length: 8 }, (_, i) => {
+          const f = i / 8;
+          return (
+            <g key={i} transform={`rotate(${i * 45}) translate(0 -60)`}>
+              <circle r="9" fill={a} opacity="0.18" />
+              <circle r="7" fill="none" stroke={a} strokeWidth="1" />
+              <circle cx={Math.cos(f * Math.PI * 2) * 7} r="7" fill={b} opacity="0.7" />
+            </g>
+          );
+        })}
+        <circle r="38" fill="none" stroke={a} strokeWidth="2" />
+        {[0, 120, 240].map((r) => <rect key={r} x="-3" y="-36" width="6" height="30" rx="3" fill={a} opacity="0.7" transform={`rotate(${r})`} />)}
+        <circle r="9" fill={b} opacity="0.8" />
+      </g>
+      <path d="M0 -82 L-5 -92 H5 Z" fill="#ff2a4a" />
+    </svg>
+    {/* the bolts of the door, standing out of the edge */}
+    <div className="absolute right-[2%] top-[42%] flex flex-col gap-3 opacity-25">
+      {[0, 1, 2].map((i) => <div key={i} className="h-3 w-16 rounded-r-full" style={{ background: `linear-gradient(90deg, ${a}, ${b})` }} />)}
+    </div>
+    {/* gold spilling along the floor */}
+    <svg viewBox="0 0 400 60" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-[70px] w-full" style={{ opacity: 0.32 }} aria-hidden>
+      {Array.from({ length: 22 }, (_, i) => <ellipse key={i} cx={10 + i * 18 + (i % 3) * 4} cy={48 - (i % 4) * 5} rx="9" ry="3.4" fill={b} stroke="#8a6420" strokeWidth="1" />)}
+      {[40, 150, 260, 350].map((x, i) => <rect key={i} x={x} y={36 - (i % 2) * 6} width="26" height="9" rx="1.5" fill={b} stroke="#8a6420" strokeWidth="1" />)}
+    </svg>
+  </>
+);
+/* the museum hall at night: red lasers sweeping, a searchlight, and the crown under its glass */
+const HeistHero = (a: string, b: string) => (
+  <>
+    <div className="pt-pulse absolute -left-[20%] top-0 h-[110%] w-[60%] origin-top-left opacity-25" style={{ background: `linear-gradient(115deg, ${b}66, transparent 70%)`, clipPath: 'polygon(0 0, 18% 0, 100% 100%, 40% 100%)' }} />
+    {[18, 38, 58, 78].map((top, i) => (
+      <div key={i} className={`absolute -left-[10%] h-[2px] w-[120%] ${i % 2 ? 'pt-drift-rev' : 'pt-drift'}`} style={{ top: `${top}%`, background: 'linear-gradient(90deg, transparent, #ff2a4acc 20%, #ff2a4acc 80%, transparent)', boxShadow: '0 0 8px #ff2a4a', transform: `rotate(${i % 2 ? -8 : 8}deg)`, opacity: 0.45 }} />
+    ))}
+    <svg viewBox="-10 -10 20 20" className="pt-float-slow absolute bottom-[6%] left-[4%] h-[180px] w-[180px]" style={{ opacity: 0.24 }} aria-hidden>{CrownG(a)}</svg>
+    {/* the velvet rope in front of it */}
+    <svg viewBox="0 0 200 40" className="absolute bottom-[4%] left-0 h-[46px] w-[260px]" style={{ opacity: 0.3 }} aria-hidden>
+      <rect x="8" y="6" width="6" height="34" rx="2" fill={a} />
+      <rect x="186" y="6" width="6" height="34" rx="2" fill={a} />
+      <circle cx="11" cy="6" r="5" fill={a} /><circle cx="189" cy="6" r="5" fill={a} />
+      <path d="M11 10 Q100 46 189 10" fill="none" stroke="#a0142a" strokeWidth="6" strokeLinecap="round" />
+    </svg>
+    <div className="absolute inset-x-0 bottom-0 h-[26%]" style={{ background: 'linear-gradient(0deg, #ff2a4a14, transparent)' }} />
   </>
 );
 
 export const THEMES: Record<string, Theme> = {
   'bp1-crown': {
-    id: 'bp1-crown', a: '#f2cf7e', b: '#9fd8ff', deep: '#0b0a1e', glyph: CrownG, fx: 'stars', floor: 6,
-    pattern: (a, b) => `repeating-conic-gradient(from 0deg at 88% 10%, ${a}22 0 5deg, transparent 5deg 16deg), radial-gradient(circle, ${b}aa 0.8px, transparent 1.4px) 0 0 / 18px 18px`,
-    hero: (a, b) => MoonHero(a, b, true)
+    id: 'bp1-crown', a: '#f2cf7e', b: '#9fd8ff', deep: '#0b0814', glyph: CrownG, fx: 'embers', floor: 6,
+    pattern: (a) => `repeating-linear-gradient(35deg, transparent 0 22px, #ff2a4a1f 22px 23px), repeating-linear-gradient(-35deg, transparent 0 30px, #ff2a4a17 30px 31px), linear-gradient(90deg, ${a}10 1px, transparent 1px) 0 0 / 44px 100%`,
+    hero: (a, b) => HeistHero(a, b)
   },
   'bp1-tide': {
-    id: 'bp1-tide', a: '#9fd8ff', b: '#f2cf7e', deep: '#070c24', glyph: MoonG, fx: 'stars', floor: 6,
-    pattern: (a, b) => `repeating-radial-gradient(circle at 50% 120%, ${a}22 0 2px, transparent 2px 14px), radial-gradient(circle, ${b}99 0.8px, transparent 1.4px) 0 0 / 20px 20px`,
-    hero: (a, b) => MoonHero(a, b, false)
+    id: 'bp1-tide', a: '#b8c4d8', b: '#f2cf7e', deep: '#070c24', glyph: VaultG, fx: 'stars', floor: 6,
+    pattern: (a, b) => `radial-gradient(circle, ${a}55 1.3px, transparent 1.8px) 0 0 / 26px 26px, repeating-linear-gradient(0deg, ${a}12 0 1px, transparent 1px 26px), radial-gradient(60% 50% at 100% 0%, ${b}22, transparent 70%)`,
+    hero: (a, b) => VaultHero(a, b)
   },
   'aurora-veil': {
     id: 'aurora-veil', a: '#7affd4', b: '#b48cff', deep: '#061826', glyph: Snowflake, fx: 'snow',

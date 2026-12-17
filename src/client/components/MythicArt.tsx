@@ -8,7 +8,7 @@ import { BlackFeather, CrimsonEclipse, GoldFiligree, MasqueradeMask, OperaCurtai
 import { Firecracker, GoldCoinFrame, GoldenDragon, LanternMoon, LuckyKnot, PaperLanternFrame, PlumBlossom, RedSilk, SkyLanterns } from './LanternFrames';
 import { BlackSwan, GoldenFeather, IvyVine, JadeVine, KoiPond, OceanWave, PearlString, SakuraStorm, VelvetRose } from './SwanFrames';
 import { ChampagneToast, MidnightFireworks, StrokeOfMidnight } from './NewYearFrames';
-import { MoonsCrown, SilverCrescent, SilverTide } from './MoonPassFrames';
+import { MoonsCrown, MoonVault, SilverCrescent } from './MoonPassFrames';
 import { Bakery, BerryRibbon, BunnyLace, Citrus, CreamScallop, Gingham, Kitten, KittyCloud, Lace, LuckyClover, PearlBlossom, Sprinkles } from './CuteFrames';
 
 /*
@@ -391,7 +391,7 @@ export function MythicArt({ kind, size, still }: { kind: Kind; size: number; sti
       {kind === 'lnyknot' && <LuckyKnot id={id} small={small} />}
       {kind === 'lnysilk' && <RedSilk id={id} small={small} />}
       {kind === 'bpcrescent' && <SilverCrescent id={id} small={small} />}
-      {kind === 'bptide' && <SilverTide id={id} small={small} />}
+      {kind === 'bptide' && <MoonVault id={id} small={small} />}
       {kind === 'bpcrown' && <MoonsCrown id={id} small={small} />}
     </svg>
   );

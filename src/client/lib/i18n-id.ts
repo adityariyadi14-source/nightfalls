@@ -4234,7 +4234,7 @@ export const ID: Record<string, string> = {
   "One free spin every day. Land on Stardust, shards, a Fate or a boost card. The 50 Moonstone jackpot is the rarest.": "Satu putaran gratis tiap hari. Bisa dapat Stardust, shard, Fate atau kartu bonus. Jackpot 50 Moonstone paling langka.",
   "Night market": "Pasar Malam",
   "Battle Pass": "Battle Pass",
-  "Silver Moon": "Bulan Perak",
+  "Moon Heist": "Perampokan Bulan",
   "days": "hari",
   "Not open yet": "Belum dibuka",
   "Ended: claim what you earned": "Sudah selesai: klaim yang sudah kamu dapat",
@@ -4301,5 +4301,14 @@ export const ID: Record<string, string> = {
   "Claim all rewards": "Klaim semua hadiah",
   "Tasks": "Task",
   "{n} tasks done, claim the XP": "{n} task selesai, klaim XP-nya",
-  "Daily, weekly and monthly tasks": "Task harian, mingguan dan bulanan"
+  "Daily, weekly and monthly tasks": "Task harian, mingguan dan bulanan",
+  "Moon Vault": "Brankas Bulan",
+  "Moonlight Drop": "Terjun Cahaya Bulan",
+  "Full Moon Job": "Misi Bulan Purnama",
+  "Moon Thief Luna": "Luna Pencuri Bulan",
+  "Nine-Tail Luna": "Luna Ekor Sembilan",
+  "Heist blueprint": "Denah perampokan",
+  "Loot ledger": "Buku jarahan",
+  "Wanted poster": "Poster buronan",
+  "Reward": "Hadiah"
 };

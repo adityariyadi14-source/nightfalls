@@ -46,9 +46,9 @@ export interface FrameDef {
 /** Luna's colours: fore and hind wing gradient, wing edge, eye spots, body, eyes, the glow round her. */
 export interface MothSkin {
   w1: string; w2: string; edge: string; spot: string; body: string; eye: string; glow: string;
-  fx?: 'dust' | 'fire' | 'skull' | 'frost' | 'atlas' | 'owl' | 'firefly' | 'xmas' | 'bunny' | 'kitty' | 'berry' | 'candy' | 'bee' | 'bat' | 'wisp' | 'shroom' | 'lantern' | 'whale' | 'seahorse' | 'shrimp' | 'jelly' | 'bubble' | 'werewolf' | 'vampire' | 'ghost' | 'raven' | 'regal';
+  fx?: 'dust' | 'fire' | 'skull' | 'frost' | 'atlas' | 'owl' | 'firefly' | 'xmas' | 'bunny' | 'kitty' | 'berry' | 'candy' | 'bee' | 'bat' | 'wisp' | 'shroom' | 'lantern' | 'whale' | 'seahorse' | 'shrimp' | 'jelly' | 'bubble' | 'werewolf' | 'vampire' | 'ghost' | 'raven' | 'thief' | 'kitsune';
   /** a different creature drawn in Luna's place */
-  shape?: 'owl' | 'firefly' | 'bunny' | 'kitty' | 'bat' | 'whale' | 'seahorse' | 'shrimp' | 'werewolf' | 'vampire' | 'jelly' | 'ghost' | 'raven';
+  shape?: 'owl' | 'firefly' | 'bunny' | 'kitty' | 'bat' | 'whale' | 'seahorse' | 'shrimp' | 'werewolf' | 'vampire' | 'jelly' | 'ghost' | 'raven' | 'thief' | 'kitsune';
   /** the colour the moon starts from (it still turns red case by case), for the Mythicals */
   moon?: [number, number, number];
 }
@@ -60,7 +60,7 @@ export const slotOf = (f: FrameDef): Slot => f.slot ?? 'frame';
 export const SLOT_FIELD = { frame: 'frame', card: 'cardSkin', polaroid: 'polaroid', dossier: 'ccSkin', sketchbook: 'skSkin', casefile: 'caseSkin', moth: 'lunaSkin' } as const;
 
 /** A paper skin: the Cold Case folder, the Sketch Artist sheet, the Case of the Day notebook. */
-export type DocFx = 'sheen' | 'snow' | 'pulse' | 'stars' | 'radar' | 'cipher' | 'swirl' | 'gold' | 'web' | 'rain' | 'xmas' | 'lantern' | 'regal';
+export type DocFx = 'sheen' | 'snow' | 'pulse' | 'stars' | 'radar' | 'cipher' | 'swirl' | 'gold' | 'web' | 'rain' | 'xmas' | 'lantern' | 'blueprint' | 'loot' | 'wanted';
 export interface DocSkin {
   /** the surface (CSS background) */
   bg: string;
@@ -396,17 +396,17 @@ export const FRAMES: FrameDef[] = [
   { id: 'lny-firecracker', name: 'Firecracker', rarity: 'eternal', pool: 'event', ring: {}, art: 'lnyfirecracker', round: true },
   { id: 'lny-plum', name: 'Plum Blossom', rarity: 'eternal', pool: 'event', ring: {}, art: 'lnyplum', round: true },
   { id: 'lny-moon', name: 'Lantern Moon', rarity: 'celestial', pool: 'event', ring: {}, art: 'lnymoon', round: true },
-  // Moon's Battle Pass I: Silver Moon (pass.ts). Event tiers, only from the pass.
+  // Moon's Battle Pass I: Moon Heist (pass.ts). Event tiers, only from the pass.
   { id: 'bp1-crescent', name: 'Silver Crescent', rarity: 'special', pool: 'event', ring: {}, art: 'bpcrescent', round: true },
   { id: 'pol-bp1', slot: 'polaroid', name: 'Moonlit snapshot', rarity: 'special', pool: 'event', ring: {}, pol: { paper: '#eef3fb', ink: '#1a2238', pin: '#9fd8ff', extra: 'film', fx: 'sheen' } },
-  { id: 'card-bp1', slot: 'card', name: 'Moonlit Don', rarity: 'sovereign', pool: 'event', ring: {}, card: { back: 'radial-gradient(70% 50% at 50% 20%, rgba(159,216,255,0.28), transparent 70%), linear-gradient(180deg, #0a1030, #24386e)', edge: '#e8c27a', ink: '#eaf4ff', stamp: '#7cc4ff', emblem: 'moon', fx: 'moonlit' } },
-  { id: 'moth-bp1', slot: 'moth', name: 'Silver Tide Luna', rarity: 'sovereign', pool: 'event', ring: {}, moth: { w1: '#dfeeff', w2: '#5a7fd0', edge: '#1c2a55', spot: '#9fd8ff', body: '#f4f8ff', eye: '#0a1430', glow: '#9fd8ff', fx: 'regal', moon: [220, 235, 255] } },
-  { id: 'bp1-tide', name: 'Silver Tide', rarity: 'sovereign', pool: 'event', ring: {}, art: 'bptide', round: true },
-  { id: 'cc-bp1', slot: 'dossier', name: 'Moonlit dossier', rarity: 'sovereign', pool: 'event', ring: {}, doc: { bg: 'radial-gradient(80% 60% at 50% 0%, rgba(159,216,255,0.25), transparent 70%), linear-gradient(170deg, #1c2a55, #0a1030)', ink: '#eaf4ff', accent: '#9fd8ff', edge: '#e8c27a', fx: 'regal' } },
-  { id: 'cf-bp1', slot: 'casefile', name: 'Night tide ledger', rarity: 'sovereign', pool: 'event', ring: {}, doc: { bg: 'radial-gradient(70% 50% at 50% 0%, rgba(223,233,247,0.2), transparent 70%), linear-gradient(180deg, #24386e, #0e1638)', ink: '#eaf4ff', accent: '#9fd8ff', line: 'rgba(159,216,255,0.16)', edge: '#e8c27a', fx: 'regal' } },
-  { id: 'card-bp1b', slot: 'card', name: 'Full Moon Don', rarity: 'sovereign', pool: 'event', ring: {}, card: { back: 'radial-gradient(45% 32% at 50% 30%, rgba(255,246,220,0.55), rgba(232,194,122,0.18) 55%, transparent 75%), linear-gradient(180deg, #070a1c, #1c2a55 60%, #0a1030)', edge: '#e8c27a', ink: '#fff6dc', stamp: '#e8c27a', emblem: 'crown', fx: 'fullmoon' } },
-  { id: 'sk-bp1', slot: 'sketchbook', name: 'Moonlight sketch', rarity: 'sovereign', pool: 'event', ring: {}, doc: { bg: 'radial-gradient(120% 90% at 50% 50%, transparent 62%, rgba(90,127,208,0.25) 100%), linear-gradient(180deg, #f8fbff, #e4ecf8)', ink: '#1a2238', accent: '#3a5aa8', edge: '#e8c27a', fx: 'regal' } },
-  { id: 'moth-bp1b', slot: 'moth', name: 'Moon Queen Luna', rarity: 'sovereign', pool: 'event', ring: {}, moth: { w1: '#fff6dc', w2: '#9fb8ff', edge: '#e8c27a', spot: '#ffffff', body: '#fffaf0', eye: '#1a1040', glow: '#e8f0ff', fx: 'regal', moon: [255, 244, 214] } },
+  { id: 'card-bp1', slot: 'card', name: 'Moonlight Drop', rarity: 'sovereign', pool: 'event', ring: {}, card: { back: 'radial-gradient(70% 50% at 50% 20%, rgba(159,216,255,0.28), transparent 70%), linear-gradient(180deg, #0a1030, #24386e)', edge: '#e8c27a', ink: '#eaf4ff', stamp: '#7cc4ff', emblem: 'moon', fx: 'moonlit' } },
+  { id: 'moth-bp1', slot: 'moth', name: 'Moon Thief Luna', rarity: 'sovereign', pool: 'event', ring: {}, moth: { w1: '#dfeeff', w2: '#0e1022', edge: '#1c2a55', spot: '#9fd8ff', body: '#f4f8ff', eye: '#0a1430', glow: '#9fd8ff', fx: 'thief', shape: 'thief', moon: [220, 235, 255] } },
+  { id: 'bp1-tide', name: 'Moon Vault', rarity: 'sovereign', pool: 'event', ring: {}, art: 'bptide', round: true },
+  { id: 'cc-bp1', slot: 'dossier', name: 'Heist blueprint', rarity: 'sovereign', pool: 'event', ring: {}, doc: { bg: 'repeating-linear-gradient(0deg, rgba(234,244,255,0.08) 0 1px, transparent 1px 12px), repeating-linear-gradient(90deg, rgba(234,244,255,0.08) 0 1px, transparent 1px 12px), radial-gradient(90% 70% at 50% 40%, #1d4f9a, #0b2a5e)', ink: '#eaf4ff', accent: '#9fd8ff', edge: '#e8c27a', fx: 'blueprint' } },
+  { id: 'cf-bp1', slot: 'casefile', name: 'Loot ledger', rarity: 'sovereign', pool: 'event', ring: {}, doc: { bg: 'radial-gradient(120% 90% at 50% 50%, transparent 65%, rgba(90,60,20,0.22) 100%), linear-gradient(180deg, #f6eed8, #e9dcb8)', ink: '#1f3a2a', accent: '#2e6a4a', line: 'rgba(46,106,74,0.22)', edge: '#e8c27a', fx: 'loot' } },
+  { id: 'card-bp1b', slot: 'card', name: 'Full Moon Job', rarity: 'sovereign', pool: 'event', ring: {}, card: { back: 'radial-gradient(45% 32% at 50% 30%, rgba(255,246,220,0.55), rgba(232,194,122,0.18) 55%, transparent 75%), linear-gradient(180deg, #070a1c, #1c2a55 60%, #0a1030)', edge: '#e8c27a', ink: '#fff6dc', stamp: '#e8c27a', emblem: 'crown', fx: 'fullmoon' } },
+  { id: 'sk-bp1', slot: 'sketchbook', name: 'Wanted poster', rarity: 'sovereign', pool: 'event', ring: {}, doc: { bg: 'radial-gradient(120% 90% at 50% 50%, transparent 58%, rgba(110,60,10,0.4) 100%), linear-gradient(180deg, #f4e6c4, #e4cc98)', ink: '#2a1a08', accent: '#8a1a14', edge: '#5a3a1a', fx: 'wanted' } },
+  { id: 'moth-bp1b', slot: 'moth', name: 'Nine-Tail Luna', rarity: 'sovereign', pool: 'event', ring: {}, moth: { w1: '#e8f4ff', w2: '#7aa2ff', edge: '#c9a24e', spot: '#ffffff', body: '#fffaf0', eye: '#1a1040', glow: '#cfe3ff', fx: 'kitsune', shape: 'kitsune', moon: [255, 244, 214] } },
   { id: 'bp1-crown', name: 'Moon’s Crown', rarity: 'sovereign', pool: 'event', ring: {}, art: 'bpcrown', round: true },
   // Christmas event: never from WISH, only from the advent calendar and the Christmas shop
   { id: 'evt-candycane', name: 'Peppermint twist', rarity: 'special', pool: 'event', ring: {}, art: 'xcane', round: true },
