@@ -2,6 +2,7 @@ import { getPrefs, setPrefs } from './prefs';
 import { BANNERS, FRAMES, bannerOpen, countedOwned, isEventTier, itemById, wallet } from './cosmetics';
 import type { Prefs } from './prefs';
 import { boostXp } from './shop';
+import { passGame, passTrack } from './pass';
 
 /* Everything that pays out for playing: a 7-day login streak, three daily missions, and achievements.
    Stats are counted once per finished game (the game id guards against double counting). */
@@ -78,6 +79,7 @@ export function recordGame(info: GameInfo) {
     roles: info.game === 'mafia' && info.role && !s.roles.includes(info.role) ? [...s.roles, info.role] : s.roles
   };
   setPrefs({ stats: next as unknown as Record<string, unknown> });
+  passGame({ won: !!info.won, game: info.game, online: info.online });
   boostXp(XP_EACH.game + (info.won ? XP_EACH.win : 0));
   const keys = ['play', info.game === 'mafia' ? 'playMafia' : 'playUc'];
   if (info.won) keys.push('win');
@@ -91,6 +93,7 @@ export function recordGame(info: GameInfo) {
 /** Called after every wish. */
 export function recordWishes(n: number) {
   bump(['wish'], n);
+  passTrack('wish', n);
 }
 
 export function grant(r: Reward) {

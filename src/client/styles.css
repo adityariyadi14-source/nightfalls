@@ -889,3 +889,23 @@ html.lite .pt-sheen, html.lite .pt-spin-slow, html.lite .pt-drift, html.lite .pt
 .pt-still .pt-sheen { display: none; }
 .pt-bare [class*="blur-"], .pt-bare .pt-pulse { display: none; }
 .pt-bare svg { filter: none !important; }
+
+/* ---- Sovereign (components/SovereignFx.tsx): the tier above Celestial */
+.sov-text { animation: sov-flow 4.5s linear infinite; }
+@keyframes sov-flow { from { background-position: 0% 0; } to { background-position: 250% 0; } }
+.sov-spin { animation: sov-spin 22s linear infinite; }
+.sov-spin-fast { animation: sov-spin 4s linear infinite; }
+@keyframes sov-spin { to { rotate: 360deg; } }
+.sov-breathe { animation: sov-breathe 3.4s ease-in-out infinite; }
+@keyframes sov-breathe { 0%, 100% { opacity: 0.6; scale: 0.94; } 50% { opacity: 1; scale: 1.06; } }
+.sov-orbit { width: 0; height: 0; animation: sov-orbit 7s linear infinite; }
+.sov-orbit > svg { position: absolute; translate: calc(var(--r) - 50%) -50%; }
+@keyframes sov-orbit { to { rotate: 360deg; } }
+.sov-twinkle { animation: sov-twinkle 2.2s ease-in-out infinite; }
+@keyframes sov-twinkle { 0%, 100% { opacity: 0.25; scale: 0.7; } 50% { opacity: 1; scale: 1.15; } }
+.sov-sheen { position: relative; overflow: hidden; }
+.sov-sheen::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255,246,220,0.55) 47%, rgba(159,216,255,0.35) 53%, transparent 65%); translate: -120% 0; animation: sov-sheen 3.2s ease-in-out infinite; pointer-events: none; }
+@keyframes sov-sheen { 60%, 100% { translate: 120% 0; } }
+@media (prefers-reduced-motion: reduce) { .sov-text, .sov-spin, .sov-spin-fast, .sov-breathe, .sov-orbit, .sov-twinkle, .sov-sheen::after { animation: none; } }
+html.lite .sov-orbit, html.lite .sov-sheen::after { display: none !important; }
+html.calm .sov-text, html.calm .sov-spin, html.calm .sov-spin-fast, html.calm .sov-breathe, html.calm .sov-orbit, html.calm .sov-twinkle, html.calm .sov-sheen::after { animation: none; }

@@ -1266,7 +1266,316 @@ function SkyPattern({ kind }: { kind: 'gust' | 'lining' }) {
 }
 
 /** Card backs drawn as a scene, by their fx: the title at the bottom and the rarity in the corner. */
+
+/* ------------------------------------------------ Sovereign: the paid track of Moon's Battle Pass I (Moon Heist) */
+const HX = '#05070f';
+/** A thin gold border with a small moon in each corner, for the heist cards. */
+function HeistCorners() {
+  const c = (x: number, y: number, sx: number, sy: number) => (
+    <g transform={`translate(${x} ${y}) scale(${sx} ${sy})`}>
+      <path d="M0 16 L0 0 L16 0" fill="none" stroke="#e8c27a" strokeWidth="1" />
+      <circle cx="4" cy="4" r="1.6" fill="#fff6dc" />
+    </g>
+  );
+  return <>{c(5, 5, 1, 1)}{c(135, 5, -1, 1)}{c(5, 165, 1, -1)}{c(135, 165, -1, -1)}</>;
+}
+/** A falling gold coin that tumbles. */
+function HeistCoin({ x, y, dx, dy, d, b }: { x: number; y: number; dx: number; dy: number; d: number; b: number }) {
+  return (
+    <g>
+      <animateTransform attributeName="transform" type="translate" values={`${x} ${y};${x + dx * 0.6} ${y + dy * 0.35};${x + dx} ${y + dy}`} keyTimes="0;0.35;1" dur={`${d}s`} begin={`${-b}s`} repeatCount="indefinite" />
+      <ellipse rx="2.4" ry="2.4" fill="#f1c95a" stroke="#8a5a14" strokeWidth="0.5"><animate attributeName="rx" values="2.4;0.4;2.4" dur={`${0.45 + (b % 0.3)}s`} repeatCount="indefinite" /></ellipse>
+    </g>
+  );
+}
+
+/** Moonlight Drop: night in the museum. A glass cutter draws a circle in the skylight, the disc lifts out and moonlight
+ *  falls through. The Don comes down on a rope, flat like a plank, his flashlight sweeping, over the lasers and the guard
+ *  asleep on his stool. He plucks the Moon's Crown off its cushion and is pulled back up into the night. */
+function MoonlitScene() {
+  const D = 12;
+  const don = { values: '0 -34;0 -34;0 92;0 92;0 98;0 98;0 -34;0 -34', keyTimes: '0;0.24;0.46;0.6;0.64;0.68;0.88;1' };
+  return (
+    <g>
+      <defs>
+        <linearGradient id="hd-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0a0e22" /><stop offset="1" stopColor="#1c2244" /></linearGradient>
+        <linearGradient id="hd-floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#141a36" /><stop offset="1" stopColor="#05070f" /></linearGradient>
+        <linearGradient id="hd-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#24386e" /><stop offset="1" stopColor="#0e1634" /></linearGradient>
+        <linearGradient id="hd-shaft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#eaf4ff" stopOpacity="0.5" /><stop offset="1" stopColor="#9fd8ff" stopOpacity="0.04" /></linearGradient>
+        <linearGradient id="hd-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fffbea" /><stop offset="0.5" stopColor="#e8c27a" /><stop offset="1" stopColor="#7a4a10" /></linearGradient>
+        <linearGradient id="hd-beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff6dc" stopOpacity="0.55" /><stop offset="1" stopColor="#fff6dc" stopOpacity="0" /></linearGradient>
+        <clipPath id="hd-dome"><path d="M18 40 Q18 0 70 0 Q122 0 122 40 Z" /></clipPath>
+        <clipPath id="hd-in"><rect x="-10" y="22" width="160" height="160" /></clipPath>
+      </defs>
+      <rect x="-10" y="-10" width="160" height="190" fill="url(#hd-wall)" />
+
+      {/* the skylight: a glass dome, the moon beyond it */}
+      <path d="M18 40 Q18 0 70 0 Q122 0 122 40 Z" fill="url(#hd-glass)" />
+      <g clipPath="url(#hd-dome)">
+        <circle cx="100" cy="14" r="10" fill="#eaf4ff" />
+        <circle cx="97" cy="11" r="2" fill="#c8d8f0" /><circle cx="103" cy="17" r="2.6" fill="#c8d8f0" />
+        {[0, 1, 2, 3, 4, 5, 6].map((k) => { const a = Math.PI + (k / 6) * Math.PI; return <line key={k} x1="70" y1="40" x2={70 + Math.cos(a) * 60} y2={40 + Math.sin(a) * 50} stroke="#4a5a8a" strokeWidth="1" />; })}
+        {[14, 26].map((r) => <path key={r} d={`M${70 - r * 1.7} 40 Q${70 - r * 1.7} ${40 - r * 1.3} 70 ${40 - r * 1.3} Q${70 + r * 1.7} ${40 - r * 1.3} ${70 + r * 1.7} 40`} fill="none" stroke="#4a5a8a" strokeWidth="0.8" />)}
+      </g>
+      <path d="M18 40 Q18 0 70 0 Q122 0 122 40" fill="none" stroke="#8a96b8" strokeWidth="1.4" />
+      <rect x="10" y="39" width="120" height="4" fill="#2a3152" />
+
+      {/* the glass cutter drawing a circle, and the disc lifting out */}
+      <circle cx="70" cy="24" r="6" fill="none" stroke="#ffffff" strokeWidth="0.7" strokeDasharray="38" strokeDashoffset="38">
+        <animate attributeName="stroke-dashoffset" values="38;38;0;0;38" keyTimes="0;0.02;0.15;0.95;1" dur={`${D}s`} repeatCount="indefinite" />
+      </circle>
+      <g>
+        <animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;0.02;0.15;0.16;1" dur={`${D}s`} repeatCount="indefinite" />
+        <g transform="translate(70 24)">
+          <g>
+            <animateTransform attributeName="transform" type="rotate" values="0;360" dur={`${D * 0.13}s`} repeatCount="indefinite" />
+            <circle cx="6" cy="0" r="1.2" fill="#ffffff" /><circle cx="6" cy="0" r="2.6" fill="#9fd8ff" opacity="0.4" />
+          </g>
+        </g>
+      </g>
+      <g>
+        <animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.16;0.22;0.97;1" dur={`${D}s`} repeatCount="indefinite" />
+        <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 -12;0 -12;0 0" keyTimes="0;0.16;0.22;0.97;1" dur={`${D}s`} repeatCount="indefinite" />
+        <circle cx="70" cy="24" r="6" fill="#3a5490" stroke="#cfe0ff" strokeWidth="0.6" />
+      </g>
+      <circle cx="70" cy="24" r="6" fill="#05070f">
+        <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.16;0.18;0.95;1" dur={`${D}s`} repeatCount="indefinite" />
+      </circle>
+
+      {/* columns and paintings */}
+      {[4, 124].map((x) => (
+        <g key={x}>
+          <rect x={x} y="46" width="12" height="82" fill="#232a4e" />
+          {[0, 4, 8].map((d) => <line key={d} x1={x + 2 + d} y1="48" x2={x + 2 + d} y2="126" stroke="#161b36" strokeWidth="1" />)}
+          <rect x={x - 2} y="43" width="16" height="4" fill="#2e3660" />
+          <rect x={x - 2} y="126" width="16" height="4" fill="#2e3660" />
+        </g>
+      ))}
+      <g transform="translate(22 58)">
+        <rect width="24" height="18" fill="#3a2a14" stroke="#e8c27a" strokeWidth="1.2" />
+        <rect x="2" y="2" width="20" height="14" fill="#1a2a4a" /><path d="M2 16 L9 8 L13 12 L17 6 L22 16 Z" fill="#2a4a3a" /><circle cx="17" cy="5" r="1.6" fill="#ffe08a" />
+      </g>
+      <g transform="translate(94 58)">
+        <rect width="24" height="18" fill="#3a2a14" stroke="#e8c27a" strokeWidth="1.2" />
+        <rect x="2" y="2" width="20" height="14" fill="#4a1a2a" /><circle cx="12" cy="9" r="4" fill="#e8b48a" /><path d="M6 16 Q12 10 18 16 Z" fill="#1a1020" />
+      </g>
+
+      {/* moonlight falling through the hole */}
+      <path d="M65 28 L75 28 L96 136 L44 136 Z" fill="url(#hd-shaft)">
+        <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.18;0.24;0.9;0.96;1" dur={`${D}s`} repeatCount="indefinite" />
+      </path>
+
+      {/* the floor and its lasers */}
+      <rect x="-10" y="128" width="160" height="50" fill="url(#hd-floor)" />
+      {[-60, -30, 0, 30, 60].map((d) => <line key={d} x1={70 + d * 0.4} y1="128" x2={70 + d * 1.6} y2="176" stroke="#232a4e" strokeWidth="0.6" />)}
+      {[136, 146].map((y) => <line key={y} x1="-10" y1={y} x2="150" y2={y} stroke="#232a4e" strokeWidth="0.6" />)}
+      {[0, 1, 2].map((k) => (
+        <line key={k} x1="16" y1={98 + k * 9} x2="124" y2={104 + k * 9} stroke="#ff2a4a" strokeWidth="0.6" opacity="0.85">
+          <animate attributeName="y2" values={`${104 + k * 9};${92 + k * 9};${104 + k * 9}`} dur={`${3 + k * 0.7}s`} repeatCount="indefinite" />
+        </line>
+      ))}
+
+      {/* the pedestal and its velvet cushion */}
+      <path d="M58 116 L82 116 L80 146 L60 146 Z" fill="#d8dfeb" />
+      <rect x="55" y="113" width="30" height="4" rx="1" fill="#eef3fa" />
+      <rect x="57" y="144" width="26" height="4" rx="1" fill="#b8c2d4" />
+      <path d="M60 113 Q70 108 80 113 Z" fill="#a8183a" />
+
+      {/* the guard, asleep on his stool */}
+      <g transform="translate(26 144)">
+        <rect x="-5" y="-2" width="10" height="2" fill="#3a3f52" /><line x1="-4" y1="0" x2="-5" y2="10" stroke="#3a3f52" strokeWidth="1.2" /><line x1="4" y1="0" x2="5" y2="10" stroke="#3a3f52" strokeWidth="1.2" />
+        <path d="M-5 -2 L-4 -18 Q0 -21 4 -18 L5 -2 Z" fill="#26305a" />
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="0 0 -18;14 0 -18;0 0 -18" dur="3s" repeatCount="indefinite" />
+          <circle cy="-22" r="4" fill="#e8b48a" />
+          <path d="M-4.6 -23.6 L4.6 -23.6 L3.6 -27 L-3.6 -27 Z" fill="#1a2040" /><rect x="-1" y="-26.6" width="2" height="1.6" fill="#e8c27a" />
+        </g>
+        {[0, 1, 2].map((k) => (
+          <text key={k} x="6" y="-26" fontSize={3 + k} fontFamily="Georgia, serif" fill="#cfe0ff">Z
+            <animate attributeName="y" values="-24;-40" dur="3s" begin={`${-k}s`} repeatCount="indefinite" />
+            <animate attributeName="x" values="6;12" dur="3s" begin={`${-k}s`} repeatCount="indefinite" />
+            <animate attributeName="opacity" values="0;1;0" dur="3s" begin={`${-k}s`} repeatCount="indefinite" />
+          </text>
+        ))}
+      </g>
+
+      {/* the crown: taken in the Don's hands, then back on its cushion for the next night */}
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 0;0 -132;0 -132;0 0" keyTimes="0;0.64;0.68;0.88;0.97;1" dur={`${D}s`} repeatCount="indefinite" />
+        <animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.86;0.88;0.97;1" dur={`${D}s`} repeatCount="indefinite" />
+        <g transform="translate(70 110)">
+          <path d="M-8 0 L-9 -8 L-4.6 -4 L-2.2 -10 L0 -4.6 L2.2 -10 L4.6 -4 L9 -8 L8 0 Z" fill="url(#hd-gold)" stroke="#6a4410" strokeWidth="0.4" />
+          <rect x="-8.4" y="-2" width="16.8" height="2.4" rx="0.6" fill="url(#hd-gold)" />
+          <circle cy="-6" r="1.6" fill="#1c2a55" stroke="#e8c27a" strokeWidth="0.3" /><circle cx="0.5" cy="-6.3" r="1" fill="#eaf4ff" />
+          <circle cx="-5" cy="-0.8" r="0.7" fill="#e0457a" /><circle cx="5" cy="-0.8" r="0.7" fill="#e0457a" />
+        </g>
+      </g>
+
+      {/* the Don on his rope, flat as a plank, flashlight sweeping */}
+      <g clipPath="url(#hd-in)">
+        <g>
+          <animateTransform attributeName="transform" type="translate" values={don.values} keyTimes={don.keyTimes} dur={`${D}s`} repeatCount="indefinite" />
+          <line x1="70" y1="0" x2="70" y2="-140" stroke="#cfd6e2" strokeWidth="0.6" />
+          <g transform="translate(70 0)">
+            <g>
+              <animateTransform attributeName="transform" type="rotate" values="-3;3;-3" dur="2.4s" repeatCount="indefinite" />
+              {/* flashlight beam */}
+              <g transform="translate(9 9)">
+                <g>
+                  <animateTransform attributeName="transform" type="rotate" values="-35;30;-35" dur="3.2s" repeatCount="indefinite" />
+                  <path d="M0 0 L-9 30 L9 30 Z" fill="url(#hd-beam)" />
+                </g>
+              </g>
+              {/* body, lying flat: legs left, head right, harness at the rope */}
+              <path d="M-18 1 L-6 0 L-6 4 L-18 4.6 Z" fill={HX} />
+              <path d="M-19 0 L-17 -2 L-16 1 Z" fill={HX} />
+              <path d="M-7 -1 Q2 -3 9 -1 L9 5 Q2 6.6 -7 5 Z" fill={HX} />
+              <path d="M-3 -1.4 L-3 5.6 M3 -1.6 L3 5.8" stroke="#e8c27a" strokeWidth="0.6" />
+              <circle cx="13" cy="2" r="3.4" fill={HX} />
+              <path d="M10 -1.6 L17 -2.6 L18.6 0.4 L16 1 L15.4 -1 Z" fill={HX} />
+              <path d="M16.6 -2.6 L19.2 -0.4" stroke="#e8c27a" strokeWidth="0.5" />
+              {/* arms reaching down: one with the flashlight */}
+              <path d="M6 4 L9 9" stroke={HX} strokeWidth="2" strokeLinecap="round" />
+              <rect x="8" y="8" width="2.4" height="3.6" rx="0.6" fill="#8a93a6" transform="rotate(-20 9 9)" />
+              <g>
+                <animateTransform attributeName="transform" type="rotate" values="0 2 4;0 2 4;20 2 4;20 2 4;0 2 4" keyTimes="0;0.6;0.64;0.88;1" dur={`${D}s`} repeatCount="indefinite" />
+                <path d="M2 4 L2 12" stroke={HX} strokeWidth="2" strokeLinecap="round" />
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>
+      <HeistCorners />
+    </g>
+  );
+}
+
+/** Full Moon Job: the full moon is a giant vault. The Don, up a ladder from the rooftops, turns its dial left, right and
+ *  left as its three lamps go green. The bolts slide back, the moon swings open on its hinge and gold spills over the
+ *  city, while a searchlight sweeps the sky looking for him. Then the moon shuts and he starts again. */
+function FullMoonScene() {
+  const D = 12, cx = 80, cy = 58, R = 38;
+  const coins = Array.from({ length: 14 }, (_, k) => ({ x: 68 + ((k * 7) % 22), y: 72, dx: ((k * 23) % 90) - 50, dy: 110, d: 1.6 + (k % 4) * 0.3, b: k * 0.27 }));
+  const studs = Array.from({ length: 12 }, (_, k) => k * 30);
+  return (
+    <g>
+      <defs>
+        <linearGradient id="fj-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#060918" /><stop offset="0.7" stopColor="#1c2a55" /><stop offset="1" stopColor="#3a2a4a" /></linearGradient>
+        <radialGradient id="fj-moon" cx="40%" cy="35%" r="70%"><stop offset="0" stopColor="#ffffff" /><stop offset="0.6" stopColor="#dfe6f2" /><stop offset="1" stopColor="#9aa7bc" /></radialGradient>
+        <radialGradient id="fj-in" cx="50%" cy="60%" r="60%"><stop offset="0" stopColor="#ffe9a8" /><stop offset="0.5" stopColor="#c9902a" /><stop offset="1" stopColor="#2a1a06" /></radialGradient>
+        <linearGradient id="fj-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fffbea" /><stop offset="0.5" stopColor="#e8c27a" /><stop offset="1" stopColor="#7a4a10" /></linearGradient>
+        <linearGradient id="fj-search" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#fff6dc" stopOpacity="0.35" /><stop offset="1" stopColor="#fff6dc" stopOpacity="0" /></linearGradient>
+        <clipPath id="fj-c"><circle cx={cx} cy={cy} r={R - 3} /></clipPath>
+      </defs>
+      <rect x="-10" y="-10" width="160" height="190" fill="url(#fj-sky)" />
+      {Array.from({ length: 14 }, (_, k) => <circle key={k} cx={(k * 37 + 6) % 140} cy={(k * 19 + 5) % 70} r={k % 3 ? 0.4 : 0.7} fill="#cfe0ff" opacity="0.7" />)}
+
+      {/* the searchlight sweeping the sky */}
+      <g transform="translate(122 150)">
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="-50;-10;-50" dur="7s" repeatCount="indefinite" />
+          <path d="M0 0 L-12 -150 L12 -150 Z" fill="url(#fj-search)" />
+        </g>
+      </g>
+
+      {/* inside the vault: heaps of gold */}
+      <circle cx={cx} cy={cy} r={R - 3} fill="url(#fj-in)" />
+      <g clipPath="url(#fj-c)">
+        <path d={`M${cx - 40} ${cy + 40} L${cx - 40} ${cy + 18} Q${cx - 26} ${cy + 6} ${cx - 14} ${cy + 14} Q${cx - 2} ${cy + 2} ${cx + 10} ${cy + 12} Q${cx + 24} ${cy + 4} ${cx + 40} ${cy + 16} L${cx + 40} ${cy + 40} Z`} fill="url(#fj-gold)" />
+        {Array.from({ length: 16 }, (_, k) => <ellipse key={k} cx={cx - 30 + ((k * 13) % 60)} cy={cy + 16 + ((k * 7) % 14)} rx="2.6" ry="1.4" fill="#fff2c4" stroke="#8a5a14" strokeWidth="0.3" />)}
+        {[[-20, 8], [-12, 4], [14, 6]].map(([x, y], k) => <path key={k} d={`M${cx + x} ${cy + y} l8 0 l2 -3 l-8 0 Z M${cx + x} ${cy + y} l0 3 l8 0 l0 -3`} fill="#e8c27a" stroke="#7a4a10" strokeWidth="0.4" />)}
+        <path d={`M${cx + 2} ${cy - 2} l3 -4 l3 4 l-3 5 Z`} fill="#9fd8ff" stroke="#ffffff" strokeWidth="0.3" />
+        {[0, 1, 2, 3].map((k) => <path key={k} d="M0 -2.4 L0.6 -0.6 L2.4 0 L0.6 0.6 L0 2.4 L-0.6 0.6 L-2.4 0 L-0.6 -0.6 Z" transform={`translate(${cx - 16 + k * 11} ${cy + 6 + (k % 2) * 6})`} fill="#ffffff"><animate attributeName="opacity" values="0;1;0" dur="1.2s" begin={`${-k * 0.3}s`} repeatCount="indefinite" /></path>)}
+      </g>
+
+      {/* the moon itself is the vault door, hinged at the right */}
+      <g transform={`translate(${cx + R} ${cy})`}>
+        <g>
+          <animateTransform attributeName="transform" type="scale" values="1 1;1 1;0.14 1;0.14 1;1 1;1 1" keyTimes="0;0.54;0.62;0.86;0.93;1" dur={`${D}s`} repeatCount="indefinite" />
+          <g transform={`translate(${-R} 0)`}>
+            <circle r={R} fill="url(#fj-moon)" stroke="#6c7a90" strokeWidth="1" />
+            <circle r={R - 5} fill="none" stroke="#9aa7bc" strokeWidth="0.8" />
+            <circle r={R - 14} fill="none" stroke="#b8c2d4" strokeWidth="0.6" />
+            <circle cx="-14" cy="-16" r="5" fill="#c8d0de" /><circle cx="14" cy="10" r="7" fill="#c8d0de" /><circle cx="12" cy="-18" r="3" fill="#c8d0de" /><circle cx="-6" cy="22" r="3.6" fill="#c8d0de" />
+            {/* bolts round the rim: they slide back before it opens */}
+            {studs.map((a) => (
+              <g key={a} transform={`rotate(${a})`}>
+                <rect x={R - 7} y="-1.6" width="6" height="3.2" rx="1" fill="#eef3fa" stroke="#6c7a90" strokeWidth="0.4">
+                  <animate attributeName="x" values={`${R - 7};${R - 7};${R - 12};${R - 12};${R - 7};${R - 7}`} keyTimes="0;0.46;0.52;0.9;0.95;1" dur={`${D}s`} repeatCount="indefinite" />
+                </rect>
+              </g>
+            ))}
+            {/* three lamps across the top */}
+            {[-8, 0, 8].map((x, k) => (
+              <g key={x}>
+                <circle cx={x} cy={-R + 11} r="2.4" fill="#2a2f3c" />
+                <circle cx={x} cy={-R + 11} r="1.6" fill="#ff2a4a"><animate attributeName="fill" values="#ff2a4a;#46f08a;#ff2a4a" keyTimes={`0;${[0.14, 0.28, 0.42][k]};0.95`} calcMode="discrete" dur={`${D}s`} repeatCount="indefinite" /></circle>
+              </g>
+            ))}
+            {/* the dial, low on the left, where the Don can reach it */}
+            <g transform="translate(-20 18)">
+              <circle r="9" fill="#2a3152" stroke="#eef3fa" strokeWidth="1.2" />
+              <path d="M0 -11.6 L1.6 -9.4 L-1.6 -9.4 Z" fill="#ff2a4a" />
+              <g>
+                <animateTransform attributeName="transform" type="rotate" values="0;-150;-150;110;110;-50;-50;0;0" keyTimes="0;0.12;0.16;0.26;0.3;0.4;0.9;0.97;1" dur={`${D}s`} repeatCount="indefinite" />
+                {Array.from({ length: 8 }, (_, k) => <circle key={k} cx={Math.cos((k * Math.PI) / 4) * 5.6} cy={Math.sin((k * Math.PI) / 4) * 5.6} r="1.2" fill={k % 2 ? '#eaf4ff' : '#9fd8ff'} />)}
+                <circle r="2.4" fill="#eef3fa" /><rect x="-0.4" y="-2.2" width="0.8" height="2" fill="#2a3152" />
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>
+      {/* the hinges */}
+      {[-18, 18].map((y) => <rect key={y} x={cx + R - 2} y={cy + y - 5} width="6" height="10" rx="1.6" fill="#8d9ab0" stroke="#3a4558" strokeWidth="0.5" />)}
+
+      {/* gold spilling over the city */}
+      <g>
+        <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.58;0.6;0.84;0.88;1" dur={`${D}s`} repeatCount="indefinite" />
+        {coins.map((c, k) => <HeistCoin key={k} {...c} />)}
+      </g>
+
+      {/* the city below */}
+      <path d="M-10 132 L4 132 L4 118 L16 118 L16 126 L30 126 L30 110 L38 104 L46 110 L46 130 L60 130 L60 120 L74 120 L74 134 L88 134 L88 114 L100 114 L100 124 L112 124 L112 106 L126 106 L126 128 L150 128 L150 180 L-10 180 Z" fill="#0a0d1c" />
+      {Array.from({ length: 18 }, (_, k) => {
+        const xs = [7, 10, 19, 23, 33, 36, 40, 50, 54, 64, 68, 79, 91, 95, 103, 115, 119, 130];
+        const ys = [122, 128, 130, 134, 114, 120, 126, 134, 140, 124, 130, 138, 118, 126, 128, 110, 116, 132];
+        return <rect key={k} x={xs[k]} y={ys[k]} width="2" height="2.4" fill="#ffd27a"><animate attributeName="opacity" values="1;0.2;1" dur={`${3 + (k % 5)}s`} begin={`${-k * 0.7}s`} repeatCount="indefinite" /></rect>;
+      })}
+
+      {/* the ladder from the roof, and the Don at the top */}
+      <g stroke="#3a2a14" strokeWidth="1.4" strokeLinecap="round">
+        <line x1="20" y1="130" x2="44" y2="84" /><line x1="28" y1="132" x2="52" y2="86" />
+        {[0, 1, 2, 3, 4, 5].map((k) => <line key={k} x1={22 + k * 4} y1={126 - k * 8} x2={30 + k * 4} y2={128 - k * 8} strokeWidth="1" />)}
+      </g>
+      <g transform="translate(46 92)">
+        {/* body and hat */}
+        <path d="M-5 0 L-4 -16 Q0 -19 4 -16 L5 0 Z" fill={HX} />
+        <path d="M-4 0 L-3 8 M3 0 L4 8" stroke={HX} strokeWidth="2" />
+        <circle cy="-21" r="3.8" fill={HX} />
+        <path d="M-7 -23 L7 -23 L4.6 -24.4 L4 -28 L-4 -28 L-4.6 -24.4 Z" fill={HX} />
+        <path d="M-4 -24.6 L4 -24.6" stroke="#e8c27a" strokeWidth="0.6" />
+        {/* the arm on the dial, turning with it; both arms up when it opens */}
+        <g>
+          <animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.56;0.58;0.88;0.9" dur={`${D}s`} repeatCount="indefinite" />
+          <g>
+            <animateTransform attributeName="transform" type="rotate" values="0 3 -14;-8 3 -14;0 3 -14;8 3 -14;0 3 -14" dur="0.9s" repeatCount="indefinite" />
+            <path d="M3 -14 L12 -14" stroke={HX} strokeWidth="2" strokeLinecap="round" />
+          </g>
+          <path d="M-3 -14 L-4 -4" stroke={HX} strokeWidth="2" strokeLinecap="round" />
+        </g>
+        <g opacity="0">
+          <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.56;0.58;0.88;0.9" dur={`${D}s`} repeatCount="indefinite" />
+          <path d="M3 -14 L8 -24 M-3 -14 L-8 -24" stroke={HX} strokeWidth="2" strokeLinecap="round" />
+        </g>
+      </g>
+      <HeistCorners />
+    </g>
+  );
+}
+
 const SCENES: Record<string, { title: string; tag: string; cute?: boolean; el: JSX.Element }> = {
+  moonlit: { title: 'Moonlight Drop', tag: 'Sovereign', el: <MoonlitScene /> },
+  fullmoon: { title: 'Full Moon Job', tag: 'Sovereign', el: <FullMoonScene /> },
   cigar: { title: 'Cigar Lounge', tag: 'Legendary', el: <CigarScene /> },
   lantern: { title: 'Lantern Night', tag: 'Legendary', el: <LanternScene /> },
   bullets: { title: 'Bullet holes', tag: 'Epic', el: <BulletScene /> },
