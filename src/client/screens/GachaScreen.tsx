@@ -42,6 +42,7 @@ import { Still } from '../components/Still';
 import { CardPack, CocoonHatch } from '../components/WishOpeners';
 import { PhotoBooth } from '../components/PhotoBooth';
 import { GiltEdge, SovereignCelebration, SovereignHalo, SovereignText } from '../components/SovereignFx';
+import { PassRewardHost, showPassReward } from '../components/PassRewardFx';
 
 const ORDER: Rarity[] = RARITY_ORDER;
 const KIND_COLOR: Record<FateKind, string> = { enhanced: '#d9c6ff', standard: '#a8d4ff', moon: '#c6d6ff', lup: '#ffc27a', dusk: '#c9a8ff', ink: '#7fe0cf', lamp: '#ffd27a', luna: '#cfe3ff' };
@@ -952,6 +953,10 @@ function PassReward({ r, size = 40 }: { r: PassRewardT; size?: number }) {
   if (r.shards) return <ShardIcon size={size * 0.9} />;
   return <StardustIcon size={size} />;
 }
+const isSovereign = (r: PassRewardT) => !!r.item && itemById(r.item)?.rarity === 'sovereign';
+/** the reward claim scene: one per pass screen */
+const PASS_FX_WORDS = () => ({ tap: t('tap to continue'), got: t('Loot secured'), sovereign: 'Sovereign', finale: t('The heist is done'), finaleSub: t('the vault is open'), level: (n: number) => t('Level {n}', { n }) });
+function passFxSound(k: 'loot' | 'sovereign' | 'finale') { if (k === 'loot') sfx.reveal(); else sfx.wishFanfare(k === 'finale' ? 4 : 3); }
 /** the words under a reward: the item's name, or the amounts */
 function passLabel(r: PassRewardT) {
   const f = r.item ? itemById(r.item) : undefined;
@@ -978,7 +983,8 @@ function PassTile({ track, n, r }: { track: Track; n: number; r: PassRewardT }) 
   const sov = f?.rarity === 'sovereign';
   const go = () => {
     if (!ready) { if (locked) { sfx.error(); toast(t('Unlock Premium to claim this.'), 'warn'); } return; }
-    if (claimLevel(track, n)) { sfx.reveal(); toast(t('Claimed: {what}', { what: passLabel(r) }), 'success'); }
+    const got = claimLevel(track, n);
+    if (got) showPassReward([{ r: got, premium: track === 'premium', level: n, sovereign: isSovereign(got) }]);
   };
   return (
     <motion.button type="button" data-pass-tile={`${track}-${n}`} whileTap={ready ? { scale: 0.94 } : undefined} onClick={go}
@@ -1143,6 +1149,7 @@ function BattlePass() {
   );
   return (
     <div data-battle-pass className="mt-3 flex flex-col gap-3">
+      <PassRewardHost<PassRewardT> art={(r, size) => <PassReward r={r} size={size} />} label={passLabel} words={PASS_FX_WORDS()} onSound={passFxSound} />
       <AnimatePresence>{party !== null && <SovereignCelebration plus={party} hero={<Preview frame={itemById('bp1-crown')} size={150} />} title={party ? 'Premium+' : 'Premium'} sub={t('Sovereign unlocked')} tapText={t('tap to continue')} onDone={() => setParty(null)} />}</AnimatePresence>
       {/* the hero: on Premium it turns to gold */}
       <div className={`relative overflow-hidden rounded-[18px] p-4 sm:p-5 ${s.premium ? '' : 'border'}`} style={{ borderColor: 'rgba(159,216,255,0.22)', background: s.premium ? undefined : 'radial-gradient(55% 80% at 88% 20%, rgba(159,216,255,0.2), transparent 70%), radial-gradient(40% 60% at 10% 100%, rgba(232,194,122,0.1), transparent 70%), linear-gradient(160deg, #141a30, #0e0d12 70%)', boxShadow: s.premium ? '0 0 36px rgba(242,207,126,0.25)' : undefined }}>
@@ -1174,7 +1181,7 @@ function BattlePass() {
           </div>
         </div>
         <div className="relative mt-4 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-          {waiting > 0 && <motion.button type="button" data-pass-claim-all whileTap={{ scale: 0.95 }} onClick={() => { const n = claimAll(); if (n) { sfx.reveal(); toast(t('Claimed {n} rewards', { n }), 'success'); } }} className={`${btn} sov-sheen`} style={{ background: `linear-gradient(180deg, #f3d79c, #c99a4e)`, color: '#1c1408' }}>{t('Claim all rewards')} ({waiting})</motion.button>}
+          {waiting > 0 && <motion.button type="button" data-pass-claim-all whileTap={{ scale: 0.95 }} onClick={() => { const got: { r: PassRewardT; track: Track; level: number }[] = []; if (claimAll(got)) showPassReward(got.map((h) => ({ r: h.r, premium: h.track === 'premium', level: h.level, sovereign: isSovereign(h.r) }))); }} className={`${btn} sov-sheen`} style={{ background: `linear-gradient(180deg, #f3d79c, #c99a4e)`, color: '#1c1408' }}>{t('Claim all rewards')} ({waiting})</motion.button>}
           {open && level < PASS_LEVELS && <motion.button type="button" data-pass-level-up whileTap={{ scale: 0.95 }} onClick={oneLevel} className={`${btn} flex items-center gap-1.5 text-white/80`} style={{ background: IOS.fill2 }}>{t('+1 level')} · <MoonstoneIcon size={14} />{LEVEL_PRICE}</motion.button>}
           <span className="flex items-center gap-1.5 text-[12px] tabular-nums text-white/50"><MoonstoneIcon size={13} />{num(w.moonstones)}</span>
         </div>

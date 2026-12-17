@@ -268,17 +268,22 @@ export function claimLevel(track: Track, n: number): PassReward | null {
 }
 export const bonusWaiting = () => { const s = passState(); return Math.max(0, passLevel(s.xp).bonusEarned - s.bonus); };
 /** Everything waiting: every reached level on both tracks (premium only if bought) and the bonus levels. */
-export function claimAll(): number {
+export function claimAll(out?: { r: PassReward; track: Track; level: number }[]): number {
   let n = 0;
   const { level } = passLevel();
   for (let i = 1; i <= level; i++) {
-    if (claimLevel('free', i)) n++;
-    if (claimLevel('premium', i)) n++;
+    for (const track of ['free', 'premium'] as const) {
+      const r = claimLevel(track, i);
+      if (r) { n++; out?.push({ r, track, level: i }); }
+    }
   }
   const extra = bonusWaiting();
   if (extra > 0) {
     const s = passState();
-    for (let k = 0; k < extra; k++) { give(BONUS_FREE); if (s.premium) give(BONUS_PREMIUM); }
+    for (let k = 0; k < extra; k++) {
+      give(BONUS_FREE); out?.push({ r: BONUS_FREE, track: 'free', level: PASS_LEVELS + s.bonus + k + 1 });
+      if (s.premium) { give(BONUS_PREMIUM); out?.push({ r: BONUS_PREMIUM, track: 'premium', level: PASS_LEVELS + s.bonus + k + 1 }); }
+    }
     save({ ...passState(), bonus: s.bonus + extra });
     n += extra;
   }
