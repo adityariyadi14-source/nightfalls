@@ -434,3 +434,90 @@ describe('skins count from the day their banner opens', async () => {
     expect(collectibleFrames(at(2030, 1, 1)).some((f) => isEventTier(f.rarity))).toBe(false);
   });
 });
+
+describe('Frame banners from 28 January: Midnight Express, Witching Hour, Ribbon & Lace Encore (2 weeks); Love Letter, Rainy Window, Galaxy Rift Encore (21 days)', () => {
+  const at = (s: string) => Date.parse(s);
+  const rngOf = (s: number) => { let seed = s; return () => ((seed = (seed * 16807) % 2147483647) / 2147483647); };
+  it('open on schedule from Jakarta midnight, each slot chaining on', async () => {
+    const { BANNERS, bannerOpen } = await import('./cosmetics');
+    const b = (id: string) => BANNERS.find((x) => x.id === id)!;
+    const runs: [string, string, string, string][] = [
+      ['express', 'fortnight', '2027-01-28', '2027-02-11'],
+      ['witching', 'fortnight', '2027-02-11', '2027-02-25'],
+      ['charm2', 'fortnight', '2027-02-25', '2027-03-11'],
+      ['love', 'triweek', '2027-01-28', '2027-02-18'],
+      ['rainy', 'triweek', '2027-02-18', '2027-03-11'],
+      ['galaxy2', 'triweek', '2027-03-11', '2027-04-01'],
+    ];
+    for (const [id, track, start, end] of runs) {
+      expect(b(id).track).toBe(track);
+      expect(bannerOpen(b(id), at(`${start}T00:00:00+07:00`) - 60_000)).toBe(false);
+      expect(bannerOpen(b(id), at(`${start}T00:00:00+07:00`))).toBe(true);
+      expect(bannerOpen(b(id), at(`${end}T00:00:00+07:00`) - 60_000)).toBe(true);
+      expect(bannerOpen(b(id), at(`${end}T00:00:00+07:00`))).toBe(false);
+    }
+    expect(b('charm2').encore && b('galaxy2').encore).toBe(true);
+  });
+  it('a 2-week banner gives any of its three Mythicals on a won 50/50', async () => {
+    const cases: [string, string, string[]][] = [
+      ['express', '2027-02-01', ['exp-clock', 'exp-loco', 'exp-ticket']],
+      ['witching', '2027-02-15', ['witch-ball', 'witch-cauldron', 'witch-stone']],
+      ['charm2', '2027-03-01', ['charm-kitten', 'charm-lace', 'charm-teddy']],
+    ];
+    for (const [id, day, myths] of cases) {
+      vi.useFakeTimers({ now: at(`${day}T12:00:00+07:00`), toFake: ['Date'] });
+      try {
+        setPrefs({ fates: 1000000, owned: [], pity: 0, mythicPity: 0, mythicGuaranteed: false, mythicTargets: { [id]: myths[0] } } as any);
+        const rng = rngOf(13);
+        const all = Array.from({ length: 600 }, () => pull(10, id as any, rng)!).flat();
+        expect(all.every((r) => slotOf(r.frame) === 'frame')).toBe(true);
+        const won = new Set(all.filter((r) => r.frame.rarity === 'mythical' && !r.lost).map((r) => r.frame.id));
+        expect([...won].sort()).toEqual(myths);
+      } finally { vi.useRealTimers(); }
+    }
+  });
+  it('a 21-day banner gives the picked Mythical on a won 50/50, the new encore Mythical included', async () => {
+    const cases: [string, string, string][] = [
+      ['love', '2027-02-01', 'love-letter'],
+      ['rainy', '2027-02-25', 'rain-umbrella'],
+      ['galaxy2', '2027-03-15', 'galaxy-nova'],
+    ];
+    for (const [id, day, pick] of cases) {
+      vi.useFakeTimers({ now: at(`${day}T12:00:00+07:00`), toFake: ['Date'] });
+      try {
+        setPrefs({ fates: 1000000, owned: [], pity: 0, mythicPity: 0, mythicGuaranteed: false, mythicTargets: { [id]: pick } } as any);
+        const rng = rngOf(17);
+        const a = Array.from({ length: 300 }, () => pull(10, id as any, rng)!).flat().filter((r) => r.frame.rarity === 'mythical' && !r.lost);
+        expect(a.length).toBeGreaterThan(0);
+        expect(a.every((r) => r.frame.id === pick)).toBe(true);
+      } finally { vi.useRealTimers(); }
+    }
+  });
+  it('the encores drop their new Legendaries, and none of the new skins drop on the standard banner', async () => {
+    vi.useFakeTimers({ now: at('2027-03-08T12:00:00+07:00'), toFake: ['Date'] });
+    try {
+      setPrefs({ fates: 1000000, owned: [], pity: 0, mythicPity: 0, mythicGuaranteed: false, mythicTargets: {} } as any);
+      const rng = rngOf(23);
+      const charm = Array.from({ length: 400 }, () => pull(10, 'charm2' as any, rng)!).flat();
+      for (const id of ['charm-cherry', 'charm-polka', 'charm-daisy']) expect(charm.some((r) => r.frame.id === id)).toBe(true);
+      setPrefs({ stdFates: 100000 } as any);
+      const std = Array.from({ length: 300 }, () => pull(10, 'standard', rng)!).flat();
+      expect(std.some((r) => /^(exp|witch|love|rain)-|^charm-(teddy|cherry|polka|daisy)$|^galaxy-(nova|asteroid|wormhole)$/.test(r.frame.id))).toBe(false);
+    } finally { vi.useRealTimers(); }
+    vi.useFakeTimers({ now: at('2027-03-20T12:00:00+07:00'), toFake: ['Date'] });
+    try {
+      setPrefs({ fates: 1000000, owned: [], pity: 0, mythicPity: 0, mythicGuaranteed: false, mythicTargets: { galaxy2: 'galaxy' } } as any);
+      const rng = rngOf(29);
+      const gal = Array.from({ length: 400 }, () => pull(10, 'galaxy2' as any, rng)!).flat();
+      for (const id of ['galaxy-asteroid', 'galaxy-wormhole', 'eclipse']) expect(gal.some((r) => r.frame.id === id)).toBe(true);
+    } finally { vi.useRealTimers(); }
+  });
+  it('old skins keep their release date; only the new encore skins date from the encore', async () => {
+    const { releasedAt } = await import('./cosmetics');
+    expect(releasedAt('charm-kitten')).toBe(0);
+    expect(releasedAt('galaxy')).toBe(0);
+    expect(releasedAt('charm-teddy')).toBe(at('2027-02-25T00:00:00+07:00'));
+    expect(releasedAt('galaxy-nova')).toBe(at('2027-03-11T00:00:00+07:00'));
+    expect(releasedAt('exp-loco')).toBe(at('2027-01-28T00:00:00+07:00'));
+  });
+});
