@@ -522,6 +522,51 @@ describe('Frame banners from 28 January: Midnight Express, Witching Hour, Ribbon
   });
 });
 
+describe('Sky Voyage and Dandelion Breeze: the Luna banners after Blood Moon', () => {
+  const at = (s: string) => Date.parse(s);
+  it('run 21 days each from Jakarta midnight: 22 February–15 March, then 15 March–5 April 2027', async () => {
+    const { BANNERS, bannerOpen, fateFor, WISH_GAMES } = await import('./cosmetics');
+    const b = (id: string) => BANNERS.find((x) => x.id === id)!;
+    expect(bannerOpen(b('sky'), at('2027-02-21T23:59:00+07:00'))).toBe(false);
+    expect(bannerOpen(b('sky'), at('2027-02-22T00:00:00+07:00'))).toBe(true);
+    expect(bannerOpen(b('sky'), at('2027-03-14T23:59:00+07:00'))).toBe(true);
+    expect(bannerOpen(b('dandelion'), at('2027-03-14T23:59:00+07:00'))).toBe(false);
+    expect(bannerOpen(b('sky'), at('2027-03-15T00:00:00+07:00'))).toBe(false);
+    expect(bannerOpen(b('dandelion'), at('2027-03-15T00:00:00+07:00'))).toBe(true);
+    expect(bannerOpen(b('dandelion'), at('2027-04-04T23:59:00+07:00'))).toBe(true);
+    expect(bannerOpen(b('dandelion'), at('2027-04-05T00:00:00+07:00'))).toBe(false);
+    expect(fateFor('sky')).toBe('luna');
+    expect(fateFor('dandelion')).toBe('luna');
+    const dc = WISH_GAMES.find((g) => g.id === 'dc')!.banners;
+    expect(dc).toContain('sky');
+    expect(dc).toContain('dandelion');
+  });
+  it('each has two Mythicals, two Legendaries and four Epics, every one a new shape (no moth wings)', async () => {
+    const { BANNERS } = await import('./cosmetics');
+    const shapes = new Set<string>();
+    for (const id of ['sky', 'dandelion']) {
+      const f = BANNERS.find((x) => x.id === id)!.featured.map((k) => itemById(k)!);
+      expect(f.map((x) => x.rarity)).toEqual(['mythical', 'mythical', 'legendary', 'legendary', 'epic', 'epic', 'epic', 'epic']);
+      for (const x of f) { expect(x.moth?.shape).toBeTruthy(); shapes.add(x.moth!.shape!); }
+    }
+    expect([...shapes].sort()).toEqual(['balloon', 'bloom', 'cloud', 'dandelion', 'humming', 'kite', 'ladybug', 'pinwheel', 'tulip', 'zeppelin']);
+  });
+  it('a won 50/50 is one of the banner\'s own two Mythicals, and only Luna skins drop', async () => {
+    const { pull } = await import('./cosmetics');
+    for (const [id, when, myths] of [['sky', '2027-02-25T12:00:00+07:00', ['moth-balloon', 'moth-kite']], ['dandelion', '2027-03-20T12:00:00+07:00', ['moth-dandelion', 'moth-humming']]] as const) {
+      let seed = 21;
+      const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      setPrefs({ lunaShards: 1000000, owned: [], pity: 0, mythicPity: 0, mythicGuaranteed: false, bannerPity: {}, cloudUid: undefined, luckyAt: undefined, luckyDone: undefined } as any);
+      const { vi } = await import('vitest');
+      vi.useFakeTimers({ now: at(when), toFake: ['Date'] });
+      let got;
+      try { got = Array.from({ length: 400 }, () => pull(10, id as any, rng)!).flat(); } finally { vi.useRealTimers(); }
+      expect(got.every((r) => slotOf(r.frame) === 'moth')).toBe(true);
+      expect([...new Set(got.filter((r) => r.frame.rarity === 'mythical' && !r.lost).map((r) => r.frame.id))].sort()).toEqual([...myths]);
+    }
+  });
+});
+
 describe('never more than 4 limited banners at once in 2027, even while Lantern Night and Ramadan Nights overlap', () => {
   it('counts every limited banner (any game) at every start and end', async () => {
     const { BANNERS, bannerOpen } = await import('./cosmetics');

@@ -22,3 +22,19 @@ describe('battle-pass Lunas in the game', () => {
     for (const fx of ['thief', 'kitsune', 'token', 'robo']) expect(renderToStaticMarkup(<PassMoonArt fx={fx} size={100} />)).toContain('<svg');
   });
 });
+
+describe('the Sky Voyage and Dandelion Breeze Mythicals in the game', () => {
+  const MYTH = ['moth-balloon', 'moth-kite', 'moth-dandelion', 'moth-humming'];
+  it('pull faces for every mood, take a pose of their own while climbing and dress the moon', async () => {
+    const { hasMoodFx } = await import('./PassLunaFx');
+    for (const id of MYTH) {
+      const s = itemById(id)!.moth!;
+      expect(hasMoodFx(s)).toBe(true);
+      expect(hasPassFx(s)).toBe(false);
+      const calm = renderToStaticMarkup(<Luna skin={s} size={100} />);
+      for (const mood of ['miss', 'hurry', 'lost', 'late'] as const) expect(renderToStaticMarkup(<Luna skin={s} size={100} mood={mood} />)).not.toBe(calm);
+      expect(renderToStaticMarkup(<Luna skin={s} size={100} flying rising />)).not.toBe(renderToStaticMarkup(<Luna skin={s} size={100} flying />));
+      expect(renderToStaticMarkup(<PassMoonArt fx={s.fx!} size={100} />)).toContain('<path');
+    }
+  });
+});
