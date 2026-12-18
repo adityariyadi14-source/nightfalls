@@ -28,7 +28,7 @@ export interface FrameDef {
   /** a small ornament on top (emoji or text) */
   crown?: string;
   /** Mythicals are drawn as full illustrations instead of a ring */
-  art?: 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles' | 'sun' | 'xcane' | 'xdeer' | 'xglobe' | 'xginger' | 'xsanta' | 'aurora' | 'polarstar' | 'snowfox' | 'icecrown' | 'frostfern' | 'glacier' | 'snowdrift' | 'pinefrost' | 'midnight' | 'mintaurora' | 'nyfireworks' | 'nymidnight' | 'nytoast' | 'nebulabloom' | 'clockmoon' | 'cometcrown' | 'comettail' | 'starfall' | 'moonlace' | 'starlitdots' | 'moonstone' | 'smokering' | 'jellyqueen' | 'angler' | 'biolum' | 'sunkenpearl' | 'kraken' | 'bubblering' | 'coral' | 'deepblue' | 'blackswan' | 'koipond' | 'sakurastorm' | 'velvetrose' | 'goldfeather' | 'jadevine' | 'ivyvine' | 'pearlstring' | 'oceanwave' | 'midcarnival' | 'stainedglass' | 'thundercrown' | 'neonnoir' | 'obsidian' | 'ferris' | 'pixelborder' | 'candystripe' | 'copperwire' | 'crimsoneclipse' | 'masqmask' | 'operacurtain' | 'silvermask' | 'rubyveil' | 'blackfeather' | 'goldfiligree' | 'velvetribbon' | 'lnydragon' | 'lnysky' | 'lnymoon' | 'lnypaper' | 'lnyfirecracker' | 'lnyplum' | 'lnycoin' | 'lnyknot' | 'lnysilk' | 'bpcrescent' | 'bptide' | 'bpcrown';
+  art?: 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles' | 'sun' | 'xcane' | 'xdeer' | 'xglobe' | 'xginger' | 'xsanta' | 'aurora' | 'polarstar' | 'snowfox' | 'icecrown' | 'frostfern' | 'glacier' | 'snowdrift' | 'pinefrost' | 'midnight' | 'mintaurora' | 'nyfireworks' | 'nymidnight' | 'nytoast' | 'nebulabloom' | 'clockmoon' | 'cometcrown' | 'comettail' | 'starfall' | 'moonlace' | 'starlitdots' | 'moonstone' | 'smokering' | 'jellyqueen' | 'angler' | 'biolum' | 'sunkenpearl' | 'kraken' | 'bubblering' | 'coral' | 'deepblue' | 'blackswan' | 'koipond' | 'sakurastorm' | 'velvetrose' | 'goldfeather' | 'jadevine' | 'ivyvine' | 'pearlstring' | 'oceanwave' | 'midcarnival' | 'stainedglass' | 'thundercrown' | 'neonnoir' | 'obsidian' | 'ferris' | 'pixelborder' | 'candystripe' | 'copperwire' | 'crimsoneclipse' | 'masqmask' | 'operacurtain' | 'silvermask' | 'rubyveil' | 'blackfeather' | 'goldfiligree' | 'velvetribbon' | 'lnydragon' | 'lnysky' | 'lnymoon' | 'lnypaper' | 'lnyfirecracker' | 'lnyplum' | 'lnycoin' | 'lnyknot' | 'lnysilk' | 'bpcrescent' | 'bptide' | 'bpcrown' | 'cupidarrow' | 'sealedletter' | 'petalrain' | 'lovebirds' | 'candyhearts' | 'heartstitch' | 'kissmark' | 'lovenote' | 'locomotive' | 'goldticket' | 'stationclock' | 'raillantern' | 'signallights' | 'starlitrails' | 'ticketpunch' | 'brassrivets' | 'steampuff' | 'cauldron' | 'crystalball' | 'philstone' | 'blackcat' | 'broomstick' | 'spellbook' | 'potions' | 'runecircle' | 'toadstools' | 'raindrop' | 'umbrella' | 'ripples' | 'paperboat' | 'windowfog' | 'drizzle' | 'greysky' | 'snailtrail' | 'teddy' | 'cherrybow' | 'polkaheart' | 'daisychain' | 'supernova' | 'asteroids' | 'wormhole';
   /** the photo inside is cut round to match a round frame */
   round?: boolean;
   /** which banner a Mythical belongs to */
@@ -119,7 +119,7 @@ export const RARITY_GRADIENT: Partial<Record<Rarity, string>> = { mythical: MYTH
 export const RARITY_ORDER: Rarity[] = ['common', 'rare', 'epic', 'legendary', 'mythical', 'special', 'eternal', 'celestial', 'sovereign'];
 
 // ------------------------------------------------------------------ banners
-export type BannerId = 'standard' | 'limited' | 'observatory' | 'abyss' | 'swan' | 'carnival' | 'masquerade' | 'lantern' | 'moon' | 'lup' | 'xmas' | 'charm' | 'dusk' | 'ink' | 'lamp' | 'luna' | 'vigil' | 'oath' | 'dream' | 'sweet' | 'sticker' | 'aurora' | 'sunkiss' | 'aether' | 'ocean' | 'bloodmoon';
+export type BannerId = 'standard' | 'limited' | 'observatory' | 'abyss' | 'swan' | 'carnival' | 'masquerade' | 'lantern' | 'moon' | 'lup' | 'xmas' | 'charm' | 'dusk' | 'ink' | 'lamp' | 'luna' | 'vigil' | 'oath' | 'dream' | 'sweet' | 'sticker' | 'aurora' | 'sunkiss' | 'aether' | 'ocean' | 'bloodmoon' | 'love' | 'express' | 'witching' | 'rainy' | 'charm2' | 'galaxy2';
 export interface Banner {
   id: BannerId;
   /** what it drops: avatar frames, Mafia role cards, or Undercover polaroids */
@@ -137,6 +137,8 @@ export interface Banner {
   startsAt?: number;
   /** the frame rotation: a 2-week banner (three Mythicals, no pick) or a 21-day one (one or two, pick yours) */
   track?: 'fortnight' | 'triweek';
+  /** a banner that comes back with its old frames and a few new ones */
+  encore?: boolean;
   featured: string[];
 }
 /** Galaxy Rift runs for 24 days: 27 Nov to 21 Dec 2026 (ends at midnight, Jakarta time). */
@@ -178,6 +180,20 @@ export const CARNIVAL_STARTS = WIB(2027, 1, 14);
 export const CARNIVAL_ENDS = WIB(2027, 1, 28);
 export const MASQUERADE_STARTS = WIB(2027, 1, 7);
 export const MASQUERADE_ENDS = WIB(2027, 1, 28);
+/** After them: Midnight Express then Witching Hour on the 2-week track, Love Letter then Rainy Window on the 21-day
+ *  track, then two banners come back: Ribbon & Lace Encore (2 weeks) and Galaxy Rift Encore (21 days). */
+export const EXPRESS_STARTS = WIB(2027, 1, 28);
+export const EXPRESS_ENDS = WIB(2027, 2, 11);
+export const WITCHING_STARTS = WIB(2027, 2, 11);
+export const WITCHING_ENDS = WIB(2027, 2, 25);
+export const CHARM2_STARTS = WIB(2027, 2, 25);
+export const CHARM2_ENDS = WIB(2027, 3, 11);
+export const LOVE_STARTS = WIB(2027, 1, 28);
+export const LOVE_ENDS = WIB(2027, 2, 18);
+export const RAINY_STARTS = WIB(2027, 2, 18);
+export const RAINY_ENDS = WIB(2027, 3, 11);
+export const GALAXY2_STARTS = WIB(2027, 3, 11);
+export const GALAXY2_ENDS = WIB(2027, 4, 1);
 /** Lantern Night runs with the Lantern Festival (lantern.ts keeps the same dates; they can't be imported here without a cycle). */
 /** Mafia cards and Luna, a new pair every 21 days: Sunkiss and Ocean Friends from 17 December, then
  *  Aether and The Wind and Blood Moon from 7 to 28 January (midnight in Jakarta). */
@@ -197,6 +213,12 @@ export const BANNERS: Banner[] = [
   { id: 'charm', slot: 'frame', name: 'Ribbon & Lace', mythical: 0.2, endsAt: CHARM_ENDS, featured: ['charm-kitten', 'charm-lace', 'charm-bunny', 'charm-gingham', 'charm-clover', 'charm-berry', 'charm-bakery', 'charm-citrus'], blurb: 'Cute frames with a round photo: two Mythicals (Sunny kitten, Black lace) and six Legendaries. Every Mythical is a 50/50.' },
   { id: 'carnival', slot: 'frame', name: 'Neon Carnival', mythical: 0.2, startsAt: CARNIVAL_STARTS, endsAt: CARNIVAL_ENDS, track: 'fortnight', featured: ['carn-midnight', 'carn-glass', 'carn-thunder', 'carn-noir', 'carn-obsidian', 'carn-ferris', 'carn-pixel', 'carn-candy', 'carn-copper'], blurb: 'A night fair in neon: three Mythicals (Midnight Carnival, Stained Glass, Thunder Crown) and three Legendaries. Win the 50/50 and one of the three comes at random.' },
   { id: 'masquerade', slot: 'frame', name: 'Eclipse Masquerade', mythical: 0.2, startsAt: MASQUERADE_STARTS, endsAt: MASQUERADE_ENDS, track: 'triweek', featured: ['masq-eclipse', 'masq-mask', 'masq-curtain', 'masq-silver', 'masq-ruby', 'masq-feather', 'masq-filigree', 'masq-ribbon'], blurb: 'A masked ball under a blood-red eclipse: two Mythicals (Crimson Eclipse, Masquerade Mask) and three Legendaries. Pick the Mythical you want; win the 50/50 and it is yours.' },
+  { id: 'express', slot: 'frame', name: 'Midnight Express', mythical: 0.2, startsAt: EXPRESS_STARTS, endsAt: EXPRESS_ENDS, track: 'fortnight', featured: ['exp-loco', 'exp-ticket', 'exp-clock', 'exp-lantern', 'exp-signal', 'exp-rails', 'exp-punch', 'exp-rivets', 'exp-steam'], blurb: 'A night train through the stars: three Mythicals (Steam Locomotive, Golden Ticket, Station Clock) and three Legendaries. Win the 50/50 and one of the three comes at random.' },
+  { id: 'witching', slot: 'frame', name: 'Witching Hour', mythical: 0.2, startsAt: WITCHING_STARTS, endsAt: WITCHING_ENDS, track: 'fortnight', featured: ['witch-cauldron', 'witch-ball', 'witch-stone', 'witch-cat', 'witch-broom', 'witch-book', 'witch-potions', 'witch-runes', 'witch-shrooms'], blurb: 'A witch’s study at midnight: three Mythicals (Bubbling Cauldron, Crystal Ball, Philosopher’s Stone) and three Legendaries. Win the 50/50 and one of the three comes at random.' },
+  { id: 'charm2', slot: 'frame', name: 'Ribbon & Lace Encore', mythical: 0.2, startsAt: CHARM2_STARTS, endsAt: CHARM2_ENDS, track: 'fortnight', encore: true, featured: ['charm-kitten', 'charm-lace', 'charm-teddy', 'charm-cherry', 'charm-polka', 'charm-daisy', 'charm-bunny', 'charm-gingham', 'charm-clover', 'charm-berry', 'charm-bakery', 'charm-citrus'], blurb: 'Ribbon & Lace is back with something new: three Mythicals (Sunny kitten, Black lace and the new Teddy picnic) and nine Legendaries, three of them new. Win the 50/50 and one of the three comes at random.' },
+  { id: 'love', slot: 'frame', name: 'Love Letter', mythical: 0.2, startsAt: LOVE_STARTS, endsAt: LOVE_ENDS, track: 'triweek', featured: ['love-cupid', 'love-letter', 'love-petals', 'love-birds', 'love-candy', 'love-stitch', 'love-kiss', 'love-note'], blurb: 'Valentine’s, written by hand and sealed in wax: two Mythicals (Cupid’s Arrow, Sealed Letter) and three Legendaries. Pick the Mythical you want; win the 50/50 and it is yours.' },
+  { id: 'rainy', slot: 'frame', name: 'Rainy Window', mythical: 0.2, startsAt: RAINY_STARTS, endsAt: RAINY_ENDS, track: 'triweek', featured: ['rain-glass', 'rain-umbrella', 'rain-ripples', 'rain-boat', 'rain-fog', 'rain-drizzle', 'rain-grey', 'rain-snail'], blurb: 'A slow rainy afternoon by the window: two Mythicals (Raindrop Glass, Red Umbrella) and three Legendaries. Pick the Mythical you want; win the 50/50 and it is yours.' },
+  { id: 'galaxy2', slot: 'frame', name: 'Galaxy Rift Encore', mythical: 0.2, startsAt: GALAXY2_STARTS, endsAt: GALAXY2_ENDS, track: 'triweek', encore: true, featured: ['galaxy', 'galaxy-nova', 'eclipse', 'galaxy-asteroid', 'galaxy-wormhole'], blurb: 'Galaxy Rift is back with something new: two Mythicals (Galaxy and the new Supernova) and three Legendaries, two of them new. Pick the Mythical you want; win the 50/50 and it is yours.' },
   { id: 'abyss', slot: 'frame', name: 'Abyss', mythical: 0.2, startsAt: ABYSS_STARTS, endsAt: ABYSS_ENDS, track: 'triweek', featured: ['abyss-jelly', 'abyss-angler', 'abyss-biolum', 'abyss-pearl', 'abyss-kraken', 'abyss-bubbles', 'abyss-coral', 'abyss-blue'], blurb: 'The deep sea, glowing in the dark: two Mythicals (Jellyfish Queen, Anglerfish) and three Legendaries. Pick the Mythical you want; win the 50/50 and it is yours.' },
   { id: 'swan', slot: 'frame', name: 'Swan Lake Garden', mythical: 0.2, startsAt: SWAN_STARTS, endsAt: SWAN_ENDS, track: 'fortnight', featured: ['swan-black', 'swan-koi', 'swan-sakura', 'swan-rose', 'swan-feather', 'swan-jade', 'swan-ivy', 'swan-pearls', 'swan-wave'], blurb: 'A garden lake at dusk: three Mythicals (Black Swan, Koi Pond, Sakura Storm) and three Legendaries. Win the 50/50 and one of the three comes at random.' },
   { id: 'observatory', slot: 'frame', name: 'Starlit Observatory', mythical: 0.2, startsAt: OBSERVATORY_STARTS, endsAt: OBSERVATORY_ENDS, track: 'fortnight', featured: ['obs-nebula', 'obs-clockmoon', 'obs-cometcrown', 'obs-comettail', 'obs-starfall', 'obs-moonlace', 'obs-dots', 'obs-moonstone', 'obs-smoke'], blurb: 'A night at the observatory: three Mythicals (Nebula Bloom, Clockwork Moon, Comet Crown) and three Legendaries. Win the 50/50 and one of the three comes at random.' },
@@ -223,7 +245,7 @@ export const BANNERS: Banner[] = [
 /** The WISH screen groups banners by game: pick a game, then its Standard or Limited banner. */
 export type WishGame = 'profile' | 'mafia' | 'uc' | 'cc' | 'sk' | 'cases' | 'dc';
 export const WISH_GAMES: { id: WishGame; name: string; icon: string; banners: BannerId[] }[] = [
-  { id: 'profile', name: 'Profile frames', icon: '🪞', banners: ['standard', 'observatory', 'swan', 'carnival', 'masquerade', 'lantern', 'abyss', 'aurora', 'charm', 'xmas', 'limited'] },
+  { id: 'profile', name: 'Profile frames', icon: '🪞', banners: ['standard', 'observatory', 'swan', 'carnival', 'express', 'witching', 'charm2', 'masquerade', 'love', 'rainy', 'galaxy2', 'lantern', 'abyss', 'aurora', 'charm', 'xmas', 'limited'] },
   { id: 'mafia', name: 'Mafia', icon: '🔪', banners: ['moon', 'sunkiss', 'aether', 'oath', 'sweet', 'lantern', 'xmas'] },
   { id: 'uc', name: 'Undercover', icon: '🕵️', banners: ['lup', 'sticker', 'lantern', 'xmas'] },
   { id: 'cc', name: 'Cold Case', icon: '🗂️', banners: ['dusk', 'lantern', 'xmas'] },
@@ -286,7 +308,7 @@ export const MOON_NAME = 'Shards of Moon';
 export const LUP_NAME = 'Shards of Lup';
 /** Shards of Dusk (Cold Case), Ink (Sketch Artist) and Lamp (Case of the Day) work the same way for their games. */
 export const fateName = (k: FateKind) => (k === 'enhanced' ? FATE_NAME : k === 'moon' ? MOON_NAME : k === 'lup' ? LUP_NAME : k === 'dusk' ? 'Shards of Dusk' : k === 'ink' ? 'Shards of Ink' : k === 'lamp' ? 'Shards of Lamp' : k === 'luna' ? 'Shards of Luna' : STD_FATE_NAME);
-export const fateFor = (bannerId: BannerId): FateKind => (bannerId === 'limited' || bannerId === 'observatory' || bannerId === 'abyss' || bannerId === 'swan' || bannerId === 'carnival' || bannerId === 'masquerade' || bannerId === 'lantern' || bannerId === 'xmas' || bannerId === 'charm' || bannerId === 'aurora' ? 'enhanced' : bannerId === 'moon' || bannerId === 'lup' || bannerId === 'dusk' || bannerId === 'ink' || bannerId === 'lamp' || bannerId === 'luna' ? bannerId : bannerId === 'vigil' || bannerId === 'dream' || bannerId === 'ocean' || bannerId === 'bloodmoon' ? 'luna' : bannerId === 'oath' || bannerId === 'sweet' || bannerId === 'sunkiss' || bannerId === 'aether' ? 'moon' : bannerId === 'sticker' ? 'lup' : 'standard');
+export const fateFor = (bannerId: BannerId): FateKind => (bannerId === 'limited' || bannerId === 'observatory' || bannerId === 'abyss' || bannerId === 'swan' || bannerId === 'carnival' || bannerId === 'masquerade' || bannerId === 'lantern' || bannerId === 'xmas' || bannerId === 'charm' || bannerId === 'aurora' || bannerId === 'love' || bannerId === 'express' || bannerId === 'witching' || bannerId === 'rainy' || bannerId === 'charm2' || bannerId === 'galaxy2' ? 'enhanced' : bannerId === 'moon' || bannerId === 'lup' || bannerId === 'dusk' || bannerId === 'ink' || bannerId === 'lamp' || bannerId === 'luna' ? bannerId : bannerId === 'vigil' || bannerId === 'dream' || bannerId === 'ocean' || bannerId === 'bloodmoon' ? 'luna' : bannerId === 'oath' || bannerId === 'sweet' || bannerId === 'sunkiss' || bannerId === 'aether' ? 'moon' : bannerId === 'sticker' ? 'lup' : 'standard');
 /** the shard kinds that come from playing one game */
 export const GAME_KINDS: FateKind[] = ['moon', 'lup', 'dusk', 'ink', 'lamp', 'luna'];
 const FATE_FIELD: Record<FateKind, 'fates' | 'stdFates' | 'moonShards' | 'lupShards' | 'duskShards' | 'inkShards' | 'lampShards' | 'lunaShards'> = { enhanced: 'fates', standard: 'stdFates', moon: 'moonShards', lup: 'lupShards', dusk: 'duskShards', ink: 'inkShards', lamp: 'lampShards', luna: 'lunaShards' };
@@ -484,6 +506,53 @@ export const FRAMES: FrameDef[] = [
   { id: 'charm-berry', name: 'Berry ribbon', rarity: 'legendary', ring: {}, art: 'berry', pool: 'limited', round: true },
   { id: 'charm-bakery', name: 'Bakery bow', rarity: 'legendary', ring: {}, art: 'bakery', pool: 'limited', round: true },
   { id: 'charm-citrus', name: 'Citrus pop', rarity: 'legendary', ring: {}, art: 'citrus', pool: 'limited', round: true },
+  // new for Ribbon & Lace Encore (2-week banner, 25 February – 11 March 2027)
+  { id: 'charm-teddy', name: 'Teddy picnic', rarity: 'mythical', ring: {}, art: 'teddy', pool: 'limited', round: true },
+  { id: 'charm-cherry', name: 'Cherry bow', rarity: 'legendary', ring: {}, art: 'cherrybow', pool: 'limited', round: true },
+  { id: 'charm-polka', name: 'Polka heart', rarity: 'legendary', ring: {}, art: 'polkaheart', pool: 'limited', round: true },
+  { id: 'charm-daisy', name: 'Daisy chain', rarity: 'legendary', ring: {}, art: 'daisychain', pool: 'limited', round: true },
+  // new for Galaxy Rift Encore (21-day banner, 11 March – 1 April 2027)
+  { id: 'galaxy-nova', name: 'Supernova', rarity: 'mythical', ring: {}, art: 'supernova', pool: 'limited', round: true },
+  { id: 'galaxy-asteroid', name: 'Asteroid belt', rarity: 'legendary', ring: {}, art: 'asteroids', pool: 'limited', round: true },
+  { id: 'galaxy-wormhole', name: 'Wormhole', rarity: 'legendary', ring: {}, art: 'wormhole', pool: 'limited', round: true },
+  // Midnight Express (2-week banner, 28 January – 11 February 2027)
+  { id: 'exp-loco', name: 'Steam Locomotive', rarity: 'mythical', ring: {}, art: 'locomotive', pool: 'limited', round: true },
+  { id: 'exp-ticket', name: 'Golden Ticket', rarity: 'mythical', ring: {}, art: 'goldticket', pool: 'limited', round: true },
+  { id: 'exp-clock', name: 'Station Clock', rarity: 'mythical', ring: {}, art: 'stationclock', pool: 'limited', round: true },
+  { id: 'exp-lantern', name: 'Railway Lantern', rarity: 'legendary', ring: {}, art: 'raillantern', pool: 'limited', round: true },
+  { id: 'exp-signal', name: 'Signal Lights', rarity: 'legendary', ring: {}, art: 'signallights', pool: 'limited', round: true },
+  { id: 'exp-rails', name: 'Starlit Rails', rarity: 'legendary', ring: {}, art: 'starlitrails', pool: 'limited', round: true },
+  { id: 'exp-punch', name: 'Ticket Punch', rarity: 'epic', ring: {}, art: 'ticketpunch', pool: 'limited', round: true },
+  { id: 'exp-rivets', name: 'Brass Rivets', rarity: 'epic', ring: {}, art: 'brassrivets', pool: 'limited', round: true },
+  { id: 'exp-steam', name: 'Steam Puff', rarity: 'epic', ring: {}, art: 'steampuff', pool: 'limited', round: true },
+  // Witching Hour (2-week banner, 11 – 25 February 2027)
+  { id: 'witch-cauldron', name: 'Bubbling Cauldron', rarity: 'mythical', ring: {}, art: 'cauldron', pool: 'limited', round: true },
+  { id: 'witch-ball', name: 'Crystal Ball', rarity: 'mythical', ring: {}, art: 'crystalball', pool: 'limited', round: true },
+  { id: 'witch-stone', name: 'Philosopher’s Stone', rarity: 'mythical', ring: {}, art: 'philstone', pool: 'limited', round: true },
+  { id: 'witch-cat', name: 'Black Cat', rarity: 'legendary', ring: {}, art: 'blackcat', pool: 'limited', round: true },
+  { id: 'witch-broom', name: 'Broomstick', rarity: 'legendary', ring: {}, art: 'broomstick', pool: 'limited', round: true },
+  { id: 'witch-book', name: 'Spell Book', rarity: 'legendary', ring: {}, art: 'spellbook', pool: 'limited', round: true },
+  { id: 'witch-potions', name: 'Potion Bottles', rarity: 'epic', ring: {}, art: 'potions', pool: 'limited', round: true },
+  { id: 'witch-runes', name: 'Rune Circle', rarity: 'epic', ring: {}, art: 'runecircle', pool: 'limited', round: true },
+  { id: 'witch-shrooms', name: 'Toadstools', rarity: 'epic', ring: {}, art: 'toadstools', pool: 'limited', round: true },
+  // Love Letter (21-day banner, 28 January – 18 February 2027)
+  { id: 'love-cupid', name: 'Cupid’s Arrow', rarity: 'mythical', ring: {}, art: 'cupidarrow', pool: 'limited', round: true },
+  { id: 'love-letter', name: 'Sealed Letter', rarity: 'mythical', ring: {}, art: 'sealedletter', pool: 'limited', round: true },
+  { id: 'love-petals', name: 'Petal Rain', rarity: 'legendary', ring: {}, art: 'petalrain', pool: 'limited', round: true },
+  { id: 'love-birds', name: 'Lovebirds', rarity: 'legendary', ring: {}, art: 'lovebirds', pool: 'limited', round: true },
+  { id: 'love-candy', name: 'Candy Hearts', rarity: 'legendary', ring: {}, art: 'candyhearts', pool: 'limited', round: true },
+  { id: 'love-stitch', name: 'Heart Stitch', rarity: 'epic', ring: {}, art: 'heartstitch', pool: 'limited', round: true },
+  { id: 'love-kiss', name: 'Kiss Mark', rarity: 'epic', ring: {}, art: 'kissmark', pool: 'limited', round: true },
+  { id: 'love-note', name: 'Love Note', rarity: 'epic', ring: {}, art: 'lovenote', pool: 'limited', round: true },
+  // Rainy Window (21-day banner, 18 February – 11 March 2027)
+  { id: 'rain-glass', name: 'Raindrop Glass', rarity: 'mythical', ring: {}, art: 'raindrop', pool: 'limited', round: true },
+  { id: 'rain-umbrella', name: 'Red Umbrella', rarity: 'mythical', ring: {}, art: 'umbrella', pool: 'limited', round: true },
+  { id: 'rain-ripples', name: 'Puddle Ripples', rarity: 'legendary', ring: {}, art: 'ripples', pool: 'limited', round: true },
+  { id: 'rain-boat', name: 'Paper Boat', rarity: 'legendary', ring: {}, art: 'paperboat', pool: 'limited', round: true },
+  { id: 'rain-fog', name: 'Window Fog', rarity: 'legendary', ring: {}, art: 'windowfog', pool: 'limited', round: true },
+  { id: 'rain-drizzle', name: 'Drizzle', rarity: 'epic', ring: {}, art: 'drizzle', pool: 'limited', round: true },
+  { id: 'rain-grey', name: 'Grey Sky', rarity: 'epic', ring: {}, art: 'greysky', pool: 'limited', round: true },
+  { id: 'rain-snail', name: 'Snail Trail', rarity: 'epic', ring: {}, art: 'snailtrail', pool: 'limited', round: true },
   // cute round frames on every frame banner (Epic and Rare)
   { id: 'cute-pearl', name: 'Pearl blossom', rarity: 'epic', ring: {}, art: 'pearl', round: true },
   { id: 'cute-kitty', name: 'Kitty cloud', rarity: 'epic', ring: {}, art: 'kittycloud', round: true },
@@ -712,7 +781,12 @@ const CONS_BY_ART: Record<string, [string, ConsCharm]> = {
   kitten: ['#ffb347', 'paw'], lace: ['#f4f1ea', 'pearl'], bunny: ['#ff9ec0', 'bow'], gingham: ['#8fbbe6', 'heart'], clover: ['#8ddc7e', 'clover'], berry: ['#e0566a', 'berry'],
   bakery: ['#e7a85a', 'heart'], citrus: ['#ff9a1f', 'flower'], pearl: ['#f6a8bf', 'pearl'], kittycloud: ['#f7a8c4', 'paw'], cream: ['#f5a3bd', 'heart'], sprinkles: ['#ff7aa8', 'star'],
   aurora: ['#7affd4', 'snow'], polarstar: ['#bfeaff', 'star'], snowfox: ['#e6f2ff', 'paw'], icecrown: ['#9fd8ff', 'star'], frostfern: ['#bfeaff', 'snow'],
-  xcane: ['#ff8a9a', 'heart'], xdeer: ['#e0a060', 'star'], xglobe: ['#cfefff', 'snow'], xginger: ['#e7a85a', 'heart'], xsanta: ['#ffd86b', 'star']
+  xcane: ['#ff8a9a', 'heart'], xdeer: ['#e0a060', 'star'], xglobe: ['#cfefff', 'snow'], xginger: ['#e7a85a', 'heart'], xsanta: ['#ffd86b', 'star'],
+  cupidarrow: ['#ff5a86', 'heart'], sealedletter: ['#ff8aac', 'heart'], petalrain: ['#ff7a9a', 'flower'], lovebirds: ['#5ac8a0', 'feather'], candyhearts: ['#ffb3c8', 'heart'],
+  locomotive: ['#ffd98a', 'star'], goldticket: ['#f0c050', 'star'], stationclock: ['#e8c27a', 'moon'], raillantern: ['#ffc84a', 'flame'], signallights: ['#3aff7a', 'star'], starlitrails: ['#fff2cc', 'star'],
+  cauldron: ['#7aff6a', 'flame'], crystalball: ['#c48aff', 'moon'], philstone: ['#ff3a4a', 'flame'], blackcat: ['#b48cff', 'paw'], broomstick: ['#ffb84a', 'star'], spellbook: ['#e8c8ff', 'star'],
+  raindrop: ['#bfe0ff', 'pearl'], umbrella: ['#ff4a4a', 'heart'], ripples: ['#8ab8e8', 'pearl'], paperboat: ['#e8f4ff', 'star'], windowfog: ['#d8e4f0', 'heart'],
+  teddy: ['#e8b07a', 'paw'], cherrybow: ['#ff4a6a', 'berry'], polkaheart: ['#ff9ab4', 'heart'], daisychain: ['#ffd24a', 'flower'], supernova: ['#9af4ff', 'star'], asteroids: ['#c8b8a8', 'planet'], wormhole: ['#c8a8ff', 'planet']
 };
 const CONS_BY_ID: Record<string, [string, ConsCharm]> = {
   gold: ['#f2c94a', 'star'], 'blood-moon': ['#ff3b4e', 'moon'], ghost: ['#e8f4ff', 'star'], spy: ['#f2c94a', 'star'], fire: ['#ff7a1a', 'flame'], ice: ['#bfeaff', 'snow'], rose: ['#e86a92', 'flower'],
