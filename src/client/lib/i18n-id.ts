@@ -4528,5 +4528,11 @@ export const ID: Record<string, string> = {
   "Woven from young coconut leaves, with rice cooked inside, I am the star of Lebaran tables.": "Dianyam dari janur, berisi nasi yang dimasak di dalamnya, aku bintang meja Lebaran.",
   "dates": "kurma",
   "{n} days until Lebaran": "{n} hari lagi menuju Lebaran",
-  "{n} of {m} lit": "{n} dari {m} menyala"
+  "{n} of {m} lit": "{n} dari {m} menyala",
+  "Eclipse": "Gerhana",
+  "Neon": "Neon",
+  "Original": "Asli",
+  "Colour": "Warna",
+  "{frame}: {colour} colour": "{frame}: warna {colour}",
+  "Unlocks at level {n} of the Premium pass.": "Terbuka di level {n} Pass Premium."
 };

@@ -11,7 +11,7 @@ import { t } from '../lib/i18n';
 import { toast } from '../lib/toast';
 import { calmChosen } from '../lib/motion';
 import { preloadCloud, useCloud } from '../lib/cloud';
-import { frameById, RARITY, syncProfile, wallet, wornTag } from '../lib/cosmetics';
+import { frameById, ownedCount, RARITY, syncProfile, wallet, wornTag } from '../lib/cosmetics';
 import { fileToSource, isPixelPhoto, renderPhoto } from '../lib/photo';
 import { achState, ACHIEVEMENTS, stats } from '../lib/progress';
 import { residentNumber } from '../components/ResidentCard';
@@ -96,7 +96,7 @@ function PlayerPass({ onPhoto }: { onPhoto: () => void }) {
         </div>
         <div className="relative mt-4 grid grid-cols-3 gap-2 border-t border-white/10 pt-3 text-center">
           <div><div className="text-[9px] uppercase tracking-[0.2em] text-[#8c8173]">{t('Stardust')}</div><div className="font-['Anton'] text-[18px] text-[#ffe08a]">{w.coins.toLocaleString('id-ID')}</div></div>
-          <div><div className="text-[9px] uppercase tracking-[0.2em] text-[#8c8173]">{t('Frames')}</div><div className="font-['Anton'] text-[18px] text-[#f3ece0]">{w.owned.length}</div></div>
+          <div><div className="text-[9px] uppercase tracking-[0.2em] text-[#8c8173]">{t('Frames')}</div><div className="font-['Anton'] text-[18px] text-[#f3ece0]">{ownedCount(w.owned)}</div></div>
           <div><div className="text-[9px] uppercase tracking-[0.2em] text-[#8c8173]">{t('Since')}</div><div className="font-['Anton'] text-[15px] leading-[1.6] text-[#f3ece0]">{since}</div></div>
         </div>
       </div>

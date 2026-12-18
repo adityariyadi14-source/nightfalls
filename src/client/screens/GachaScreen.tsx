@@ -16,7 +16,7 @@ import { sfx } from '../lib/audio';
 import { t } from '../lib/i18n';
 import { toast } from '../lib/toast';
 import {
-  BANNERS, WISH_GAMES, isEventTier, bannerOpen, canPick, bannerExtras, pityRule, wishHistory, WISH_LOG_MAX, buyFates, fateFor, fateName, fatesOf, MAX_CONS, STD_FATE_NAME, claimDaily, MYTHIC_GRADIENT, RARITY_GRADIENT, MYTHIC_PITY, MYTHIC_SOFT, RARITY_ORDER, equip, exchangeShards, FATE_NAME, FATE_PRICE, FIRST_TEN_PRICE, FRAMES, frameById, itemById, slotOf, SLOTS, wornIn, MAX_LEVEL, pull, PITY,
+  BANNERS, WISH_GAMES, colourways, toneBase, isEventTier, bannerOpen, canPick, bannerExtras, pityRule, wishHistory, WISH_LOG_MAX, buyFates, fateFor, fateName, fatesOf, MAX_CONS, STD_FATE_NAME, claimDaily, MYTHIC_GRADIENT, RARITY_GRADIENT, MYTHIC_PITY, MYTHIC_SOFT, RARITY_ORDER, equip, exchangeShards, FATE_NAME, FATE_PRICE, FIRST_TEN_PRICE, FRAMES, frameById, itemById, slotOf, SLOTS, wornIn, MAX_LEVEL, pull, PITY,
   RARITY, SHARDS_PER_FATE, TEN_FATE_PRICE, upgradeCost, upgradeFrame, wallet, constellate, consOf,
   bannerMythicals,
   setMythicTarget,
@@ -957,10 +957,34 @@ const isSovereign = (r: PassRewardT) => !!r.item && itemById(r.item)?.rarity ===
 /** the reward claim scene: one per pass screen */
 const PASS_FX_WORDS = () => ({ tap: t('tap to continue'), got: t(SEASON.words.got), sovereign: 'Sovereign', finale: t(SEASON.words.finale), finaleSub: t(SEASON.words.finaleSub), level: (n: number) => t('Level {n}', { n }) });
 function passFxSound(k: 'loot' | 'sovereign' | 'finale') { if (k === 'loot') sfx.reveal(); else sfx.wishFanfare(k === 'finale' ? 4 : 3); }
+/** an item's name; a frame's second colour says which colour it is */
+const nameOf = (f: FrameDef) => (f.tone ? t('{frame}: {colour} colour', { frame: t(f.name), colour: t(f.tone.name) }) : t(f.name));
+/** The colours of the worn frame, to pick from (a battle-pass frame and its level-60 colour). */
+function ColourPick({ id, owned, classic }: { id?: string; owned: Set<string>; classic?: boolean }) {
+  const ways = colourways(id);
+  if (!ways.length) return null;
+  return (
+    <div data-colours className={`flex flex-wrap items-center justify-center gap-1.5 ${classic ? 'mb-3' : 'mt-3'}`}>
+      <span className={classic ? 'text-[11px] text-[#c9bfe0]' : 'text-[13px]'} style={classic ? undefined : { color: IOS.label2 }}>{t('Colour')}</span>
+      {ways.map((c) => {
+        const have = owned.has(c.id);
+        const on = id === c.id;
+        return (
+          <button key={c.id} type="button" data-colour={c.id} aria-pressed={on} onClick={() => {
+            if (!have) { sfx.error(); toast(t('Unlocks at level {n} of the Premium pass.', { n: c.lv ?? 60 }), 'info'); return; }
+            if (!on) { equip(c.id); sfx.select(); }
+          }} className={`flex h-7 items-center gap-1 rounded-full px-3 text-[12px] font-semibold ${have ? '' : 'opacity-50'}`} style={on ? { background: classic ? '#a45cff' : '#fff', color: classic ? '#fff' : '#000' } : { background: classic ? 'rgba(255,255,255,0.08)' : IOS.fill, color: classic ? '#e8dfd0' : IOS.label }}>
+            {!have && <span>🔒</span>}{t(c.name)}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 /** the words under a reward: the item's name, or the amounts */
 function passLabel(r: PassRewardT) {
   const f = r.item ? itemById(r.item) : undefined;
-  if (f) return t(f.name);
+  if (f) return nameOf(f);
   const parts: string[] = [];
   if (r.ms) parts.push(`${num(r.ms)} Moonstone`);
   if (r.fates?.enhanced) parts.push(`${r.fates.enhanced} Enhanced`);
@@ -1093,7 +1117,7 @@ function PremiumOffer({ onBuy }: { onBuy: (plus: boolean) => void }) {
         <div className="text-[11px] font-bold uppercase tracking-[0.3em]"><SovereignText>{t('Sovereign · above Celestial')}</SovereignText></div>
         <div className="mt-1 font-['Anton'] text-[26px] uppercase leading-none tracking-wide sm:text-[32px]"><SovereignText>{t('Unlock Premium')}</SovereignText></div>
         <div className="mx-auto mt-4 flex max-w-[520px] items-end justify-around gap-2">
-          {show.map((id, k) => <span key={id} className="flex flex-col items-center gap-1"><Preview frame={itemById(id)} size={k === 0 ? 76 : 56} /><span className="text-[10px] font-semibold text-white/70">{t(itemById(id)!.name)}</span></span>)}
+          {show.map((id, k) => <span key={id} className="flex flex-col items-center gap-1"><Preview frame={itemById(id)} size={k === 0 ? 76 : 56} /><span className="text-[10px] font-semibold text-white/70">{nameOf(itemById(id)!)}</span></span>)}
         </div>
         <div className="mx-auto mt-4 grid max-w-[520px] grid-cols-3 gap-2 text-center">
           {[[num(tot.ms), 'Moonstone back'], [String(tot.enh), 'Enhanced Fates'], [String(tot.items), 'Sovereign skins']].map(([v, l]) => (
@@ -1563,7 +1587,8 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
 
         {tab === 'closet' && (() => {
           const slotIcon: Record<Slot, string> = { frame: '👤', card: '🃏', polaroid: '📸', dossier: '🗂️', sketchbook: '✏️', casefile: '📒', moth: '🦋' };
-          const items = FRAMES.filter((f) => slotOf(f) === slot && (owned.has(f.id) || isReleased(f)));
+          // a frame's second colour is picked on the frame, not shown or counted on its own
+          const items = FRAMES.filter((f) => !f.tone && slotOf(f) === slot && (owned.has(f.id) || isReleased(f)));
           const have = items.filter((f) => owned.has(f.id)).length;
           const shown = items.filter((f) => owned.has(f.id)).sort((a, b) => rank(b.rarity) - rank(a.rarity));
           const missing = items.filter((f) => !owned.has(f.id));
@@ -1577,6 +1602,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
               <div className="mt-4 text-[13px] font-semibold uppercase tracking-[0.06em]" style={{ color: worn ? RARITY[worn.rarity].color : IOS.label2 }}>{worn ? t(RARITY[worn.rarity].name) : t('Wearing')}</div>
               <div className="text-[22px] font-bold tracking-[-0.02em]" style={{ fontFamily: IOS.display }}>{worn ? t(worn.name) : t(NONE_LABEL[slot])}{worn && slot === 'frame' ? ` ${'★'.repeat(w.levels[worn.id] ?? 1)}` : ''}</div>
               <p className="mt-1 max-w-[26rem] text-center text-[13px] leading-[18px]" style={{ color: IOS.label2 }}>{slot !== 'frame' && isSilentNight(wornIn(slot)) ? t('A Christmas skin from the Silent Night banner. In its game: +10% Stardust, +50% gingerbread, and Christmas all around, more with every constellation.') : slot === 'frame' ? (hasProfileTheme(wornIn('frame')) ? t('This Mythical frame also dresses your profile card, and friends see it too. Every constellation adds more: moving ornaments, a shine, its own pattern, and at C6 it fills your whole profile.') : t('Tap a frame to wear it. Spend shards to raise it to ★{n}: each star adds more light.', { n: MAX_LEVEL })) : slot === 'polaroid' ? t('Your photo on the Undercover board. Everyone at the table sees it. From the Under the Lup banner.') : t(SLOT_HELP[slot])}</p>
+              {slot === 'frame' && <ColourPick id={wornIn('frame')} owned={owned} />}
               {worn && <IosButton className="mt-3" size="medium" kind="gray" tint={IOS.label} onClick={() => { equip(undefined, slot); sfx.click(); }}>{t('Take off')}</IosButton>}
             </motion.div>
             </div>
@@ -1603,7 +1629,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
             <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-4 xl:grid-cols-5">
               {shown.map((f, k) => {
                 const mine = owned.has(f.id);
-                const on = wornIn(slot) === f.id;
+                const on = toneBase(wornIn(slot)) === f.id;
                 const lv = w.levels[f.id] ?? 1;
                 const cost = upgradeCost(f.id);
                 const col = RARITY[f.rarity].color;
@@ -2358,16 +2384,17 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
               </div>
               <button type="button" onClick={() => { equip(undefined, slot); sfx.click(); }} className="rounded-full border border-white/20 px-3 py-1 text-[12px] text-[#c9bfe0]">{t(NONE_LABEL[slot])}</button>
             </div>
+            {slot === 'frame' && <ColourPick classic id={wornIn('frame')} owned={owned} />}
             <p className="mb-3 text-[12px] text-[#c9bfe0] lg:hidden">{slot !== 'frame' && isSilentNight(wornIn(slot)) ? t('A Christmas skin from the Silent Night banner. In its game: +10% Stardust, +50% gingerbread, and Christmas all around, more with every constellation.') : slot === 'frame' ? (hasProfileTheme(wornIn('frame')) ? t('This Mythical frame also dresses your profile card, and friends see it too. Every constellation adds more: moving ornaments, a shine, its own pattern, and at C6 it fills your whole profile.') : t('Tap a frame to wear it. Spend shards to raise it to ★{n}: each star adds more light.', { n: MAX_LEVEL })) : slot === 'polaroid' ? t('Your photo on the Undercover board. Everyone at the table sees it. From the Under the Lup banner.') : t(SLOT_HELP[slot])}</p>
             </div>
             <div className="min-w-0">
-            {[...ORDER].reverse().filter((r) => FRAMES.some((f) => f.rarity === r && slotOf(f) === slot && owned.has(f.id))).map((r) => (
+            {[...ORDER].reverse().filter((r) => FRAMES.some((f) => !f.tone && f.rarity === r && slotOf(f) === slot && owned.has(f.id))).map((r) => (
               <div key={r} className="mb-4">
                 <div className="mb-2 font-['Anton'] text-[15px] uppercase tracking-[0.15em]" style={{ color: RARITY[r].color }}>{t(RARITY[r].name)}</div>
                 <div className="grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-4 xl:grid-cols-5">
-                  {FRAMES.filter((f) => f.rarity === r && slotOf(f) === slot && owned.has(f.id)).map((f) => {
+                  {FRAMES.filter((f) => !f.tone && f.rarity === r && slotOf(f) === slot && owned.has(f.id)).map((f) => {
                     const have = owned.has(f.id);
-                    const on = wornIn(slot) === f.id;
+                    const on = toneBase(wornIn(slot)) === f.id;
                     const lv = w.levels[f.id] ?? 1;
                     const cost = upgradeCost(f.id);
                     return (
@@ -2397,8 +2424,8 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
               </div>
             ))}
             {!FRAMES.some((f) => slotOf(f) === slot && owned.has(f.id)) && <p className="my-6 text-center text-[13px] text-[#c9bfe0]">{t('Nothing here yet. Wish on a banner to find some.')}</p>}
-            <MissingStrip classic items={FRAMES.filter((f) => slotOf(f) === slot && !owned.has(f.id) && isReleased(f))} />
-            <p className="mt-3 text-center text-[12px] text-[#9d93b4]">{t('{n} of {m} collected', { n: FRAMES.filter((f) => slotOf(f) === slot && owned.has(f.id)).length, m: FRAMES.filter((f) => slotOf(f) === slot && (owned.has(f.id) || isReleased(f))).length })}</p>
+            <MissingStrip classic items={FRAMES.filter((f) => !f.tone && slotOf(f) === slot && !owned.has(f.id) && isReleased(f))} />
+            <p className="mt-3 text-center text-[12px] text-[#9d93b4]">{t('{n} of {m} collected', { n: FRAMES.filter((f) => !f.tone && slotOf(f) === slot && owned.has(f.id)).length, m: FRAMES.filter((f) => !f.tone && slotOf(f) === slot && (owned.has(f.id) || isReleased(f))).length })}</p>
             </div>
           </div>
         )}

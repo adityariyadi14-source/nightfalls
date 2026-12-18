@@ -226,7 +226,7 @@ export function FlexPicker({ onClose }: { onClose: () => void }) {
   const so = useSocial();
   const flex = myFlex();
   const owned = wallet().owned;
-  const choices = FRAMES.filter((f) => owned.includes(f.id) && f.rarity !== 'common').sort((a, b) => RARITY_ORDER.indexOf(b.rarity) - RARITY_ORDER.indexOf(a.rarity) || (prefs.cons?.[b.id] ?? 0) - (prefs.cons?.[a.id] ?? 0));
+  const choices = FRAMES.filter((f) => !f.tone && owned.includes(f.id) && f.rarity !== 'common').sort((a, b) => RARITY_ORDER.indexOf(b.rarity) - RARITY_ORDER.indexOf(a.rarity) || (prefs.cons?.[b.id] ?? 0) - (prefs.cons?.[a.id] ?? 0));
   const picked = so.flex?.length ? so.flex : flex.map((f) => f.id);
   const toggle = (id: string) => {
     sfx.click();

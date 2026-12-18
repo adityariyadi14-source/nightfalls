@@ -676,16 +676,17 @@ export function DeepCoverRun({ run }: { run: Run }) {
     const dur = rise <= 10 ? 1.3 : Math.min(3, 1.3 + Math.log10(rise) * 0.55);
     setClimb(rise >= 100 ? Math.max(0.9, Math.min(3, rise / 250)) : 0.7);
     setLunaY(-Math.min(170, 90 + Math.log10(rise + 1) * 26));
-    setTilt(skin?.fx === 'owl' ? -3 : rise >= 250 ? -8 : -5);
+    setTilt(skin?.fx === 'kitsune' ? 0 : skin?.fx === 'owl' ? -3 : rise >= 250 ? -8 : -5);
     setFlight((f) => ({ n: f.n + 1, dur }));
     // in Silent Night, Luna flies a happy corkscrew, a second loop from C4
     if (skin?.fx === 'xmas' && !calm) act.start({ rotate: [0, snLevel('dc') >= 4 ? 720 : 360], transition: { duration: dur * 0.85, ease: [0.4, 0, 0.2, 1] } });
-    // the battle-pass Lunas each go up their own way: the thief swings up on her line, the fox spirals, the coin
+    // the battle-pass Lunas each go up their own way: the thief swings up on her line, the fox turns her face to the
+    // moon and surges straight up with her nine tails fanned beneath her, the coin
     // bounces up a step at a time, the robot goes straight up like a rocket with a shudder at lift-off
     if (!calm && hasPassFx(skin)) {
       const d = dur * 0.85;
       if (skin!.fx === 'thief') act.start({ x: [0, -26, 22, -12, 0], rotate: [0, -20, 18, -8, 0], transition: { duration: d, ease: 'easeInOut' } });
-      else if (skin!.fx === 'kitsune') act.start({ x: [0, 22, 0, -22, 0, 14, 0], rotate: [0, 10, 0, -10, 0, 360, 360], transition: { duration: d, ease: 'easeInOut' } });
+      else if (skin!.fx === 'kitsune') act.start({ y: [0, 8, -16, -6, -12, 0], scale: [1, 0.94, 1.07, 1, 1.03, 1], transition: { duration: d, ease: 'easeOut', times: [0, 0.12, 0.35, 0.6, 0.8, 1] } });
       else if (skin!.fx === 'token') act.start({ y: [0, 10, -14, 4, -10, 2, 0], scale: [1, 1.1, 0.92, 1.06, 0.95, 1, 1], transition: { duration: d, ease: 'easeOut' } });
       else if (skin!.fx === 'robo') act.start({ x: [0, -2, 2, -2, 2, 0, 0], scale: [1, 0.94, 1.08, 1, 1, 1, 1], transition: { duration: d, times: [0, 0.05, 0.1, 0.15, 0.2, 0.3, 1] } });
     }
@@ -912,7 +913,7 @@ export function DeepCoverRun({ run }: { run: Run }) {
         <motion.div className={reveal === null ? '' : 'nf-bob6'} animate={reveal === null ? { x: [0, -8, 7, -5, 0], y: [0, 14, 6, 0] } : { x: 0, y: 0 }} transition={{ duration: reveal === null ? 0.9 : 0.3 }}>
           <TrailM skin={skin} run={flight.n} dur={flight.dur} calm={calm} />
           <ConsM id={getPrefs().lunaSkin} size={92} />
-          <LunaM skin={skin} size={92} idle={showN} flying={climb > 0 || roaming} mood={climb > 0 ? undefined : mood} beat={climb || roaming ? (skin?.fx === 'owl' ? 0.9 : 0.16) : left <= 5 && reveal === undefined ? 0.2 : reveal === undefined ? 0.55 : 0.32} />
+          <LunaM skin={skin} size={92} idle={showN} flying={climb > 0 || roaming} rising={climb > 0} mood={climb > 0 ? undefined : mood} beat={climb || roaming ? (skin?.fx === 'owl' ? 0.9 : 0.16) : left <= 5 && reveal === undefined ? 0.2 : reveal === undefined ? 0.55 : 0.32} />
         </motion.div>
         </motion.div>
       </motion.div>

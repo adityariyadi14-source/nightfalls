@@ -441,7 +441,7 @@ function CollectionTab({ onFlex, onPick, accent }: { onFlex: () => void; onPick:
       </div>
       <div className="rounded-[18px] border border-white/10 bg-black/30 p-3">
         {SLOTS.map(([slot, name]) => {
-          const all = FRAMES.filter((f) => slotOf(f) === slot && (owned.includes(f.id) || isReleased(f)));
+          const all = FRAMES.filter((f) => !f.tone && slotOf(f) === slot && (owned.includes(f.id) || isReleased(f)));
           const have = all.filter((f) => owned.includes(f.id)).length;
           return (
             <div key={slot} className="py-1.5">

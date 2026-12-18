@@ -7,8 +7,10 @@ import { Crash } from './components/Crash';
 import './styles.css';
 import { initPwa } from './lib/pwa';
 import { initPerf } from './lib/perf';
+import { settleTones } from './lib/cosmetics';
 
 initPwa();
+try { settleTones(); } catch { /* storage unavailable: nothing to settle */ }
 initPerf();
 prefetchGames();
 
