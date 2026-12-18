@@ -152,9 +152,12 @@ function freeAt(n: number, items: PassSeason['items']): PassReward {
   if (item) r.item = item;
   return clean(r);
 }
-function premiumAt(n: number, items: PassSeason['items']): PassReward {
+/** Pass I hands back about 1,000 Moonstone on Premium. From Pass II it hands back about 150 (30 at levels 1, 20 and 40,
+ *  60 at level 60), and the levels that paid Moonstone pay Fates instead. */
+function premiumAt(n: number, items: PassSeason['items'], lean = false): PassReward {
   const r: PassReward = {};
-  if (n % 4 === 0) r.ms = 30;
+  if (!lean && n % 4 === 0) r.ms = 30;
+  if (lean && (n === 20 || n === 40)) r.ms = 30;
   if (n % 5 === 0) r.fates = { enhanced: 2 };
   if (!r.ms && !r.fates) {
     const k = n % 4;
@@ -162,10 +165,10 @@ function premiumAt(n: number, items: PassSeason['items']): PassReward {
     else if (k === 2) r.shards = 80;
     else r.fates = n % 3 ? { standard: 2 } : { moon: 1, luna: 1 };
   }
-  if (n === 1) r.ms = 120;
+  if (n === 1) r.ms = lean ? 30 : 120;
   if (n === 15) r.xpCard = 1;
   if (n === 30) { r.ms = undefined; r.coinCard = 1; }
-  if (n === 60) { r.ms = 460; r.fates = { enhanced: 6 }; }
+  if (n === 60) { r.ms = lean ? 60 : 460; r.fates = { enhanced: 6 }; }
   const item = items.premium[n];
   if (item) r.item = item;
   return clean(r);
@@ -175,11 +178,11 @@ function clean(r: PassReward): PassReward {
   return r;
 }
 const trackCache = new Map<string, { free: PassReward[]; premium: PassReward[] }>();
-/** both tracks of a season: every season pays the same, only the skins differ */
+/** both tracks of a season: the skins differ, and from Pass II Premium hands back less Moonstone */
 export function tracksOf(season: PassSeason) {
   let t = trackCache.get(season.id);
   if (!t) {
-    t = { free: Array.from({ length: PASS_LEVELS }, (_, i) => freeAt(i + 1, season.items)), premium: Array.from({ length: PASS_LEVELS }, (_, i) => premiumAt(i + 1, season.items)) };
+    t = { free: Array.from({ length: PASS_LEVELS }, (_, i) => freeAt(i + 1, season.items)), premium: Array.from({ length: PASS_LEVELS }, (_, i) => premiumAt(i + 1, season.items, season.id !== 'moon1')) };
     trackCache.set(season.id, t);
   }
   return t;

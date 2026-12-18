@@ -163,8 +163,9 @@ describe('Moon’s Battle Pass II: Arcade 1987', () => {
     expect(s.items.premium[1]).toBe('bp2-player');
     expect(s.items.premium[30]).toBe('bp2-cab');
     expect(s.items.premium[60]).toBe('bp2-cab2');
-    expect(t.premium[59].ms).toBeGreaterThan(0);
-    expect(P.trackTotal(t.premium).ms).toBeGreaterThan(P.PREMIUM_PRICE);
+    expect(t.premium[59].ms).toBe(60);
+    expect(P.trackTotal(t.premium).ms).toBe(150);
+    expect(P.trackTotal(t.premium).enh).toBeGreaterThanOrEqual(P.trackTotal(P.tracksOf(one).premium).enh);
   });
 
   it('sends every unclaimed Pass I reward to the collection when Pass II starts, then starts Pass II fresh', () => {
