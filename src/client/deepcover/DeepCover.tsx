@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AnimatePresence, animate, motion, useAnimationControls, useMotionValue, useMotionValueEvent, useTransform } from 'framer-motion';
 import type { MotionValue } from 'framer-motion';
@@ -75,6 +75,13 @@ const ANSWER_TIME = 30;
 export const fmt = (n: number) => Math.round(n).toLocaleString('id-ID');
 const dateLabel = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long' });
 export const lunaSkin = () => itemById(getPrefs().lunaSkin)?.moth;
+/* The case clock ticks every second and redraws the game screen; these pieces only change on a real change
+ * (Luna's mood, a new case, a climb), so they skip the redraw. Redoing Luna's drawing, the stars and the
+ * decorations every second was a small stall each second, the stutter in a solo game. */
+const LunaM = memo(Luna);
+const ConsM = memo(LunaCons);
+const TrailM = memo(LunaTrail);
+const XmasM = memo(XmasGameFx);
 export type Run = { mode: 'daily' } | { mode: 'ascent'; n: AscentLength };
 
 /** Sky colour by altitude: city violet → deep space, warmed by the red moon. */
@@ -255,6 +262,9 @@ export function City({ alt }: { alt: MotionValue<number> }) {
   );
 }
 
+const MoonM = memo(Moon);
+const CityM = memo(City);
+
 /** Stars streaming down past Luna while she climbs: the faster the climb, the longer the streaks. */
 export function Stream({ speed }: { speed: number }) {
   const calm = useCalm();
@@ -262,10 +272,14 @@ export function Stream({ speed }: { speed: number }) {
   if (!speed || calm) return null;
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden">
-      {parts.map((p, k) => <motion.span key={`${speed}-${k}`} className="absolute w-px rounded-full" style={{ left: `${p.x}%`, height: 10 + speed * 60, background: 'linear-gradient(180deg, transparent, rgba(207,227,255,0.7))' }} initial={{ top: '-20%', opacity: 0 }} animate={{ top: '120%', opacity: [0, 1, 0] }} transition={{ duration: p.d / Math.max(0.6, speed), delay: p.dl, repeat: 2, ease: 'linear' }} />)}
+      {/* moved with transform, not `top`: moving `top` redid the page layout every frame of every climb */}
+      {parts.map((p, k) => <motion.span key={`${speed}-${k}`} className="absolute top-0 w-px rounded-full" style={{ left: `${p.x}%`, height: 10 + speed * 60, background: 'linear-gradient(180deg, transparent, rgba(207,227,255,0.7))', willChange: 'transform, opacity' }} initial={{ y: '-20vh', opacity: 0 }} animate={{ y: '120vh', opacity: [0, 1, 0] }} transition={{ duration: p.d / Math.max(0.6, speed), delay: p.dl, repeat: 2, ease: 'linear' }} />)}
     </div>
   );
 }
+
+const StreamM = memo(Stream);
+const WorldM = memo(World);
 
 // ------------------------------------------------------------------ bits
 function Pill({ children, onClick, ghost, className = '', submit, disabled }: { children: ReactNode; onClick?: () => void; ghost?: boolean; className?: string; submit?: boolean; disabled?: boolean }) {
@@ -278,7 +292,7 @@ function BackBtn({ to }: { to: string }) {
 }
 function saveOf() { const s = getPrefs().deepcover; return { daily: s?.daily ?? {}, best: s?.best ?? 0, ascent: s?.ascent ?? {} }; }
 const moonsOf = (tiers: number[]) => tiers.map((tr) => (tr === 0 ? MISS_MOON : tr === 6 ? MOLE_MOON : TIER_SQUARE[tr as Tier])).join('');
-export const Stars = ({ n, alt = 0 }: { n: number; alt?: number }) => <>{Array.from({ length: n }, (_, k) => <span key={k} className="skin-star" style={{ left: `${(k * 37.3) % 100}%`, top: `${(k * 23.7) % (alt ? 100 : 70)}%`, width: k % 7 ? 1.5 : 2.5, height: k % 7 ? 1.5 : 2.5, background: '#fff', color: '#fff', opacity: 0.25 + (k % 4) * 0.13, animationDuration: `${4 + (k % 5)}s` }} />)}</>;
+export const Stars = memo(({ n, alt = 0 }: { n: number; alt?: number }) => <>{Array.from({ length: n }, (_, k) => <span key={k} className="skin-star" style={{ left: `${(k * 37.3) % 100}%`, top: `${(k * 23.7) % (alt ? 100 : 70)}%`, width: k % 7 ? 1.5 : 2.5, height: k % 7 ? 1.5 : 2.5, background: '#fff', color: '#fff', opacity: 0.25 + (k % 4) * 0.13, animationDuration: `${4 + (k % 5)}s` }} />)}</>);
 
 // ------------------------------------------------------------------ hub
 export function DeepCoverHub() {
@@ -834,13 +848,13 @@ export function DeepCoverRun({ run }: { run: Run }) {
   return (
     <div className="relative h-[100dvh] overflow-hidden" style={{ color: MOONLIGHT, background: skyFor(height, m.red), transition: 'background 1.2s' }} onClick={() => { if (reveal !== undefined) advance(picks); }}>
       <Stars n={30 + Math.min(40, Math.floor(height / 150))} alt={1} />
-      <XmasGameFx game="dc" z={5} />
-      <Stream speed={climb} />
-      <City alt={alt} />
-      <World alt={alt} top={lunaTop} clipTop={caseBottom - 24} vh={vh} base={height - (reveal ? depthOf(reveal) : 0)} aiming={!finished} />
+      <XmasM game="dc" z={5} />
+      <StreamM speed={climb} />
+      <CityM alt={alt} />
+      <WorldM alt={alt} top={lunaTop} clipTop={caseBottom - 24} vh={vh} base={height - (reveal ? depthOf(reveal) : 0)} aiming={!finished} />
 
       {/* the moon, bigger and redder case by case */}
-      <div className="pointer-events-none absolute left-1/2 top-[60px] -translate-x-1/2"><Moon done={done} size={moonSize} flash={flash} /></div>
+      <div className="pointer-events-none absolute left-1/2 top-[60px] -translate-x-1/2"><MoonM done={done} size={moonSize} flash={flash} /></div>
       {m.cycle > 0 && <div className="absolute left-1/2 top-[44px] -translate-x-1/2 text-[9px] uppercase tracking-[0.4em]" style={{ fontFamily: MONO, color: '#ff8a8a' }}>{t('Moon {n}', { n: m.cycle + 1 })}</div>}
 
       {/* the bar */}
@@ -896,9 +910,9 @@ export function DeepCoverRun({ run }: { run: Run }) {
         {reveal?.mole && <motion.div className="absolute left-1/2 w-56 -translate-x-1/2" style={{ bottom: '30%', height: '130vh', background: `linear-gradient(180deg, transparent, ${SECRET_GLOW}33 35%, ${SECRET_GLOW}99 92%, transparent)`, clipPath: 'polygon(42% 0, 58% 0, 100% 100%, 0 100%)', WebkitMaskImage: 'linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent)', maskImage: 'linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent)', transformOrigin: '50% 100%' }} initial={{ opacity: 0, scaleX: 0.3 }} animate={{ opacity: [0, 1, 0], scaleX: [0.3, 1, 0.8] }} transition={{ duration: 2.6, ease: 'easeOut' }} />}
         <motion.div animate={act}>
         <motion.div className={reveal === null ? '' : 'nf-bob6'} animate={reveal === null ? { x: [0, -8, 7, -5, 0], y: [0, 14, 6, 0] } : { x: 0, y: 0 }} transition={{ duration: reveal === null ? 0.9 : 0.3 }}>
-          <LunaTrail skin={skin} run={flight.n} dur={flight.dur} calm={calm} />
-          <LunaCons id={getPrefs().lunaSkin} size={92} />
-          <Luna skin={skin} size={92} idle={showN} flying={climb > 0 || roaming} mood={climb > 0 ? undefined : mood} beat={climb || roaming ? (skin?.fx === 'owl' ? 0.9 : 0.16) : left <= 5 && reveal === undefined ? 0.2 : reveal === undefined ? 0.55 : 0.32} />
+          <TrailM skin={skin} run={flight.n} dur={flight.dur} calm={calm} />
+          <ConsM id={getPrefs().lunaSkin} size={92} />
+          <LunaM skin={skin} size={92} idle={showN} flying={climb > 0 || roaming} mood={climb > 0 ? undefined : mood} beat={climb || roaming ? (skin?.fx === 'owl' ? 0.9 : 0.16) : left <= 5 && reveal === undefined ? 0.2 : reveal === undefined ? 0.55 : 0.32} />
         </motion.div>
         </motion.div>
       </motion.div>

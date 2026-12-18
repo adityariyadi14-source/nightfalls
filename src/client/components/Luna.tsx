@@ -989,7 +989,7 @@ function TokenMoodFace({ mood, px, ink }: { mood: LunaMood; px: number; ink: str
       {eyes.map((c, e) => <rect key={`t${e}`} x={(c - 1.5) * px} y={-1 * px} width={3 * px} height={px} fill={ink} />)}
       {eyes.map((c, e) => (
         <rect key={`d${e}`} x={(c - 0.5) * px} y={0} width={px} height={px} fill="#7ad8ff">
-          <animate attributeName="y" values={`0;${px};${2 * px};${3 * px}`} dur="0.8s" begin={e ? '0.4s' : '0s'} calcMode="discrete" repeatCount="indefinite" />
+          <animateTransform attributeName="transform" type="translate" values={`0 0;0 ${px};0 ${2 * px};0 ${3 * px}`} dur="0.8s" begin={e ? '0.4s' : '0s'} calcMode="discrete" repeatCount="indefinite" />
         </rect>
       ))}
       {[[-2, 4], [-1, 3], [0, 3], [1, 4]].map(([x, y], i) => cell(x, y, `m${i}`))}
@@ -1198,7 +1198,7 @@ function RoboLuna({ s, size = 120, style, className = '', idle = 0, flying, mood
           <rect x="-50" y="-60" width="100" height="90" fill="#fff" />
           {[0, 1, 2, 3, 4, 5].map((k) => (
             <rect key={k} x="-50" y={-10 + k * 6} width="100" height={1 + k * 0.7} fill="#000">
-              <animate attributeName="y" values={`${-10 + k * 6};${-16 + k * 6}`} dur="2.4s" repeatCount="indefinite" />
+              <animateTransform attributeName="transform" type="translate" values="0 0;0 -6" dur="2.4s" repeatCount="indefinite" />
             </rect>
           ))}
         </mask>
@@ -1224,8 +1224,7 @@ function RoboLuna({ s, size = 120, style, className = '', idle = 0, flying, mood
         {Array.from({ length: 13 }, (_, k) => <line key={k} x1={(k - 6) * 5} y1="22" x2={(k - 6) * 26} y2="64" />)}
         {[0, 1, 2, 3, 4].map((k) => (
           <line key={`h${k}`} x1="-70" x2="70" y1="22" y2="22">
-            <animate attributeName="y1" values="22;64" dur={flying ? '1s' : '2.2s'} begin={`${-k * (flying ? 0.2 : 0.44)}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines="0.55 0 1 1" />
-            <animate attributeName="y2" values="22;64" dur={flying ? '1s' : '2.2s'} begin={`${-k * (flying ? 0.2 : 0.44)}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines="0.55 0 1 1" />
+            <animateTransform attributeName="transform" type="translate" values="0 0;0 42" dur={flying ? '1s' : '2.2s'} begin={`${-k * (flying ? 0.2 : 0.44)}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines="0.55 0 1 1" />
           </line>
         ))}
       </g>
@@ -1352,8 +1351,8 @@ function RoboLuna({ s, size = 120, style, className = '', idle = 0, flying, mood
               )}
               {/* scanlines and the rolling bar */}
               {Array.from({ length: 10 }, (_, k) => <rect key={`sl${k}`} x="-13" y={-31 + k * 2} width="26" height="0.6" fill="#000" opacity="0.35" />)}
-              <rect x="-13" y="-31" width="26" height="4" fill="#ffffff" opacity="0.08">
-                <animate attributeName="y" values="-35;-11" dur="2.8s" repeatCount="indefinite" />
+              <rect x="-13" y="-35" width="26" height="4" fill="#ffffff" opacity="0.08">
+                <animateTransform attributeName="transform" type="translate" values="0 0;0 24" dur="2.8s" repeatCount="indefinite" />
               </rect>
             </g>
             <rect x="-13" y="-31" width="26" height="20" rx="4" fill={`url(#${glass})`} />

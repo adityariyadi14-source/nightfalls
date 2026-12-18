@@ -139,10 +139,10 @@ export function XmasGameFx({ game, z = 25 }: { game: XGame; z?: number }) {
       {lv >= 1 && <div className="absolute inset-0" style={{ background: 'radial-gradient(40% 30% at 0% 100%, rgba(255,190,110,0.16), transparent 70%), radial-gradient(40% 30% at 100% 100%, rgba(255,90,100,0.12), transparent 70%)' }} />}
       {/* C2: the game's own decorations, hanging and swinging */}
       {lv >= 2 && [3, 33, 67, 97].map((x, k) => (
-        <motion.div key={k} className="absolute top-0 flex flex-col items-center" style={{ left: `${x}%`, transformOrigin: '50% 0%' }} animate={calm ? undefined : { rotate: [-7, 7, -7] }} transition={{ duration: 2.6 + k * 0.4, repeat: Infinity, ease: 'easeInOut' }}>
+        <div key={k} className={`${calm ? '' : 'xg-swing '}absolute top-0 flex flex-col items-center`} style={{ left: `${x}%`, transformOrigin: '50% 0%', animationDuration: `${2.6 + k * 0.4}s` }}>
           <span className="w-px" style={{ height: 14 + (k % 2) * 16, background: 'rgba(255,230,170,0.55)' }} />
           <Charm kind={HANG[game]} color={HANG_COL[(k + 1) % 5]} size={k % 2 ? 22 : 18} />
-        </motion.div>
+        </div>
       ))}
       {/* C3: holly in the bottom corners */}
       {lv >= 3 && [0, 1].map((r) => (
@@ -153,17 +153,19 @@ export function XmasGameFx({ game, z = 25 }: { game: XGame; z?: number }) {
         </svg>
       ))}
       {/* C4: an aurora rippling across the top */}
-      {lv >= 4 && !calm && <motion.div className="absolute inset-x-[-20%] top-[-6%] h-[22%]" style={{ background: 'linear-gradient(90deg, transparent, rgba(60,240,192,0.22), rgba(138,106,255,0.2), rgba(255,138,240,0.14), transparent)', filter: 'blur(22px)', borderRadius: '50%' }} animate={{ x: ['-6%', '6%', '-6%'], scaleY: [1, 1.4, 1], opacity: [0.6, 1, 0.6] }} transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }} />}
+      {/* blurred once and then only slid and faded (a CSS animation the graphics chip runs); moved from script
+          every frame, the blur was redone 60 times a second on the main thread */}
+      {lv >= 4 && !calm && <div className="xg-aurora absolute inset-x-[-20%] top-[-6%] h-[22%]" style={{ background: 'linear-gradient(90deg, transparent, rgba(60,240,192,0.22), rgba(138,106,255,0.2), rgba(255,138,240,0.14), transparent)', filter: 'blur(22px)', borderRadius: '50%' }} />}
       {/* C5: golden sparkles */}
       {lv >= 5 && !calm && [[12, 30], [86, 24], [70, 62], [20, 70], [50, 16], [92, 80]].map(([x, y], k) => (
-        <motion.span key={k} className="absolute text-[14px]" style={{ left: `${x}%`, top: `${y}%`, color: '#ffe9a8', textShadow: '0 0 8px #ffd24a' }} animate={{ opacity: [0, 1, 0], scale: [0.5, 1.2, 0.5], rotate: [0, 90] }} transition={{ duration: 2.4, repeat: Infinity, delay: k * 0.7 }}>✦</motion.span>
+        <span key={k} className="xg-spark absolute text-[14px]" style={{ left: `${x}%`, top: `${y}%`, color: '#ffe9a8', textShadow: '0 0 8px #ffd24a', animationDelay: `${k * 0.7}s` }}>✦</span>
       ))}
       {/* C6: Santa's sleigh crossing the sky now and then */}
       {lv >= 6 && !calm && (
-        <motion.div className="absolute top-[7%] text-[26px]" style={{ filter: 'drop-shadow(0 0 8px rgba(255,224,138,0.9))' }} initial={{ left: '-30%' }} animate={{ left: ['-30%', '115%'], y: [0, -24, 6, -10] }} transition={{ duration: 7, repeat: Infinity, repeatDelay: 14, ease: 'easeInOut' }}>
+        <div className="xg-sleigh absolute left-0 top-[7%] text-[26px]" style={{ filter: 'drop-shadow(0 0 8px rgba(255,224,138,0.9))' }}>
           <span className="inline-block -scale-x-100">🦌🦌🛷</span>
           <span className="absolute -left-4 top-1/2 h-1 w-16 -translate-y-1/2 rounded-full" style={{ background: 'linear-gradient(270deg, rgba(255,233,168,0.9), transparent)' }} />
-        </motion.div>
+        </div>
       )}
     </div>
   );
@@ -178,7 +180,7 @@ export function XmasMoonDress({ size }: { size: number }) {
     <div aria-hidden className="pointer-events-none absolute inset-0">
       {lv >= 6 && (
         <svg viewBox="-10 -10 120 120" className="absolute -inset-[12%] h-[124%] w-[124%] overflow-visible">
-          {Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * Math.PI * 2; const c = HANG_COL[i % 4]; return <circle key={i} cx={50 + Math.cos(a) * 56} cy={50 + Math.sin(a) * 56} r="2.6" fill={c} style={{ filter: `drop-shadow(0 0 3px ${c})` }}><animate attributeName="opacity" values="0.3;1;0.3" dur="2s" begin={`${(i / 16) * 2}s`} repeatCount="indefinite" /></circle>; })}
+          {Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * Math.PI * 2; const c = HANG_COL[i % 4]; return <g key={i}><circle cx={50 + Math.cos(a) * 56} cy={50 + Math.sin(a) * 56} r="5" fill={c} opacity="0.28" /><circle cx={50 + Math.cos(a) * 56} cy={50 + Math.sin(a) * 56} r="2.6" fill={c}><animate attributeName="opacity" values="0.3;1;0.3" dur="2s" begin={`${(i / 16) * 2}s`} repeatCount="indefinite" /></circle></g>; })}
         </svg>
       )}
       {lv >= 2 && (

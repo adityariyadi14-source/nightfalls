@@ -909,3 +909,15 @@ html.lite .pt-sheen, html.lite .pt-spin-slow, html.lite .pt-drift, html.lite .pt
 @media (prefers-reduced-motion: reduce) { .sov-text, .sov-spin, .sov-spin-fast, .sov-breathe, .sov-orbit, .sov-twinkle, .sov-sheen::after { animation: none; } }
 html.lite .sov-orbit, html.lite .sov-sheen::after { display: none !important; }
 html.calm .sov-text, html.calm .sov-spin, html.calm .sov-spin-fast, html.calm .sov-breathe, html.calm .sov-orbit, html.calm .sov-twinkle, html.calm .sov-sheen::after { animation: none; }
+
+/* Silent Night in the games (XmasGameFx): CSS loops the graphics chip runs, in place of script-driven ones */
+.xg-swing { animation: xg-swing 2.6s ease-in-out infinite; }
+@keyframes xg-swing { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+.xg-aurora { animation: xg-aurora 9s ease-in-out infinite; will-change: transform, opacity; }
+@keyframes xg-aurora { 0%, 100% { transform: translateX(-6%) scaleY(1); opacity: 0.6; } 50% { transform: translateX(6%) scaleY(1.4); opacity: 1; } }
+.xg-spark { opacity: 0; animation: xg-spark 2.4s ease-in-out infinite; }
+@keyframes xg-spark { 0% { opacity: 0; transform: scale(0.5) rotate(0deg); } 50% { opacity: 1; transform: scale(1.2) rotate(45deg); } 100% { opacity: 0; transform: scale(0.5) rotate(90deg); } }
+/* 7 s across the sky, then 14 s off screen */
+.xg-sleigh { animation: xg-sleigh 21s ease-in-out infinite; will-change: transform; }
+@keyframes xg-sleigh { 0% { transform: translate(-30vw, 0); } 11% { transform: translate(18vw, -24px); } 22% { transform: translate(66vw, 6px); } 33.3%, 100% { transform: translate(115vw, -10px); } }
+html.calm .xg-swing, html.calm .xg-aurora, html.calm .xg-spark, html.calm .xg-sleigh { animation: none; }

@@ -52,6 +52,10 @@ function cssValue(attr: string, v: string): string | null {
     case 'r': case 'cx': case 'cy': case 'rx': case 'ry': case 'stroke-width': case 'stroke-dashoffset':
       return isNaN(Number(s)) ? null : `${s}px`;
     case 'fill': case 'stroke': case 'stop-color': return s;
+    // a path's shape and a rect's place: CSS properties in Chrome and Firefox; where the browser lacks them,
+    // cssOk below says no and the SMIL stays
+    case 'd': return /^[Mm]/.test(s) && !s.includes('"') ? `path("${s.replace(/\s+/g, ' ')}")` : null;
+    case 'x': case 'y': return isNaN(Number(s)) ? null : `${s}px`;
     default: return null;
   }
 }
@@ -85,8 +89,44 @@ function attrTransform(el: Element): string | null {
   return out.trim();
 }
 
-/** Turns one SMIL element into a Web Animation. Returns it, or null to leave the SMIL alone. */
-function convert(a: Anim): Animation | null {
+/** Where on a motion path to be, sampled evenly along it (animateMotion's default, paced: a steady speed). */
+function motionPoints(d: string): [number, number][] | null {
+  try {
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', d);
+    const len = p.getTotalLength();
+    if (!(len > 0)) return null;
+    const n = Math.max(12, Math.min(48, Math.ceil(len / 4)));
+    const out: [number, number][] = [];
+    for (let i = 0; i <= n; i++) { const pt = p.getPointAtLength((len * i) / n); out.push([+pt.x.toFixed(2), +pt.y.toFixed(2)]); }
+    return out.some(([x, y]) => isNaN(x) || isNaN(y)) ? null : out;
+  } catch { return null; }
+}
+/** An animateMotion along a path, as a Web Animation of translate() steps. */
+function convertMotion(a: Anim, target: SVGElement, dur: number, begin: number): Animation | null {
+  for (const attr of ['values', 'from', 'to', 'by', 'keyPoints', 'keyTimes', 'rotate']) if (a.hasAttribute(attr) && !(attr === 'rotate' && a.getAttribute('rotate') === '0')) return null;
+  const mode = a.getAttribute('calcMode');
+  if (mode && mode !== 'paced' && mode !== 'linear') return null;
+  if (a.querySelector('mpath')) return null;
+  const d = a.getAttribute('path');
+  if (!d) return null;
+  // one transform per element in CSS: anything else moving it stays SMIL
+  if (target.querySelectorAll(':scope > animateMotion, :scope > animateTransform').length > 1) return null;
+  const base = attrTransform(target);
+  if (base == null) return null;
+  const pts = motionPoints(d);
+  if (!pts) return null;
+  const keyframes: Keyframe[] = pts.map(([x, y], i) => ({ transform: `translate(${x}px, ${y}px) ${base}`.trim(), offset: i / (pts.length - 1), easing: 'linear' }));
+  target.style.transformBox = 'view-box'; target.style.transformOrigin = '0 0';
+  let anim: Animation;
+  try { anim = target.animate(keyframes, { duration: dur * 1000, delay: begin * 1000, iterations: Infinity, fill: 'none' }); } catch { return null; }
+  try { a.setAttribute('begin', 'indefinite'); a.endElement?.(); } catch { /* ignore */ }
+  return anim;
+}
+
+/** Turns one SMIL element into a Web Animation. Returns it, or null to leave the SMIL alone.
+ *  `busy`: the element already has a CSS animation (read beforehand, see convertSvg). */
+function convert(a: Anim, busy: boolean): Animation | null {
   if (a.getAttribute('repeatCount') !== 'indefinite' || a.hasAttribute('repeatDur') || a.hasAttribute('href') || a.hasAttribute('xlink:href') || a.hasAttribute('by')) return null;
   if (a.hasAttribute('end') || (a.getAttribute('additive') === 'sum' && a.tagName !== 'animateTransform') || a.getAttribute('accumulate') === 'sum') return null;
   const dur = sec(a.getAttribute('dur'));
@@ -95,7 +135,8 @@ function convert(a: Anim): Animation | null {
   const target = a.parentElement;
   if (!target || !(target instanceof SVGElement)) return null;
   // a CSS animation already on the element wins over SMIL; leave those as they are
-  if (getComputedStyle(target).animationName !== 'none') return null;
+  if (busy) return null;
+  if (a.tagName === 'animateMotion') return convertMotion(a, target, dur, begin);
   const raw = a.getAttribute('values') ?? (a.hasAttribute('from') && a.hasAttribute('to') ? `${a.getAttribute('from')};${a.getAttribute('to')}` : null);
   if (!raw) return null;
   const vals = raw.split(';').map((s) => s.trim()).filter((s, i, arr) => s !== '' || i < arr.length - 1);
@@ -113,13 +154,15 @@ function convert(a: Anim): Animation | null {
     if (a.getAttribute('attributeName') !== 'transform') return null;
     const type = a.getAttribute('type') ?? 'translate';
     // two animateTransforms on one element add up in SMIL; CSS has one transform, so leave those
-    if (target.querySelectorAll(':scope > animateTransform').length > 1) return null;
+    if (target.querySelectorAll(':scope > animateTransform, :scope > animateMotion').length > 1) return null;
     const base = a.getAttribute('additive') === 'sum' ? attrTransform(target) : '';
     if (base == null) return null;
     prop = 'transform';
     frames = vals.map((v) => { const c = cssTransform(type, v); return c == null ? null : `${base} ${c}`.trim(); });
   } else if (a.tagName === 'animate') {
     const attr = a.getAttribute('attributeName') ?? '';
+    if (attr === 'd' && target.tagName !== 'path') return null;
+    if ((attr === 'x' || attr === 'y') && target.tagName !== 'rect' && target.tagName !== 'image') return null;
     const first = cssValue(attr, vals[0]);
     if (first == null || !cssOk(attr, first)) return null;
     prop = PROP[attr] ?? attr;
@@ -153,12 +196,13 @@ function convertSvg(svg: SVGSVGElement) {
   if (lite) return; // lite mode freezes them instead (freezeAll)
   const list = anims.get(svg) ?? [];
   let left = 0;
-  for (const el of svg.querySelectorAll<Anim>(SMIL)) {
-    if (done.has(el)) continue;
-    done.add(el);
-    const a = convert(el);
-    if (a) list.push(a); else left++;
-  }
+  const fresh: Anim[] = [];
+  for (const el of svg.querySelectorAll<Anim>(SMIL)) { if (!done.has(el)) { done.add(el); fresh.push(el); } }
+  // every style is read first, then the animations are made: reading a style between two of them made the
+  // browser redo the page's styles once per animation, so a skin with eighty of them froze the screen for a
+  // moment each time it appeared (Luna changing face or pose mid-game, a new skin in a list)
+  const busy = fresh.map((el) => { const t = el.parentElement; if (!t) return true; try { return getComputedStyle(t).animationName !== 'none'; } catch { return true; } });
+  fresh.forEach((el, k) => { const a = convert(el, busy[k]); if (a) list.push(a); else left++; });
   anims.set(svg, list);
   if (!left && !svg.querySelector('[data-nf-smil-keep]')) { allDone.add(svg); try { svg.pauseAnimations(); } catch { /* not animated */ } }
   if (svg.hasAttribute('data-off')) list.forEach((x) => x.pause());
