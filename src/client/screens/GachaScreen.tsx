@@ -44,9 +44,13 @@ import { PhotoBooth } from '../components/PhotoBooth';
 import { GiltEdge, SovereignCelebration, SovereignHalo, SovereignText } from '../components/SovereignFx';
 import { PassRewardHost, showPassReward } from '../components/PassRewardFx';
 
-const ORDER: Rarity[] = RARITY_ORDER;
+/** The wish tiers, for a wish's stars, sounds and reveal; an event tier counts as the wish tier just above it. */
+const WISH_ORDER: Rarity[] = ['common', 'rare', 'epic', 'legendary', 'mythical'];
+const WISH_BASE: Partial<Record<Rarity, Rarity>> = { special: 'epic', eternal: 'legendary', celestial: 'mythical', sovereign: 'mythical' };
 const KIND_COLOR: Record<FateKind, string> = { enhanced: '#d9c6ff', standard: '#a8d4ff', moon: '#c6d6ff', lup: '#ffc27a', dusk: '#c9a8ff', ink: '#7fe0cf', lamp: '#ffd27a', luna: '#cfe3ff' };
-const rank = (r: Rarity) => ORDER.indexOf(r);
+const rank = (r: Rarity) => WISH_ORDER.indexOf(WISH_BASE[r] ?? r);
+/** Where a skin sorts in the Closet, every tier included. */
+const sortRank = (r: Rarity) => RARITY_ORDER.indexOf(r);
 
 // ------------------------------------------------------------------ icons
 /** Enhanced Night's Fate: a crescent moon cradled in a four-pointed star. */
@@ -468,7 +472,7 @@ function WishShow({ results, onClose, kind = 'enhanced' }: { results: PullResult
   useCover(coverRef);
   const best = results.reduce<Rarity>((b, r) => (rank(r.frame.rarity) > rank(b) ? r.frame.rarity : b), 'common');
   const ten = results.length > 1;
-  const steps = RARITY_ORDER.slice(1, rank(best) + 1); // tiers to climb through after white
+  const steps = WISH_ORDER.slice(1, rank(best) + 1); // tiers to climb through after white
   // shown one by one in the order they were pulled, so the good one can come at any point (not saved for last)
   const order = results;
   const [stage, setStage] = useState<WishStage>('summon');
@@ -1590,7 +1594,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
           // a frame's second colour is picked on the frame, not shown or counted on its own
           const items = FRAMES.filter((f) => !f.tone && slotOf(f) === slot && (owned.has(f.id) || isReleased(f)));
           const have = items.filter((f) => owned.has(f.id)).length;
-          const shown = items.filter((f) => owned.has(f.id)).sort((a, b) => rank(b.rarity) - rank(a.rarity));
+          const shown = items.filter((f) => owned.has(f.id)).sort((a, b) => sortRank(b.rarity) - sortRank(a.rarity));
           const missing = items.filter((f) => !owned.has(f.id));
           void ownedOnly;
           return (
@@ -2390,7 +2394,7 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
             <p className="mb-3 text-[12px] text-[#c9bfe0] lg:hidden">{slot !== 'frame' && isSilentNight(wornIn(slot)) ? t('A Christmas skin from the Silent Night banner. In its game: +10% Stardust, +50% gingerbread, and Christmas all around, more with every constellation.') : slot === 'frame' ? (hasProfileTheme(wornIn('frame')) ? t('This Mythical frame also dresses your profile card, and friends see it too. Every constellation adds more: moving ornaments, a shine, its own pattern, and at C6 it fills your whole profile.') : t('Tap a frame to wear it. Spend shards to raise it to ★{n}: each star adds more light.', { n: MAX_LEVEL })) : slot === 'polaroid' ? t('Your photo on the Undercover board. Everyone at the table sees it. From the Under the Lup banner.') : t(SLOT_HELP[slot])}</p>
             </div>
             <div className="min-w-0">
-            {[...ORDER].reverse().filter((r) => FRAMES.some((f) => !f.tone && f.rarity === r && slotOf(f) === slot && owned.has(f.id))).map((r) => (
+            {[...RARITY_ORDER].reverse().filter((r) => FRAMES.some((f) => !f.tone && f.rarity === r && slotOf(f) === slot && owned.has(f.id))).map((r) => (
               <div key={r} className="mb-4">
                 <div className="mb-2 font-['Anton'] text-[15px] uppercase tracking-[0.15em]" style={{ color: RARITY[r].color }}>{t(RARITY[r].name)}</div>
                 <div className="grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-4 xl:grid-cols-5">
