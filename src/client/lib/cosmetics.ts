@@ -32,6 +32,11 @@ export interface FrameDef {
   art?: 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles' | 'sun' | 'xcane' | 'xdeer' | 'xglobe' | 'xginger' | 'xsanta' | 'aurora' | 'polarstar' | 'snowfox' | 'icecrown' | 'frostfern' | 'glacier' | 'snowdrift' | 'pinefrost' | 'midnight' | 'mintaurora' | 'nyfireworks' | 'nymidnight' | 'nytoast' | 'nebulabloom' | 'clockmoon' | 'cometcrown' | 'comettail' | 'starfall' | 'moonlace' | 'starlitdots' | 'moonstone' | 'smokering' | 'jellyqueen' | 'angler' | 'biolum' | 'sunkenpearl' | 'kraken' | 'bubblering' | 'coral' | 'deepblue' | 'blackswan' | 'koipond' | 'sakurastorm' | 'velvetrose' | 'goldfeather' | 'jadevine' | 'ivyvine' | 'pearlstring' | 'oceanwave' | 'midcarnival' | 'stainedglass' | 'thundercrown' | 'neonnoir' | 'obsidian' | 'ferris' | 'pixelborder' | 'candystripe' | 'copperwire' | 'crimsoneclipse' | 'masqmask' | 'operacurtain' | 'silvermask' | 'rubyveil' | 'blackfeather' | 'goldfiligree' | 'velvetribbon' | 'lnydragon' | 'lnysky' | 'lnymoon' | 'lnypaper' | 'lnyfirecracker' | 'lnyplum' | 'lnycoin' | 'lnyknot' | 'lnysilk' | 'bpcrescent' | 'bptide' | 'bpcrown' | 'bpcrown2' | 'cupidarrow' | 'sealedletter' | 'petalrain' | 'lovebirds' | 'candyhearts' | 'heartstitch' | 'kissmark' | 'lovenote' | 'locomotive' | 'goldticket' | 'stationclock' | 'raillantern' | 'signallights' | 'starlitrails' | 'ticketpunch' | 'brassrivets' | 'steampuff' | 'cauldron' | 'crystalball' | 'philstone' | 'blackcat' | 'broomstick' | 'spellbook' | 'potions' | 'runecircle' | 'toadstools' | 'raindrop' | 'umbrella' | 'ripples' | 'paperboat' | 'windowfog' | 'drizzle' | 'greysky' | 'snailtrail' | 'teddy' | 'cherrybow' | 'polkaheart' | 'daisychain' | 'supernova' | 'asteroids' | 'wormhole' | 'rmdhilal' | 'rmdmaghrib' | 'rmdfitri' | 'rmdkurma' | 'rmdbedug' | 'rmdketupat' | 'rmdpelita' | 'rmdcolok' | 'rmdmudik' | 'bpcoin' | 'bpplayer' | 'bpcab' | 'bpcab2';
   /** the photo inside is cut round to match a round frame */
   round?: boolean;
+  /** a colour of another frame, not a frame of its own: it shows as that frame in the closet, with a colour to
+   *  pick, and never counts in the collection (the battle-pass recolours at level 60) */
+  tone?: { of: string; name: string; /** the premium pass level that gives it */ lv?: number };
+  /** the name of a frame's own colour, when it has other colours to pick */
+  toneName?: string;
   /** which banner a Mythical belongs to */
   pool?: 'limited' | 'standard' | 'event';
   /** what it dresses: the avatar frame (default), the Mafia role card, or the Undercover polaroid */
@@ -240,7 +245,7 @@ export const BANNERS: Banner[] = [
   { id: 'dusk', slot: 'dossier', name: 'Classified', mythical: 0.2, featured: ['cc-area51', 'cc-ledger', 'cc-royal'] },
   { id: 'ink', slot: 'sketchbook', name: 'Ink & Paper', mythical: 0.2, featured: ['sk-starry', 'sk-atelier', 'sk-parchment'] },
   { id: 'lamp', slot: 'casefile', name: 'Lamplight Archive', mythical: 0.2, featured: ['cf-web', 'cf-rain', 'cf-yard'] },
-  { id: 'luna', slot: 'moth', name: 'Moonward Wings', mythical: 0.2, featured: ['moth-deathshead', 'moth-phoenix', 'moth-gold'] },
+  { id: 'luna', slot: 'moth', name: 'Moonward Wings', mythical: 0.2, featured: ['moth-deathshead', 'moth-phoenix', 'moth-aurora', 'moth-gold'] },
   { id: 'sunkiss', slot: 'card', name: 'Sunkiss', mythical: 0.2, startsAt: SUNKISS_STARTS, endsAt: SUNKISS_ENDS, featured: ['card-sunkiss', 'card-poolside', 'card-aviator', 'card-palms', 'card-orangeslice'], blurb: 'Limited Mafia cards for a summer on the Riviera: the Mythical Sunkissed Riviera, where the sun sinks into a glittering sea; the Legendary Poolside Don and Gold Aviators; the Epic Palm shade and Orange slice. Paid with Shards of Moon. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
   { id: 'aether', slot: 'card', name: 'Aether and The Wind', mythical: 0.2, startsAt: AETHER_STARTS, endsAt: AETHER_ENDS, featured: ['card-aether', 'card-chimes', 'card-feather', 'card-gust', 'card-lining'], blurb: 'Limited Mafia cards of the open sky: the Mythical Aether, where the wind writes its sigil across the clouds; the Legendary Wind Chimes and Skyward Feather; the Epic Gust and Silver lining. Paid with Shards of Moon. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
   { id: 'ocean', slot: 'moth', name: 'Ocean Friends', mythical: 0.2, startsAt: OCEAN_STARTS, endsAt: OCEAN_ENDS, featured: ['moth-whale', 'moth-seahorse', 'moth-shrimp', 'moth-coral', 'moth-tide', 'moth-seafoam', 'moth-lagoon', 'moth-sandbar'], blurb: 'Limited Luna skins from under the sea: two Mythicals with a shape of their own (Little Whale and Seahorse), the Legendary Sweet Shrimp and Jellyfish, and four Epics full of bubbles. Paid with Shards of Luna. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
@@ -456,8 +461,9 @@ export const FRAMES: FrameDef[] = [
   { id: 'card-bp1b', slot: 'card', name: 'Full Moon Job', rarity: 'sovereign', pool: 'event', ring: {}, card: { back: 'radial-gradient(45% 32% at 50% 30%, rgba(255,246,220,0.55), rgba(232,194,122,0.18) 55%, transparent 75%), linear-gradient(180deg, #070a1c, #1c2a55 60%, #0a1030)', edge: '#e8c27a', ink: '#fff6dc', stamp: '#e8c27a', emblem: 'crown', fx: 'fullmoon' } },
   { id: 'sk-bp1', slot: 'sketchbook', name: 'Wanted poster', rarity: 'sovereign', pool: 'event', ring: {}, doc: { bg: 'radial-gradient(120% 90% at 50% 50%, transparent 58%, rgba(110,60,10,0.4) 100%), linear-gradient(180deg, #f4e6c4, #e4cc98)', ink: '#2a1a08', accent: '#8a1a14', edge: '#5a3a1a', fx: 'wanted' } },
   { id: 'moth-bp1b', slot: 'moth', name: 'Nine-Tail Luna', rarity: 'sovereign', pool: 'event', ring: {}, moth: { w1: '#e8f4ff', w2: '#7aa2ff', edge: '#c9a24e', spot: '#ffffff', body: '#fffaf0', eye: '#1a1040', glow: '#cfe3ff', fx: 'kitsune', shape: 'kitsune', moon: [255, 244, 214] } },
-  { id: 'bp1-crown', name: 'Moon’s Crown', rarity: 'sovereign', pool: 'event', ring: {}, art: 'bpcrown', round: true },
-  { id: 'bp1-crown2', name: 'Eclipse Crown', rarity: 'sovereign', pool: 'event', ring: {}, art: 'bpcrown2', round: true },
+  { id: 'bp1-crown', name: 'Moon’s Crown', rarity: 'sovereign', pool: 'event', ring: {}, art: 'bpcrown', round: true, toneName: 'Gold' },
+  // level 60: not a frame of its own but the Eclipse colour of Moon's Crown (its old name stays in the translations)
+  { id: 'bp1-crown2', name: 'Moon’s Crown', rarity: 'sovereign', pool: 'event', ring: {}, art: 'bpcrown2', round: true, tone: { of: 'bp1-crown', name: 'Eclipse', lv: 60 } },
   // Moon's Battle Pass II: Arcade 1987 (pass.ts). Event tiers, only from the pass. Every piece has art of its own.
   { id: 'bp2-coin', name: 'Insert Coin', rarity: 'special', pool: 'event', ring: {}, art: 'bpcoin', round: true },
   { id: 'pol-bp2', slot: 'polaroid', name: 'Photo booth strip', rarity: 'special', pool: 'event', ring: {}, pol: { paper: 'linear-gradient(180deg, #1a0838, #2a0a4a 60%, #12052a)', ink: '#ffe9fb', pin: '#5ef2ff', extra: 'arcade' } },
@@ -465,12 +471,12 @@ export const FRAMES: FrameDef[] = [
   { id: 'moth-bp2', slot: 'moth', name: 'Token Luna', rarity: 'sovereign', pool: 'event', ring: {}, moth: { w1: '#ff5ea8', w2: '#5ef2ff', edge: '#5a1a8a', spot: '#ffe45e', body: '#fff4fa', eye: '#1a0838', glow: '#ff5ea8', fx: 'token', shape: 'token', moon: [255, 210, 240] } },
   { id: 'card-bp2', slot: 'card', name: 'Pixel Chase', rarity: 'sovereign', pool: 'event', ring: {}, card: { back: 'linear-gradient(180deg, #12052a, #2a0a3a)', edge: '#5ef2ff', ink: '#ffe9fb', stamp: '#ff5ea8', emblem: 'star4', fx: 'pixelchase' } },
   { id: 'cc-bp2', slot: 'dossier', name: 'Save cartridge', rarity: 'sovereign', pool: 'event', ring: {}, doc: { bg: 'repeating-linear-gradient(90deg, rgba(0,0,0,0.18) 0 2px, transparent 2px 9px), linear-gradient(180deg, #3a3a4a, #23232e)', ink: '#f2f2f8', accent: '#ff5ea8', edge: '#5ef2ff', fx: 'cartridge' } },
-  { id: 'bp2-cab', name: 'Arcade Cabinet', rarity: 'sovereign', pool: 'event', ring: {}, art: 'bpcab', round: true },
+  { id: 'bp2-cab', name: 'Arcade Cabinet', rarity: 'sovereign', pool: 'event', ring: {}, art: 'bpcab', round: true, toneName: 'Neon' },
   { id: 'cf-bp2', slot: 'casefile', name: 'Prize tickets', rarity: 'sovereign', pool: 'event', ring: {}, doc: { bg: 'radial-gradient(120% 90% at 50% 50%, transparent 60%, rgba(120,20,60,0.25) 100%), linear-gradient(180deg, #fff0f6, #ffe0ec)', ink: '#3a0a2a', accent: '#e02a6a', line: 'rgba(224,42,106,0.2)', edge: '#ffd84a', fx: 'tickets' } },
   { id: 'card-bp2b', slot: 'card', name: 'Claw Crane', rarity: 'sovereign', pool: 'event', ring: {}, card: { back: 'linear-gradient(180deg, #0a1a3a, #1a0a3a)', edge: '#ffd84a', ink: '#fff6dc', stamp: '#5ef2ff', emblem: 'moon', fx: 'claw' } },
   { id: 'sk-bp2', slot: 'sketchbook', name: 'Sprite sheet', rarity: 'sovereign', pool: 'event', ring: {}, doc: { bg: 'linear-gradient(rgba(90,120,200,0.18) 1px, transparent 1px) 0 0 / 10px 10px, linear-gradient(90deg, rgba(90,120,200,0.18) 1px, transparent 1px) 0 0 / 10px 10px, #f8f8ff', ink: '#1a1a3a', accent: '#ff3a8a', line: 'rgba(90,120,200,0.3)', edge: '#3a4a8a', fx: 'sprite' } },
   { id: 'moth-bp2b', slot: 'moth', name: 'Robo Luna', rarity: 'sovereign', pool: 'event', ring: {}, moth: { w1: '#ff3fd0', w2: '#4af0ff', edge: '#1a0838', spot: '#ffe45e', body: '#ffffff', eye: '#1a0838', glow: '#ff3fd0', fx: 'robo', shape: 'robo', moon: [255, 200, 120] } },
-  { id: 'bp2-cab2', name: 'Champion Cabinet', rarity: 'sovereign', pool: 'event', ring: {}, art: 'bpcab2', round: true },
+  { id: 'bp2-cab2', name: 'Arcade Cabinet', rarity: 'sovereign', pool: 'event', ring: {}, art: 'bpcab2', round: true, tone: { of: 'bp2-cab', name: 'Champion', lv: 60 } },
   // Christmas event: never from WISH, only from the advent calendar and the Christmas shop
   { id: 'evt-candycane', name: 'Peppermint twist', rarity: 'special', pool: 'event', ring: {}, art: 'xcane', round: true },
   { id: 'evt-reindeer', name: 'Rudolph’s harness', rarity: 'special', pool: 'event', ring: {}, art: 'xdeer', round: true },
@@ -949,9 +955,47 @@ export function upgradeFrame(id: string): boolean {
   const w = wallet();
   const cost = upgradeCost(id);
   if (cost === null || !w.owned.includes(id) || w.shards < cost) return false;
-  setPrefs({ shards: w.shards - cost, levels: { ...w.levels, [id]: (w.levels[id] ?? 1) + 1 } });
-  if (w.frame === id) syncProfile();
+  const lv = (w.levels[id] ?? 1) + 1;
+  // a frame's colours are one frame: they share its stars
+  const levels = { ...w.levels, [id]: lv };
+  for (const c of tonesOf(id)) levels[c.id] = lv;
+  setPrefs({ shards: w.shards - cost, levels });
+  if (w.frame === id || toneBase(w.frame) === id) syncProfile();
   return true;
+}
+
+/* ------------------------------------------------------------ colours of one frame
+ * A battle pass's level-60 piece is a second colour of its level-30 frame (Eclipse for Moon's Crown, Champion for
+ * the Arcade Cabinet). Each colour keeps its own id, so what is worn and what other players see stays as it was;
+ * the closet shows the frame once, with its colours to pick, and only the frame counts in the collection. */
+export const isTone = (f?: FrameDef) => !!f?.tone;
+/** how many skins a player has, a frame's colours counted once with it */
+export const ownedCount = (owned: string[]) => owned.filter((id) => !itemById(id)?.tone).length;
+/** the frame a colour belongs to (an id that is not a colour is its own frame) */
+export const toneBase = (id?: string) => (id ? itemById(id)?.tone?.of ?? id : id);
+/** the other colours of a frame */
+export const tonesOf = (baseId?: string) => (baseId ? FRAMES.filter((f) => f.tone?.of === baseId) : []);
+/** a frame's colours, its own first, or [] when it has only the one */
+export function colourways(id?: string): { id: string; name: string; lv?: number }[] {
+  const base = itemById(toneBase(id));
+  const rest = tonesOf(base?.id);
+  if (!base || !rest.length) return [];
+  return [{ id: base.id, name: base.toneName ?? 'Original' }, ...rest.map((f) => ({ id: f.id, name: f.tone!.name, lv: f.tone!.lv }))];
+}
+/** Players who earned a colour before it was one (Eclipse Crown, Champion Cabinet were frames of their own):
+ *  they own the frame too, and its colours share its stars. What they wear stays as it is. Runs once at start. */
+export function settleTones() {
+  const p = getPrefs();
+  const owned = p.owned ?? [];
+  const levels = { ...(p.levels ?? {}) };
+  let more: string[] = [], moved = false;
+  for (const f of FRAMES) {
+    if (!f.tone || !owned.includes(f.id)) continue;
+    if (!owned.includes(f.tone.of) && !more.includes(f.tone.of)) more.push(f.tone.of);
+    const lv = Math.max(levels[f.id] ?? 1, levels[f.tone.of] ?? 1);
+    if ((levels[f.id] ?? 1) !== lv || (levels[f.tone.of] ?? 1) !== lv) { levels[f.id] = lv; levels[f.tone.of] = lv; moved = true; }
+  }
+  if (more.length || moved) setPrefs({ owned: [...owned, ...more], levels });
 }
 
 /** Spend one Stella to light the next constellation star. Returns the new level, or null. */

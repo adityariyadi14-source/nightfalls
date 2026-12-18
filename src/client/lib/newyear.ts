@@ -88,14 +88,14 @@ export function yearRecap(): YearRecap {
   const p = getPrefs();
   const s = stats();
   const owned = wallet().owned;
-  const ownedDefs = FRAMES.filter((f) => owned.includes(f.id));
+  const ownedDefs = FRAMES.filter((f) => !f.tone && owned.includes(f.id));
   const rarest = [...ownedDefs].sort((a, b) => RARITY_ORDER.indexOf(b.rarity) - RARITY_ORDER.indexOf(a.rarity))[0];
   const x = xmasState();
   const dc = p.deepcover;
   const cases = p.cases ? Object.keys(p.cases.story ?? {}).length + Object.values(p.cases.daily ?? {}).reduce((a, d) => a + Object.keys(d).length, 0) : 0;
   const r: YearRecap = {
     games: s.games, wins: s.wins, mafia: s.mafiaGames, uc: s.ucGames, online: s.onlineGames, roles: s.roles.length, bestStreak: s.bestStreak,
-    pulls: p.pulls ?? 0, owned: owned.length, rarest: rarest ? { id: rarest.id, name: rarest.name, rarity: rarest.rarity } : null,
+    pulls: p.pulls ?? 0, owned: ownedDefs.length, rarest: rarest ? { id: rarest.id, name: rarest.name, rarity: rarest.rarity } : null,
     mythicals: ownedDefs.filter((f) => f.rarity === 'mythical').length,
     advent: x.advent.length, candy: x.candy, deepBest: dc?.best ?? 0, deepDays: dc ? Object.keys(dc.daily ?? {}).length : 0,
     cases, heists: p.casino?.heists ?? 0, title: ''

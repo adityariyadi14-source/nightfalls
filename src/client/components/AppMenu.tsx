@@ -11,7 +11,7 @@ import { sfx, setVolume } from '../lib/audio';
 import { t } from '../lib/i18n';
 import { setPrefs, usePrefs } from '../lib/prefs';
 import { claimable } from '../lib/progress';
-import { wallet, myFrame } from '../lib/cosmetics';
+import { ownedCount, wallet, myFrame } from '../lib/cosmetics';
 import { GAME_VERSION, VERSION_LABEL } from '../../shared/protocol';
 import { setLook } from '../lib/look';
 import { voiceAvailable } from '../lib/voice';
@@ -44,7 +44,7 @@ export function AppMenu({ open, onClose }: { open: boolean; onClose: () => void 
   const [tut, setTut] = useState<TutGame | null>(null);
   const [howList, setHowList] = useState(false);
   const go = (to: string) => { onClose(); navigate(to); };
-  const owned = w.owned.length;
+  const owned = ownedCount(w.owned);
   return (
     <>
       <AnimatePresence>
