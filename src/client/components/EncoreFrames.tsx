@@ -194,65 +194,130 @@ export function DaisyChain({ small }: { id: string; small: boolean }) {
 /* ================================================================ Galaxy Rift Encore */
 
 /* ---------------------------------------------------------------- Mythical: Supernova */
-/** A star dies behind the photo: it flares white, a shock wave rings outward, shells of cyan and magenta gas
- *  bloom and fade, and debris streaks off into the dark, again and again. */
+/** A star dies behind the photo. A nebula of cyan, magenta and gold glows round it and slowly turns; a corona of
+ *  flickering spikes always burns at the rim; a blazing star sits at the top with a lens flare. Every few seconds it
+ *  goes supernova: the rim flashes white, long rays shoot out, two shells of gas and a shock wave ring outward,
+ *  and debris streaks off into the dark. */
 export function Supernova({ id, small }: { id: string; small: boolean }) {
-  const debris = useMemo(() => { const r = seeded(97); return Array.from({ length: small ? 10 : 26 }, () => ({ a: r() * 360, l: 70 + r() * 30, d: 2.4 + r() * 1.6, b: r() * 4, c: r() > 0.5 ? '#9af4ff' : '#ff9ae6' })); }, [small]);
+  const debris = useMemo(() => { const r = seeded(97); return Array.from({ length: small ? 12 : 30 }, () => ({ a: r() * 360, l: 70 + r() * 30, d: 2.4 + r() * 1.6, b: r() * 4, c: r() > 0.5 ? '#9af4ff' : '#ff9ae6' })); }, [small]);
+  const spikes = useMemo(() => { const r = seeded(31); return Array.from({ length: small ? 18 : 40 }, (_, k) => ({ a: (k * 360) / (small ? 18 : 40) + r() * 4, l: 60 + r() * 16, w: 0.8 + r() * 1.4, d: 0.8 + r() * 1.4, b: r() * 2, c: ['#ffffff', '#ffd6f4', '#b8f6ff', '#ffe9a8'][k % 4] })); }, [small]);
+  const stars = useMemo(() => { const r = seeded(53); return Array.from({ length: small ? 8 : 22 }, () => ({ a: r() * 360, rr: 66 + r() * 28, s: 0.4 + r() * 0.8, d: 1.2 + r() * 2.4, b: r() * 3 })); }, [small]);
   const rays = small ? 12 : 24;
+  const cloud = (cx: number, cy: number, rx: number, ry: number, fill: string, k: number) => (
+    <ellipse key={k} cx={cx} cy={cy} rx={rx} ry={ry} fill={fill}>
+      <animate attributeName="opacity" values="0.55;0.95;0.55" dur={`${4 + k}s`} repeatCount="indefinite" />
+    </ellipse>
+  );
   return (
     <>
       <defs>
-        <radialGradient id={`${id}-core`} cx="50%" cy="50%" r="50%"><stop offset="45%" stopColor="#ffffff" stopOpacity="0.95" /><stop offset="56%" stopColor="#fff4c4" stopOpacity="0.7" /><stop offset="70%" stopColor="#ff9ae6" stopOpacity="0.35" /><stop offset="100%" stopColor="#5a1aaa" stopOpacity="0" /></radialGradient>
-        <radialGradient id={`${id}-shell`} cx="50%" cy="50%" r="50%"><stop offset="70%" stopColor="#3fe6ff" stopOpacity="0" /><stop offset="88%" stopColor="#3fe6ff" stopOpacity="0.55" /><stop offset="100%" stopColor="#3fe6ff" stopOpacity="0" /></radialGradient>
-        <radialGradient id={`${id}-shell2`} cx="50%" cy="50%" r="50%"><stop offset="70%" stopColor="#ff4ad8" stopOpacity="0" /><stop offset="88%" stopColor="#ff4ad8" stopOpacity="0.5" /><stop offset="100%" stopColor="#ff4ad8" stopOpacity="0" /></radialGradient>
-        <linearGradient id={`${id}-rim`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffffff" /><stop offset="0.5" stopColor="#ffb8f0" /><stop offset="1" stopColor="#7af0ff" /></linearGradient>
-        <linearGradient id={`${id}-ray`} x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#ffffff" stopOpacity="0.9" /><stop offset="1" stopColor="#9af4ff" stopOpacity="0" /></linearGradient>
+        <radialGradient id={`${id}-neb1`} cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#ff4ad8" stopOpacity="0.75" /><stop offset="1" stopColor="#ff4ad8" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`${id}-neb2`} cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#3fe6ff" stopOpacity="0.7" /><stop offset="1" stopColor="#3fe6ff" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`${id}-neb3`} cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#8a4aff" stopOpacity="0.8" /><stop offset="1" stopColor="#8a4aff" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`${id}-neb4`} cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#ffc46a" stopOpacity="0.6" /><stop offset="1" stopColor="#ffc46a" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`${id}-core`} cx="50%" cy="50%" r="50%"><stop offset="52%" stopColor="#ffffff" stopOpacity="1" /><stop offset="60%" stopColor="#fff4c4" stopOpacity="0.85" /><stop offset="74%" stopColor="#ff9ae6" stopOpacity="0.45" /><stop offset="100%" stopColor="#5a1aaa" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`${id}-shell`} cx="50%" cy="50%" r="50%"><stop offset="70%" stopColor="#3fe6ff" stopOpacity="0" /><stop offset="88%" stopColor="#3fe6ff" stopOpacity="0.7" /><stop offset="100%" stopColor="#3fe6ff" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`${id}-shell2`} cx="50%" cy="50%" r="50%"><stop offset="70%" stopColor="#ff4ad8" stopOpacity="0" /><stop offset="88%" stopColor="#ff4ad8" stopOpacity="0.65" /><stop offset="100%" stopColor="#ff4ad8" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`${id}-flare`} cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#ffffff" /><stop offset="0.3" stopColor="#fff4c4" stopOpacity="0.9" /><stop offset="1" stopColor="#ff9ae6" stopOpacity="0" /></radialGradient>
+        <linearGradient id={`${id}-ray`} x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#ffffff" stopOpacity="1" /><stop offset="1" stopColor="#9af4ff" stopOpacity="0" /></linearGradient>
+        <linearGradient id={`${id}-rim`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffffff" /><stop offset="0.35" stopColor="#ffb8f0" /><stop offset="0.65" stopColor="#c8a8ff" /><stop offset="1" stopColor="#7af0ff" /></linearGradient>
         <mask id={`${id}-hole`} maskUnits="userSpaceOnUse" x="-45" y="-45" width="190" height="190"><rect x="-45" y="-45" width="190" height="190" fill="#fff" /><circle cx="50" cy="50" r="51" fill="#000" /></mask>
       </defs>
       <g mask={`url(#${id}-hole)`}>
-      {/* the flare behind the photo, building and bursting */}
-      <circle cx="50" cy="50" r="70" fill={`url(#${id}-core)`}>
-        <animate attributeName="r" values="76;84;104;82;76" keyTimes="0;0.4;0.5;0.75;1" dur="5s" repeatCount="indefinite" />
-        <animate attributeName="opacity" values="0.8;0.95;1;0.85;0.8" keyTimes="0;0.4;0.5;0.75;1" dur="5s" repeatCount="indefinite" />
-      </circle>
-      {/* rays shooting out at the burst */}
-      <g>
-        <animateTransform attributeName="transform" type="rotate" values="0 50 50;30 50 50" dur="5s" repeatCount="indefinite" />
-        {Array.from({ length: rays }, (_, k) => (
-          <g key={k} transform={`rotate(${(k * 360) / rays} 50 50)`}>
-            <path d={`M48.6 -6 L50 ${k % 2 ? -40 : -30} L51.4 -6 Z`} fill={`url(#${id}-ray)`}>
-              <animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;0.45;0.52;0.8;1" dur="5s" repeatCount="indefinite" />
-            </path>
-          </g>
-        ))}
-      </g>
-      {/* two shells of gas, blooming outward */}
-      {[[`url(#${id}-shell)`, 0], [`url(#${id}-shell2)`, -0.4]].map(([fill, b], k) => (
-        <circle key={k} cx="50" cy="50" r="60" fill={fill as string}>
-          <animate attributeName="r" values="52;52;96" keyTimes="0;0.5;1" dur="5s" begin={`${b}s`} repeatCount="indefinite" />
-          <animate attributeName="opacity" values="0;0;1;0" keyTimes="0;0.5;0.6;1" dur="5s" begin={`${b}s`} repeatCount="indefinite" />
+        {/* the nebula, slowly turning */}
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="0 50 50;360 50 50" dur="60s" repeatCount="indefinite" />
+          {cloud(4, 18, 46, 30, `url(#${id}-neb1)`, 0)}
+          {cloud(100, 84, 48, 32, `url(#${id}-neb2)`, 1)}
+          {cloud(96, 6, 40, 34, `url(#${id}-neb3)`, 2)}
+          {cloud(2, 92, 42, 30, `url(#${id}-neb3)`, 3)}
+          {!small && cloud(50, -18, 36, 20, `url(#${id}-neb4)`, 4)}
+          {!small && cloud(50, 120, 36, 20, `url(#${id}-neb2)`, 5)}
+        </g>
+        {/* the dying star's glow, building and bursting */}
+        <circle cx="50" cy="50" r="80" fill={`url(#${id}-core)`}>
+          <animate attributeName="r" values="80;86;108;86;80" keyTimes="0;0.4;0.5;0.75;1" dur="5s" repeatCount="indefinite" />
         </circle>
-      ))}
-      {/* the shock wave */}
-      <circle cx="50" cy="50" r="54" fill="none" stroke="#ffffff" strokeWidth="1.4">
-        <animate attributeName="r" values="52;52;100" keyTimes="0;0.5;1" dur="5s" repeatCount="indefinite" />
-        <animate attributeName="opacity" values="0;0;1;0" keyTimes="0;0.5;0.55;1" dur="5s" repeatCount="indefinite" />
-        <animate attributeName="stroke-width" values="3;3;0.3" keyTimes="0;0.5;1" dur="5s" repeatCount="indefinite" />
-      </circle>
+        {/* the corona: spikes that always flicker at the rim */}
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="0 50 50;-360 50 50" dur="90s" repeatCount="indefinite" />
+          {spikes.map((s, k) => (
+            <g key={k} transform={`rotate(${s.a} 50 50)`}>
+              <path d={`M${50 - s.w} 0 L50 ${50 - s.l} L${50 + s.w} 0 Z`} fill={s.c} opacity="0.7">
+                <animate attributeName="opacity" values="0.35;0.95;0.35" dur={`${s.d}s`} begin={`${-s.b}s`} repeatCount="indefinite" />
+              </path>
+            </g>
+          ))}
+        </g>
+        {/* long rays at the burst */}
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="0 50 50;30 50 50" dur="5s" repeatCount="indefinite" />
+          {Array.from({ length: rays }, (_, k) => (
+            <g key={k} transform={`rotate(${(k * 360) / rays} 50 50)`}>
+              <path d={`M48.4 0 L50 ${k % 2 ? -44 : -32} L51.6 0 Z`} fill={`url(#${id}-ray)`}>
+                <animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;0.45;0.52;0.8;1" dur="5s" repeatCount="indefinite" />
+              </path>
+            </g>
+          ))}
+        </g>
+        {/* two shells of gas, blooming outward */}
+        {[[`url(#${id}-shell)`, 0], [`url(#${id}-shell2)`, -0.4]].map(([fill, b], k) => (
+          <circle key={k} cx="50" cy="50" r="60" fill={fill as string}>
+            <animate attributeName="r" values="52;52;98" keyTimes="0;0.5;1" dur="5s" begin={`${b}s`} repeatCount="indefinite" />
+            <animate attributeName="opacity" values="0;0;1;0" keyTimes="0;0.5;0.6;1" dur="5s" begin={`${b}s`} repeatCount="indefinite" />
+          </circle>
+        ))}
+        {/* the shock wave */}
+        <circle cx="50" cy="50" r="54" fill="none" stroke="#ffffff" strokeWidth="1.4">
+          <animate attributeName="r" values="52;52;100" keyTimes="0;0.5;1" dur="5s" repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0;0;1;0" keyTimes="0;0.5;0.55;1" dur="5s" repeatCount="indefinite" />
+          <animate attributeName="stroke-width" values="4;4;0.3" keyTimes="0;0.5;1" dur="5s" repeatCount="indefinite" />
+        </circle>
       </g>
+      {/* twinkling stars in the dark */}
+      {stars.map((s, k) => {
+        const [x, y] = P(s.a, s.rr);
+        return (
+          <circle key={k} cx={x} cy={y} r={s.s} fill="#ffffff">
+            <animate attributeName="opacity" values="0.2;1;0.2" dur={`${s.d}s`} begin={`${-s.b}s`} repeatCount="indefinite" />
+          </circle>
+        );
+      })}
       {/* debris streaking away */}
       {debris.map((d, k) => {
         const [x1, y1] = P(d.a, 56); const [x2, y2] = P(d.a, d.l + 20);
         return (
-          <circle key={k} r="0.9" fill={d.c}>
+          <circle key={k} r="1" fill={d.c}>
             <animate attributeName="cx" values={`${x1};${x2}`} dur={`${d.d}s`} begin={`${-d.b}s`} repeatCount="indefinite" />
             <animate attributeName="cy" values={`${y1};${y2}`} dur={`${d.d}s`} begin={`${-d.b}s`} repeatCount="indefinite" />
             <animate attributeName="opacity" values="1;0" dur={`${d.d}s`} begin={`${-d.b}s`} repeatCount="indefinite" />
           </circle>
         );
       })}
-      <circle cx="50" cy="50" r="52.4" fill="none" stroke={`url(#${id}-rim)`} strokeWidth="2.6" />
+      {/* the rim: a bright ring that flashes white at each burst, with a fine dotted orbit outside */}
+      <circle cx="50" cy="50" r="58" fill="none" stroke="#c8a8ff" strokeWidth="0.7" strokeDasharray="0.6 3" strokeLinecap="round" opacity="0.8">
+        <animateTransform attributeName="transform" type="rotate" values="0 50 50;360 50 50" dur="30s" repeatCount="indefinite" />
+      </circle>
+      <circle cx="50" cy="50" r="53" fill="none" stroke={`url(#${id}-rim)`} strokeWidth="3.2" />
+      <circle cx="50" cy="50" r="53" fill="none" stroke="#ffffff" strokeWidth="3.4" opacity="0">
+        <animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;0.46;0.5;0.62;1" dur="5s" repeatCount="indefinite" />
+      </circle>
       <circle cx="50" cy="50" r="50.6" fill="none" stroke="#1a0a3a" strokeWidth="0.9" />
+      {/* the blazing star at the top, with its lens flare (cut where it would cross the photo) */}
+      <g mask={`url(#${id}-hole)`}>
+      <g transform="translate(78 -2)">
+        <circle r="12" fill={`url(#${id}-flare)`}>
+          <animate attributeName="r" values="10;14;24;13;10" keyTimes="0;0.4;0.5;0.75;1" dur="5s" repeatCount="indefinite" />
+        </circle>
+        <g>
+          <animateTransform attributeName="transform" type="scale" values="1;1.15;1.9;1.1;1" keyTimes="0;0.4;0.5;0.75;1" dur="5s" repeatCount="indefinite" />
+          <path d="M0 -16 L1.4 -1.4 L16 0 L1.4 1.4 L0 16 L-1.4 1.4 L-16 0 L-1.4 -1.4 Z" fill="#ffffff" />
+          <path d="M0 -7 L0.8 -0.8 L7 0 L0.8 0.8 L0 7 L-0.8 0.8 L-7 0 L-0.8 -0.8 Z" fill="#fff4c4" transform="rotate(45)" />
+          <circle r="2.6" fill="#ffffff" />
+        </g>
+        {!small && <line x1="-30" y1="0" x2="30" y2="0" stroke="#b8f6ff" strokeWidth="0.5" opacity="0.6"><animate attributeName="opacity" values="0.3;0.8;0.3" dur="2s" repeatCount="indefinite" /></line>}
+      </g>
+      </g>
     </>
   );
 }
