@@ -301,9 +301,8 @@ export function PassMoonArt({ fx, size, calm }: { fx: string; size: number; calm
               <rect x="47" y="38" width="6" height="7" />
             </g>
             {Array.from({ length: 6 }, (_, k) => (
-              <g key={k}>
+              <g key={k} transform={calm ? `translate(${(50 + Math.sin((k / 6) * Math.PI * 2) * 56).toFixed(1)} ${(50 - Math.cos((k / 6) * Math.PI * 2) * 56).toFixed(1)})` : undefined}>
                 {!calm && <animateMotion path="M50 -6 A56 56 0 1 1 49.9 -6" dur="10s" begin={`${-k * 1.66}s`} repeatCount="indefinite" />}
-                {calm && <g transform={`translate(${50 + Math.cos(k) * 56} ${50 + Math.sin(k) * 56})`} />}
                 <path d="M0 -7 C4 -2 5 2 0 5 C-5 2 -4 -2 0 -7 Z" fill="#7ab8ff" opacity="0.9" />
                 <circle r="1.6" cy="1" fill="#ffffff" />
               </g>
@@ -330,12 +329,12 @@ export function PassMoonArt({ fx, size, calm }: { fx: string; size: number; calm
           <>
             {/* clouds sailing across the face of the moon, and a little flock of birds going by */}
             {[[78, 0, 1.2], [96, 9, 0.9], [62, 17, 0.8]].map(([y, d, sc], k) => (
-              <g key={k} opacity="0.85">
+              <g key={k} opacity="0.85" transform={calm ? `translate(${28 + k * 26} 0)` : undefined}>
                 {!calm && <animateTransform attributeName="transform" type="translate" values="-60 0;160 0" dur="26s" begin={`${-d}s`} repeatCount="indefinite" />}
                 <path d={`M${-16 * sc} ${y} a${6 * sc} ${6 * sc} 0 0 1 ${3 * sc} ${-10 * sc} a${8 * sc} ${8 * sc} 0 0 1 ${13 * sc} ${-4 * sc} a${7 * sc} ${7 * sc} 0 0 1 ${12 * sc} ${4 * sc} a${6 * sc} ${6 * sc} 0 0 1 ${4 * sc} ${10 * sc} z`} fill="#ffffff" />
               </g>
             ))}
-            <g stroke="#2a3a6a" strokeWidth="1.3" fill="none" strokeLinecap="round">
+            <g stroke="#2a3a6a" strokeWidth="1.3" fill="none" strokeLinecap="round" transform={calm ? 'translate(86 6)' : undefined}>
               {!calm && <animateTransform attributeName="transform" type="translate" values="150 10;-50 -10" dur="16s" repeatCount="indefinite" />}
               {[[0, 0], [9, 5], [18, 1], [6, -6]].map(([x, y], k) => (
                 <path key={k} d={`M${x - 4} ${y} q2 -3 4 0 q2 -3 4 0`}>
@@ -361,7 +360,7 @@ export function PassMoonArt({ fx, size, calm }: { fx: string; size: number; calm
               );
             })}
             {[0, 1, 2].map((k) => (
-              <g key={`sd${k}`} stroke="#ffffff" strokeWidth="0.6" opacity="0.8">
+              <g key={`sd${k}`} stroke="#ffffff" strokeWidth="0.6" opacity="0.8" transform={calm ? `translate(${8 + k * 42} ${92 - k * 34})` : undefined}>
                 {!calm && <animateTransform attributeName="transform" type="translate" values={`-20 ${100 - k * 30};130 ${60 - k * 30}`} dur={`${12 + k * 3}s`} begin={`${-k * 4}s`} repeatCount="indefinite" />}
                 {[-50, -25, 0, 25, 50].map((r) => <line key={r} x1="0" y1="0" x2="0" y2="-5" transform={`rotate(${r})`} />)}
                 <line x1="0" y1="0" x2="0" y2="7" />
