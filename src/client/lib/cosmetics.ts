@@ -47,9 +47,9 @@ export interface FrameDef {
 /** Luna's colours: fore and hind wing gradient, wing edge, eye spots, body, eyes, the glow round her. */
 export interface MothSkin {
   w1: string; w2: string; edge: string; spot: string; body: string; eye: string; glow: string;
-  fx?: 'dust' | 'fire' | 'skull' | 'frost' | 'atlas' | 'owl' | 'firefly' | 'xmas' | 'bunny' | 'kitty' | 'berry' | 'candy' | 'bee' | 'bat' | 'wisp' | 'shroom' | 'lantern' | 'ramadan' | 'whale' | 'seahorse' | 'shrimp' | 'jelly' | 'bubble' | 'werewolf' | 'vampire' | 'ghost' | 'raven' | 'thief' | 'kitsune' | 'pixel' | 'synth';
+  fx?: 'dust' | 'fire' | 'skull' | 'frost' | 'atlas' | 'owl' | 'firefly' | 'xmas' | 'bunny' | 'kitty' | 'berry' | 'candy' | 'bee' | 'bat' | 'wisp' | 'shroom' | 'lantern' | 'ramadan' | 'whale' | 'seahorse' | 'shrimp' | 'jelly' | 'bubble' | 'werewolf' | 'vampire' | 'ghost' | 'raven' | 'thief' | 'kitsune' | 'token' | 'robo';
   /** a different creature drawn in Luna's place */
-  shape?: 'owl' | 'firefly' | 'bunny' | 'kitty' | 'bat' | 'whale' | 'seahorse' | 'shrimp' | 'werewolf' | 'vampire' | 'jelly' | 'ghost' | 'raven' | 'thief' | 'kitsune' | 'lny' | 'hilal' | 'sea' | 'pixel' | 'synth';
+  shape?: 'owl' | 'firefly' | 'bunny' | 'kitty' | 'bat' | 'whale' | 'seahorse' | 'shrimp' | 'werewolf' | 'vampire' | 'jelly' | 'ghost' | 'raven' | 'thief' | 'kitsune' | 'lny' | 'hilal' | 'sea' | 'token' | 'robo';
   /** a keepsake carried by the Ocean Friends Epics (shape 'sea') */
   acc?: 'star' | 'foam' | 'pearl' | 'shell';
   /** the colour the moon starts from (it still turns red case by case), for the Mythicals */
@@ -462,14 +462,14 @@ export const FRAMES: FrameDef[] = [
   { id: 'bp2-coin', name: 'Insert Coin', rarity: 'special', pool: 'event', ring: {}, art: 'bpcoin', round: true },
   { id: 'pol-bp2', slot: 'polaroid', name: 'Photo booth strip', rarity: 'special', pool: 'event', ring: {}, pol: { paper: 'linear-gradient(180deg, #1a0838, #2a0a4a 60%, #12052a)', ink: '#ffe9fb', pin: '#5ef2ff', extra: 'arcade' } },
   { id: 'bp2-player', name: 'Player One', rarity: 'sovereign', pool: 'event', ring: {}, art: 'bpplayer', round: true },
-  { id: 'moth-bp2', slot: 'moth', name: 'Pixel Luna', rarity: 'sovereign', pool: 'event', ring: {}, moth: { w1: '#ff5ea8', w2: '#5ef2ff', edge: '#5a1a8a', spot: '#ffe45e', body: '#fff4fa', eye: '#1a0838', glow: '#ff5ea8', fx: 'pixel', shape: 'pixel', moon: [255, 210, 240] } },
+  { id: 'moth-bp2', slot: 'moth', name: 'Token Luna', rarity: 'sovereign', pool: 'event', ring: {}, moth: { w1: '#ff5ea8', w2: '#5ef2ff', edge: '#5a1a8a', spot: '#ffe45e', body: '#fff4fa', eye: '#1a0838', glow: '#ff5ea8', fx: 'token', shape: 'token', moon: [255, 210, 240] } },
   { id: 'card-bp2', slot: 'card', name: 'Pixel Chase', rarity: 'sovereign', pool: 'event', ring: {}, card: { back: 'linear-gradient(180deg, #12052a, #2a0a3a)', edge: '#5ef2ff', ink: '#ffe9fb', stamp: '#ff5ea8', emblem: 'star4', fx: 'pixelchase' } },
   { id: 'cc-bp2', slot: 'dossier', name: 'Save cartridge', rarity: 'sovereign', pool: 'event', ring: {}, doc: { bg: 'repeating-linear-gradient(90deg, rgba(0,0,0,0.18) 0 2px, transparent 2px 9px), linear-gradient(180deg, #3a3a4a, #23232e)', ink: '#f2f2f8', accent: '#ff5ea8', edge: '#5ef2ff', fx: 'cartridge' } },
   { id: 'bp2-cab', name: 'Arcade Cabinet', rarity: 'sovereign', pool: 'event', ring: {}, art: 'bpcab', round: true },
   { id: 'cf-bp2', slot: 'casefile', name: 'Prize tickets', rarity: 'sovereign', pool: 'event', ring: {}, doc: { bg: 'radial-gradient(120% 90% at 50% 50%, transparent 60%, rgba(120,20,60,0.25) 100%), linear-gradient(180deg, #fff0f6, #ffe0ec)', ink: '#3a0a2a', accent: '#e02a6a', line: 'rgba(224,42,106,0.2)', edge: '#ffd84a', fx: 'tickets' } },
   { id: 'card-bp2b', slot: 'card', name: 'Claw Crane', rarity: 'sovereign', pool: 'event', ring: {}, card: { back: 'linear-gradient(180deg, #0a1a3a, #1a0a3a)', edge: '#ffd84a', ink: '#fff6dc', stamp: '#5ef2ff', emblem: 'moon', fx: 'claw' } },
   { id: 'sk-bp2', slot: 'sketchbook', name: 'Sprite sheet', rarity: 'sovereign', pool: 'event', ring: {}, doc: { bg: 'linear-gradient(rgba(90,120,200,0.18) 1px, transparent 1px) 0 0 / 10px 10px, linear-gradient(90deg, rgba(90,120,200,0.18) 1px, transparent 1px) 0 0 / 10px 10px, #f8f8ff', ink: '#1a1a3a', accent: '#ff3a8a', line: 'rgba(90,120,200,0.3)', edge: '#3a4a8a', fx: 'sprite' } },
-  { id: 'moth-bp2b', slot: 'moth', name: 'Synthwave Luna', rarity: 'sovereign', pool: 'event', ring: {}, moth: { w1: '#ff3fd0', w2: '#4af0ff', edge: '#1a0838', spot: '#ffe45e', body: '#ffffff', eye: '#1a0838', glow: '#ff3fd0', fx: 'synth', shape: 'synth', moon: [255, 200, 120] } },
+  { id: 'moth-bp2b', slot: 'moth', name: 'Robo Luna', rarity: 'sovereign', pool: 'event', ring: {}, moth: { w1: '#ff3fd0', w2: '#4af0ff', edge: '#1a0838', spot: '#ffe45e', body: '#ffffff', eye: '#1a0838', glow: '#ff3fd0', fx: 'robo', shape: 'robo', moon: [255, 200, 120] } },
   { id: 'bp2-cab2', name: 'Champion Cabinet', rarity: 'sovereign', pool: 'event', ring: {}, art: 'bpcab2', round: true },
   // Christmas event: never from WISH, only from the advent calendar and the Christmas shop
   { id: 'evt-candycane', name: 'Peppermint twist', rarity: 'special', pool: 'event', ring: {}, art: 'xcane', round: true },
