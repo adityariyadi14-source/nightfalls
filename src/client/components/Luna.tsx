@@ -5,6 +5,7 @@ import type { FrameDef, MothSkin } from '../lib/cosmetics';
 import { consTheme } from '../lib/cosmetics';
 import { LunaCons } from './LunaCons';
 import { MoodEmote, MoodEye, MoodMouth, PassAscent, type LunaMood } from './PassLunaFx';
+import { BalloonLuna, BloomLuna, CloudLuna, DandelionLuna, HummingLuna, KiteLuna, LadybugLuna, PinwheelLuna, TulipLuna, ZeppelinLuna } from './BreezeLunas';
 
 /* Luna, the moth who flies to the moon. Drawn in SVG so every skin is just a set of colours and a
  * pattern; her wings beat on the compositor (CSS), faster when she climbs. Some skins change her shape
@@ -47,6 +48,16 @@ export function Luna(p: P) {
   if (s.shape === 'sea') return <SeaBubble {...p} s={s} />;
   if (s.shape === 'token') return <TokenLuna {...p} s={s} />;
   if (s.shape === 'robo') return <RoboLuna {...p} s={s} />;
+  if (s.shape === 'balloon') return <BalloonLuna {...p} s={s} />;
+  if (s.shape === 'kite') return <KiteLuna {...p} s={s} />;
+  if (s.shape === 'pinwheel') return <PinwheelLuna {...p} s={s} />;
+  if (s.shape === 'zeppelin') return <ZeppelinLuna {...p} s={s} />;
+  if (s.shape === 'cloud') return <CloudLuna {...p} s={s} />;
+  if (s.shape === 'dandelion') return <DandelionLuna {...p} s={s} />;
+  if (s.shape === 'humming') return <HummingLuna {...p} s={s} />;
+  if (s.shape === 'ladybug') return <LadybugLuna {...p} s={s} />;
+  if (s.shape === 'tulip') return <TulipLuna {...p} s={s} />;
+  if (s.shape === 'bloom') return <BloomLuna {...p} s={s} />;
   return <Moth {...p} s={s} />;
 }
 
@@ -263,7 +274,7 @@ function Moth({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fly
   );
 }
 
-const R4 = 'M0 -3 L0.7 -0.7 L3 0 L0.7 0.7 L0 3 L-0.7 0.7 L-3 0 L-0.7 -0.7 Z';
+export const R4 = 'M0 -3 L0.7 -0.7 L3 0 L0.7 0.7 L0 3 L-0.7 0.7 L-3 0 L-0.7 -0.7 Z';
 /** the classic Luna's left wings (the right ones are these mirrored) */
 const FORE = 'M0 -6 C-18 -34 -52 -40 -58 -24 C-62 -12 -44 2 -6 4 Z';
 const HIND = 'M-2 4 C-30 6 -46 22 -38 34 C-34 40 -26 38 -22 46 C-20 52 -22 58 -27 64 C-19 62 -13 55 -12 44 C-10 30 -4 18 -2 8 Z';
@@ -905,12 +916,12 @@ function Bubbles({ n = 5, spread = 40, y = 20, color = '#ffffff', delay = 0 }: {
 }
 
 /** a soft cloud for the Werewolf to land on */
-function Puff({ x, y, s = 1, fill = '#e8e4f0' }: { x: number; y: number; s?: number; fill?: string }) {
+export function Puff({ x, y, s = 1, fill = '#e8e4f0' }: { x: number; y: number; s?: number; fill?: string }) {
   return <path d={`M${x - 16 * s} ${y + 4 * s} a6 6 0 0 1 3 -10 a8 8 0 0 1 13 -4 a7 7 0 0 1 12 4 a6 6 0 0 1 4 10 z`} transform={s !== 1 ? `translate(${x} ${y}) scale(${s}) translate(${-x} ${-y})` : undefined} fill={fill} />;
 }
 
 /** a Mythical's crown: a ring of little stars turning round */
-function StarRing({ c, dur = 14 }: { c: string; dur?: number }) {
+export function StarRing({ c, dur = 14 }: { c: string; dur?: number }) {
   return (
     <g>
       <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur={`${dur}s`} repeatCount="indefinite" />
@@ -922,7 +933,7 @@ function StarRing({ c, dur = 14 }: { c: string; dur?: number }) {
 /* ---------------------------------------------------------------- the festival Lunas: lanterns with a soul */
 
 /** a Luna face: two big shiny eyes that blink now and then, blush and a small smile */
-function LunaFace({ y = 0, eye, blush, w = 7, blink = 5.2, mouth = true }: { y?: number; eye: string; blush: string; w?: number; blink?: number; mouth?: boolean }) {
+export function LunaFace({ y = 0, eye, blush, w = 7, blink = 5.2, mouth = true }: { y?: number; eye: string; blush: string; w?: number; blink?: number; mouth?: boolean }) {
   return (
     <g>
       {[-w, w].map((x) => (
@@ -1676,7 +1687,7 @@ function SeaLight({ c }: { c: string }) {
 }
 
 /** a slow figure-of-eight drift, the way things float in water */
-const DRIFT = '0 0;4 -3;0 -6;-4 -3;0 0';
+export const DRIFT = '0 0;4 -3;0 -6;-4 -3;0 0';
 
 /** Ocean Friends Epics (Tide pool, Sea foam, Lagoon, Sandbar): Luna with her wings folded away, curled up inside a big
  *  wobbling soap-bright bubble that drifts along; light ripples down through the water, a glint slides round the

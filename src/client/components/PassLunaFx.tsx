@@ -12,6 +12,10 @@ export type LunaMood = 'miss' | 'hurry' | 'lost' | 'late';
 /** the skins that have moods, a flight and a moon of their own */
 export const PASS_FX = new Set(['thief', 'kitsune', 'token', 'robo']);
 export const hasPassFx = (s?: MothSkin) => !!s?.fx && PASS_FX.has(s.fx);
+/** every skin that pulls faces in the game and dresses the moon: the pass skins and the Sky Voyage and Dandelion Breeze
+ *  Mythicals (those draw their own marks and their own flight) */
+export const MOOD_FX = new Set([...PASS_FX, 'balloon', 'kite', 'dandelion', 'humming']);
+export const hasMoodFx = (s?: MothSkin) => !!s?.fx && MOOD_FX.has(s.fx);
 
 const MONO = 'ui-monospace, Menlo, monospace';
 const DROP = 'M0 -4 C2 -1 3 1 3 2.4 A3 3 0 0 1 -3 2.4 C-3 1 -2 -1 0 -4 Z';
@@ -26,7 +30,7 @@ export function Sweat({ x, y, d = 0 }: { x: number; y: number; d?: number }) {
   );
 }
 /** a little grey cloud raining on her */
-function RainCloud({ x, y }: { x: number; y: number }) {
+export function RainCloud({ x, y }: { x: number; y: number }) {
   return (
     <g transform={`translate(${x} ${y})`}>
       <animateTransform attributeName="transform" type="translate" values={`${x} ${y - 10};${x} ${y};${x - 2} ${y};${x} ${y}`} keyTimes="0;0.15;0.6;1" dur="3s" fill="freeze" />
@@ -42,7 +46,7 @@ function RainCloud({ x, y }: { x: number; y: number }) {
   );
 }
 /** stars circling her head when she is dazed */
-function Dizzy({ x, y, c = '#ffe45e' }: { x: number; y: number; c?: string }) {
+export function Dizzy({ x, y, c = '#ffe45e' }: { x: number; y: number; c?: string }) {
   return (
     <g transform={`translate(${x} ${y})`}>
       {[0, 1, 2].map((k) => (
@@ -259,7 +263,7 @@ export function PassMoonDress({ size }: { size: number }) {
   usePrefs();
   const calm = useCalm();
   const fx = itemById(getPrefs().lunaSkin)?.moth?.fx;
-  if (!fx || !PASS_FX.has(fx)) return null;
+  if (!fx || !MOOD_FX.has(fx)) return null;
   return <PassMoonArt fx={fx} size={size} calm={calm} />;
 }
 export function PassMoonArt({ fx, size, calm }: { fx: string; size: number; calm?: boolean }) {
@@ -321,6 +325,49 @@ export function PassMoonArt({ fx, size, calm }: { fx: string; size: number; calm
               {!calm && <animate attributeName="opacity" values="1;0" dur="1.1s" repeatCount="indefinite" calcMode="discrete" />}INSERT COIN
             </text>
           </g>
+        )}
+        {(fx === 'balloon' || fx === 'kite') && (
+          <>
+            {/* clouds sailing across the face of the moon, and a little flock of birds going by */}
+            {[[78, 0, 1.2], [96, 9, 0.9], [62, 17, 0.8]].map(([y, d, sc], k) => (
+              <g key={k} opacity="0.85">
+                {!calm && <animateTransform attributeName="transform" type="translate" values="-60 0;160 0" dur="26s" begin={`${-d}s`} repeatCount="indefinite" />}
+                <path d={`M${-16 * sc} ${y} a${6 * sc} ${6 * sc} 0 0 1 ${3 * sc} ${-10 * sc} a${8 * sc} ${8 * sc} 0 0 1 ${13 * sc} ${-4 * sc} a${7 * sc} ${7 * sc} 0 0 1 ${12 * sc} ${4 * sc} a${6 * sc} ${6 * sc} 0 0 1 ${4 * sc} ${10 * sc} z`} fill="#ffffff" />
+              </g>
+            ))}
+            <g stroke="#2a3a6a" strokeWidth="1.3" fill="none" strokeLinecap="round">
+              {!calm && <animateTransform attributeName="transform" type="translate" values="150 10;-50 -10" dur="16s" repeatCount="indefinite" />}
+              {[[0, 0], [9, 5], [18, 1], [6, -6]].map(([x, y], k) => (
+                <path key={k} d={`M${x - 4} ${y} q2 -3 4 0 q2 -3 4 0`}>
+                  {!calm && <animate attributeName="d" values={`M${x - 4} ${y} q2 -3 4 0 q2 -3 4 0;M${x - 4} ${y} q2 2 4 0 q2 2 4 0;M${x - 4} ${y} q2 -3 4 0 q2 -3 4 0`} dur="0.6s" begin={`${k * 0.15}s`} repeatCount="indefinite" />}
+                </path>
+              ))}
+            </g>
+          </>
+        )}
+        {(fx === 'dandelion' || fx === 'humming') && (
+          <>
+            {/* a ring of little spring flowers round the moon, and dandelion seeds drifting past */}
+            {Array.from({ length: 12 }, (_, k) => {
+              const a = (k / 12) * Math.PI * 2;
+              const x = 50 + Math.cos(a) * 54, y = 50 + Math.sin(a) * 54;
+              const c = ['#ffb3c8', '#fff4b0', '#d8c0ff'][k % 3];
+              return (
+                <g key={k} transform={`translate(${x} ${y})`}>
+                  {[0, 72, 144, 216, 288].map((r) => <ellipse key={r} cx="0" cy="-3" rx="2.2" ry="3.2" fill={c} transform={`rotate(${r})`} />)}
+                  <circle r="1.6" fill="#ffd24a" />
+                  <path d="M3 4 q5 2 6 -2 q-4 -2 -6 2 Z" fill="#7ac86a" transform={`rotate(${(a * 180) / Math.PI})`} />
+                </g>
+              );
+            })}
+            {[0, 1, 2].map((k) => (
+              <g key={`sd${k}`} stroke="#ffffff" strokeWidth="0.6" opacity="0.8">
+                {!calm && <animateTransform attributeName="transform" type="translate" values={`-20 ${100 - k * 30};130 ${60 - k * 30}`} dur={`${12 + k * 3}s`} begin={`${-k * 4}s`} repeatCount="indefinite" />}
+                {[-50, -25, 0, 25, 50].map((r) => <line key={r} x1="0" y1="0" x2="0" y2="-5" transform={`rotate(${r})`} />)}
+                <line x1="0" y1="0" x2="0" y2="7" />
+              </g>
+            ))}
+          </>
         )}
         {fx === 'robo' && (
           <>

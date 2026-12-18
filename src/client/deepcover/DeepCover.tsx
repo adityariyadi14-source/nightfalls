@@ -13,7 +13,7 @@ import { candyForGame, snCoins, snLevel } from '../lib/xmas';
 import { orangesForGame } from '../lib/lantern';
 import { datesForGame } from '../lib/ramadan';
 import { XmasGameFx, XmasMoonDress } from '../components/XmasFx';
-import { PassMoonDress, hasPassFx, type LunaMood } from '../components/PassLunaFx';
+import { PassMoonDress, hasMoodFx, hasPassFx, type LunaMood } from '../components/PassLunaFx';
 import { LunaCons } from '../components/LunaCons';
 import { navigate } from '../lib/router';
 import { useLook } from '../lib/look';
@@ -690,6 +690,15 @@ export function DeepCoverRun({ run }: { run: Run }) {
       else if (skin!.fx === 'token') act.start({ y: [0, 10, -14, 4, -10, 2, 0], scale: [1, 1.1, 0.92, 1.06, 0.95, 1, 1], transition: { duration: d, ease: 'easeOut' } });
       else if (skin!.fx === 'robo') act.start({ x: [0, -2, 2, -2, 2, 0, 0], scale: [1, 0.94, 1.08, 1, 1, 1, 1], transition: { duration: d, times: [0, 0.05, 0.1, 0.15, 0.2, 0.3, 1] } });
     }
+    // the Sky Voyage and Dandelion Breeze Mythicals: the balloon rises steadily with a gentle sway, the kite swoops up
+    // on a gust, the dandelion drifts up like a seed on the wind, the hummingbird darts up in quick hops
+    if (!calm && (skin?.fx === 'balloon' || skin?.fx === 'kite' || skin?.fx === 'dandelion' || skin?.fx === 'humming')) {
+      const d = dur * 0.85;
+      if (skin.fx === 'balloon') act.start({ y: [0, 4, -6, -10, -4, 0], rotate: [0, -3, 3, -2, 1, 0], transition: { duration: d, ease: 'easeInOut' } });
+      else if (skin.fx === 'kite') act.start({ x: [0, -20, 16, -8, 0], rotate: [0, -18, 14, -5, 0], transition: { duration: d, ease: 'easeInOut' } });
+      else if (skin.fx === 'dandelion') act.start({ x: [0, 10, -8, 6, 0], rotate: [0, 6, -5, 3, 0], transition: { duration: d, ease: 'easeInOut' } });
+      else act.start({ y: [0, -10, -4, -14, -6, 0], x: [0, 4, -2, 3, 0, 0], transition: { duration: d, ease: 'easeOut' } });
+    }
     setTimeout(() => { setLunaY(0); setTilt(0); }, dur * 800);
     setTimeout(() => setClimb(0), dur * 1000);
     animate(alt, to, { duration: dur, ease: [0.3, 0, 0.2, 1] });
@@ -788,7 +797,7 @@ export function DeepCoverRun({ run }: { run: Run }) {
   // light is lost and a daze when the clock runs out
   const [wince, setWince] = useState(false);
   useEffect(() => { if (!shake) return; setWince(true); const h = setTimeout(() => setWince(false), 1300); return () => clearTimeout(h); }, [shake]);
-  const mood: LunaMood | undefined = !hasPassFx(skin) ? undefined
+  const mood: LunaMood | undefined = !hasMoodFx(skin) ? undefined
     : reveal === null ? (timedOut ? 'late' : 'lost')
     : answering ? (wince ? 'miss' : left > 0 && left <= 5 ? 'hurry' : undefined) : undefined;
   // a rare answer gets a loop, the secret one a double spin
