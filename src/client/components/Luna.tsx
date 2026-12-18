@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import type { FrameDef, MothSkin } from '../lib/cosmetics';
 import { consTheme } from '../lib/cosmetics';
 import { LunaCons } from './LunaCons';
+import { MoodEmote, MoodEye, MoodMouth, PassAscent, type LunaMood } from './PassLunaFx';
 
 /* Luna, the moth who flies to the moon. Drawn in SVG so every skin is just a set of colours and a
  * pattern; her wings beat on the compositor (CSS), faster when she climbs. Some skins change her shape
@@ -20,7 +21,7 @@ export const hasTrail = (s?: MothSkin) => hasShow(s) || s?.fx === 'firefly' || s
 /** A small skull, for the Death's-head. */
 const SKULL = 'M0 -5 C3 -5 5 -3 5 0 C5 2 4 3 3 3.5 L3 5 L-3 5 L-3 3.5 C-4 3 -5 2 -5 0 C-5 -3 -3 -5 0 -5 Z M-2.2 -0.8 a1.3 1.4 0 1 0 0.01 0 Z M2.2 -0.8 a1.3 1.4 0 1 0 0.01 0 Z';
 
-type P = { skin?: MothSkin; size?: number; beat?: number; style?: CSSProperties; className?: string; idle?: number; flying?: boolean };
+type P = { skin?: MothSkin; size?: number; beat?: number; style?: CSSProperties; className?: string; idle?: number; flying?: boolean; mood?: LunaMood };
 
 export function Luna(p: P) {
   const s = p.skin ?? LUNA_DEFAULT;
@@ -212,8 +213,9 @@ const R4 = 'M0 -3 L0.7 -0.7 L3 0 L0.7 0.7 L0 3 L-0.7 0.7 L-3 0 L-0.7 -0.7 Z';
 /** Moon Thief Luna: a white rabbit in a black domino mask and a striped shirt, a loot sack with the moon on it slung
  *  over one shoulder, flying on a thief's cape that flaps like wings. Her show: her eyes dart left and right,
  *  she slips a moon gem out of the sack, it flashes, she tucks it back and winks. */
-function Thief({ s, size = 120, beat = 0.55, style, className = '', idle = 0, flying }: P & { s: MothSkin }) {
+function Thief({ s, size = 120, beat = 0.55, style, className = '', idle = 0, flying, mood }: P & { s: MothSkin }) {
   const id = useId().replace(/:/g, '');
+  const face = mood && mood !== 'hurry' ? mood : undefined;
   const cape = `c${id}`, lining = `l${id}`, aura = `a${id}`, sack = `s${id}`, shirt = `t${id}`;
   const showing = idle > 0;
   const capeL = (
@@ -224,7 +226,7 @@ function Thief({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fl
     </>
   );
   return (
-    <svg key={idle} viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
+    <svg key={`${idle}${mood ?? ''}`} viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
       <defs>
         <linearGradient id={cape} x1="0" y1="0" x2="-1" y2="0.4"><stop offset="0" stopColor="#2a2f48" /><stop offset="1" stopColor={s.w2} /></linearGradient>
         <linearGradient id={lining} x1="0" y1="0" x2="-1" y2="0.2"><stop offset="0" stopColor="#5a2a8a" /><stop offset="1" stopColor="#9a4ac8" stopOpacity="0.4" /></linearGradient>
@@ -233,6 +235,7 @@ function Thief({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fl
         <clipPath id={shirt}><ellipse cx="0" cy="17" rx="15" ry="16" /></clipPath>
       </defs>
       <circle r={flying ? 74 : 62} fill={`url(#${aura})`} style={{ transition: 'r 0.6s' }} />
+      {flying && <PassAscent fx="thief" s={s} />}
       {/* a crescent moon behind her, the thing she came for */}
       <path d="M-30 -36 A24 24 0 1 0 6 -54 A18 18 0 1 1 -30 -36 Z" fill={s.glow} opacity="0.45" />
       <Wings beat={beat}>{capeL}</Wings>
@@ -279,10 +282,12 @@ function Thief({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fl
       <circle cx="0" cy="-12" r="15" fill={s.body} stroke={s.edge} strokeWidth="1" />
       <path d="M-15 -15 C-10 -20 -4 -18 0 -16 C4 -18 10 -20 15 -15 C14 -9 9 -7 5 -9 C3 -10 1 -11 0 -11 C-1 -11 -3 -10 -5 -9 C-9 -7 -14 -9 -15 -15 Z" fill="#14161f" />
       <path d="M-15 -14 L-22 -18 M-15 -13 L-21 -11" stroke="#14161f" strokeWidth="1.4" strokeLinecap="round" />
-      {[-7, 7].map((x, k) => (
+      {face && [-7, 7].map((x, k) => <MoodEye key={x} x={x} y={-13.6} r={2.8} side={k ? 1 : -1} mood={face} ink="#ffffff" />)}
+      {!face && [-7, 7].map((x, k) => (
         <g key={x}>
           <ellipse cx={x} cy="-13.6" rx="3" ry="2.6" fill="#ffffff" />
           <g>
+            {mood === 'hurry' && <animateTransform attributeName="transform" type="translate" values="-1.4 0;1.4 0;-1.4 0" dur="0.5s" repeatCount="indefinite" />}
             {showing && <animateTransform attributeName="transform" type="translate" values="0 0;-1.6 0;-1.6 0;1.6 0;1.6 0;0 0;0 0" keyTimes="0;0.06;0.14;0.2;0.28;0.32;1" dur="4.6s" fill="freeze" />}
             <circle cx={x + 0.6} cy="-13.4" r="1.6" fill={s.eye} />
             <circle cx={x + 1.2} cy="-14.2" r="0.5" fill="#ffffff" />
@@ -296,9 +301,10 @@ function Thief({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fl
         </g>
       ))}
       <path d="M-1.4 -6.4 L1.4 -6.4 L0 -5 Z" fill="#ff8aa8" />
-      <path d="M-3 -3.4 Q0 -1.4 3.4 -4" stroke={s.edge} strokeWidth="0.9" fill="none" strokeLinecap="round" />
+      {face ? <MoodMouth y={-3} mood={face} ink={s.edge} /> : <path d="M-3 -3.4 Q0 -1.4 3.4 -4" stroke={s.edge} strokeWidth="0.9" fill="none" strokeLinecap="round" />}
       {/* a paw on the sack's neck */}
       <ellipse cx="12" cy="4" rx="3.6" ry="3" fill={s.body} stroke={s.edge} strokeWidth="0.8" />
+      <MoodEmote fx="thief" mood={mood} y={-44} />
     </svg>
   );
 }
@@ -308,8 +314,9 @@ function Thief({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fl
  *  a little gold bell and the stolen Moon's Crown tilted on one ear; her ears twitch and she blinks.
  *  Her show: the tails fan out wide, the foxfires flare one by one, the halo flashes and grows, her eyes open and
  *  glow, a burst of moon sparks flies off, then everything settles. */
-function Kitsune({ s, size = 120, beat = 0.55, style, className = '', idle = 0, flying }: P & { s: MothSkin }) {
+function Kitsune({ s, size = 120, beat = 0.55, style, className = '', idle = 0, flying, mood }: P & { s: MothSkin }) {
   const id = useId().replace(/:/g, '');
+  const face = mood && mood !== 'hurry' ? mood : undefined;
   const tail = `t${id}`, tailB = `u${id}`, aura = `a${id}`, fire = `f${id}`, gold = `g${id}`, moon = `m${id}`, fur = `r${id}`;
   const showing = idle > 0;
   const D = '4.6s';
@@ -321,7 +328,7 @@ function Kitsune({ s, size = 120, beat = 0.55, style, className = '', idle = 0, 
   const tipC = 'M43 -22 C54 -21 61 -13 61 -6 C59 0 53 4 46 4 C49 -2 49 -14 43 -22 Z';
   const orbit = 'M-56 12 A56 16 0 1 0 56 12 A56 16 0 1 0 -56 12';
   return (
-    <svg key={idle} viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
+    <svg key={`${idle}${mood ?? ''}`} viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
       <defs>
         <linearGradient id={tail} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor={s.body} /><stop offset="0.4" stopColor={s.w1} /><stop offset="0.75" stopColor={s.w2} /><stop offset="1" stopColor={s.w2} stopOpacity="0.6" /></linearGradient>
         <linearGradient id={tailB} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor={s.w1} /><stop offset="0.5" stopColor={s.w2} /><stop offset="1" stopColor="#3a4ab0" stopOpacity="0.7" /></linearGradient>
@@ -332,6 +339,7 @@ function Kitsune({ s, size = 120, beat = 0.55, style, className = '', idle = 0, 
         <linearGradient id={gold} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fffbea" /><stop offset="0.5" stopColor="#e8c27a" /><stop offset="1" stopColor="#7a4a10" /></linearGradient>
       </defs>
       <circle r={flying ? 78 : 66} fill={`url(#${aura})`} style={{ transition: 'r 0.6s' }} />
+      {flying && <PassAscent fx="kitsune" s={s} />}
       {/* the moon behind her, and its halo of runes turning slowly */}
       <circle cx="0" cy="-8" r="34" fill={`url(#${moon})`}>
         {showing && <animate attributeName="r" values="34;34;46;40;34" keyTimes="0;0.45;0.55;0.8;1" dur={D} fill="freeze" />}
@@ -418,7 +426,8 @@ function Kitsune({ s, size = 120, beat = 0.55, style, className = '', idle = 0, 
             <animate attributeName="fill" values={showing ? '#3a5aa8;#3a5aa8;#bfe6ff;#3a5aa8' : '#3a5aa8;#6a8aff;#3a5aa8'} keyTimes={showing ? '0;0.45;0.55;1' : undefined} dur={showing ? D : '3s'} fill={showing ? 'freeze' : undefined} repeatCount={showing ? undefined : 'indefinite'} />
           </path>
           {/* eyes: gold, with a slit pupil and a glint; she blinks, and opens them wide in her show */}
-          {[-6, 6].map((x) => (
+          {face && [-6, 6].map((x, k) => <MoodEye key={x} x={x} y={-4} r={2.8} side={k ? 1 : -1} mood={face} ink={s.eye} />)}
+          {!face && [-6, 6].map((x) => (
             <g key={x}>
               <g transform="translate(0 -4)"><g>
                 {!showing && <animateTransform attributeName="transform" type="scale" values="1 1;1 1;1 0.1;1 1;1 1" keyTimes="0;0.92;0.95;0.98;1" dur="5s" repeatCount="indefinite" />}
@@ -439,7 +448,7 @@ function Kitsune({ s, size = 120, beat = 0.55, style, className = '', idle = 0, 
             </g>
           ))}
           <ellipse cx="0" cy="13.4" rx="2" ry="1.4" fill={s.eye} />
-          <path d="M-2 15.2 Q0 16.6 2 15.2" stroke={s.eye} strokeWidth="0.7" fill="none" strokeLinecap="round" />
+          {face ? <MoodMouth y={15.8} w={2.4} mood={face} ink={s.eye} /> : <path d="M-2 15.2 Q0 16.6 2 15.2" stroke={s.eye} strokeWidth="0.7" fill="none" strokeLinecap="round" />}
           {/* the stolen crown, tilted on her right ear */}
           <g transform="translate(9 -16) rotate(20)">
             <path d="M-6 2 L-6.6 -5 L-3 -2 L0 -7 L3 -2 L6.6 -5 L6 2 Z" fill={`url(#${gold})`} stroke="#6a4410" strokeWidth="0.4" />
@@ -450,6 +459,7 @@ function Kitsune({ s, size = 120, beat = 0.55, style, className = '', idle = 0, 
             </path>
           </g>
         </g>
+        <MoodEmote fx="kitsune" mood={mood} y={-46} />
       </g>
       {/* four foxfire wisps circling her: bright as they pass in front, faint behind */}
       {[0, 1, 2, 3].map((k) => (
@@ -963,7 +973,62 @@ function pixSpriteSmall(rows: string[], pal: Record<string, string>, px = 2.4) {
 }
 const TOKEN_FLIP = '1 1;0.6 1;0.2 1;-0.6 1;-1 1;-0.6 1;0.2 1;0.6 1;1 1';
 
-function TokenLuna({ s, size = 120, style, className = '', idle = 0, flying }: P & { s: MothSkin }) {
+/** Token Luna's face for a mood, in pixels on the coin: X X and a zigzag for a miss, T T with falling tears and a
+ *  frown for lost, - - and a round "oh" for time up. */
+function TokenMoodFace({ mood, px, ink }: { mood: LunaMood; px: number; ink: string }) {
+  const cell = (x: number, y: number, k: string, fill = ink) => <rect key={k} x={x * px} y={y * px} width={px} height={px} fill={fill} />;
+  const eyes = [-3.5, 2.5];
+  if (mood === 'miss') return (
+    <g>
+      {eyes.flatMap((c, e) => [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]].map(([dx, dy], i) => cell(c - 0.5 + dx * 0.9, dy * 0.9 - 0.5, `x${e}${i}`)))}
+      {[[-2, 4], [-1, 3], [0, 4], [1, 3]].map(([x, y], i) => cell(x, y, `m${i}`))}
+    </g>
+  );
+  if (mood === 'lost') return (
+    <g>
+      {eyes.map((c, e) => <rect key={`t${e}`} x={(c - 1.5) * px} y={-1 * px} width={3 * px} height={px} fill={ink} />)}
+      {eyes.map((c, e) => (
+        <rect key={`d${e}`} x={(c - 0.5) * px} y={0} width={px} height={px} fill="#7ad8ff">
+          <animate attributeName="y" values={`0;${px};${2 * px};${3 * px}`} dur="0.8s" begin={e ? '0.4s' : '0s'} calcMode="discrete" repeatCount="indefinite" />
+        </rect>
+      ))}
+      {[[-2, 4], [-1, 3], [0, 3], [1, 4]].map(([x, y], i) => cell(x, y, `m${i}`))}
+    </g>
+  );
+  return (
+    <g>
+      {eyes.map((c, e) => <rect key={`l${e}`} x={(c - 1) * px} y={0} width={2 * px} height={px} fill={ink} />)}
+      <rect x={-1 * px} y={3 * px} width={2 * px} height={2 * px} fill={ink} />
+    </g>
+  );
+}
+
+/** Robo Luna's screen for a mood: red X eyes and a flash for a miss, GAME OVER for lost, TIME UP for late. */
+function RoboMoodScreen({ mood, s }: { mood: LunaMood; s: MothSkin }) {
+  const MONO = 'ui-monospace, Menlo, monospace';
+  if (mood === 'miss') return (
+    <g>
+      <rect x="-13" y="-31" width="26" height="20" fill="#ff2a4a" opacity="0"><animate attributeName="opacity" values="0.55;0;0.55;0" dur="0.5s" fill="freeze" /></rect>
+      <path d="M-9 -25 L-4 -20 M-4 -25 L-9 -20 M4 -25 L9 -20 M9 -25 L4 -20" stroke="#ff3a4a" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M-4 -15 L-2 -16.4 L0 -15 L2 -16.4 L4 -15" stroke="#ff3a4a" strokeWidth="1.2" fill="none" strokeLinejoin="round" />
+    </g>
+  );
+  if (mood === 'lost') return (
+    <g fontFamily={MONO} fontWeight="900" textAnchor="middle" fill="#ff3a6a">
+      <text x="0" y="-22.5" fontSize="6.4">GAME</text>
+      <text x="0" y="-15" fontSize="6.4">OVER<animate attributeName="opacity" values="1;0;1" dur="0.9s" repeatCount="indefinite" calcMode="discrete" /></text>
+    </g>
+  );
+  return (
+    <g fontFamily={MONO} fontWeight="900" textAnchor="middle">
+      <text x="0" y="-22.5" fontSize="5.6" fill={s.w2}>TIME UP</text>
+      <text x="0" y="-15" fontSize="6.4" fill="#ffe45e">00:00<animate attributeName="opacity" values="1;0;1" dur="0.6s" repeatCount="indefinite" calcMode="discrete" /></text>
+    </g>
+  );
+}
+
+function TokenLuna({ s, size = 120, style, className = '', idle = 0, flying, mood }: P & { s: MothSkin }) {
+  const feel = mood && mood !== 'hurry' ? mood : undefined;
   const showing = idle > 0;
   const D = '4.6s';
   const px = 3;
@@ -981,8 +1046,11 @@ function TokenLuna({ s, size = 120, style, className = '', idle = 0, flying }: P
       {rim}{gold}{face}
       <g transform={`translate(${-6 * px} ${-4 * px})`}>{shine}</g>
       <g transform={`translate(${-1 * px} ${-5 * px})`}>{moon}</g>
+      {/* a lost coin goes dull */}
+      {feel === 'lost' && <g opacity="0.5">{pixDisc(10, px, '#6a6a80', 'dull')}</g>}
+      {feel && <TokenMoodFace mood={feel} px={px} ink={s.eye} />}
       {/* the face, sitting in the curve of the moon */}
-      <g>
+      {!feel && <g>
         <g>
           <animate attributeName="opacity" values="1;1;0;1" keyTimes="0;0.9;0.94;1" dur="4.2s" repeatCount="indefinite" calcMode="discrete" />
           <rect x={-4 * px} y={-1 * px} width={px} height={2 * px} fill={s.eye} />
@@ -995,13 +1063,14 @@ function TokenLuna({ s, size = 120, style, className = '', idle = 0, flying }: P
         <rect x={-6 * px} y={2 * px} width={2 * px} height={px} fill="#ff7ab0" />
         <rect x={4 * px} y={2 * px} width={2 * px} height={px} fill="#ff7ab0" />
         <rect x={-2 * px} y={3 * px} width={px} height={px} fill={s.eye} /><rect x={-1 * px} y={4 * px} width={2 * px} height={px} fill={s.eye} /><rect x={1 * px} y={3 * px} width={px} height={px} fill={s.eye} />
-      </g>
+      </g>}
       <rect x={-11 * px} y={-1 * px} width={px} height={2 * px} fill="#fff1a0" opacity="0.6" />
     </>
   );
   return (
-    <svg key={idle} viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} shapeRendering="crispEdges" style={{ overflow: 'visible', ...style }}>
+    <svg key={`${idle}${mood ?? ''}`} viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} shapeRendering="crispEdges" style={{ overflow: 'visible', ...style }}>
       <circle r={flying ? 70 : 58} fill={s.glow} opacity="0.13" />
+      {flying && <PassAscent fx="token" s={s} />}
       {/* pixel stars blinking */}
       {[[-56, -44], [52, -50], [-60, 20], [58, 14], [-34, -58], [36, 44], [-44, 46], [62, -18]].map(([x, y], k) => (
         <g key={k} transform={`translate(${x} ${y})`} fill={k % 2 ? '#5ef2ff' : '#ffffff'}>
@@ -1067,6 +1136,7 @@ function TokenLuna({ s, size = 120, style, className = '', idle = 0, flying }: P
           </g>
         </g>
       </g>
+      <MoodEmote fx="token" mood={mood} y={-36} />
       {showing && (
         <>
           <text x="0" y="-52" textAnchor="middle" fontFamily="ui-monospace, Menlo, monospace" fontWeight="900" fontSize="12" letterSpacing="1" fill="#ffe45e" stroke="#2a0a3a" strokeWidth="3" paintOrder="stroke" opacity="0">
@@ -1109,7 +1179,8 @@ function TokenLuna({ s, size = 120, style, className = '', idle = 0, flying }: P
  * arms up, two lasers sweep the grid from her eyes, a ring of neon shards bursts out and she ends on heart eyes. */
 const ROBO_ARM = 'M0 0 l4 -3 l4 3 l4 -3 l4 3 l4 -3';
 
-function RoboLuna({ s, size = 120, style, className = '', idle = 0, flying }: P & { s: MothSkin }) {
+function RoboLuna({ s, size = 120, style, className = '', idle = 0, flying, mood }: P & { s: MothSkin }) {
+  const face = mood && mood !== 'hurry' ? mood : undefined;
   const id = useId().replace(/:/g, '');
   const sun = `s${id}`, cut = `c${id}`, chrome = `h${id}`, screen = `v${id}`, floor = `f${id}`, fade = `d${id}`, aura = `a${id}`, glass = `g${id}`, flame = `j${id}`, clip = `k${id}`;
   const showing = idle > 0;
@@ -1119,7 +1190,7 @@ function RoboLuna({ s, size = 120, style, className = '', idle = 0, flying }: P 
   const faceOn = (k: number) => ['1;0;1;1;1;1', '0;1;0;0;0;0', '0;0;0;0;1;0'][k];
   const heart = (x: number) => `M${x} -16 c-1.6 -2.6 -5 -1 -3.6 1.6 L${x} -10.4 L${x + 3.6} -14.4 c1.4 -2.6 -2 -4.2 -3.6 -1.6 Z`;
   return (
-    <svg key={idle} viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
+    <svg key={`${idle}${mood ?? ''}`} viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
       <defs>
         <radialGradient id={aura}><stop offset="0" stopColor={s.glow} stopOpacity="0.45" /><stop offset="0.6" stopColor="#8a2aff" stopOpacity="0.15" /><stop offset="1" stopColor={s.glow} stopOpacity="0" /></radialGradient>
         <linearGradient id={sun} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff27a" /><stop offset="0.45" stopColor="#ff7a5e" /><stop offset="0.75" stopColor="#ff3fa8" /><stop offset="1" stopColor="#8a2aff" /></linearGradient>
@@ -1140,6 +1211,7 @@ function RoboLuna({ s, size = 120, style, className = '', idle = 0, flying }: P 
         <clipPath id={clip}><rect x="-13" y="-31" width="26" height="20" rx="4" /></clipPath>
       </defs>
       <circle r={flying ? 78 : 66} fill={`url(#${aura})`} style={{ transition: 'r 0.6s' }} />
+      {flying && <PassAscent fx="robo" s={s} />}
       {/* the sunset sun behind her, its stripes drifting up */}
       <g mask={`url(#${cut})`}>
         <circle cx="0" cy="-6" r="36" fill={`url(#${sun})`} opacity="0.9">
@@ -1232,8 +1304,9 @@ function RoboLuna({ s, size = 120, style, className = '', idle = 0, flying }: P 
             <rect x="-15" y="-33" width="30" height="24" rx="5" fill="#1a0838" />
             <rect x="-13" y="-31" width="26" height="20" rx="4" fill={`url(#${screen})`} />
             <g clipPath={`url(#${clip})`}>
+              {face && <RoboMoodScreen mood={face} s={s} />}
               {/* the faces */}
-              <g fill={s.w2} stroke={s.w2}>
+              {!face && <g fill={s.w2} stroke={s.w2}>
                 <g>
                   <animate attributeName="opacity" values={faceOn(0)} keyTimes={faceKeys} dur="7s" repeatCount="indefinite" calcMode="discrete" />
                   <g transform="translate(0 -21.5)"><g>
@@ -1255,7 +1328,7 @@ function RoboLuna({ s, size = 120, style, className = '', idle = 0, flying }: P 
                 <path d="M-3 -15 Q0 -12.4 3 -15" fill="none" strokeWidth="1.4" strokeLinecap="round" />
                 <ellipse cx="-10" cy="-15.6" rx="2" ry="1" fill={s.w1} stroke="none" opacity="0.7" />
                 <ellipse cx="10" cy="-15.6" rx="2" ry="1" fill={s.w1} stroke="none" opacity="0.7" />
-              </g>
+              </g>}
               {showing && (
                 <>
                   {/* static, then 1987, then heart eyes */}
@@ -1304,6 +1377,7 @@ function RoboLuna({ s, size = 120, style, className = '', idle = 0, flying }: P 
           </path>
         </g>
       ))}
+      <MoodEmote fx="robo" mood={mood} y={-40} />
     </svg>
   );
 }
