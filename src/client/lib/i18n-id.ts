@@ -2385,7 +2385,7 @@ export const ID: Record<string, string> = {
   "Naughty or nice": "Nakal atau baik",
   "Christmas card": "Kartu Natal",
   "North Pole ledger": "Buku Kutub Utara",
-  "Snow-dusted Luna": "Luna Bersalju",
+  "Strawberry Drake": "Naga Stroberi",
   "Wish on Silent Night": "WISH di Silent Night",
   "Epic · event only": "Epic · khusus event",
   "Mythical · door 25": "Mythical · pintu 25",

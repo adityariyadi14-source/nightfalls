@@ -14,8 +14,10 @@ export const PASS_FX = new Set(['thief', 'kitsune', 'token', 'robo']);
 export const hasPassFx = (s?: MothSkin) => !!s?.fx && PASS_FX.has(s.fx);
 /** every skin that pulls faces in the game and dresses the moon: the pass skins and the Sky Voyage and Dandelion Breeze
  *  Mythicals (those draw their own marks and their own flight) */
-export const MOOD_FX = new Set([...PASS_FX, 'balloon', 'kite', 'dandelion', 'humming']);
-export const hasMoodFx = (s?: MothSkin) => !!s?.fx && MOOD_FX.has(s.fx);
+export const MOOD_FX = new Set([...PASS_FX, 'balloon', 'kite', 'dandelion', 'humming', 'drake']);
+/** which moon dress and moods a skin has: its own shape for the Strawberry Drake (its fx stays 'xmas' for Silent Night) */
+export const moodKey = (s?: MothSkin) => (s?.shape === 'drake' ? 'drake' : s?.fx);
+export const hasMoodFx = (s?: MothSkin) => { const k = moodKey(s); return !!k && MOOD_FX.has(k); };
 
 const MONO = 'ui-monospace, Menlo, monospace';
 const DROP = 'M0 -4 C2 -1 3 1 3 2.4 A3 3 0 0 1 -3 2.4 C-3 1 -2 -1 0 -4 Z';
@@ -262,7 +264,7 @@ export function PassAscent({ fx, s }: { fx?: string; s: MothSkin }) {
 export function PassMoonDress({ size }: { size: number }) {
   usePrefs();
   const calm = useCalm();
-  const fx = itemById(getPrefs().lunaSkin)?.moth?.fx;
+  const fx = moodKey(itemById(getPrefs().lunaSkin)?.moth);
   if (!fx || !MOOD_FX.has(fx)) return null;
   return <PassMoonArt fx={fx} size={size} calm={calm} />;
 }
@@ -365,6 +367,32 @@ export function PassMoonArt({ fx, size, calm }: { fx: string; size: number; calm
                 {[-50, -25, 0, 25, 50].map((r) => <line key={r} x1="0" y1="0" x2="0" y2="-5" transform={`rotate(${r})`} />)}
                 <line x1="0" y1="0" x2="0" y2="7" />
               </g>
+            ))}
+          </>
+        )}
+        {fx === 'drake' && (
+          <>
+            {/* a wreath round the moon: little strawberries between holly leaves, and snow falling past */}
+            {Array.from({ length: 10 }, (_, k) => {
+              const a = (k / 10) * Math.PI * 2 - Math.PI / 2;
+              const x = 50 + Math.cos(a) * 55, y = 50 + Math.sin(a) * 55;
+              return k % 2 ? (
+                <g key={k} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((a * 180) / Math.PI + 90).toFixed(0)})`}>
+                  <path d="M-7 0 l3 -3 l1 2 l3 -2 l0 3 l3 -1 l-1 3 l3 1 l-3 1 l1 3 l-3 -1 l0 3 l-3 -2 l-1 2 l-3 -3 Z" fill="#1f7a3a" stroke="#0f4a22" strokeWidth="0.6" />
+                  <circle r="1.8" fill="#e0142c" />
+                </g>
+              ) : (
+                <g key={k} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
+                  <path d="M0 -4 C5 -4 6 0 5 2 C4 5 1 7 0 8 C-1 7 -4 5 -5 2 C-6 0 -5 -4 0 -4 Z" fill="#e8243c" stroke="#7a0818" strokeWidth="0.6" />
+                  {[[-2, 0], [2, 0], [0, 3], [-1.6, 4.6], [1.6, 4.6]].map(([sx, sy], j) => <circle key={j} cx={sx} cy={sy} r="0.6" fill="#fff2b0" />)}
+                  <path d="M-4 -4 l2 -2 l2 1.4 l2 -1.4 l2 2 Z" fill="#2fa85a" />
+                </g>
+              );
+            })}
+            {[0, 1, 2, 3, 4].map((k) => (
+              <circle key={`sn${k}`} cx={6 + k * 22} r={k % 2 ? 1.4 : 2} fill="#ffffff" opacity="0.8" cy={calm ? 20 + k * 15 : undefined}>
+                {!calm && <animate attributeName="cy" values="-24;124" dur={`${7 + k}s`} begin={`${-k * 1.7}s`} repeatCount="indefinite" />}
+              </circle>
             ))}
           </>
         )}
