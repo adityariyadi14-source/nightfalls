@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const store = new Map<string, string>();
 (globalThis as any).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };
 
-const { pull, itemById, slotOf } = await import('./cosmetics');
+const { pull, itemById, slotOf, RARITY_ORDER } = await import('./cosmetics');
 const { setPrefs } = await import('./prefs');
 
 describe('the December banners, on 16 December before the new rotation', () => {
@@ -580,5 +580,11 @@ describe('never more than 4 limited banners at once in 2027, even while Lantern 
     // while both festivals run, the 2-week and 21-day tracks keep one banner each, back to back
     const mid = Date.UTC(2027, 1, 15, 5);
     expect(lim.filter((b) => bannerOpen(b, mid)).map((b) => b.id).sort()).toEqual(['lantern', 'love', 'ramadan', 'witching'].sort());
+  });
+});
+
+describe('rarity order', () => {
+  it('puts each event tier just below its wish tier, with Sovereign on top', () => {
+    expect(RARITY_ORDER).toEqual(['common', 'rare', 'special', 'epic', 'eternal', 'legendary', 'celestial', 'mythical', 'sovereign']);
   });
 });

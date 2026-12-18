@@ -10,7 +10,7 @@ import { t } from './i18n';
 import type { GameInfo } from './progress';
 
 /** Event tiers, for skins from an event (its shop, calendar or gift), never from a wish, never back once it ends,
- *  and not counted in achievements: 'special' (in place of Epic), 'eternal' (Legendary), 'celestial' (Mythical). */
+ *  and not counted in achievements: 'special' (just below Epic), 'eternal' (below Legendary), 'celestial' (below Mythical). */
 export type Rarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythical' | 'special' | 'eternal' | 'celestial' | 'sovereign';
 /** Sovereign sits above everything: the paid track of a battle pass, bought with Moonstone. */
 export const EVENT_TIERS: Rarity[] = ['special', 'eternal', 'celestial', 'sovereign'];
@@ -128,7 +128,9 @@ export const CELESTIAL_GRADIENT = 'linear-gradient(135deg, #ffffff 0%, #9fd8ff 3
 export const SOVEREIGN_GRADIENT = 'linear-gradient(110deg, #fff6dc 0%, #e8c27a 18%, #fff2c4 30%, #9fd8ff 44%, #c6a8ff 56%, #ffd1f0 66%, #e8c27a 80%, #fff6dc 100%)';
 /** The gradient a rarity's name is written in, if it has one. */
 export const RARITY_GRADIENT: Partial<Record<Rarity, string>> = { mythical: MYTHIC_GRADIENT, special: SPECIAL_GRADIENT, eternal: ETERNAL_GRADIENT, celestial: CELESTIAL_GRADIENT, sovereign: SOVEREIGN_GRADIENT };
-export const RARITY_ORDER: Rarity[] = ['common', 'rare', 'epic', 'legendary', 'mythical', 'special', 'eternal', 'celestial', 'sovereign'];
+/** Lowest to highest. Each event tier sits just below its wish tier: Special under Epic, Eternal under Legendary,
+ *  Celestial under Mythical; Sovereign stays on top. */
+export const RARITY_ORDER: Rarity[] = ['common', 'rare', 'special', 'epic', 'eternal', 'legendary', 'celestial', 'mythical', 'sovereign'];
 
 // ------------------------------------------------------------------ banners
 export type BannerId = 'standard' | 'limited' | 'observatory' | 'abyss' | 'swan' | 'carnival' | 'masquerade' | 'lantern' | 'moon' | 'lup' | 'xmas' | 'charm' | 'dusk' | 'ink' | 'lamp' | 'luna' | 'vigil' | 'oath' | 'dream' | 'sweet' | 'sticker' | 'aurora' | 'sunkiss' | 'aether' | 'ocean' | 'bloodmoon' | 'love' | 'express' | 'witching' | 'rainy' | 'charm2' | 'galaxy2' | 'ramadan' | 'sky' | 'dandelion';
