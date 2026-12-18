@@ -366,7 +366,29 @@ function queueScan() {
   if (queued) return;
   queued = true;
   // soon, but after React has finished the update
-  setTimeout(() => { queued = false; scan(); }, 60);
+  setTimeout(() => { queued = false; release(); scan(); }, 60);
+}
+
+/* ------------------------------------------------------------ letting go of what left the page
+ * The observer that rests off-screen drawings holds on to every element it watches, and each converted drawing
+ * holds its Web Animations. Without letting go, every skin ever shown (each visit to the closet, the shop, a
+ * profile, every wish) stayed in memory with its animations for as long as the tab was open, so the game got
+ * slower the longer it was played. Nodes that were only moved are back in the page by now and are kept. */
+const gone: Element[] = [];
+function forget(el: Element) {
+  if (watched.has(el)) { watched.delete(el); io?.unobserve(el); }
+  const list = anims.get(el as SVGSVGElement);
+  if (list) { for (const a of list) { try { a.cancel(); } catch { /* gone */ } } anims.delete(el as SVGSVGElement); }
+}
+function release() {
+  for (const n of gone.splice(0)) {
+    if (n.isConnected) continue;
+    forget(n);
+    for (const el of n.querySelectorAll('svg,[data-anim]')) forget(el);
+  }
+  for (const s of frozenSvg) if (!s.isConnected) frozenSvg.delete(s);
+  for (const a of frozenAnims) if (!((a.effect as KeyframeEffect | null)?.target as Element | null)?.isConnected) frozenAnims.delete(a);
+  for (const a of slept) if (!((a.effect as KeyframeEffect | null)?.target as Element | null)?.isConnected) slept.delete(a);
 }
 
 export function initPerf() {
@@ -378,7 +400,11 @@ export function initPerf() {
   }
   // something new on screen while asleep (a toast, a friend request, a present) wakes the page, so its
   // entrance does not sit frozen
-  new MutationObserver((ms) => { if (sleeping && ms.some((m) => m.addedNodes.length)) wake(); queueScan(); }).observe(document.documentElement, { childList: true, subtree: true });
+  new MutationObserver((ms) => {
+    if (sleeping && ms.some((m) => m.addedNodes.length)) wake();
+    for (const m of ms) for (const n of m.removedNodes) if (n instanceof Element) gone.push(n);
+    queueScan();
+  }).observe(document.documentElement, { childList: true, subtree: true });
   for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) window.addEventListener(ev, wake, { passive: true, capture: true });
   window.addEventListener('scroll', wake, { passive: true, capture: true });
   window.addEventListener('hashchange', wake);
