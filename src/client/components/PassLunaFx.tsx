@@ -332,8 +332,7 @@ export function PassMoonArt({ fx, size, calm }: { fx: string; size: number; calm
               {Array.from({ length: 9 }, (_, k) => <line key={k} x1={50 + (k - 4) * 6} y1="104" x2={50 + (k - 4) * 22} y2="130" />)}
               {[0, 1, 2].map((k) => (
                 <line key={`h${k}`} x1="-30" x2="130" y1="104" y2="104">
-                  {!calm && <animate attributeName="y1" values="104;130" dur="1.8s" begin={`${-k * 0.6}s`} repeatCount="indefinite" />}
-                  {!calm && <animate attributeName="y2" values="104;130" dur="1.8s" begin={`${-k * 0.6}s`} repeatCount="indefinite" />}
+                  {!calm && <animateTransform attributeName="transform" type="translate" values="0 0;0 26" dur="1.8s" begin={`${-k * 0.6}s`} repeatCount="indefinite" />}
                 </line>
               ))}
             </g>
