@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import type { FrameDef, MothSkin } from '../lib/cosmetics';
 import { consTheme } from '../lib/cosmetics';
 import { LunaCons } from './LunaCons';
+import { MoodEmote, MoodEye, MoodMouth, PassAscent, type LunaMood } from './PassLunaFx';
 
 /* Luna, the moth who flies to the moon. Drawn in SVG so every skin is just a set of colours and a
  * pattern; her wings beat on the compositor (CSS), faster when she climbs. Some skins change her shape
@@ -13,14 +14,14 @@ import { LunaCons } from './LunaCons';
 export const LUNA_DEFAULT: MothSkin = { w1: '#f1ecff', w2: '#b8c6ff', edge: '#8e97d8', spot: '#7380f0', body: '#f6f2ff', eye: '#1b1530', glow: '#cfe3ff' };
 
 /** the skins that put on an idle show and leave a trail */
-const SHOWS = new Set(['skull', 'fire', 'owl', 'bunny', 'kitty', 'bat', 'whale', 'seahorse', 'werewolf', 'vampire', 'thief', 'kitsune']);
+const SHOWS = new Set(['skull', 'fire', 'owl', 'bunny', 'kitty', 'bat', 'whale', 'seahorse', 'werewolf', 'vampire', 'thief', 'kitsune', 'lantern', 'ramadan', 'token', 'robo']);
 export const hasShow = (s?: MothSkin) => !!s?.fx && SHOWS.has(s.fx);
-export const hasTrail = (s?: MothSkin) => hasShow(s) || s?.fx === 'firefly' || s?.fx === 'xmas' || s?.fx === 'lantern' || s?.fx === 'shrimp' || s?.fx === 'jelly' || s?.fx === 'ghost' || s?.fx === 'raven';
+export const hasTrail = (s?: MothSkin) => hasShow(s) || s?.fx === 'firefly' || s?.fx === 'xmas' || s?.fx === 'lantern' || s?.fx === 'ramadan' || s?.fx === 'shrimp' || s?.fx === 'jelly' || s?.fx === 'ghost' || s?.fx === 'raven';
 
 /** A small skull, for the Death's-head. */
 const SKULL = 'M0 -5 C3 -5 5 -3 5 0 C5 2 4 3 3 3.5 L3 5 L-3 5 L-3 3.5 C-4 3 -5 2 -5 0 C-5 -3 -3 -5 0 -5 Z M-2.2 -0.8 a1.3 1.4 0 1 0 0.01 0 Z M2.2 -0.8 a1.3 1.4 0 1 0 0.01 0 Z';
 
-type P = { skin?: MothSkin; size?: number; beat?: number; style?: CSSProperties; className?: string; idle?: number; flying?: boolean };
+type P = { skin?: MothSkin; size?: number; beat?: number; style?: CSSProperties; className?: string; idle?: number; flying?: boolean; mood?: LunaMood };
 
 export function Luna(p: P) {
   const s = p.skin ?? LUNA_DEFAULT;
@@ -39,6 +40,11 @@ export function Luna(p: P) {
   if (s.shape === 'raven') return <Raven {...p} s={s} />;
   if (s.shape === 'thief') return <Thief {...p} s={s} />;
   if (s.shape === 'kitsune') return <Kitsune {...p} s={s} />;
+  if (s.shape === 'lny') return <LanternSpirit {...p} s={s} kind="lny" />;
+  if (s.shape === 'hilal') return <Hilal {...p} s={s} />;
+  if (s.shape === 'sea') return <SeaBubble {...p} s={s} />;
+  if (s.shape === 'token') return <TokenLuna {...p} s={s} />;
+  if (s.shape === 'robo') return <RoboLuna {...p} s={s} />;
   return <Moth {...p} s={s} />;
 }
 
@@ -97,6 +103,21 @@ function Moth({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fly
               <ellipse cy="10" rx="5" ry="4.2" fill="#d4142c" stroke="#7a0a14" strokeWidth="0.4" />
               <rect x="-2.6" y="14.2" width="5.2" height="1.2" fill="#ffd25a" />
               <line x1="0" y1="15.4" x2="0" y2="20" stroke="#ffd25a" strokeWidth="0.7" />
+            </g>
+          </g>
+        </>
+      )}
+      {s.fx === 'ramadan' && (
+        <>
+          {/* gold arabesque lines on the wing, and a little crescent with a star swinging from its tip */}
+          <path d="M-14 -14 l-6 -6 l6 -6 l6 6 Z M-32 -24 l-4 -4 l4 -4 l4 4 Z M-20 20 l-5 5 l5 5 l5 -5 Z" fill="none" stroke="#ffd98a" strokeWidth="1" opacity="0.85" />
+          <path d="M-14 -14 L-32 -24 M-14 -14 L-20 20" stroke="#ffd98a" strokeWidth="0.5" strokeDasharray="1 2" opacity="0.6" />
+          <g transform="translate(-54 -24)">
+            <g><animateTransform attributeName="transform" type="rotate" values="-14;14;-14" dur="2s" repeatCount="indefinite" />
+              <line x1="0" y1="0" x2="0" y2="5" stroke="#ffd98a" strokeWidth="0.8" />
+              <circle cy="11" r="7" fill="#ffe9a8" opacity="0.3"><animate attributeName="opacity" values="0.15;0.45;0.15" dur="2.2s" repeatCount="indefinite" /></circle>
+              <path d="M0 5 A6 6 0 1 0 0 17 A4.4 5.4 0 1 1 0 5 Z" fill="#ffd98a" stroke="#c8902a" strokeWidth="0.4" transform="rotate(-20 0 11)" />
+              <path d="M3 9 L3.6 10.6 L5.3 10.7 L4 11.7 L4.4 13.3 L3 12.4 L1.6 13.3 L2 11.7 L0.7 10.7 L2.4 10.6 Z" fill="#fff6d0" />
             </g>
           </g>
         </>
@@ -176,6 +197,7 @@ function Moth({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fly
       {s.fx === 'fire' && [0, 1, 2, 3, 4, 5].map((k) => <circle key={k} className="luna-ember" cx={(k - 2.5) * 8} cy="40" r={1.6 + (k % 2)} fill={k % 2 ? '#ffd27a' : '#ff5a1a'} style={{ animationDelay: `${k * 0.25}s` }} />)}
       {s.fx === 'frost' && [0, 1, 2, 3].map((k) => <circle key={k} className="luna-ember" cx={(k - 1.5) * 14} cy="30" r="1.4" fill="#e6f6ff" style={{ animationDelay: `${k * 0.4}s` }} />)}
       {s.fx === 'lantern' && [0, 1, 2, 3, 4, 5].map((k) => <circle key={`ln${k}`} className="luna-ember" cx={(k - 2.5) * 10} cy="34" r={k % 2 ? 1.2 : 1.8} fill={k % 3 ? '#ffd25a' : '#ff4a3a'} style={{ animationDelay: `${k * 0.3}s` }} />)}
+      {s.fx === 'ramadan' && [0, 1, 2, 3, 4, 5].map((k) => <circle key={`rm${k}`} className="luna-ember" cx={(k - 2.5) * 10} cy="34" r={k % 2 ? 1.2 : 1.8} fill={k % 3 ? '#ffd98a' : '#8af0b0'} style={{ animationDelay: `${k * 0.3}s` }} />)}
       {s.fx === 'xmas' && [0, 1, 2, 3, 4, 5].map((k) => <circle key={k} className="luna-ember" cx={(k - 2.5) * 10} cy="34" r={k % 2 ? 1.2 : 1.8} fill={k % 3 ? '#ffffff' : '#ffd24a'} style={{ animationDelay: `${k * 0.3}s` }} />)}
       {(s.fx === 'wisp' || s.fx === 'shroom') && [0, 1, 2, 3].map((k) => <circle key={`g${k}`} className="luna-ember" cx={(k - 1.5) * 12} cy="32" r="1.5" fill={s.fx === 'wisp' ? '#8af0ff' : '#b8ff7a'} style={{ animationDelay: `${k * 0.35}s` }} />)}
       {(s.fx === 'berry' || s.fx === 'candy' || s.fx === 'bee') && [0, 1, 2, 3].map((k) => <circle key={`c${k}`} className="luna-ember" cx={(k - 1.5) * 12} cy="32" r="1.4" fill={k % 2 ? '#fff' : s.spot} style={{ animationDelay: `${k * 0.35}s` }} />)}
@@ -191,8 +213,9 @@ const R4 = 'M0 -3 L0.7 -0.7 L3 0 L0.7 0.7 L0 3 L-0.7 0.7 L-3 0 L-0.7 -0.7 Z';
 /** Moon Thief Luna: a white rabbit in a black domino mask and a striped shirt, a loot sack with the moon on it slung
  *  over one shoulder, flying on a thief's cape that flaps like wings. Her show: her eyes dart left and right,
  *  she slips a moon gem out of the sack, it flashes, she tucks it back and winks. */
-function Thief({ s, size = 120, beat = 0.55, style, className = '', idle = 0, flying }: P & { s: MothSkin }) {
+function Thief({ s, size = 120, beat = 0.55, style, className = '', idle = 0, flying, mood }: P & { s: MothSkin }) {
   const id = useId().replace(/:/g, '');
+  const face = mood && mood !== 'hurry' ? mood : undefined;
   const cape = `c${id}`, lining = `l${id}`, aura = `a${id}`, sack = `s${id}`, shirt = `t${id}`;
   const showing = idle > 0;
   const capeL = (
@@ -203,7 +226,7 @@ function Thief({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fl
     </>
   );
   return (
-    <svg key={idle} viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
+    <svg key={`${idle}${mood ?? ''}`} viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
       <defs>
         <linearGradient id={cape} x1="0" y1="0" x2="-1" y2="0.4"><stop offset="0" stopColor="#2a2f48" /><stop offset="1" stopColor={s.w2} /></linearGradient>
         <linearGradient id={lining} x1="0" y1="0" x2="-1" y2="0.2"><stop offset="0" stopColor="#5a2a8a" /><stop offset="1" stopColor="#9a4ac8" stopOpacity="0.4" /></linearGradient>
@@ -212,6 +235,7 @@ function Thief({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fl
         <clipPath id={shirt}><ellipse cx="0" cy="17" rx="15" ry="16" /></clipPath>
       </defs>
       <circle r={flying ? 74 : 62} fill={`url(#${aura})`} style={{ transition: 'r 0.6s' }} />
+      {flying && <PassAscent fx="thief" s={s} />}
       {/* a crescent moon behind her, the thing she came for */}
       <path d="M-30 -36 A24 24 0 1 0 6 -54 A18 18 0 1 1 -30 -36 Z" fill={s.glow} opacity="0.45" />
       <Wings beat={beat}>{capeL}</Wings>
@@ -258,10 +282,12 @@ function Thief({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fl
       <circle cx="0" cy="-12" r="15" fill={s.body} stroke={s.edge} strokeWidth="1" />
       <path d="M-15 -15 C-10 -20 -4 -18 0 -16 C4 -18 10 -20 15 -15 C14 -9 9 -7 5 -9 C3 -10 1 -11 0 -11 C-1 -11 -3 -10 -5 -9 C-9 -7 -14 -9 -15 -15 Z" fill="#14161f" />
       <path d="M-15 -14 L-22 -18 M-15 -13 L-21 -11" stroke="#14161f" strokeWidth="1.4" strokeLinecap="round" />
-      {[-7, 7].map((x, k) => (
+      {face && [-7, 7].map((x, k) => <MoodEye key={x} x={x} y={-13.6} r={2.8} side={k ? 1 : -1} mood={face} ink="#ffffff" />)}
+      {!face && [-7, 7].map((x, k) => (
         <g key={x}>
           <ellipse cx={x} cy="-13.6" rx="3" ry="2.6" fill="#ffffff" />
           <g>
+            {mood === 'hurry' && <animateTransform attributeName="transform" type="translate" values="-1.4 0;1.4 0;-1.4 0" dur="0.5s" repeatCount="indefinite" />}
             {showing && <animateTransform attributeName="transform" type="translate" values="0 0;-1.6 0;-1.6 0;1.6 0;1.6 0;0 0;0 0" keyTimes="0;0.06;0.14;0.2;0.28;0.32;1" dur="4.6s" fill="freeze" />}
             <circle cx={x + 0.6} cy="-13.4" r="1.6" fill={s.eye} />
             <circle cx={x + 1.2} cy="-14.2" r="0.5" fill="#ffffff" />
@@ -275,87 +301,191 @@ function Thief({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fl
         </g>
       ))}
       <path d="M-1.4 -6.4 L1.4 -6.4 L0 -5 Z" fill="#ff8aa8" />
-      <path d="M-3 -3.4 Q0 -1.4 3.4 -4" stroke={s.edge} strokeWidth="0.9" fill="none" strokeLinecap="round" />
+      {face ? <MoodMouth y={-3} mood={face} ink={s.edge} /> : <path d="M-3 -3.4 Q0 -1.4 3.4 -4" stroke={s.edge} strokeWidth="0.9" fill="none" strokeLinecap="round" />}
       {/* a paw on the sack's neck */}
       <ellipse cx="12" cy="4" rx="3.6" ry="3" fill={s.body} stroke={s.edge} strokeWidth="0.8" />
+      <MoodEmote fx="thief" mood={mood} y={-44} />
     </svg>
   );
 }
 
-/** Nine-Tail Luna: a white moon fox who flies on nine tails of light, a foxfire flame at the tip of each, and wears
- *  the stolen Moon's Crown tilted on one ear. Her show: the tails fan out wide, the flames light one by one,
- *  her eyes open and the crown flashes, then the tails settle. */
-function Kitsune({ s, size = 120, beat = 0.55, style, className = '', idle = 0, flying }: P & { s: MothSkin }) {
+/** Nine-Tail Luna: a white moon fox floating in front of a turning moon halo, on nine fluffy tails that curl and
+ *  uncurl, a foxfire burning at the tip of each, and four foxfire wisps circling her. She wears a shimenawa rope with
+ *  a little gold bell and the stolen Moon's Crown tilted on one ear; her ears twitch and she blinks.
+ *  Her show: the tails fan out wide, the foxfires flare one by one, the halo flashes and grows, her eyes open and
+ *  glow, a burst of moon sparks flies off, then everything settles. */
+function Kitsune({ s, size = 120, beat = 0.55, style, className = '', idle = 0, flying, mood }: P & { s: MothSkin }) {
   const id = useId().replace(/:/g, '');
-  const tail = `t${id}`, aura = `a${id}`, fire = `f${id}`, gold = `g${id}`;
+  const face = mood && mood !== 'hurry' ? mood : undefined;
+  const tail = `t${id}`, tailB = `u${id}`, aura = `a${id}`, fire = `f${id}`, gold = `g${id}`, moon = `m${id}`, fur = `r${id}`;
   const showing = idle > 0;
-  const angles = Array.from({ length: 9 }, (_, k) => -168 + k * 19.5);
-  const sway = Math.max(1.6, beat * 4);
+  const D = '4.6s';
+  const angles = Array.from({ length: 9 }, (_, k) => -172 + k * 20.5);
+  const sway = Math.max(1.8, beat * 4.4);
+  const tailA = 'M0 -5 C12 -14 30 -18 46 -12 C55 -9 61 -4 63 0 C61 4 55 8 46 9 C32 12 14 10 0 5 Z';
+  const tailC = 'M0 -5 C12 -17 28 -25 44 -23 C55 -21 61 -13 61 -6 C59 0 53 4 46 4 C32 8 14 10 0 5 Z';
+  const tipA = 'M44 -11 C54 -9 61 -4 63 0 C61 4 54 8 46 9 C49 4 49 -6 44 -11 Z';
+  const tipC = 'M43 -22 C54 -21 61 -13 61 -6 C59 0 53 4 46 4 C49 -2 49 -14 43 -22 Z';
+  const orbit = 'M-56 12 A56 16 0 1 0 56 12 A56 16 0 1 0 -56 12';
   return (
-    <svg key={idle} viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
+    <svg key={`${idle}${mood ?? ''}`} viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
       <defs>
-        <linearGradient id={tail} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor={s.body} /><stop offset="0.45" stopColor={s.w1} /><stop offset="0.8" stopColor={s.w2} stopOpacity="0.85" /><stop offset="1" stopColor={s.w2} stopOpacity="0.2" /></linearGradient>
-        <radialGradient id={aura}><stop offset="0" stopColor={s.glow} stopOpacity="0.5" /><stop offset="1" stopColor={s.glow} stopOpacity="0" /></radialGradient>
-        <radialGradient id={fire} cx="50%" cy="70%" r="60%"><stop offset="0" stopColor="#ffffff" /><stop offset="0.5" stopColor="#bfe6ff" /><stop offset="1" stopColor="#6a8aff" stopOpacity="0" /></radialGradient>
+        <linearGradient id={tail} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor={s.body} /><stop offset="0.4" stopColor={s.w1} /><stop offset="0.75" stopColor={s.w2} /><stop offset="1" stopColor={s.w2} stopOpacity="0.6" /></linearGradient>
+        <linearGradient id={tailB} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor={s.w1} /><stop offset="0.5" stopColor={s.w2} /><stop offset="1" stopColor="#3a4ab0" stopOpacity="0.7" /></linearGradient>
+        <radialGradient id={aura}><stop offset="0" stopColor={s.glow} stopOpacity="0.6" /><stop offset="0.6" stopColor="#7aa2ff" stopOpacity="0.16" /><stop offset="1" stopColor={s.glow} stopOpacity="0" /></radialGradient>
+        <radialGradient id={fire} cx="50%" cy="70%" r="60%"><stop offset="0" stopColor="#ffffff" /><stop offset="0.45" stopColor="#bfe6ff" /><stop offset="1" stopColor="#5a7aff" stopOpacity="0" /></radialGradient>
+        <radialGradient id={moon} cx="40%" cy="35%" r="70%"><stop offset="0" stopColor="#fffdf2" stopOpacity="0.9" /><stop offset="0.7" stopColor={s.glow} stopOpacity="0.35" /><stop offset="1" stopColor={s.glow} stopOpacity="0" /></radialGradient>
+        <radialGradient id={fur} cx="50%" cy="30%" r="80%"><stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor={s.body} /></radialGradient>
         <linearGradient id={gold} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fffbea" /><stop offset="0.5" stopColor="#e8c27a" /><stop offset="1" stopColor="#7a4a10" /></linearGradient>
       </defs>
-      <circle r={flying ? 76 : 64} fill={`url(#${aura})`} style={{ transition: 'r 0.6s' }} />
-      {/* the nine tails, fanning up behind her, each swaying on its own */}
-      <g transform="translate(0 20)">
+      <circle r={flying ? 78 : 66} fill={`url(#${aura})`} style={{ transition: 'r 0.6s' }} />
+      {flying && <PassAscent fx="kitsune" s={s} />}
+      {/* the moon behind her, and its halo of runes turning slowly */}
+      <circle cx="0" cy="-8" r="34" fill={`url(#${moon})`}>
+        {showing && <animate attributeName="r" values="34;34;46;40;34" keyTimes="0;0.45;0.55;0.8;1" dur={D} fill="freeze" />}
+      </circle>
+      <g transform="translate(0 -8)">
         <g>
-          {showing && <animateTransform attributeName="transform" type="scale" values="1;1;1.16;1.16;1" keyTimes="0;0.08;0.24;0.78;1" dur="4.6s" fill="freeze" />}
-          {angles.map((a, k) => (
-            <g key={k}>
-              <animateTransform attributeName="transform" type="rotate" values={`${a - 4};${a + 4};${a - 4}`} dur={`${sway + (k % 3) * 0.3}s`} begin={`${-k * 0.25}s`} repeatCount="indefinite" />
-              <path d="M0 -3.5 C14 -12 34 -13 54 -3 C46 0 40 2 36 3 C24 6 12 8 0 3.5 Z" fill={`url(#${tail})`} stroke={s.edge} strokeWidth="0.6" strokeOpacity="0.7" />
-              <path d="M8 -1 C22 -6 36 -7 48 -3" fill="none" stroke="#ffffff" strokeWidth="0.8" opacity="0.6" />
-              {/* foxfire at the tip */}
-              <g transform="translate(56 -3) rotate(90)">
-                <path d="M0 -7 C3 -3 4 1 0 4 C-4 1 -3 -3 0 -7 Z" fill={`url(#${fire})`}>
-                  <animateTransform attributeName="transform" type="scale" values={showing ? '0.6;0.6;1.6;1.2' : '0.8;1.15;0.8'} keyTimes={showing ? `0;${(0.2 + k * 0.04).toFixed(2)};${(0.26 + k * 0.04).toFixed(2)};1` : undefined} dur={showing ? '4.6s' : `${0.9 + (k % 4) * 0.2}s`} fill={showing ? 'freeze' : undefined} repeatCount={showing ? undefined : 'indefinite'} />
-                </path>
+          <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="40s" repeatCount="indefinite" />
+          {showing && <animateTransform attributeName="transform" type="scale" values="1;1;1.35;1.2;1" keyTimes="0;0.45;0.55;0.8;1" dur={D} fill="freeze" />}
+          <circle r="47" fill="none" stroke={s.edge} strokeWidth="0.7" strokeOpacity="0.7" strokeDasharray="1 3.2" />
+          <circle r="43" fill="none" stroke={s.glow} strokeWidth="0.5" strokeOpacity="0.55" />
+          {Array.from({ length: 8 }, (_, k) => { const a = (k / 8) * Math.PI * 2; return k % 2
+            ? <path key={k} d="M0 -2.6 A2.6 2.6 0 1 0 0 2.6 A2 2 0 1 1 0 -2.6 Z" transform={`translate(${Math.cos(a) * 45} ${Math.sin(a) * 45}) rotate(${(k / 8) * 360})`} fill={s.edge} opacity="0.85" />
+            : <path key={k} d={R4} transform={`translate(${Math.cos(a) * 45} ${Math.sin(a) * 45})`} fill="#ffffff" opacity="0.9" />; })}
+        </g>
+        {showing && <circle r="47" fill="none" stroke="#ffffff" strokeWidth="3" opacity="0"><animate attributeName="opacity" values="0;0;1;0" keyTimes="0;0.47;0.5;0.7" dur={D} fill="freeze" /><animate attributeName="r" values="47;47;70" keyTimes="0;0.47;0.75" dur={D} fill="freeze" /></circle>}
+      </g>
+      <g>
+        {/* she floats: a slow rise and fall, a touch higher in her show */}
+        <animateTransform attributeName="transform" type="translate" values="0 -2;0 3;0 -2" dur="3.6s" repeatCount="indefinite" />
+        {/* the nine tails, fanning up behind her, each curling on its own */}
+        <g transform="translate(0 20)">
+          <g>
+            {showing && <animateTransform attributeName="transform" type="scale" values="1;1;1.22;1.22;1" keyTimes="0;0.08;0.24;0.78;1" dur={D} fill="freeze" />}
+            {angles.map((a, k) => {
+              const back = k % 2 === 0;
+              const spread = (k - 4) * 9;
+              return (
+                <g key={k}>
+                  {showing && <animateTransform attributeName="transform" type="rotate" values={`0;0;${spread};${spread};0`} keyTimes="0;0.08;0.24;0.78;1" dur={D} fill="freeze" />}
+                  <g>
+                    <animateTransform attributeName="transform" type="rotate" values={`${a - 5};${a + 5};${a - 5}`} dur={`${sway + (k % 3) * 0.35}s`} begin={`${-k * 0.27}s`} repeatCount="indefinite" />
+                    <path d={tailA} fill={`url(#${back ? tailB : tail})`} stroke={s.edge} strokeWidth="0.6" strokeOpacity="0.6">
+                      <animate attributeName="d" values={`${tailA};${tailC};${tailA}`} dur={`${2.6 + (k % 4) * 0.4}s`} begin={`${-k * 0.4}s`} repeatCount="indefinite" />
+                    </path>
+                    <path d={tipA} fill="#ffffff" opacity={back ? 0.55 : 0.85}>
+                      <animate attributeName="d" values={`${tipA};${tipC};${tipA}`} dur={`${2.6 + (k % 4) * 0.4}s`} begin={`${-k * 0.4}s`} repeatCount="indefinite" />
+                    </path>
+                    <path d="M8 -1 C20 -6 32 -8 42 -5 M10 3 C20 4 30 4 38 2" fill="none" stroke="#ffffff" strokeWidth="0.7" opacity="0.55" />
+                    {/* foxfire at the tip */}
+                    <g transform="translate(62 -3) rotate(90)">
+                      <circle r="6" fill="#9fc8ff" opacity="0.25" />
+                      <path d="M0 -8 C3.4 -3.4 4.4 1 0 4.4 C-4.4 1 -3.4 -3.4 0 -8 Z" fill={`url(#${fire})`}>
+                        <animateTransform attributeName="transform" type="scale" values={showing ? '0.6;0.6;1.8;1.2' : '0.8;1.2;0.8'} keyTimes={showing ? `0;${(0.2 + k * 0.035).toFixed(3)};${(0.26 + k * 0.035).toFixed(3)};1` : undefined} dur={showing ? D : `${0.9 + (k % 4) * 0.2}s`} fill={showing ? 'freeze' : undefined} repeatCount={showing ? undefined : 'indefinite'} />
+                      </path>
+                    </g>
+                  </g>
+                </g>
+              );
+            })}
+          </g>
+        </g>
+        {/* the body, sitting, with a fluffy chest ruff */}
+        <path d="M-14 34 C-19 18 -15 4 0 2 C15 4 19 18 14 34 Z" fill={`url(#${fur})`} stroke={s.edge} strokeWidth="1" />
+        <path d="M-11 4 C-14 10 -10 12 -8 16 C-6 12 -4 18 0 22 C4 18 6 12 8 16 C10 12 14 10 11 4 C6 9 -6 9 -11 4 Z" fill="#ffffff" />
+        {[-6, 6].map((x) => <path key={x} d={`M${x - 3} 34 L${x - 2.4} 22 M${x + 3} 34 L${x + 2.4} 22`} stroke={s.edge} strokeWidth="0.7" opacity="0.6" />)}
+        {[-6, 6].map((x) => <ellipse key={`p${x}`} cx={x} cy="34" rx="4" ry="2.4" fill={s.body} stroke={s.edge} strokeWidth="0.8" />)}
+        {/* the shimenawa: a twisted rope with paper zigzags and a gold bell that swings */}
+        <path d="M-12 3 Q0 9 12 3" fill="none" stroke="#c9302c" strokeWidth="2.6" strokeLinecap="round" />
+        <path d="M-12 3 Q0 9 12 3" fill="none" stroke="#ffffff" strokeWidth="2.6" strokeDasharray="1.6 1.6" strokeLinecap="round" opacity="0.9" />
+        {[-8, 8].map((x) => <path key={`sd${x}`} d={`M${x} 6 l2 2 l-2 2 l2 2 l-2 2`} fill="none" stroke="#ffffff" strokeWidth="1.3" strokeLinejoin="round" />)}
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="-14 0 7;14 0 7;-14 0 7" dur="1.6s" repeatCount="indefinite" />
+          <line x1="0" y1="7" x2="0" y2="9" stroke="#c9302c" strokeWidth="0.8" />
+          <circle cx="0" cy="11.6" r="3" fill={`url(#${gold})`} stroke="#7a4a10" strokeWidth="0.4" />
+          <path d="M-2.4 12 L2.4 12" stroke="#7a4a10" strokeWidth="0.5" /><circle cx="0" cy="13.4" r="0.7" fill="#7a4a10" />
+          <circle cx="-1" cy="10.6" r="0.7" fill="#fff" opacity="0.9" />
+        </g>
+        {/* the head: long ears that twitch, a narrow muzzle, red marks and a crescent on the brow */}
+        <g transform="translate(0 -14)">
+          {[-1, 1].map((d) => (
+            <g key={`ear${d}`} transform={`scale(${d} 1)`}>
+              <g>
+                <animateTransform attributeName="transform" type="rotate" values="0 -9 -9;0 -9 -9;-12 -9 -9;0 -9 -9;0 -9 -9" keyTimes="0;0.8;0.84;0.9;1" dur={`${d > 0 ? 4.2 : 5.6}s`} repeatCount="indefinite" />
+                <path d="M-12 -6 L-16 -31 L-3 -13 Z" fill={s.body} stroke={s.edge} strokeWidth="1" strokeLinejoin="round" />
+                <path d="M-12 -9 L-14.4 -26 L-6 -13 Z" fill="#ffc69a" opacity="0.9" />
+                <path d="M-15.4 -29 L-16 -31 L-13.6 -28" fill="none" stroke={s.w2} strokeWidth="1.4" strokeLinecap="round" />
               </g>
             </g>
           ))}
-        </g>
-      </g>
-      {/* the body, sitting, with a fluffy chest */}
-      <path d="M-14 34 C-18 18 -14 4 0 2 C14 4 18 18 14 34 Z" fill={s.body} stroke={s.edge} strokeWidth="1" />
-      <path d="M-8 6 C-6 14 -4 18 0 22 C4 18 6 14 8 6 C4 10 -4 10 -8 6 Z" fill="#ffffff" />
-      {[-6, 6].map((x) => <path key={x} d={`M${x - 3} 34 L${x - 2.4} 22 M${x + 3} 34 L${x + 2.4} 22`} stroke={s.edge} strokeWidth="0.7" opacity="0.6" />)}
-      {[-6, 6].map((x) => <ellipse key={`p${x}`} cx={x} cy="34" rx="4" ry="2.4" fill={s.body} stroke={s.edge} strokeWidth="0.8" />)}
-      {/* the head: long ears, a narrow muzzle, red marks under the eyes and a crescent on the brow */}
-      <g transform="translate(0 -14)">
-        <path d="M-12 -6 L-16 -30 L-3 -13 Z M12 -6 L16 -30 L3 -13 Z" fill={s.body} stroke={s.edge} strokeWidth="1" strokeLinejoin="round" />
-        <path d="M-12 -9 L-14.4 -25 L-6 -13 Z M12 -9 L14.4 -25 L6 -13 Z" fill="#ffc69a" opacity="0.9" />
-        <path d="M-15 -2 C-15 -12 -8 -16 0 -16 C8 -16 15 -12 15 -2 C15 4 8 10 0 16 C-8 10 -15 4 -15 -2 Z" fill={s.body} stroke={s.edge} strokeWidth="1" />
-        <path d="M-15 0 C-11 2 -6 6 -3 10 L-6 4 Z M15 0 C11 2 6 6 3 10 L6 4 Z" fill="#ffffff" />
-        <path d="M-11 -1 L-6 2 M11 -1 L6 2" stroke="#e0457a" strokeWidth="1.2" strokeLinecap="round" />
-        <path d="M-1.6 -12 A2.6 2.6 0 1 0 1.6 -8.6 A2 2 0 1 1 -1.6 -12 Z" fill="#3a5aa8" />
-        {/* eyes: half-closed, open wide in her show */}
-        {[-6, 6].map((x) => (
-          <g key={x}>
-            <ellipse cx={x} cy="-4" rx="2.8" ry="2.2" fill="#ffd27a" />
-            <ellipse cx={x} cy="-4" rx="1" ry="2" fill={s.eye} />
-            <path d={`M${x - 3.2} -4.4 Q${x} -6 ${x + 3.2} -4.4 L${x + 3.2} -6.6 L${x - 3.2} -6.6 Z`} fill={s.body}>
-              {showing && <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 -2.4;0 -2.4;0 0" keyTimes="0;0.5;0.56;0.86;0.92" dur="4.6s" fill="freeze" />}
-            </path>
-            <path d={`M${x - 3.2} -4.6 Q${x} -6.2 ${x + 3.2} -4.6`} stroke={s.eye} strokeWidth="0.8" fill="none">
-              {showing && <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 -2.4;0 -2.4;0 0" keyTimes="0;0.5;0.56;0.86;0.92" dur="4.6s" fill="freeze" />}
+          <path d="M-15 -2 C-15 -12 -8 -16 0 -16 C8 -16 15 -12 15 -2 C15 4 8 10 0 16 C-8 10 -15 4 -15 -2 Z" fill={`url(#${fur})`} stroke={s.edge} strokeWidth="1" />
+          <path d="M-15 0 C-11 2 -6 6 -3 10 L-6 4 Z M15 0 C11 2 6 6 3 10 L6 4 Z" fill="#ffffff" />
+          <path d="M-11.4 -1 L-6 2 M11.4 -1 L6 2" stroke="#e0457a" strokeWidth="1.3" strokeLinecap="round" />
+          <path d="M-1.6 -12 A2.6 2.6 0 1 0 1.6 -8.6 A2 2 0 1 1 -1.6 -12 Z" fill="#3a5aa8">
+            <animate attributeName="fill" values={showing ? '#3a5aa8;#3a5aa8;#bfe6ff;#3a5aa8' : '#3a5aa8;#6a8aff;#3a5aa8'} keyTimes={showing ? '0;0.45;0.55;1' : undefined} dur={showing ? D : '3s'} fill={showing ? 'freeze' : undefined} repeatCount={showing ? undefined : 'indefinite'} />
+          </path>
+          {/* eyes: gold, with a slit pupil and a glint; she blinks, and opens them wide in her show */}
+          {face && [-6, 6].map((x, k) => <MoodEye key={x} x={x} y={-4} r={2.8} side={k ? 1 : -1} mood={face} ink={s.eye} />)}
+          {!face && [-6, 6].map((x) => (
+            <g key={x}>
+              <g transform="translate(0 -4)"><g>
+                {!showing && <animateTransform attributeName="transform" type="scale" values="1 1;1 1;1 0.1;1 1;1 1" keyTimes="0;0.92;0.95;0.98;1" dur="5s" repeatCount="indefinite" />}
+                <g transform="translate(0 4)">
+                  <ellipse cx={x} cy="-4" rx="3" ry="2.5" fill="#ffd27a">
+                    {showing && <animate attributeName="fill" values="#ffd27a;#ffd27a;#9ff0ff;#9ff0ff;#ffd27a" keyTimes="0;0.46;0.5;0.84;0.92" dur={D} fill="freeze" />}
+                  </ellipse>
+                  <ellipse cx={x} cy="-4" rx="1" ry="2.2" fill={s.eye} />
+                  <circle cx={x + 1} cy="-5" r="0.7" fill="#fff" />
+                </g>
+              </g></g>
+              <path d={`M${x - 3.4} -4.6 Q${x} -6.2 ${x + 3.4} -4.6 L${x + 3.4} -7 L${x - 3.4} -7 Z`} fill={s.body}>
+                {showing && <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 -2.6;0 -2.6;0 0" keyTimes="0;0.45;0.5;0.86;0.92" dur={D} fill="freeze" />}
+              </path>
+              <path d={`M${x - 3.4} -4.8 Q${x} -6.4 ${x + 3.4} -4.8`} stroke={s.eye} strokeWidth="0.9" fill="none">
+                {showing && <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 -2.6;0 -2.6;0 0" keyTimes="0;0.45;0.5;0.86;0.92" dur={D} fill="freeze" />}
+              </path>
+            </g>
+          ))}
+          <ellipse cx="0" cy="13.4" rx="2" ry="1.4" fill={s.eye} />
+          {face ? <MoodMouth y={15.8} w={2.4} mood={face} ink={s.eye} /> : <path d="M-2 15.2 Q0 16.6 2 15.2" stroke={s.eye} strokeWidth="0.7" fill="none" strokeLinecap="round" />}
+          {/* the stolen crown, tilted on her right ear */}
+          <g transform="translate(9 -16) rotate(20)">
+            <path d="M-6 2 L-6.6 -5 L-3 -2 L0 -7 L3 -2 L6.6 -5 L6 2 Z" fill={`url(#${gold})`} stroke="#6a4410" strokeWidth="0.4" />
+            <rect x="-6.2" y="0.6" width="12.4" height="2" rx="0.6" fill={`url(#${gold})`} />
+            <circle cy="-3.4" r="1.2" fill="#1c2a55" /><circle cx="0.4" cy="-3.6" r="0.7" fill="#eaf4ff" />
+            <path d={R4} transform="translate(5 -6) scale(0.8)" fill="#ffffff">
+              <animate attributeName="opacity" values={showing ? '0;0;1;0;1;0' : '0;1;0'} keyTimes={showing ? '0;0.55;0.6;0.66;0.72;0.8' : undefined} dur={showing ? D : '2.4s'} fill={showing ? 'freeze' : undefined} repeatCount={showing ? undefined : 'indefinite'} />
             </path>
           </g>
-        ))}
-        <ellipse cx="0" cy="13.4" rx="2" ry="1.4" fill={s.eye} />
-        {/* the stolen crown, tilted on her right ear */}
-        <g transform="translate(9 -16) rotate(20)">
-          <path d="M-6 2 L-6.6 -5 L-3 -2 L0 -7 L3 -2 L6.6 -5 L6 2 Z" fill={`url(#${gold})`} stroke="#6a4410" strokeWidth="0.4" />
-          <rect x="-6.2" y="0.6" width="12.4" height="2" rx="0.6" fill={`url(#${gold})`} />
-          <circle cy="-3.4" r="1.2" fill="#1c2a55" /><circle cx="0.4" cy="-3.6" r="0.7" fill="#eaf4ff" />
-          <path d={R4} transform="translate(5 -6) scale(0.8)" fill="#ffffff">
-            <animate attributeName="opacity" values={showing ? '0;0;1;0;1;0' : '0;1;0'} keyTimes={showing ? '0;0.55;0.6;0.66;0.72;0.8' : undefined} dur={showing ? '4.6s' : '2.4s'} fill={showing ? 'freeze' : undefined} repeatCount={showing ? undefined : 'indefinite'} />
+        </g>
+        <MoodEmote fx="kitsune" mood={mood} y={-46} />
+      </g>
+      {/* four foxfire wisps circling her: bright as they pass in front, faint behind */}
+      {[0, 1, 2, 3].map((k) => (
+        <g key={`orb${k}`}>
+          <animateMotion path={orbit} dur={flying ? '3.4s' : '6s'} begin={`${-k * (flying ? 0.85 : 1.5)}s`} repeatCount="indefinite" />
+          <animate attributeName="opacity" values="1;1;0.22;0.22;1" keyTimes="0;0.44;0.56;0.94;1" dur={flying ? '3.4s' : '6s'} begin={`${-k * (flying ? 0.85 : 1.5)}s`} repeatCount="indefinite" />
+          <circle r="5" fill="#9fc8ff" opacity="0.22"><animate attributeName="opacity" values="0.1;0.35;0.1" dur="1.4s" begin={`${k * 0.3}s`} repeatCount="indefinite" /></circle>
+          <path d="M0 -6 C2.6 -2.6 3.4 1 0 3.4 C-3.4 1 -2.6 -2.6 0 -6 Z" fill={`url(#${fire})`}>
+            <animateTransform attributeName="transform" type="scale" values="0.8;1.2;0.8" dur={`${0.8 + k * 0.15}s`} repeatCount="indefinite" />
           </path>
         </g>
-      </g>
+      ))}
+      {/* motes of moonlight drifting up off her tails */}
+      {[0, 1, 2, 3, 4, 5].map((k) => (
+        <circle key={`mo${k}`} cx={(k - 2.5) * 16} cy="10" r={k % 2 ? 1 : 1.5} fill={k % 3 ? '#ffffff' : '#bfe6ff'} opacity="0">
+          <animate attributeName="cy" values="14;-40" dur={`${3 + (k % 3) * 0.6}s`} begin={`${k * 0.55}s`} repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0;0.9;0" dur={`${3 + (k % 3) * 0.6}s`} begin={`${k * 0.55}s`} repeatCount="indefinite" />
+        </circle>
+      ))}
+      {/* the show: a burst of moon sparks */}
+      {showing && Array.from({ length: 14 }, (_, k) => { const a = (k / 14) * Math.PI * 2; return (
+        <path key={`b${k}`} d={R4} fill={k % 2 ? '#ffffff' : '#bfe6ff'} opacity="0">
+          <animateTransform attributeName="transform" type="translate" values={`0 -4;0 -4;${Math.cos(a) * 66} ${Math.sin(a) * 56 - 4}`} keyTimes="0;0.5;0.8" dur={D} fill="freeze" />
+          <animate attributeName="opacity" values="0;0;1;0" keyTimes="0;0.5;0.62;0.9" dur={D} fill="freeze" />
+        </path>
+      ); })}
     </svg>
   );
 }
@@ -620,6 +750,7 @@ function Bubbles({ n = 5, spread = 40, y = 20, color = '#ffffff', delay = 0 }: {
           <g key={`b${k}`} className="luna-bubble" style={{ ['--bx' as string]: `${(k % 2 ? 1 : -1) * (4 + (k % 3) * 3)}px`, animationDelay: `${delay + k * 0.45}s`, animationDuration: `${2 + (k % 3) * 0.6}s` }}>
             <circle cx={x} cy={y - (k % 2) * 8} r={r} fill={color} fillOpacity="0.12" stroke={color} strokeWidth="0.7" strokeOpacity="0.9" />
             <circle cx={x - r * 0.35} cy={y - (k % 2) * 8 - r * 0.35} r={r * 0.28} fill="#fff" />
+            <path d={`M${x + r * 0.7} ${y - (k % 2) * 8 - r * 0.6} A${r} ${r} 0 0 1 ${x + r * 0.5} ${y - (k % 2) * 8 + r * 0.85}`} stroke={k % 2 ? '#ffb8e8' : '#8af0ff'} strokeWidth="0.6" fill="none" opacity="0.9" />
           </g>
         );
       })}
@@ -642,22 +773,882 @@ function StarRing({ c, dur = 14 }: { c: string; dur?: number }) {
   );
 }
 
+/* ---------------------------------------------------------------- the festival Lunas: lanterns with a soul */
+
+/** a Luna face: two big shiny eyes that blink now and then, blush and a small smile */
+function LunaFace({ y = 0, eye, blush, w = 7, blink = 5.2, mouth = true }: { y?: number; eye: string; blush: string; w?: number; blink?: number; mouth?: boolean }) {
+  return (
+    <g>
+      {[-w, w].map((x) => (
+        <g key={x}>
+          <g transform={`translate(0 ${y})`}><g>
+            <animateTransform attributeName="transform" type="scale" values="1 1;1 1;1 0.1;1 1;1 1" keyTimes="0;0.9;0.94;0.98;1" dur={`${blink}s`} repeatCount="indefinite" />
+            <g transform={`translate(0 ${-y})`}>
+              <ellipse cx={x} cy={y} rx="3.3" ry="3.8" fill={eye} />
+              <circle cx={x + 1.1} cy={y - 1.4} r="1.3" fill="#fff" />
+              <circle cx={x - 1.1} cy={y + 1.3} r="0.6" fill="#fff" opacity="0.8" />
+            </g>
+          </g></g>
+          <ellipse cx={x * 1.45} cy={y + 5} rx="3.2" ry="1.8" fill={blush} opacity="0.75" />
+        </g>
+      ))}
+      {mouth && <path d={`M-2.6 ${y + 5} q1.3 1.6 2.6 0 q1.3 1.6 2.6 0`} stroke={eye} strokeWidth="1" fill="none" strokeLinecap="round" />}
+    </g>
+  );
+}
+
+/** a silk ribbon streaming out to one side and rippling (it takes the place of wings) */
+function Ribbon({ c1, c2, d = 0, dur = 2.6, side = 1 }: { c1: string; c2: string; d?: number; dur?: number; side?: 1 | -1 }) {
+  const a = 'M-18 -16 C-30 -30 -44 -10 -54 -20 C-60 -26 -66 -20 -62 -12';
+  const b = 'M-18 -16 C-32 -22 -42 -26 -54 -14 C-60 -8 -66 -14 -64 -20';
+  const c = 'M-18 -16 C-28 -34 -46 -18 -56 -26 C-62 -30 -66 -26 -63 -16';
+  const vals = `${a};${b};${c};${a}`;
+  return (
+    <g transform={side < 0 ? 'scale(-1 1)' : undefined}>
+      <path d={a} stroke={c1} strokeWidth="5.2" fill="none" strokeLinecap="round"><animate attributeName="d" values={vals} dur={`${dur}s`} begin={`${-d}s`} repeatCount="indefinite" /></path>
+      <path d={a} stroke={c2} strokeWidth="1.1" fill="none" strokeLinecap="round" strokeDasharray="3 2.4" opacity="0.9"><animate attributeName="d" values={vals} dur={`${dur}s`} begin={`${-d}s`} repeatCount="indefinite" /></path>
+    </g>
+  );
+}
+
+/** Lantern Luna (Lantern Night) and Crescent Luna (Ramadan Nights): Luna has become a lantern with a face, floating on
+ *  two silk ribbons in place of wings, her antennae curling from the top cap and a tassel swinging below; the light
+ *  inside breathes and flickers. Lantern Luna is a round red paper lantern painted with gold clouds; her show: she
+ *  spins round, flares bright and bursts into a ring of gold sparks. Crescent Luna is a brass fanous with coloured
+ *  glass and a crescent on its dome; her show: the crescent turns, a star pops out and light shines through the glass. */
+function LanternSpirit({ s, size = 120, style, className = '', idle = 0, flying, kind }: P & { s: MothSkin; kind: 'lny' | 'fanous' }) {
+  const id = useId().replace(/:/g, '');
+  const aura = `a${id}`, glow = `g${id}`, gold = `o${id}`, glass = `l${id}`;
+  const showing = idle > 0;
+  const lny = kind === 'lny';
+  const ribbon1 = lny ? '#d4142c' : '#1f6a56', ribbon2 = lny ? '#ffd25a' : '#ffd98a';
+  const flick = (
+    <animate attributeName="opacity" values="0.75;1;0.82;0.95;0.7;1;0.75" dur="2.4s" repeatCount="indefinite" />
+  );
+  return (
+    <svg viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
+      <defs>
+        <radialGradient id={aura}><stop offset="0" stopColor={s.glow} stopOpacity="0.6" /><stop offset="1" stopColor={s.glow} stopOpacity="0" /></radialGradient>
+        {lny
+          ? <radialGradient id={glow} cx="50%" cy="55%" r="60%"><stop offset="0" stopColor="#fff2b0" /><stop offset="0.35" stopColor="#ffb03a" /><stop offset="0.75" stopColor="#e0261e" /><stop offset="1" stopColor="#7a0a14" /></radialGradient>
+          : <radialGradient id={glow} cx="50%" cy="55%" r="60%"><stop offset="0" stopColor="#fffbe0" /><stop offset="0.4" stopColor="#ffd98a" /><stop offset="1" stopColor="#c8902a" stopOpacity="0.9" /></radialGradient>}
+        <linearGradient id={gold} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff6d0" /><stop offset="0.5" stopColor={lny ? '#ffc94a' : '#e8c27a'} /><stop offset="1" stopColor="#8a5a10" /></linearGradient>
+        <linearGradient id={glass} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8af0c8" stopOpacity="0.9" /><stop offset="1" stopColor="#1f6a56" stopOpacity="0.95" /></linearGradient>
+      </defs>
+      <circle r={flying ? 76 : 62} fill={`url(#${aura})`} style={{ transition: 'r 0.6s' }}>
+        <animate attributeName="opacity" values="0.75;1;0.75" dur="2.4s" repeatCount="indefinite" />
+      </circle>
+      <g key={idle}>
+        {/* she floats: a slow bob with a little sway */}
+        <animateTransform attributeName="transform" type="translate" values="0 -3;0 3;0 -3" dur="3.2s" repeatCount="indefinite" />
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="-4;4;-4" dur="4.4s" repeatCount="indefinite" />
+          <Ribbon c1={ribbon1} c2={ribbon2} dur={flying ? 1.4 : 2.6} />
+          <Ribbon c1={ribbon1} c2={ribbon2} dur={flying ? 1.4 : 2.6} d={1.1} side={-1} />
+          {/* the antennae, curling from the top */}
+          {[-1, 1].map((d) => (
+            <g key={d} transform={`scale(${d} 1)`}>
+              <path d="M3 -24 C6 -34 12 -40 18 -40 C22 -40 22 -35 18 -35" stroke={s.edge} strokeWidth="1.4" fill="none" strokeLinecap="round">
+                <animateTransform attributeName="transform" type="rotate" values="-5 3 -24;6 3 -24;-5 3 -24" dur="2.2s" begin={`${d * 0.3}s`} repeatCount="indefinite" />
+              </path>
+            </g>
+          ))}
+          {/* the tassel, swinging under her */}
+          <g>
+            <animateTransform attributeName="transform" type="rotate" values="-12 0 28;12 0 28;-12 0 28" dur="1.9s" repeatCount="indefinite" />
+            <line x1="0" y1="28" x2="0" y2="36" stroke={ribbon2} strokeWidth="0.9" />
+            <g transform="translate(0 38) rotate(45)"><rect x="-2.6" y="-2.6" width="5.2" height="5.2" fill="none" stroke={ribbon1} strokeWidth="1.4" /><rect x="-1" y="-1" width="2" height="2" fill={ribbon2} /></g>
+            <path d="M-2.6 42 L2.6 42 L3.8 54 L-3.8 54 Z" fill={`url(#${gold})`} />
+            {[-2.4, -0.8, 0.8, 2.4].map((x) => <line key={x} x1={x} y1="44" x2={x * 1.4} y2="54" stroke="#8a5a10" strokeWidth="0.4" opacity="0.7" />)}
+          </g>
+          <g>
+            {showing && <animateTransform attributeName="transform" type="scale" values="1 1;1 1;0.15 1;-1 1;0.15 1;1 1;1 1" keyTimes="0;0.08;0.16;0.24;0.32;0.4;1" dur="4.6s" fill="freeze" />}
+            {lny ? (
+              <>
+                {/* the paper lantern: a glowing ball with ribs, gold caps and gold clouds */}
+                <rect x="-12" y="-25" width="24" height="6" rx="2" fill={`url(#${gold})`} stroke="#8a5a10" strokeWidth="0.5" />
+                <ellipse cx="0" cy="4" rx="27" ry="23.5" fill={`url(#${glow})`} stroke="#7a0a14" strokeWidth="1">{flick}</ellipse>
+                {[8, 16, 23].map((rx) => <ellipse key={rx} cx="0" cy="4" rx={rx} ry="23.5" fill="none" stroke="#7a0a14" strokeWidth="0.6" opacity="0.45" />)}
+                <path d="M-22 -6 c-3 -4 -8 -2 -7 2 c-5 -1 -7 5 -2 6 M22 -6 c3 -4 8 -2 7 2 c5 -1 7 5 2 6 M-20 16 c-3 -2 -7 1 -5 4 c-4 0 -4 5 0 5 M20 16 c3 -2 7 1 5 4 c4 0 4 5 0 5" fill="none" stroke="#ffd25a" strokeWidth="1.1" strokeLinecap="round" opacity="0.9" />
+                <path d="M-16 -12 C-10 -17 -2 -18 4 -17" stroke="#fff6d0" strokeWidth="2" fill="none" strokeLinecap="round" opacity="0.45" />
+                <rect x="-12" y="25" width="24" height="5" rx="2" fill={`url(#${gold})`} stroke="#8a5a10" strokeWidth="0.5" />
+                {[-9, -3, 3, 9].map((x) => <circle key={x} cx={x} cy="-22" r="0.9" fill="#d4142c" />)}
+                <LunaFace y={2} eye={s.eye} blush="#ff7a6a" />
+              </>
+            ) : (
+              <>
+                {/* the brass fanous: a dome with a crescent, a ring of coloured glass, a pointed base */}
+                <path d="M-14 -20 Q0 -36 14 -20 Z" fill={`url(#${gold})`} stroke="#6a4410" strokeWidth="0.6" />
+                <g transform="translate(0 -34)">
+                  <line x1="0" y1="2" x2="0" y2="6" stroke="#c8902a" strokeWidth="1" />
+                  <g>
+                    {showing ? <animateTransform attributeName="transform" type="rotate" values="0;0;360;360" keyTimes="0;0.4;0.6;1" dur="4.6s" fill="freeze" /> : <animateTransform attributeName="transform" type="rotate" values="-10;10;-10" dur="3s" repeatCount="indefinite" />}
+                    <path d="M0 -5 A5 5 0 1 0 0 5 A3.8 4.2 0 1 1 0 -5 Z" fill="#ffd98a" stroke="#8a5a10" strokeWidth="0.4" transform="rotate(-25)" />
+                  </g>
+                </g>
+                <rect x="-17" y="-21" width="34" height="4" rx="1" fill={`url(#${gold})`} stroke="#6a4410" strokeWidth="0.5" />
+                <path d="M-20 -17 L20 -17 L23 22 L-23 22 Z" fill={`url(#${glow})`} stroke="#6a4410" strokeWidth="0.8">{flick}</path>
+                {/* coloured glass side panes, with brass lattice */}
+                <path d="M-20 -17 L-11 -17 L-12 22 L-23 22 Z M20 -17 L11 -17 L12 22 L23 22 Z" fill={`url(#${glass})`} opacity="0.9" />
+                <path d="M-20 -17 L-11 -17 L-12 22 L-23 22 Z M20 -17 L11 -17 L12 22 L23 22 Z M-11 -17 L-12 22 M11 -17 L12 22" fill="none" stroke="#c8902a" strokeWidth="1.1" />
+                {[-17.5, 17.5].map((x) => <path key={x} d={`M${x} -8 l-3 4 l3 4 l3 -4 Z M${x} 8 l-3 4 l3 4 l3 -4 Z`} fill="none" stroke="#ffd98a" strokeWidth="0.6" />)}
+                <path d="M-23 22 L23 22 L16 28 L-16 28 Z" fill={`url(#${gold})`} stroke="#6a4410" strokeWidth="0.6" />
+                <path d="M-6 -14 C-3 -16 2 -16 5 -15" stroke="#fffbe0" strokeWidth="1.6" fill="none" strokeLinecap="round" opacity="0.6" />
+                <LunaFace y={2} w={5.4} eye={s.eye} blush="#ffb08a" />
+              </>
+            )}
+          </g>
+          {/* the show */}
+          {showing && (
+            <>
+              <circle r="30" cy="4" fill="none" stroke={ribbon2} strokeWidth="2.4" opacity="0">
+                <animate attributeName="r" values="26;26;60" keyTimes="0;0.42;0.62" dur="4.6s" fill="freeze" />
+                <animate attributeName="opacity" values="0;0;0.9;0" keyTimes="0;0.42;0.45;0.62" dur="4.6s" fill="freeze" />
+              </circle>
+              <circle cy="4" r="40" fill={s.glow} opacity="0">
+                <animate attributeName="opacity" values="0;0;0.5;0" keyTimes="0;0.4;0.45;0.7" dur="4.6s" fill="freeze" />
+              </circle>
+              {Array.from({ length: 12 }, (_, k) => { const a = (k / 12) * Math.PI * 2; const x = Math.cos(a) * 56, y = Math.sin(a) * 48 + 4; return (
+                <path key={k} d={lny ? R4 : 'M0 -3.2 L0.9 -1 L3.2 -1 L1.4 0.4 L2 2.8 L0 1.4 L-2 2.8 L-1.4 0.4 L-3.2 -1 L-0.9 -1 Z'} fill={k % 2 ? '#ffffff' : ribbon2} opacity="0">
+                  <animateTransform attributeName="transform" type="translate" values={`0 4;0 4;${x} ${y}`} keyTimes="0;0.43;0.75" dur="4.6s" fill="freeze" />
+                  <animate attributeName="opacity" values="0;0;1;0" keyTimes="0;0.43;0.6;0.85" dur="4.6s" fill="freeze" />
+                </path>
+              ); })}
+              {!lny && [0, 1, 2, 3, 4].map((k) => (
+                <path key={`ray${k}`} d={`M0 4 L${-60 + k * 30} -50 L${-52 + k * 30} -50 Z`} fill="#fffbe0" opacity="0">
+                  <animate attributeName="opacity" values="0;0;0.35;0" keyTimes="0;0.45;0.55;0.9" dur="4.6s" fill="freeze" />
+                </path>
+              ))}
+            </>
+          )}
+        </g>
+      </g>
+      {/* sparks drifting down off her */}
+      {[0, 1, 2, 3, 4, 5].map((k) => <circle key={`sp${k}`} className="luna-ember" cx={(k - 2.5) * 9} cy="34" r={k % 2 ? 1.1 : 1.7} fill={k % 3 ? ribbon2 : lny ? '#ff4a3a' : '#8af0b0'} style={{ animationDelay: `${k * 0.3}s` }} />)}
+      {/* and little lights twinkling round her */}
+      {[[-40, -30], [42, -26], [-46, 18], [46, 22], [0, -54]].map(([x, y], k) => <path key={`tw${k}`} d={R4} transform={`translate(${x} ${y})`} fill={ribbon2}><animate attributeName="opacity" values="0;1;0" dur={`${1.8 + k * 0.3}s`} begin={`${k * 0.4}s`} repeatCount="indefinite" /></path>)}
+    </svg>
+  );
+}
+
+/* ---------------------------------------------------------------- Crescent Luna: the hilal herself */
+
+const STAR5 = 'M0 -3.2 L0.9 -1 L3.2 -1 L1.4 0.4 L2 2.8 L0 1.4 L-2 2.8 L-1.4 0.4 L-3.2 -1 L-0.9 -1 Z';
+const HILAL = 'M15.12 -25.91 A30 30 0 1 0 15.12 25.91 A26 26 0 1 1 15.12 -25.91 Z';
+
+/* ---------------------------------------------------------------- Moon's Battle Pass II: Arcade 1987
+ * Token Luna (level 10): Luna is a living arcade token, a fat 8-bit gold coin with a crescent moon stamped in her,
+ * a pixel face, little arms and boots. Everything moves a whole pixel at a time, like an old game: she hops, squashes
+ * when she lands and kicks up pixel dust, and every other hop she flips edge-on and round again.
+ * Her show: she leaps high and spins like a tossed coin, CREDIT +1 blinks over her, sparks fly out in eight
+ * directions, a 1UP heart floats away and she lands with a wink. Flying, she spins on and on, shedding sparkles. */
+/** a pixel crescent: a disc of n cells with a disc of m cells cut out of it, shifted dx cells to the right */
+function pixCrescent(n: number, m: number, dx: number, px: number, fill: string) {
+  const out: JSX.Element[] = [];
+  for (let r = -n; r < n; r++) {
+    const y = r + 0.5;
+    const h = Math.floor(Math.sqrt(n * n - y * y) + 0.3);
+    const hm = m * m - y * y > 0 ? Math.floor(Math.sqrt(m * m - y * y) + 0.3) : -1;
+    for (let c = -h; c < h; c++) {
+      const inCut = hm >= 0 && c >= dx - hm && c < dx + hm;
+      if (!inCut) out.push(<rect key={`${r}.${c}`} x={c * px} y={r * px} width={px} height={px} fill={fill} />);
+    }
+  }
+  return out;
+}
+/** a filled pixel disc, radius n cells */
+function pixDisc(n: number, px: number, fill: string, key = 'd') {
+  const out: JSX.Element[] = [];
+  for (let r = -n; r < n; r++) {
+    const y = r + 0.5;
+    const half = Math.floor(Math.sqrt(n * n - y * y) + 0.3);
+    out.push(<rect key={`${key}${r}`} x={-half * px} y={r * px} width={half * 2 * px} height={px} fill={fill} />);
+  }
+  return out;
+}
+const PIX_HEART = ['.oo.oo.', 'orrorro', 'orwrrro', 'orrrrro', '.orrro.', '..oro..', '...o...'];
+function pixSpriteSmall(rows: string[], pal: Record<string, string>, px = 2.4) {
+  const w = rows[0].length;
+  return rows.flatMap((row, r) => row.split('').map((ch, c) => (ch === '.' || !pal[ch] ? null : <rect key={`${r}-${c}`} x={(c - w / 2) * px} y={(r - rows.length / 2) * px} width={px} height={px} fill={pal[ch]} />)));
+}
+const TOKEN_FLIP = '1 1;0.6 1;0.2 1;-0.6 1;-1 1;-0.6 1;0.2 1;0.6 1;1 1';
+
+/** Token Luna's face for a mood, in pixels on the coin: X X and a zigzag for a miss, T T with falling tears and a
+ *  frown for lost, - - and a round "oh" for time up. */
+function TokenMoodFace({ mood, px, ink }: { mood: LunaMood; px: number; ink: string }) {
+  const cell = (x: number, y: number, k: string, fill = ink) => <rect key={k} x={x * px} y={y * px} width={px} height={px} fill={fill} />;
+  const eyes = [-3.5, 2.5];
+  if (mood === 'miss') return (
+    <g>
+      {eyes.flatMap((c, e) => [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]].map(([dx, dy], i) => cell(c - 0.5 + dx * 0.9, dy * 0.9 - 0.5, `x${e}${i}`)))}
+      {[[-2, 4], [-1, 3], [0, 4], [1, 3]].map(([x, y], i) => cell(x, y, `m${i}`))}
+    </g>
+  );
+  if (mood === 'lost') return (
+    <g>
+      {eyes.map((c, e) => <rect key={`t${e}`} x={(c - 1.5) * px} y={-1 * px} width={3 * px} height={px} fill={ink} />)}
+      {eyes.map((c, e) => (
+        <rect key={`d${e}`} x={(c - 0.5) * px} y={0} width={px} height={px} fill="#7ad8ff">
+          <animate attributeName="y" values={`0;${px};${2 * px};${3 * px}`} dur="0.8s" begin={e ? '0.4s' : '0s'} calcMode="discrete" repeatCount="indefinite" />
+        </rect>
+      ))}
+      {[[-2, 4], [-1, 3], [0, 3], [1, 4]].map(([x, y], i) => cell(x, y, `m${i}`))}
+    </g>
+  );
+  return (
+    <g>
+      {eyes.map((c, e) => <rect key={`l${e}`} x={(c - 1) * px} y={0} width={2 * px} height={px} fill={ink} />)}
+      <rect x={-1 * px} y={3 * px} width={2 * px} height={2 * px} fill={ink} />
+    </g>
+  );
+}
+
+/** Robo Luna's screen for a mood: red X eyes and a flash for a miss, GAME OVER for lost, TIME UP for late. */
+function RoboMoodScreen({ mood, s }: { mood: LunaMood; s: MothSkin }) {
+  const MONO = 'ui-monospace, Menlo, monospace';
+  if (mood === 'miss') return (
+    <g>
+      <rect x="-13" y="-31" width="26" height="20" fill="#ff2a4a" opacity="0"><animate attributeName="opacity" values="0.55;0;0.55;0" dur="0.5s" fill="freeze" /></rect>
+      <path d="M-9 -25 L-4 -20 M-4 -25 L-9 -20 M4 -25 L9 -20 M9 -25 L4 -20" stroke="#ff3a4a" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M-4 -15 L-2 -16.4 L0 -15 L2 -16.4 L4 -15" stroke="#ff3a4a" strokeWidth="1.2" fill="none" strokeLinejoin="round" />
+    </g>
+  );
+  if (mood === 'lost') return (
+    <g fontFamily={MONO} fontWeight="900" textAnchor="middle" fill="#ff3a6a">
+      <text x="0" y="-22.5" fontSize="6.4">GAME</text>
+      <text x="0" y="-15" fontSize="6.4">OVER<animate attributeName="opacity" values="1;0;1" dur="0.9s" repeatCount="indefinite" calcMode="discrete" /></text>
+    </g>
+  );
+  return (
+    <g fontFamily={MONO} fontWeight="900" textAnchor="middle">
+      <text x="0" y="-22.5" fontSize="5.6" fill={s.w2}>TIME UP</text>
+      <text x="0" y="-15" fontSize="6.4" fill="#ffe45e">00:00<animate attributeName="opacity" values="1;0;1" dur="0.6s" repeatCount="indefinite" calcMode="discrete" /></text>
+    </g>
+  );
+}
+
+function TokenLuna({ s, size = 120, style, className = '', idle = 0, flying, mood }: P & { s: MothSkin }) {
+  const feel = mood && mood !== 'hurry' ? mood : undefined;
+  const showing = idle > 0;
+  const D = '4.6s';
+  const px = 3;
+  const rim = useMemo(() => pixDisc(11, px, s.edge, 'o'), [s]);
+  const gold = useMemo(() => pixDisc(10, px, '#e8a820', 'g'), []);
+  const face = useMemo(() => pixDisc(9, px, '#ffd84a', 'f'), []);
+  const shine = useMemo(() => pixDisc(2, px, '#fff1a0', 's'), []);
+  const moon = useMemo(() => pixCrescent(3, 3, 1, px, '#c98a10'), []);
+  // the hop: a pixel at a time, with the squash on landing
+  const hopY = flying ? '0 0;0 -3;0 0;0 3;0 0' : '0 0;0 0;0 -6;0 -12;0 -15;0 -12;0 -6;0 0;0 0;0 0';
+  const hopT = flying ? '0;0.25;0.5;0.75;1' : '0;0.3;0.38;0.46;0.54;0.62;0.7;0.78;0.88;1';
+  const squash = '1 1;1.12 0.86;1 1;1 1;1 1;1 1;1 1;1 1;1.14 0.84;1 1';
+  const coinBody = (
+    <>
+      {rim}{gold}{face}
+      <g transform={`translate(${-6 * px} ${-4 * px})`}>{shine}</g>
+      <g transform={`translate(${-1 * px} ${-5 * px})`}>{moon}</g>
+      {/* a lost coin goes dull */}
+      {feel === 'lost' && <g opacity="0.5">{pixDisc(10, px, '#6a6a80', 'dull')}</g>}
+      {feel && <TokenMoodFace mood={feel} px={px} ink={s.eye} />}
+      {/* the face, sitting in the curve of the moon */}
+      {!feel && <g>
+        <g>
+          <animate attributeName="opacity" values="1;1;0;1" keyTimes="0;0.9;0.94;1" dur="4.2s" repeatCount="indefinite" calcMode="discrete" />
+          <rect x={-4 * px} y={-1 * px} width={px} height={2 * px} fill={s.eye} />
+          <rect x={2 * px} y={-1 * px} width={px} height={2 * px} fill={s.eye} />
+        </g>
+        <g opacity="0">
+          <animate attributeName="opacity" values="0;0;1;0" keyTimes="0;0.9;0.94;1" dur="4.2s" repeatCount="indefinite" calcMode="discrete" />
+          <rect x={-4 * px} y={0} width={px} height={px} fill={s.eye} /><rect x={2 * px} y={0} width={px} height={px} fill={s.eye} />
+        </g>
+        <rect x={-6 * px} y={2 * px} width={2 * px} height={px} fill="#ff7ab0" />
+        <rect x={4 * px} y={2 * px} width={2 * px} height={px} fill="#ff7ab0" />
+        <rect x={-2 * px} y={3 * px} width={px} height={px} fill={s.eye} /><rect x={-1 * px} y={4 * px} width={2 * px} height={px} fill={s.eye} /><rect x={1 * px} y={3 * px} width={px} height={px} fill={s.eye} />
+      </g>}
+      <rect x={-11 * px} y={-1 * px} width={px} height={2 * px} fill="#fff1a0" opacity="0.6" />
+    </>
+  );
+  return (
+    <svg key={`${idle}${mood ?? ''}`} viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} shapeRendering="crispEdges" style={{ overflow: 'visible', ...style }}>
+      <circle r={flying ? 70 : 58} fill={s.glow} opacity="0.13" />
+      {flying && <PassAscent fx="token" s={s} />}
+      {/* pixel stars blinking */}
+      {[[-56, -44], [52, -50], [-60, 20], [58, 14], [-34, -58], [36, 44], [-44, 46], [62, -18]].map(([x, y], k) => (
+        <g key={k} transform={`translate(${x} ${y})`} fill={k % 2 ? '#5ef2ff' : '#ffffff'}>
+          <animate attributeName="opacity" values="1;0.15;1;0.6" dur={`${1.4 + (k % 4) * 0.5}s`} begin={`${-k * 0.37}s`} calcMode="discrete" repeatCount="indefinite" />
+          <rect x="-1" y="-3" width="2" height="6" /><rect x="-3" y="-1" width="6" height="2" />
+        </g>
+      ))}
+      {/* a pixel shadow on the floor that shrinks as she goes up */}
+      {!flying && (
+        <rect x="-18" y="48" width="36" height="3" fill="#000" opacity="0.25">
+          <animate attributeName="width" values="36;36;30;24;20;24;30;36;40;36" keyTimes={hopT} dur="1.8s" calcMode="discrete" repeatCount="indefinite" />
+          <animate attributeName="x" values="-18;-18;-15;-12;-10;-12;-15;-18;-20;-18" keyTimes={hopT} dur="1.8s" calcMode="discrete" repeatCount="indefinite" />
+        </rect>
+      )}
+      {/* pixel dust kicked up when she lands */}
+      {!flying && [-1, 1].map((d) => (
+        <g key={`d${d}`} fill="#fff1c0" opacity="0">
+          <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.78;0.8;0.94;0.96" dur="1.8s" calcMode="discrete" repeatCount="indefinite" />
+          <animateTransform attributeName="transform" type="translate" values={`${d * 24} 42;${d * 24} 42;${d * 30} 38;${d * 36} 34`} keyTimes="0;0.8;0.87;0.94" dur="1.8s" calcMode="discrete" repeatCount="indefinite" />
+          <rect x="-3" y="-3" width="3" height="3" /><rect x="3" y="0" width="3" height="3" /><rect x="0" y="-6" width="2" height="2" />
+        </g>
+      ))}
+      {/* sparkles trailing off her when she flies */}
+      {flying && Array.from({ length: 5 }, (_, k) => (
+        <rect key={`t${k}`} x="-2" y="-2" width="4" height="4" fill={k % 2 ? '#ffe45e' : '#5ef2ff'} opacity="0">
+          <animate attributeName="opacity" values="1;0" dur="0.8s" begin={`${-k * 0.16}s`} repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.7" />
+          <animateTransform attributeName="transform" type="translate" values={`${-6 + k * 3} 30;${-12 + k * 6} 56`} dur="0.8s" begin={`${-k * 0.16}s`} repeatCount="indefinite" calcMode="discrete" />
+        </rect>
+      ))}
+      {/* Token Luna */}
+      <g>
+        {showing
+          ? <animateTransform attributeName="transform" type="translate" values="0 0;0 -8;0 -20;0 -32;0 -38;0 -38;0 -32;0 -20;0 -8;0 0;0 0" keyTimes="0;0.06;0.12;0.18;0.24;0.6;0.66;0.72;0.78;0.84;1" dur={D} calcMode="discrete" fill="freeze" />
+          : <animateTransform attributeName="transform" type="translate" values={hopY} keyTimes={hopT} dur={flying ? '0.8s' : '1.8s'} calcMode="discrete" repeatCount="indefinite" />}
+        <g transform="translate(0 6)">
+          <g>
+            {!flying && !showing && <animateTransform attributeName="transform" type="scale" values={squash} keyTimes={hopT} dur="1.8s" calcMode="discrete" repeatCount="indefinite" />}
+            {/* her boots, stepping */}
+            {[-1, 1].map((d) => (
+              <g key={`b${d}`}>
+                <animateTransform attributeName="transform" type="translate" values={`0 0;0 ${d < 0 ? -3 : 0};0 0;0 ${d < 0 ? 0 : -3}`} dur="0.9s" calcMode="discrete" repeatCount="indefinite" />
+                <rect x={d * 5 * px - 2 * px} y={10 * px} width={4 * px} height={2 * px} fill="#ff3a6a" />
+                <rect x={d * 5 * px - 2 * px} y={12 * px - 1} width={4 * px} height={px} fill={s.edge} />
+              </g>
+            ))}
+            {/* her arms: one waving, one on her hip */}
+            <g>
+              <animate attributeName="opacity" values="1;0" dur="0.7s" calcMode="discrete" repeatCount="indefinite" />
+              <rect x={11 * px} y={-1 * px} width={2 * px} height={px} fill={s.edge} /><rect x={13 * px} y={-4 * px} width={px} height={3 * px} fill={s.edge} /><rect x={12.5 * px} y={-6 * px} width={2 * px} height={2 * px} fill="#ffffff" />
+            </g>
+            <g opacity="0">
+              <animate attributeName="opacity" values="0;1" dur="0.7s" calcMode="discrete" repeatCount="indefinite" />
+              <rect x={11 * px} y={-1 * px} width={2 * px} height={px} fill={s.edge} /><rect x={13 * px} y={-3 * px} width={px} height={2 * px} fill={s.edge} /><rect x={13.5 * px} y={-5 * px} width={2 * px} height={2 * px} fill="#ffffff" />
+            </g>
+            <rect x={-13 * px} y={0} width={2 * px} height={px} fill={s.edge} /><rect x={-13 * px} y={1 * px} width={px} height={2 * px} fill={s.edge} /><rect x={-14 * px} y={2 * px} width={2 * px} height={2 * px} fill="#ffffff" />
+            {/* the coin, flipping edge-on and round again */}
+            <g>
+              {showing
+                ? <animateTransform attributeName="transform" type="scale" values={`${TOKEN_FLIP};${TOKEN_FLIP.slice(4)};${TOKEN_FLIP.slice(4)}`} dur="1.6s" begin="0.4s" calcMode="discrete" fill="freeze" />
+                : <animateTransform attributeName="transform" type="scale" values={`${TOKEN_FLIP};1 1;1 1;1 1;1 1;1 1;1 1;1 1;1 1;1 1;1 1;1 1;1 1;1 1;1 1;1 1;1 1;1 1;1 1`} dur={flying ? '0.9s' : '3.6s'} calcMode="discrete" repeatCount="indefinite" />}
+              {coinBody}
+            </g>
+          </g>
+        </g>
+      </g>
+      <MoodEmote fx="token" mood={mood} y={-36} />
+      {showing && (
+        <>
+          <text x="0" y="-52" textAnchor="middle" fontFamily="ui-monospace, Menlo, monospace" fontWeight="900" fontSize="12" letterSpacing="1" fill="#ffe45e" stroke="#2a0a3a" strokeWidth="3" paintOrder="stroke" opacity="0">
+            <animate attributeName="opacity" values="0;1;0;1;0;1;1;0" keyTimes="0;0.3;0.36;0.42;0.48;0.54;0.82;0.86" dur={D} calcMode="discrete" fill="freeze" />CREDIT +1
+          </text>
+          {Array.from({ length: 8 }, (_, k) => {
+            const a = (k / 8) * Math.PI * 2;
+            const steps = [0, 1, 2, 3, 4, 5].map((i) => `${(Math.cos(a) * (16 + i * 10)).toFixed(0)} ${(Math.sin(a) * (16 + i * 10) - 32).toFixed(0)}`);
+            return (
+              <g key={`sp${k}`} opacity="0" fill={k % 2 ? '#5ef2ff' : '#ffe45e'}>
+                <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.36;0.66;0.67" dur={D} calcMode="discrete" fill="freeze" />
+                <animateTransform attributeName="transform" type="translate" values={`0 -32;${steps.join(';')}`} keyTimes="0;0.36;0.42;0.48;0.54;0.6;0.66" dur={D} calcMode="discrete" fill="freeze" />
+                <rect x="-3" y="-3" width="6" height="6" />
+              </g>
+            );
+          })}
+          <g opacity="0">
+            <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.5;0.86;0.9" dur={D} calcMode="discrete" fill="freeze" />
+            <animateTransform attributeName="transform" type="translate" values="34 -20;34 -26;36 -32;34 -38;32 -44;34 -50" keyTimes="0;0.5;0.58;0.66;0.74;0.82" dur={D} calcMode="discrete" fill="freeze" />
+            {pixSpriteSmall(PIX_HEART, { o: '#2a0a3a', r: '#ff3a6a', w: '#ffffff' })}
+            <text x="0" y="-12" textAnchor="middle" fontFamily="ui-monospace, Menlo, monospace" fontWeight="900" fontSize="8" fill="#5ef2ff" stroke="#2a0a3a" strokeWidth="2" paintOrder="stroke">1UP</text>
+          </g>
+          {/* the wink when she lands */}
+          <g opacity="0" transform="translate(0 6)">
+            <animate attributeName="opacity" values="0;1;1" keyTimes="0;0.86;1" dur={D} calcMode="discrete" fill="freeze" />
+            <rect x={2 * px - 1} y={-1 * px - 1} width={px + 2} height={2 * px + 2} fill="#ffd84a" />
+            <rect x={1.5 * px} y={0} width={2 * px} height={px} fill={s.eye} />
+          </g>
+        </>
+      )}
+    </svg>
+  );
+}
+
+/* Robo Luna (level 50): Luna as a 1987 toy robot hovering over a synthwave sunset. Her head is a little CRT television
+ * with rabbit-ear antennae (a crescent moon on one tip), her face drawn on the glowing screen with scanlines and a
+ * rolling bar; it changes as she feels things (eyes, a happy ^ ^, heart eyes). A cassette turns in her chest, three
+ * lights blink, her springy arms wave, the dial on her head clicks round, and a jet under her flickers pink and cyan.
+ * Her show: the screen fills with static, 1987 lights up on it, the sun swells, the tape reels race, she throws her
+ * arms up, two lasers sweep the grid from her eyes, a ring of neon shards bursts out and she ends on heart eyes. */
+const ROBO_ARM = 'M0 0 l4 -3 l4 3 l4 -3 l4 3 l4 -3';
+
+function RoboLuna({ s, size = 120, style, className = '', idle = 0, flying, mood }: P & { s: MothSkin }) {
+  const face = mood && mood !== 'hurry' ? mood : undefined;
+  const id = useId().replace(/:/g, '');
+  const sun = `s${id}`, cut = `c${id}`, chrome = `h${id}`, screen = `v${id}`, floor = `f${id}`, fade = `d${id}`, aura = `a${id}`, glass = `g${id}`, flame = `j${id}`, clip = `k${id}`;
+  const showing = idle > 0;
+  const D = '4.6s';
+  // the faces on the screen take turns: eyes, then happy, then eyes, then hearts
+  const faceKeys = '0;0.5;0.6;0.8;0.9;1';
+  const faceOn = (k: number) => ['1;0;1;1;1;1', '0;1;0;0;0;0', '0;0;0;0;1;0'][k];
+  const heart = (x: number) => `M${x} -16 c-1.6 -2.6 -5 -1 -3.6 1.6 L${x} -10.4 L${x + 3.6} -14.4 c1.4 -2.6 -2 -4.2 -3.6 -1.6 Z`;
+  return (
+    <svg key={`${idle}${mood ?? ''}`} viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
+      <defs>
+        <radialGradient id={aura}><stop offset="0" stopColor={s.glow} stopOpacity="0.45" /><stop offset="0.6" stopColor="#8a2aff" stopOpacity="0.15" /><stop offset="1" stopColor={s.glow} stopOpacity="0" /></radialGradient>
+        <linearGradient id={sun} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff27a" /><stop offset="0.45" stopColor="#ff7a5e" /><stop offset="0.75" stopColor="#ff3fa8" /><stop offset="1" stopColor="#8a2aff" /></linearGradient>
+        <mask id={cut} maskUnits="userSpaceOnUse" x="-50" y="-60" width="100" height="90">
+          <rect x="-50" y="-60" width="100" height="90" fill="#fff" />
+          {[0, 1, 2, 3, 4, 5].map((k) => (
+            <rect key={k} x="-50" y={-10 + k * 6} width="100" height={1 + k * 0.7} fill="#000">
+              <animate attributeName="y" values={`${-10 + k * 6};${-16 + k * 6}`} dur="2.4s" repeatCount="indefinite" />
+            </rect>
+          ))}
+        </mask>
+        <linearGradient id={chrome} x1="0" y1="0" x2="1" y2="0.3"><stop offset="0" stopColor="#7a5ac0" /><stop offset="0.28" stopColor="#ffffff" /><stop offset="0.5" stopColor="#bff6ff" /><stop offset="0.72" stopColor="#ffb0e0" /><stop offset="1" stopColor="#5a3a9a" /></linearGradient>
+        <radialGradient id={screen} cx="0.5" cy="0.45" r="0.7"><stop offset="0" stopColor="#3a1060" /><stop offset="1" stopColor="#0c0420" /></radialGradient>
+        <linearGradient id={glass} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffffff" stopOpacity="0.35" /><stop offset="0.4" stopColor="#ffffff" stopOpacity="0" /></linearGradient>
+        <linearGradient id={flame} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffffff" /><stop offset="0.3" stopColor={s.w2} /><stop offset="0.7" stopColor={s.w1} /><stop offset="1" stopColor={s.w1} stopOpacity="0" /></linearGradient>
+        <linearGradient id={fade} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset="0.25" stopColor="#fff" stopOpacity="1" /><stop offset="1" stopColor="#fff" stopOpacity="0.2" /></linearGradient>
+        <mask id={floor} maskUnits="userSpaceOnUse" x="-70" y="22" width="140" height="42"><rect x="-70" y="22" width="140" height="42" fill={`url(#${fade})`} /></mask>
+        <clipPath id={clip}><rect x="-13" y="-31" width="26" height="20" rx="4" /></clipPath>
+      </defs>
+      <circle r={flying ? 78 : 66} fill={`url(#${aura})`} style={{ transition: 'r 0.6s' }} />
+      {flying && <PassAscent fx="robo" s={s} />}
+      {/* the sunset sun behind her, its stripes drifting up */}
+      <g mask={`url(#${cut})`}>
+        <circle cx="0" cy="-6" r="36" fill={`url(#${sun})`} opacity="0.9">
+          {showing && <animate attributeName="r" values="36;36;46;40;36" keyTimes="0;0.3;0.42;0.7;1" dur={D} fill="freeze" />}
+        </circle>
+      </g>
+      {/* the grid floor rushing toward you */}
+      <g mask={`url(#${floor})`} stroke="#ff3fd0" strokeWidth="0.8">
+        <line x1="-70" y1="22" x2="70" y2="22" stroke={s.w2} strokeWidth="1.2" />
+        {Array.from({ length: 13 }, (_, k) => <line key={k} x1={(k - 6) * 5} y1="22" x2={(k - 6) * 26} y2="64" />)}
+        {[0, 1, 2, 3, 4].map((k) => (
+          <line key={`h${k}`} x1="-70" x2="70" y1="22" y2="22">
+            <animate attributeName="y1" values="22;64" dur={flying ? '1s' : '2.2s'} begin={`${-k * (flying ? 0.2 : 0.44)}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines="0.55 0 1 1" />
+            <animate attributeName="y2" values="22;64" dur={flying ? '1s' : '2.2s'} begin={`${-k * (flying ? 0.2 : 0.44)}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines="0.55 0 1 1" />
+          </line>
+        ))}
+      </g>
+      {/* neon shards drifting up */}
+      {Array.from({ length: 7 }, (_, k) => (
+        <path key={k} d="M0 -2.4 L2 1.4 L-2 1.4 Z" fill="none" stroke={k % 2 ? s.w2 : s.w1} strokeWidth="0.8">
+          <animateTransform attributeName="transform" type="translate" values={`${-58 + k * 19} 40;${-52 + k * 19} -58`} dur={`${5 + (k % 3)}s`} begin={`${-k * 0.9}s`} repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0;1;0" dur={`${5 + (k % 3)}s`} begin={`${-k * 0.9}s`} repeatCount="indefinite" />
+        </path>
+      ))}
+      {/* the lasers from her eyes */}
+      {showing && [-1, 1].map((d) => (
+        <path key={d} d={`M${d * 5} -20 L${d * 6} 62`} stroke={d < 0 ? s.w2 : s.w1} strokeWidth="1.8" opacity="0">
+          <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.44;0.48;0.72;0.78" dur={D} fill="freeze" />
+          <animate attributeName="d" values={`M${d * 5} -20 L${d * 6} 62;M${d * 5} -20 L${d * 6} 62;M${d * 5} -20 L${d * 66} 62;M${d * 5} -20 L${d * 6} 62`} keyTimes="0;0.46;0.6;0.76" dur={D} fill="freeze" />
+        </path>
+      ))}
+      {/* Robo Luna, hovering */}
+      <g transform={flying ? 'rotate(8)' : undefined}>
+        <g>
+          <animateTransform attributeName="transform" type="translate" values="0 0;0 -3;0 0" dur="2.2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" />
+          {/* the jet under her */}
+          <g>
+            <path d="M-6 26 L6 26 L4 30 L-4 30 Z" fill="#3a1a6a" stroke="#1a0838" strokeWidth="0.8" />
+            <path d={`M-4 30 Q0 ${flying ? 58 : 46} 4 30 Z`} fill={`url(#${flame})`}>
+              <animate attributeName="d" values={`M-4 30 Q0 ${flying ? 58 : 46} 4 30 Z;M-4.6 30 Q0 ${flying ? 50 : 40} 4.6 30 Z;M-4 30 Q0 ${flying ? 60 : 48} 4 30 Z`} dur="0.24s" repeatCount="indefinite" />
+            </path>
+            <ellipse cx="0" cy="31" rx="3" ry="1.4" fill="#ffffff" />
+          </g>
+          {/* her springy arms, one waving */}
+          <g transform="translate(12 6)"><g>
+            {showing
+              ? <animateTransform attributeName="transform" type="rotate" values="0;0;-120;-110;-120;-110;0" keyTimes="0;0.36;0.44;0.52;0.6;0.68;0.9" dur={D} fill="freeze" />
+              : <animateTransform attributeName="transform" type="rotate" values="-20;-70;-40;-70;-20" dur="1.6s" repeatCount="indefinite" />}
+            <path d={ROBO_ARM} stroke="#cfd8ff" strokeWidth="1.8" fill="none" strokeLinejoin="round" />
+            <circle cx="21" cy="-3" r="3.4" fill={`url(#${chrome})`} stroke="#1a0838" strokeWidth="0.8" />
+            <path d="M23 -6 l3 -1.4 M24 -2 l3 0.6" stroke="#1a0838" strokeWidth="1" strokeLinecap="round" />
+          </g></g>
+          <g transform="translate(-12 6) scale(-1 1)"><g>
+            {showing
+              ? <animateTransform attributeName="transform" type="rotate" values="0;0;-120;-110;-120;-110;0" keyTimes="0;0.36;0.44;0.52;0.6;0.68;0.9" dur={D} fill="freeze" />
+              : <animateTransform attributeName="transform" type="rotate" values="20;10;20" dur="2.2s" repeatCount="indefinite" />}
+            <path d={ROBO_ARM} stroke="#cfd8ff" strokeWidth="1.8" fill="none" strokeLinejoin="round" />
+            <circle cx="21" cy="-3" r="3.4" fill={`url(#${chrome})`} stroke="#1a0838" strokeWidth="0.8" />
+          </g></g>
+          {/* her body: chrome, a cassette in her chest, three lights */}
+          <rect x="-13" y="-2" width="26" height="28" rx="6" fill={`url(#${chrome})`} stroke="#1a0838" strokeWidth="1.2" />
+          <rect x="-9" y="3" width="18" height="11" rx="2" fill="#1a0838" stroke={s.w2} strokeWidth="0.8" />
+          <rect x="-7" y="5" width="14" height="7" rx="1.4" fill="#ffe45e" opacity="0.9" />
+          <rect x="-4.6" y="6.6" width="9.2" height="3.8" rx="1.8" fill="#2a0a3a" />
+          {[-2.6, 2.6].map((x) => (
+            <g key={x} transform={`translate(${x} 8.5)`}>
+              <circle r="1.5" fill="#ffffff" />
+              <path d="M0 -1.5 L0 1.5 M-1.5 0 L1.5 0" stroke="#2a0a3a" strokeWidth="0.6">
+                <animateTransform attributeName="transform" type="rotate" values="0;360" dur={showing ? '0.4s' : '2s'} repeatCount="indefinite" />
+              </path>
+            </g>
+          ))}
+          {[0, 1, 2].map((k) => (
+            <circle key={k} cx={-6 + k * 6} cy="19.5" r="1.8" fill={[s.w1, '#ffe45e', s.w2][k]}>
+              <animate attributeName="opacity" values="1;0.25;1" dur={`${0.9 + k * 0.35}s`} repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.5;1" />
+            </circle>
+          ))}
+          {/* her head: a little CRT television */}
+          <g>
+            {showing && <animateTransform attributeName="transform" type="rotate" values="0;0;-8;8;-6;0" keyTimes="0;0.1;0.16;0.22;0.28;0.34" dur={D} fill="freeze" />}
+            {/* the rabbit-ear antennae, wobbling, a crescent moon on one tip */}
+            <g>
+              <animateTransform attributeName="transform" type="rotate" values="-4 0 -36;5 0 -36;-4 0 -36" dur="2.6s" repeatCount="indefinite" />
+              <path d="M-2 -36 L-14 -54 M2 -36 L14 -52" stroke="#cfd8ff" strokeWidth="1.4" strokeLinecap="round" />
+              <circle cx="14" cy="-52" r="2.4" fill={s.w1}><animate attributeName="r" values="2;3;2" dur="1.4s" repeatCount="indefinite" /></circle>
+              <path d="M-14 -61 A6 6 0 1 0 -9 -51 A4.6 4.6 0 1 1 -14 -61 Z" fill="#ffe9a0" stroke="#c98a10" strokeWidth="0.6" />
+              <rect x="-4" y="-39" width="8" height="3.4" rx="1.4" fill="#3a1a6a" />
+            </g>
+            <rect x="-19" y="-36" width="38" height="31" rx="7" fill={`url(#${chrome})`} stroke="#1a0838" strokeWidth="1.2" />
+            <rect x="-15" y="-33" width="30" height="24" rx="5" fill="#1a0838" />
+            <rect x="-13" y="-31" width="26" height="20" rx="4" fill={`url(#${screen})`} />
+            <g clipPath={`url(#${clip})`}>
+              {face && <RoboMoodScreen mood={face} s={s} />}
+              {/* the faces */}
+              {!face && <g fill={s.w2} stroke={s.w2}>
+                <g>
+                  <animate attributeName="opacity" values={faceOn(0)} keyTimes={faceKeys} dur="7s" repeatCount="indefinite" calcMode="discrete" />
+                  <g transform="translate(0 -21.5)"><g>
+                    <animateTransform attributeName="transform" type="scale" values="1 1;1 1;1 0.1;1 1" keyTimes="0;0.9;0.95;1" dur="3.4s" repeatCount="indefinite" />
+                    <g transform="translate(0 21.5)">
+                      <rect x="-8" y="-25" width="4" height="7" rx="1.6" stroke="none" />
+                      <rect x="4" y="-25" width="4" height="7" rx="1.6" stroke="none" />
+                    </g>
+                  </g></g>
+                </g>
+                <g opacity="0" fill="none" strokeWidth="1.8" strokeLinecap="round">
+                  <animate attributeName="opacity" values={faceOn(1)} keyTimes={faceKeys} dur="7s" repeatCount="indefinite" calcMode="discrete" />
+                  <path d="M-9 -19 L-6 -23 L-3 -19 M3 -19 L6 -23 L9 -19" />
+                </g>
+                <g opacity="0" stroke="none" fill={s.w1}>
+                  <animate attributeName="opacity" values={faceOn(2)} keyTimes={faceKeys} dur="7s" repeatCount="indefinite" calcMode="discrete" />
+                  <path d={`${heart(-6)} ${heart(6)}`} />
+                </g>
+                <path d="M-3 -15 Q0 -12.4 3 -15" fill="none" strokeWidth="1.4" strokeLinecap="round" />
+                <ellipse cx="-10" cy="-15.6" rx="2" ry="1" fill={s.w1} stroke="none" opacity="0.7" />
+                <ellipse cx="10" cy="-15.6" rx="2" ry="1" fill={s.w1} stroke="none" opacity="0.7" />
+              </g>}
+              {showing && (
+                <>
+                  {/* static, then 1987, then heart eyes */}
+                  <rect x="-13" y="-31" width="26" height="20" fill="#0c0420" opacity="0">
+                    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.06;0.44;0.46" dur={D} fill="freeze" />
+                  </rect>
+                  <g opacity="0">
+                    <animate attributeName="opacity" values="0;1;0" keyTimes="0;0.06;0.2" dur={D} fill="freeze" calcMode="discrete" />
+                    {Array.from({ length: 24 }, (_, k) => <rect key={k} x={-13 + ((k * 7) % 26)} y={-31 + ((k * 5) % 20)} width="3" height="1.6" fill="#ffffff" opacity={0.3 + (k % 3) * 0.25}><animate attributeName="x" values={`${-13 + ((k * 7) % 26)};${-13 + ((k * 11) % 26)};${-13 + ((k * 3) % 26)}`} dur="0.18s" repeatCount="indefinite" calcMode="discrete" /></rect>)}
+                  </g>
+                  <text x="0" y="-17" textAnchor="middle" fontFamily="ui-monospace, Menlo, monospace" fontWeight="900" fontSize="10" fill="#ffe45e" opacity="0">
+                    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.2;0.44;0.46" dur={D} fill="freeze" calcMode="discrete" />1987
+                  </text>
+                  <g opacity="0" fill={s.w1}>
+                    <animate attributeName="opacity" values="0;1;1" keyTimes="0;0.46;1" dur={D} fill="freeze" calcMode="discrete" />
+                    <rect x="-13" y="-31" width="26" height="20" fill="#14062a" />
+                    <path d={`${heart(-6)} ${heart(6)}`} />
+                    <path d="M-3 -15 Q0 -12.4 3 -15" fill="none" stroke={s.w2} strokeWidth="1.4" strokeLinecap="round" />
+                  </g>
+                </>
+              )}
+              {/* scanlines and the rolling bar */}
+              {Array.from({ length: 10 }, (_, k) => <rect key={`sl${k}`} x="-13" y={-31 + k * 2} width="26" height="0.6" fill="#000" opacity="0.35" />)}
+              <rect x="-13" y="-31" width="26" height="4" fill="#ffffff" opacity="0.08">
+                <animate attributeName="y" values="-35;-11" dur="2.8s" repeatCount="indefinite" />
+              </rect>
+            </g>
+            <rect x="-13" y="-31" width="26" height="20" rx="4" fill={`url(#${glass})`} />
+            {/* the dial on the side, clicking round */}
+            <g transform="translate(16.4 -27)">
+              <circle r="2.6" fill="#3a1a6a" stroke="#1a0838" strokeWidth="0.6" />
+              <path d="M0 0 L0 -2.2" stroke="#ffe45e" strokeWidth="1">
+                <animateTransform attributeName="transform" type="rotate" values="0;90;180;270" dur="4s" repeatCount="indefinite" calcMode="discrete" />
+              </path>
+            </g>
+            <circle cx="16.4" cy="-20" r="1.4" fill={s.w1}><animate attributeName="opacity" values="1;0.3;1" dur="1.2s" repeatCount="indefinite" /></circle>
+          </g>
+        </g>
+      </g>
+      {/* her show: a ring of shards bursting out */}
+      {showing && Array.from({ length: 12 }, (_, k) => (
+        <g key={`b${k}`} transform={`translate(0 -6) rotate(${(k / 12) * 360})`} opacity="0">
+          <animate attributeName="opacity" values="0;0;1;0" keyTimes="0;0.56;0.6;0.92" dur={D} fill="freeze" />
+          <path d="M0 -2.6 L2.2 1.6 L-2.2 1.6 Z" fill={k % 2 ? s.w1 : s.w2}>
+            <animateTransform attributeName="transform" type="translate" values="0 -12;0 -12;0 -70" keyTimes="0;0.56;0.92" dur={D} fill="freeze" />
+          </path>
+        </g>
+      ))}
+      <MoodEmote fx="robo" mood={mood} y={-40} />
+    </svg>
+  );
+}
+
+/** Crescent Luna (Ramadan Nights): Luna is the new moon itself, a sleeping golden crescent that rocks like a cradle.
+ *  A brass fanous hangs from her upper horn into the curve of the moon and a little woven ketupat swings from the
+ *  lower one; an eight-point star of gold turns slowly behind her and small stars rise past her. Her show: she wakes,
+ *  the moon turns a full circle, the ghost of the full moon fills in behind her, the fanous flares and throws its
+ *  light, and a ring of stars bursts out. */
+function Hilal({ s, size = 120, style, className = '', idle = 0, flying }: P & { s: MothSkin }) {
+  const id = useId().replace(/:/g, '');
+  const aura = `a${id}`, moon = `m${id}`, gold = `o${id}`, glass = `l${id}`, flame = `f${id}`;
+  const showing = idle > 0;
+  const D = '4.6s';
+  const rock = flying ? '1.6s' : '5.2s';
+  return (
+    <svg viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
+      <defs>
+        <radialGradient id={aura}><stop offset="0" stopColor="#ffe9a8" stopOpacity="0.5" /><stop offset="0.55" stopColor="#1f6a56" stopOpacity="0.35" /><stop offset="1" stopColor="#1f6a56" stopOpacity="0" /></radialGradient>
+        <linearGradient id={moon} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fffbe8" /><stop offset="0.45" stopColor="#ffe08a" /><stop offset="1" stopColor="#d99a2a" /></linearGradient>
+        <linearGradient id={gold} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff6d0" /><stop offset="0.5" stopColor="#e8c27a" /><stop offset="1" stopColor="#8a5a10" /></linearGradient>
+        <linearGradient id={glass} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8af0c8" /><stop offset="1" stopColor="#1f6a56" /></linearGradient>
+        <radialGradient id={flame}><stop offset="0" stopColor="#fffbe0" /><stop offset="0.5" stopColor="#ffd98a" /><stop offset="1" stopColor="#ff9a3a" stopOpacity="0" /></radialGradient>
+      </defs>
+      <circle r={flying ? 78 : 64} fill={`url(#${aura})`} style={{ transition: 'r 0.6s' }}>
+        <animate attributeName="opacity" values="0.7;1;0.7" dur="3.6s" repeatCount="indefinite" />
+      </circle>
+      {/* the eight-point star of gold turning slowly behind her */}
+      <g opacity="0.4">
+        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="48s" repeatCount="indefinite" />
+        <g>
+          {showing && <animateTransform attributeName="transform" type="scale" values="1;1;1.28;1.12" keyTimes="0;0.4;0.55;1" dur={D} fill="freeze" />}
+          <rect x="-40" y="-40" width="80" height="80" fill="none" stroke="#e8c27a" strokeWidth="0.9" />
+          <rect x="-40" y="-40" width="80" height="80" fill="none" stroke="#e8c27a" strokeWidth="0.9" transform="rotate(45)" />
+          <circle r="46" fill="none" stroke="#e8c27a" strokeWidth="0.6" strokeDasharray="1.2 3.4" />
+          <circle r="34" fill="none" stroke="#8af0c8" strokeWidth="0.5" opacity="0.7" />
+          {Array.from({ length: 8 }, (_, k) => <circle key={k} cx={Math.cos((k / 8) * Math.PI * 2 + Math.PI / 8) * 52} cy={Math.sin((k / 8) * Math.PI * 2 + Math.PI / 8) * 52} r="1.3" fill="#ffe9a8"><animate attributeName="opacity" values="0.2;1;0.2" dur="2.4s" begin={`${k * 0.3}s`} repeatCount="indefinite" /></circle>)}
+        </g>
+      </g>
+      {/* the ghost of the full moon, filling in during the show */}
+      {showing && (
+        <circle r="30" fill="#fff6d0" opacity="0">
+          <animate attributeName="opacity" values="0;0;0.45;0.12" keyTimes="0;0.38;0.5;1" dur={D} fill="freeze" />
+        </circle>
+      )}
+      <g key={idle}>
+        <animateTransform attributeName="transform" type="translate" values="0 -3;0 3;0 -3" dur="3.6s" repeatCount="indefinite" />
+        <g>
+          {/* she rocks like a cradle */}
+          <animateTransform attributeName="transform" type="rotate" values="-9;7;-9" dur={rock} repeatCount="indefinite" />
+          <g>
+            {showing && <animateTransform attributeName="transform" type="rotate" values="0;0;360;360" keyTimes="0;0.12;0.36;1" dur={D} calcMode="spline" keySplines="0 0 1 1;0.5 0 0.3 1;0 0 1 1" fill="freeze" />}
+            {/* the antennae, curling from the back of the moon */}
+            {[0, 1].map((k) => (
+              <path key={k} d={k ? 'M-20 -22 C-24 -32 -20 -40 -13 -41 C-9 -41 -9 -37 -12 -36' : 'M-25 -16 C-33 -22 -36 -31 -31 -36 C-28 -39 -25 -36 -27 -34'} stroke="#c8902a" strokeWidth="1.3" fill="none" strokeLinecap="round">
+                <animateTransform attributeName="transform" type="rotate" values={k ? '-6 -20 -22;6 -20 -22;-6 -20 -22' : '-6 -25 -16;6 -25 -16;-6 -25 -16'} dur="2.4s" begin={`${k * 0.4}s`} repeatCount="indefinite" />
+              </path>
+            ))}
+            {/* the crescent */}
+            <path d={HILAL} fill={`url(#${moon})`} stroke="#a8701a" strokeWidth="0.8" />
+            <path d="M-6 -27 A28 28 0 0 0 -27 -6" stroke="#fffdf2" strokeWidth="2.2" fill="none" strokeLinecap="round" opacity="0.7" />
+            {[[-24, 13, 2.2], [-15, 21, 1.4], [-27, -9, 1.2]].map(([x, y, r], k) => <circle key={k} cx={x} cy={y} r={r} fill="#d99a2a" opacity="0.35" />)}
+            {/* her face: asleep, and awake in the show */}
+            <g transform="rotate(-8 -21 0)">
+              <g opacity={showing ? undefined : 1}>
+                {showing && <animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.3;0.32;1" dur={D} fill="freeze" />}
+                {[-25.2, -17.4].map((x) => <path key={x} d={`M${x - 2.4} -2.2 q2.4 2.6 4.8 0`} stroke="#3a2408" strokeWidth="1.2" fill="none" strokeLinecap="round" />)}
+              </g>
+              {showing && (
+                <g opacity="0">
+                  <animate attributeName="opacity" values="0;0;1;1" keyTimes="0;0.3;0.32;1" dur={D} fill="freeze" />
+                  {[-25.2, -17.4].map((x) => <g key={x}><ellipse cx={x} cy="-1.6" rx="2.5" ry="2.9" fill="#1a1206" /><circle cx={x + 0.9} cy="-2.7" r="1" fill="#fff" /><circle cx={x - 0.7} cy="-0.5" r="0.45" fill="#fff" /></g>)}
+                </g>
+              )}
+              {[-27.2, -15.2].map((x) => <ellipse key={x} cx={x} cy="3" rx="2.2" ry="1.3" fill="#ff9a7a" opacity="0.6" />)}
+              <path d="M-23 3.4 q1.7 1.6 3.4 0" stroke="#3a2408" strokeWidth="0.9" fill="none" strokeLinecap="round" />
+            </g>
+            {/* the fanous hanging from her upper horn */}
+            <g>
+              <animateTransform attributeName="transform" type="rotate" values="-10 15 -26;10 15 -26;-10 15 -26" dur="2.8s" repeatCount="indefinite" />
+              <path d="M15 -26 L15 -12" stroke="#c8902a" strokeWidth="0.8" strokeDasharray="1.4 1" />
+              <circle cx="15" cy="-11.5" r="1.2" fill="none" stroke="#c8902a" strokeWidth="0.7" />
+              <path d="M10 -6 Q15 -13 20 -6 Z" fill={`url(#${gold})`} stroke="#6a4410" strokeWidth="0.4" />
+              <rect x="9" y="-6.5" width="12" height="1.8" rx="0.5" fill={`url(#${gold})`} />
+              <path d="M9.6 -4.7 L20.4 -4.7 L21.4 8 L8.6 8 Z" fill={`url(#${glass})`} stroke="#6a4410" strokeWidth="0.5" />
+              <ellipse cx="15" cy="1.6" rx="4.4" ry="5.2" fill={`url(#${flame})`}>
+                <animate attributeName="opacity" values="0.75;1;0.82;0.95;0.7;1;0.75" dur="2.2s" repeatCount="indefinite" />
+              </ellipse>
+              <path d="M12.4 -4.7 L12 8 M17.6 -4.7 L18 8" stroke="#c8902a" strokeWidth="0.6" />
+              <path d="M8.6 8 L21.4 8 L18 11 L12 11 Z" fill={`url(#${gold})`} />
+              <path d="M15 11 L15 13.6" stroke="#c8902a" strokeWidth="0.8" />
+              <circle cx="15" cy="14.4" r="0.9" fill="#ffd98a" />
+              {showing && [0, 1, 2, 3, 4].map((k) => (
+                <path key={k} d={`M15 2 L${-25 + k * 20} 60 L${-17 + k * 20} 60 Z`} fill="#fffbe0" opacity="0">
+                  <animate attributeName="opacity" values="0;0;0.32;0" keyTimes="0;0.42;0.55;0.92" dur={D} fill="freeze" />
+                </path>
+              ))}
+            </g>
+            {/* the ketupat swinging from her lower horn */}
+            <g>
+              <animateTransform attributeName="transform" type="rotate" values="12 15 26;-12 15 26;12 15 26" dur="2.3s" repeatCount="indefinite" />
+              <path d="M15 26 L15 31" stroke="#c8902a" strokeWidth="0.7" />
+              <g transform="translate(15 37) rotate(45)">
+                <rect x="-4.6" y="-4.6" width="9.2" height="9.2" rx="0.8" fill="#4fb07a" stroke="#1f6a56" strokeWidth="0.6" />
+                <path d="M-4.6 -1.5 L4.6 -1.5 M-4.6 1.5 L4.6 1.5 M-1.5 -4.6 L-1.5 4.6 M1.5 -4.6 L1.5 4.6" stroke="#d8f0a0" strokeWidth="0.8" />
+              </g>
+              <path d="M15 43.5 C12 47 10 49 8 52 M15 43.5 C18 47 20 49 22 52" stroke="#4fb07a" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+            </g>
+          </g>
+        </g>
+      </g>
+      {/* the show: a ring of stars bursts out */}
+      {showing && (
+        <>
+          <circle r="30" fill="none" stroke="#ffe9a8" strokeWidth="2.4" opacity="0">
+            <animate attributeName="r" values="28;28;62" keyTimes="0;0.4;0.62" dur={D} fill="freeze" />
+            <animate attributeName="opacity" values="0;0;0.9;0" keyTimes="0;0.4;0.44;0.62" dur={D} fill="freeze" />
+          </circle>
+          {Array.from({ length: 14 }, (_, k) => { const a = (k / 14) * Math.PI * 2; const x = Math.cos(a) * 58, y = Math.sin(a) * 50; return (
+            <path key={k} d={k % 2 ? R4 : STAR5} fill={k % 2 ? '#ffffff' : '#ffd98a'} opacity="0">
+              <animateTransform attributeName="transform" type="translate" values={`0 0;0 0;${x} ${y}`} keyTimes="0;0.42;0.76" dur={D} fill="freeze" />
+              <animate attributeName="opacity" values="0;0;1;0" keyTimes="0;0.42;0.6;0.88" dur={D} fill="freeze" />
+            </path>
+          ); })}
+        </>
+      )}
+      {/* small stars rising past her */}
+      {[[-44, 3.6], [-30, 5.2], [34, 4.4], [48, 6], [-8, 4.8], [20, 5.6]].map(([x, d], k) => (
+        <path key={`r${k}`} d={STAR5} fill={k % 2 ? '#ffe9a8' : '#8af0c8'} opacity="0">
+          <animateTransform attributeName="transform" type="translate" values={`${x} 46;${x + (k % 2 ? 4 : -4)} -56`} dur={`${d}s`} begin={`${k * 0.7}s`} repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0;0.9;0.9;0" keyTimes="0;0.2;0.7;1" dur={`${d}s`} begin={`${k * 0.7}s`} repeatCount="indefinite" />
+        </path>
+      ))}
+    </svg>
+  );
+}
+
+/* ---------------------------------------------------------------- Ocean Friends: no wings, they float */
+
+/** soft light falling through water: three slanted rays that come and go */
+function SeaLight({ c }: { c: string }) {
+  return (
+    <g opacity="0.9">
+      {[[-26, 10, 0], [4, 14, 1.3], [30, 9, 2.4]].map(([x, w, d], k) => (
+        <path key={k} d={`M${x} -66 L${x + w} -66 L${x + w * 0.4 - 14} 44 L${x - w * 1.4 - 14} 44 Z`} fill={c} opacity="0">
+          <animate attributeName="opacity" values="0;0.16;0" dur="4.2s" begin={`${d}s`} repeatCount="indefinite" />
+        </path>
+      ))}
+    </g>
+  );
+}
+
+/** a slow figure-of-eight drift, the way things float in water */
+const DRIFT = '0 0;4 -3;0 -6;-4 -3;0 0';
+
+/** Ocean Friends Epics (Tide pool, Sea foam, Lagoon, Sandbar): Luna with her wings folded away, curled up inside a big
+ *  wobbling soap-bright bubble that drifts along; light ripples down through the water, a glint slides round the
+ *  bubble, little bubbles rise inside and out, and her feet kick. Each one carries a keepsake from the sea. */
+function SeaBubble({ s, size = 120, style, className = '', flying }: P & { s: MothSkin }) {
+  const id = useId().replace(/:/g, '');
+  const aura = `a${id}`, skin = `s${id}`, rim = `r${id}`, fur = `f${id}`;
+  const acc = s.acc;
+  return (
+    <svg viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
+      <defs>
+        <radialGradient id={aura}><stop offset="0" stopColor={s.glow} stopOpacity="0.55" /><stop offset="1" stopColor={s.glow} stopOpacity="0" /></radialGradient>
+        <radialGradient id={skin} cx="42%" cy="38%" r="62%"><stop offset="0" stopColor="#ffffff" stopOpacity="0.02" /><stop offset="0.72" stopColor={s.w1} stopOpacity="0.14" /><stop offset="0.92" stopColor={s.w2} stopOpacity="0.38" /><stop offset="1" stopColor="#ffffff" stopOpacity="0.7" /></radialGradient>
+        <linearGradient id={rim} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffb8e8" /><stop offset="0.35" stopColor="#ffffff" /><stop offset="0.6" stopColor="#8af0ff" /><stop offset="1" stopColor="#fff2a8" /></linearGradient>
+        <radialGradient id={fur} cx="50%" cy="30%" r="80%"><stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor={s.body} /></radialGradient>
+      </defs>
+      <circle r={flying ? 74 : 62} fill={`url(#${aura})`} style={{ transition: 'r 0.6s' }} />
+      <SeaLight c={s.w1} />
+      <g>
+        <animateTransform attributeName="transform" type="translate" values={DRIFT} dur={flying ? '2.8s' : '5.2s'} repeatCount="indefinite" />
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="-4;4;-4" dur="4s" repeatCount="indefinite" />
+          {/* Luna, curled up inside */}
+          <g transform="translate(0 4)">
+            {/* her little feet, kicking */}
+            {[-1, 1].map((d) => (
+              <ellipse key={`ft${d}`} cx={d * 5} cy="20" rx="2.6" ry="4" fill={s.body} stroke={s.edge} strokeWidth="0.8">
+                <animateTransform attributeName="transform" type="rotate" values={`${d * 10} ${d * 4} 16;${-d * 14} ${d * 4} 16;${d * 10} ${d * 4} 16`} dur="1.1s" begin={`${d * 0.25}s`} repeatCount="indefinite" />
+              </ellipse>
+            ))}
+            <ellipse cx="0" cy="10" rx="8" ry="11" fill={`url(#${fur})`} stroke={s.edge} strokeWidth="0.9" />
+            {[6, 11, 16].map((y) => <path key={y} d={`M-6.5 ${y} Q0 ${y + 2} 6.5 ${y}`} stroke={s.edge} strokeWidth="0.6" fill="none" opacity="0.45" />)}
+            {/* the fluffy ruff where her wings would be */}
+            <path d="M-11 -1 C-13 3 -9 5 -7 4 C-6 7 -2 7 0 5 C2 7 6 7 7 4 C9 5 13 3 11 -1 C6 2 -6 2 -11 -1 Z" fill={s.w1} stroke={s.edge} strokeWidth="0.6" />
+            <circle cx="0" cy="-9" r="10.5" fill={`url(#${fur})`} stroke={s.edge} strokeWidth="0.9" />
+            {[-1, 1].map((d) => (
+              <g key={d} transform={`scale(${d} 1)`}>
+                <path d="M3 -18 C6 -26 11 -30 16 -30 C19 -30 19 -26 16 -26" stroke={s.edge} strokeWidth="1.2" fill="none" strokeLinecap="round">
+                  <animateTransform attributeName="transform" type="rotate" values="-6 3 -18;6 3 -18;-6 3 -18" dur="2.4s" begin={`${d * 0.4}s`} repeatCount="indefinite" />
+                </path>
+              </g>
+            ))}
+            <LunaFace y={-9} w={4.4} eye={s.eye} blush={s.spot === '#ffffff' ? '#ffb3c8' : s.spot} blink={4.6} />
+            {/* her arms, holding on */}
+            <path d="M-7 6 Q-3 10 -1 8 M7 6 Q3 10 1 8" stroke={s.edge} strokeWidth="1.6" fill="none" strokeLinecap="round" />
+            {acc === 'pearl' && (
+              <g transform="translate(0 9)">
+                <path d="M-6 1 Q0 6 6 1 L4 3.6 Q0 6 -4 3.6 Z" fill="#c8b8e8" stroke={s.edge} strokeWidth="0.5" />
+                <circle r="3.4" fill="#ffffff" stroke="#b8c8e8" strokeWidth="0.5" /><circle cx="-1.1" cy="-1.1" r="1" fill="#fff" />
+                <circle r="5" fill="#ffffff" opacity="0.25"><animate attributeName="opacity" values="0.1;0.45;0.1" dur="2s" repeatCount="indefinite" /></circle>
+              </g>
+            )}
+            {acc === 'star' && (
+              <g transform="translate(7 -19) rotate(15)">
+                <animateTransform attributeName="transform" type="rotate" values="10 7 -19;22 7 -19;10 7 -19" dur="2.6s" repeatCount="indefinite" />
+                <path d="M0 -6 L1.8 -1.8 L6 -1.4 L2.8 1.4 L3.8 5.6 L0 3.4 L-3.8 5.6 L-2.8 1.4 L-6 -1.4 L-1.8 -1.8 Z" fill="#ff9a7a" stroke="#c8483a" strokeWidth="0.6" strokeLinejoin="round" />
+                {[[0, -3], [2.4, 0], [-2.4, 0], [1.4, 2.6], [-1.4, 2.6]].map(([x, y], k) => <circle key={k} cx={x} cy={y} r="0.6" fill="#fff4e8" />)}
+              </g>
+            )}
+            {acc === 'shell' && (
+              <g transform="translate(-8 -18) rotate(-20)">
+                <path d="M0 4 L-6 -3 Q0 -8 6 -3 Z" fill="#ffe0c8" stroke="#c8906a" strokeWidth="0.6" strokeLinejoin="round" />
+                {[-3.6, -1.2, 1.2, 3.6].map((x) => <line key={x} x1="0" y1="4" x2={x} y2="-4.6" stroke="#c8906a" strokeWidth="0.45" />)}
+                <rect x="-1.6" y="3" width="3.2" height="1.8" rx="0.6" fill="#5ad0e0" />
+              </g>
+            )}
+            {acc === 'foam' && [[-8, -18], [-4, -21], [0, -22], [4, -21], [8, -18]].map(([x, y], k) => (
+              <circle key={`fm${k}`} cx={x} cy={y} r={k % 2 ? 2 : 2.6} fill="#ffffff" fillOpacity="0.5" stroke="#ffffff" strokeWidth="0.6">
+                <animate attributeName="r" values={k % 2 ? '1.8;2.4;1.8' : '2.4;3;2.4'} dur={`${1.6 + k * 0.2}s`} repeatCount="indefinite" />
+              </circle>
+            ))}
+          </g>
+          {/* tiny bubbles inside, rising off her */}
+          {[0, 1, 2].map((k) => (
+            <circle key={`ib${k}`} cx={(k - 1) * 9} cy="14" r={0.9 + (k % 2) * 0.5} fill="none" stroke="#ffffff" strokeWidth="0.5" opacity="0">
+              <animate attributeName="cy" values="18;-26" dur={`${2.4 + k * 0.5}s`} begin={`${k * 0.7}s`} repeatCount="indefinite" />
+              <animate attributeName="opacity" values="0;0.9;0" dur={`${2.4 + k * 0.5}s`} begin={`${k * 0.7}s`} repeatCount="indefinite" />
+            </circle>
+          ))}
+          {/* the bubble round her: wobbling, bright at the rim, with a glint sliding round */}
+          <ellipse cx="0" cy="2" rx="36" ry="36" fill={`url(#${skin})`} stroke={`url(#${rim})`} strokeWidth="1.4">
+            <animate attributeName="rx" values="36;38;35;36" dur="2.8s" repeatCount="indefinite" />
+            <animate attributeName="ry" values="36;34.5;37.5;36" dur="2.8s" repeatCount="indefinite" />
+          </ellipse>
+          <path d="M-26 -14 A30 30 0 0 1 -8 -30" stroke="#ffffff" strokeWidth="3" fill="none" strokeLinecap="round" opacity="0.7" />
+          <circle cx="-4" cy="-31" r="1.6" fill="#ffffff" opacity="0.85" />
+          <path d="M22 26 A30 30 0 0 1 10 34" stroke="#ffffff" strokeWidth="1.4" fill="none" strokeLinecap="round" opacity="0.45" />
+          <g>
+            <animateTransform attributeName="transform" type="rotate" from="0 0 2" to="360 0 2" dur="7s" repeatCount="indefinite" />
+            <path d={R4} transform="translate(36 2) scale(1.3)" fill="#ffffff" />
+          </g>
+        </g>
+      </g>
+      <Bubbles n={6} spread={40} y={34} color="#ffffff" />
+    </svg>
+  );
+}
+
 /** Little Whale (Mythical, Ocean Friends): a round blue whale paddling with its flippers, its tail flicking
  *  above its head, a little spout puffing now and then and bubbles rising round it. Its show: it dips, then
  *  blows a great fountain of water that rains down in drops, with a rainbow over it. */
 function Whale({ s, size = 120, beat = 0.55, style, className = '', idle = 0, flying }: P & { s: MothSkin }) {
   const id = useId().replace(/:/g, '');
-  const fin = `f${id}`, aura = `a${id}`, belly = `b${id}`;
+  const fin = `f${id}`, aura = `a${id}`, belly = `b${id}`, hide = `h${id}`;
   const showing = idle > 0;
-  const flipper = <path d="M-16 6 C-30 2 -46 8 -50 18 C-46 24 -32 22 -16 14 Z" fill={`url(#${fin})`} stroke={s.edge} strokeWidth="1.1" strokeLinejoin="round" />;
+  const paddle = `${Math.max(1.6, beat * 4)}s`;
+  const flipper = <path d="M-22 10 C-30 8 -39 13 -40 21 C-34 25 -26 22 -21 16 Z" fill={`url(#${fin})`} stroke={s.edge} strokeWidth="1.1" strokeLinejoin="round" />;
   return (
     <svg viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
       <defs>
         <linearGradient id={fin} x1="0" y1="0" x2="-1" y2="0.4"><stop offset="0" stopColor={s.body} /><stop offset="1" stopColor={s.w2} /></linearGradient>
         <linearGradient id={belly} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={s.w1} /><stop offset="1" stopColor="#ffffff" /></linearGradient>
         <radialGradient id={aura}><stop offset="0" stopColor={s.glow} stopOpacity="0.55" /><stop offset="1" stopColor={s.glow} stopOpacity="0" /></radialGradient>
+        <radialGradient id={hide} cx="38%" cy="28%" r="75%"><stop offset="0" stopColor={s.w1} /><stop offset="0.45" stopColor={s.body} /><stop offset="1" stopColor={s.w2} /></radialGradient>
       </defs>
       <circle r={flying ? 74 : 62} fill={`url(#${aura})`} style={{ transition: 'r 0.6s' }} />
+      <SeaLight c={s.w1} />
       {/* water rings spreading under it */}
       {[0, 1].map((k) => (
         <ellipse key={`wr${k}`} cx="0" cy="40" rx="16" ry="4" fill="none" stroke={s.w1} strokeWidth="1" opacity="0">
@@ -667,6 +1658,8 @@ function Whale({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fl
         </ellipse>
       ))}
       <StarRing c={s.spot} />
+      <g>
+      <animateTransform attributeName="transform" type="translate" values={DRIFT} dur={flying ? '2.8s' : '5.6s'} repeatCount="indefinite" />
       <g key={idle}>
         {showing && <animateTransform attributeName="transform" type="translate" values="0 0;0 6;0 6;0 -6;0 0;0 0" keyTimes="0;0.15;0.25;0.35;0.5;1" dur="4.6s" fill="freeze" />}
         {/* the tail, flicking above the head */}
@@ -675,9 +1668,15 @@ function Whale({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fl
           <path d="M0 -14 C-2 -24 -1 -30 0 -34 C 1 -30 2 -24 0 -14 Z" fill={s.body} stroke={s.edge} strokeWidth="1" />
           <path d="M0 -34 C-6 -42 -18 -44 -24 -38 C-16 -38 -8 -34 0 -30 C 8 -34 16 -38 24 -38 C 18 -44 6 -42 0 -34 Z" fill={s.body} stroke={s.edge} strokeWidth="1" strokeLinejoin="round" />
         </g>
-        <Wings beat={beat * 1.4}>{flipper}</Wings>
+        {/* little flippers, paddling slowly (no wings: it floats) */}
+        {[-1, 1].map((d) => (
+          <g key={`fl${d}`} transform={d > 0 ? 'scale(-1 1)' : undefined}>
+            <g><animateTransform attributeName="transform" type="rotate" values="-10 -21 13;14 -21 13;-10 -21 13" dur={paddle} begin={`${d * 0.2}s`} repeatCount="indefinite" />{flipper}</g>
+          </g>
+        ))}
         {/* the body: one round shape with a pale grooved belly */}
-        <ellipse cx="0" cy="8" rx="28" ry="26" fill={s.body} stroke={s.edge} strokeWidth="1.1" />
+        <ellipse cx="0" cy="8" rx="28" ry="26" fill={`url(#${hide})`} stroke={s.edge} strokeWidth="1.1" />
+        <path d="M-18 -8 C-12 -16 -2 -18 6 -17" stroke="#ffffff" strokeWidth="2.6" fill="none" strokeLinecap="round" opacity="0.5" />
         <path d="M-20 14 C-14 34 14 34 20 14 C 12 20 -12 20 -20 14 Z" fill={`url(#${belly})`} />
         {[-8, -3, 2, 7].map((x) => <path key={x} d={`M${x} 20 Q${x * 0.9} 26 ${x * 0.8} 30`} stroke={s.w2} strokeWidth="0.8" fill="none" opacity="0.5" />)}
         {/* a few freckles of light on its back */}
@@ -719,6 +1718,15 @@ function Whale({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fl
           </>
         )}
       </g>
+      </g>
+      {/* a stream of bubbles from the blowhole */}
+      {!showing && [0, 1, 2, 3].map((k) => (
+        <circle key={`bs${k}`} cx={(k % 2 ? 2 : -2)} cy="-16" r={1.2 + (k % 2) * 0.8} fill="none" stroke="#ffffff" strokeWidth="0.6" opacity="0">
+          <animate attributeName="cy" values="-16;-58" dur="3s" begin={`${k * 0.75}s`} repeatCount="indefinite" />
+          <animate attributeName="cx" values={`${k % 2 ? 2 : -2};${k % 2 ? 8 : -8};${k % 2 ? 3 : -3}`} dur="3s" begin={`${k * 0.75}s`} repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0;0.9;0" dur="3s" begin={`${k * 0.75}s`} repeatCount="indefinite" />
+        </circle>
+      ))}
       <Bubbles n={6} spread={36} y={26} color={s.w1} />
     </svg>
   );
@@ -731,12 +1739,7 @@ function Seahorse({ s, size = 120, beat = 0.55, style, className = '', idle = 0,
   const id = useId().replace(/:/g, '');
   const fin = `f${id}`, aura = `a${id}`, body = `b${id}`;
   const showing = idle > 0;
-  const fan = (
-    <>
-      <path d="M-8 -2 C-22 -16 -40 -12 -42 0 C-40 10 -24 12 -8 4 Z" fill={`url(#${fin})`} fillOpacity="0.85" stroke={s.edge} strokeWidth="0.9" />
-      {[-30, -20, -12].map((x) => <path key={x} d={`M-8 1 L${x} ${-6 - (x + 30) * 0.1}`} stroke={s.edge} strokeWidth="0.5" opacity="0.6" />)}
-    </>
-  );
+  const flutter = `${Math.max(0.22, beat * 0.4)}s`;
   return (
     <svg viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
       <defs>
@@ -745,12 +1748,13 @@ function Seahorse({ s, size = 120, beat = 0.55, style, className = '', idle = 0,
         <radialGradient id={aura}><stop offset="0" stopColor={s.glow} stopOpacity="0.55" /><stop offset="1" stopColor={s.glow} stopOpacity="0" /></radialGradient>
       </defs>
       <circle r={flying ? 74 : 62} fill={`url(#${aura})`} style={{ transition: 'r 0.6s' }} />
+      <SeaLight c={s.w1} />
       <StarRing c={s.spot} />
       <g key={idle}>
-        <animateTransform attributeName="transform" type="translate" values="0 -3;0 3;0 -3" dur="2.4s" repeatCount="indefinite" additive="sum" />
+        <animateTransform attributeName="transform" type="translate" values="0 -3;0 3;0 -3" dur="2.4s" repeatCount="indefinite" />
         <g>
           {showing && <animateTransform attributeName="transform" type="rotate" values="0;0;360;360" keyTimes="0;0.1;0.35;1" dur="4.6s" fill="freeze" />}
-          <Wings beat={beat * 0.7}>{fan}</Wings>
+          <animateTransform attributeName="transform" type="rotate" values="-5;5;-5" dur="3.4s" repeatCount="indefinite" />
           {/* the curled tail */}
           <path d="M4 24 C 10 34, 6 44, -2 44 C -9 44, -10 36, -4 34 C 0 33, 2 37, -1 39" fill="none" stroke={s.edge} strokeWidth="7.2" strokeLinecap="round" />
           <path d="M4 24 C 10 34, 6 44, -2 44 C -9 44, -10 36, -4 34 C 0 33, 2 37, -1 39" fill="none" stroke={s.body} strokeWidth="5.4" strokeLinecap="round" />
@@ -769,6 +1773,12 @@ function Seahorse({ s, size = 120, beat = 0.55, style, className = '', idle = 0,
           <ellipse cx="2" cy="-21" rx="3" ry="3.4" fill={s.eye} />
           <circle cx="3" cy="-22.4" r="1.1" fill="#fff" />
           <ellipse cx="-4" cy="-15" rx="3" ry="1.8" fill={s.spot} opacity="0.6" />
+          {/* a little fin behind the head, fluttering fast (it swims with fins, not wings) */}
+          <path d="M-6 -10 C-14 -12 -16 -4 -10 -2 Z" fill={`url(#${fin})`} stroke={s.edge} strokeWidth="0.6" opacity="0.95">
+            <animateTransform attributeName="transform" type="skewX" values="-14;14;-14" dur={flutter} repeatCount="indefinite" />
+          </path>
+          <path d="M-4 -26 C-1 -28 3 -28 6 -26" stroke="#ffffff" strokeWidth="1.6" fill="none" strokeLinecap="round" opacity="0.55" />
+          <path d="M-8 -6 C-10 2 -8 10 -4 16" stroke="#ffffff" strokeWidth="1.4" fill="none" strokeLinecap="round" opacity="0.4" />
         </g>
         {/* the show: hearts blown from the snout */}
         {showing && [0, 1, 2, 3].map((k) => (
@@ -790,7 +1800,7 @@ function Seahorse({ s, size = 120, beat = 0.55, style, className = '', idle = 0,
 function Shrimp({ s, size = 120, beat = 0.55, style, className = '', flying }: P & { s: MothSkin }) {
   const id = useId().replace(/:/g, '');
   const aura = `a${id}`, shell = `s${id}`;
-  const paddle = <path d="M-6 10 C-16 12 -24 20 -22 26 C-16 26 -10 20 -6 14 Z" fill={s.w1} fillOpacity="0.8" stroke={s.edge} strokeWidth="0.8" />;
+  const kick = `${Math.max(0.7, beat * 1.6)}s`;
   return (
     <svg viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
       <defs>
@@ -798,9 +1808,9 @@ function Shrimp({ s, size = 120, beat = 0.55, style, className = '', flying }: P
         <linearGradient id={shell} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={s.w1} /><stop offset="0.5" stopColor={s.body} /><stop offset="1" stopColor={s.w2} /></linearGradient>
       </defs>
       <circle r={flying ? 72 : 58} fill={`url(#${aura})`} style={{ transition: 'r 0.6s' }} />
+      <SeaLight c={s.w1} />
       <g>
-        <animateTransform attributeName="transform" type="translate" values="0 -2;0 2;0 -2" dur="2s" repeatCount="indefinite" />
-        <Wings beat={beat * 0.6}>{paddle}</Wings>
+        <animateTransform attributeName="transform" type="translate" values={DRIFT} dur={flying ? '2.6s' : '4.8s'} repeatCount="indefinite" />
         {/* the feelers */}
         {[-1, 1].map((d) => (
           <path key={d} d={`M${d * 4} -22 C ${d * 14} -40, ${d * 30} -44, ${d * 44} -36`} stroke={s.edge} strokeWidth="1" fill="none" strokeLinecap="round">
@@ -811,6 +1821,12 @@ function Shrimp({ s, size = 120, beat = 0.55, style, className = '', flying }: P
         <g>
           <animateTransform attributeName="transform" type="rotate" values="-3;3;-3" dur="1.2s" repeatCount="indefinite" />
           {[[0, -14, 12], [6, -2, 11], [8, 10, 10], [4, 20, 9], [-4, 26, 8]].map(([x, y, r], k) => <ellipse key={k} cx={x} cy={y} rx={r} ry={r * 0.82} fill={`url(#${shell})`} stroke={s.edge} strokeWidth="0.9" />)}
+          {/* little swimmerets under the shell, rippling front to back as it paddles */}
+          {[[-6, -6], [-3, 4], [-4, 14], [-9, 21]].map(([x, y], k) => (
+            <path key={`sw${k}`} d={`M${x} ${y} q-7 2 -9 7`} stroke={s.w2} strokeWidth="1.6" fill="none" strokeLinecap="round">
+              <animateTransform attributeName="transform" type="rotate" values={`-18 ${x} ${y};16 ${x} ${y};-18 ${x} ${y}`} dur={kick} begin={`${-k * 0.12}s`} repeatCount="indefinite" />
+            </path>
+          ))}
           {[[4, -8], [8, 4], [6, 15], [0, 23]].map(([x, y], k) => <path key={`l${k}`} d={`M${x - 8} ${y} q${8} -3 ${16} 0`} stroke={s.edge} strokeWidth="0.6" fill="none" opacity="0.6" />)}
           <path d="M-8 28 C-16 26 -22 32 -18 38 C-14 36 -12 34 -8 32 C-10 38 -6 42 -2 40 C-2 36 -4 32 -6 30 Z" fill={s.w2} stroke={s.edge} strokeWidth="0.9" strokeLinejoin="round" />
           {/* the head */}
@@ -820,6 +1836,7 @@ function Shrimp({ s, size = 120, beat = 0.55, style, className = '', flying }: P
           <circle cx="-5.4" cy="-23" r="0.9" fill="#fff" /><circle cx="2.6" cy="-23" r="0.9" fill="#fff" />
           <ellipse cx="-9" cy="-17" rx="2.4" ry="1.4" fill={s.spot} opacity="0.8" /><ellipse cx="5" cy="-17" rx="2.4" ry="1.4" fill={s.spot} opacity="0.8" />
           <path d="M-4 -16 q2 2 4 0" stroke={s.eye} strokeWidth="0.9" fill="none" strokeLinecap="round" />
+          <path d="M8 -18 C14 -12 16 -2 14 6" stroke="#ffffff" strokeWidth="1.6" fill="none" strokeLinecap="round" opacity="0.5" />
         </g>
       </g>
       <Bubbles n={5} spread={30} y={24} color="#ffffff" />
@@ -867,7 +1884,7 @@ function Vampire({ s, size = 120, beat = 0.55, style, className = '', idle = 0, 
         </ellipse>
       ))}
       <g key={idle}>
-        <animateTransform attributeName="transform" type="translate" values="0 -3;0 3;0 -3" dur="2.6s" repeatCount="indefinite" additive="sum" />
+        <animateTransform attributeName="transform" type="translate" values="0 -3;0 3;0 -3" dur="2.6s" repeatCount="indefinite" />
         {/* the cape, rippling like wings; in the show it sweeps wide */}
         <g>
           {showing && <animateTransform attributeName="transform" type="scale" values="1 1;1 1;1.45 1.15;1.45 1.15;1 1" keyTimes="0;0.12;0.22;0.75;0.9" dur="4.6s" fill="freeze" />}
@@ -1080,7 +2097,7 @@ function Ghost({ s, size = 120, style, className = '', flying }: P & { s: MothSk
           {/* a little arm holding out the lantern */}
           <path d="M18 2 C24 2 28 4 30 8" stroke={s.edge} strokeWidth="1" fill="#fff" />
           <g transform="translate(30 8)">
-            <animateTransform attributeName="transform" type="rotate" values="-16;16;-16" dur="1.8s" repeatCount="indefinite" additive="sum" />
+            <animateTransform attributeName="transform" type="rotate" values="-16;16;-16" dur="1.8s" repeatCount="indefinite" />
             <line x1="0" y1="0" x2="0" y2="6" stroke={s.edge} strokeWidth="0.8" />
             <circle cy="14" r="12" fill={s.spot} opacity="0.25"><animate attributeName="r" values="10;14;10" dur="2s" repeatCount="indefinite" /></circle>
             <rect x="-4" y="5" width="8" height="2" rx="1" fill="#2a1a1a" />

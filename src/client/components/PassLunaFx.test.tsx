@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Luna } from './Luna';
+import { PassMoonArt, hasPassFx } from './PassLunaFx';
+import { itemById } from '../lib/cosmetics';
+
+const PASS = ['moth-bp1', 'moth-bp1b', 'moth-bp2', 'moth-bp2b'];
+
+describe('battle-pass Lunas in the game', () => {
+  it('all four have moods, a flight and a moon', () => {
+    for (const id of PASS) expect(hasPassFx(itemById(id)!.moth)).toBe(true);
+  });
+  it('each mood changes how she looks, and flying adds her own trail', () => {
+    for (const id of PASS) {
+      const s = itemById(id)!.moth!;
+      const calm = renderToStaticMarkup(<Luna skin={s} size={100} />);
+      for (const mood of ['miss', 'hurry', 'lost', 'late'] as const) expect(renderToStaticMarkup(<Luna skin={s} size={100} mood={mood} />)).not.toBe(calm);
+      expect(renderToStaticMarkup(<Luna skin={s} size={100} flying />)).not.toBe(calm);
+    }
+  });
+  it('every pass skin dresses the moon', () => {
+    for (const fx of ['thief', 'kitsune', 'token', 'robo']) expect(renderToStaticMarkup(<PassMoonArt fx={fx} size={100} />)).toContain('<svg');
+  });
+});

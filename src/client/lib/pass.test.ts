@@ -4,7 +4,7 @@ const store = new Map<string, string>();
 (globalThis as any).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };
 
 const P = await import('./pass');
-const { setPrefs } = await import('./prefs');
+const { setPrefs, getPrefs } = await import('./prefs');
 const { wallet, itemById, isEventTier, RARITY_ORDER } = await import('./cosmetics');
 
 const DAY1 = new Date(2026, 11, 18, 10);
@@ -12,6 +12,7 @@ const DAY2 = new Date(2026, 11, 19, 10);
 const XMAS = new Date(2026, 11, 25, 10);
 
 describe('Moon’s Battle Pass I', () => {
+  beforeEach(() => P.syncSeason(DAY1.getTime()));
   beforeEach(() => setPrefs({ coins: 0, shards: 0, owned: [], stdFates: 0, fates: 0, moonstones: 0, bpass: undefined, boosts: undefined, moonShards: 0, lunaShards: 0 } as any));
 
   it('runs 40 days and has 60 levels on both tracks', () => {
@@ -19,7 +20,7 @@ describe('Moon’s Battle Pass I', () => {
     expect(P.FREE_TRACK).toHaveLength(60);
     expect(P.PREMIUM_TRACK).toHaveLength(60);
     expect(P.passOpen(DAY1.getTime())).toBe(true);
-    expect(P.passOpen(P.PASS_ENDS)).toBe(false);
+    expect(P.passOpen(P.SEASONS[P.SEASONS.length - 1].ends)).toBe(false);
   });
 
   it('premium is worth it: more Moonstone back than it costs, and every pass skin is event-only', () => {
@@ -27,7 +28,7 @@ describe('Moon’s Battle Pass I', () => {
     expect(prem.ms).toBe(1000);
     expect(prem.ms).toBeGreaterThan(P.PREMIUM_PRICE);
     expect(prem.enh).toBe(28);
-    expect(prem.items).toBe(9);
+    expect(prem.items).toBe(10);
     const ids = [...Object.values(P.PASS_ITEMS.free), ...Object.values(P.PASS_ITEMS.premium)];
     for (const id of ids) { const f = itemById(id); expect(f, id).toBeTruthy(); expect(isEventTier(f!.rarity)).toBe(true); }
     for (const id of Object.values(P.PASS_ITEMS.premium)) expect(itemById(id)!.rarity, id).toBe('sovereign');
@@ -93,7 +94,7 @@ describe('Moon’s Battle Pass I', () => {
     expect(P.buyPremium(false, DAY1.getTime())).toBe('ok');
     expect(wallet().moonstones).toBe(0);
     expect(P.claimLevel('premium', 1)).toBeTruthy();
-    expect(wallet().owned).toContain('card-bp1');
+    expect(wallet().owned).toContain('bp1-tide');
     expect(wallet().moonstones).toBe(120);
     expect(P.claimLevel('premium', 1)).toBeNull();
   });
@@ -113,6 +114,84 @@ describe('Moon’s Battle Pass I', () => {
     P.claimAll();
     expect(P.bonusWaiting()).toBe(0);
     expect(wallet().owned).toContain('bp1-crown');
+    expect(wallet().owned).toContain('bp1-crown2');
     expect(wallet().stdFates).toBeGreaterThanOrEqual(before + 3);
+  });
+
+  it('moved skins: a level claimed before the move gives the skin that sits there now, and level 30 Moonstone is not paid twice', () => {
+    setPrefs({ owned: ['card-bp1'], moonstones: 0, bpass: { id: P.PASS_ID, xp: 59 * P.LEVEL_XP + 999, premium: true, free: [], prem: Array.from({ length: 30 }, (_, i) => i + 1), bonus: 0 } } as any);
+    P.passUpgrade();
+    expect(wallet().owned).toEqual(expect.arrayContaining(['card-bp1', 'bp1-tide', 'bp1-crown']));
+    expect(P.passState().paid30).toBe(true);
+    setPrefs({ bpass: { ...P.passState(), xp: 60 * P.LEVEL_XP } } as any);
+    const before = wallet().moonstones;
+    const r = P.claimLevel('premium', 60);
+    expect(r?.ms).toBe(300);
+    expect(r?.item).toBe('bp1-crown2');
+    expect(P.PREMIUM_TRACK[59].ms).toBe(460);
+    expect(P.PREMIUM_TRACK[0].item).toBe('bp1-tide');
+    expect(P.PREMIUM_TRACK[29].item).toBe('bp1-crown');
+    expect(wallet().moonstones).toBeGreaterThanOrEqual(before + 300);
+  });
+});
+
+describe('Moon’s Battle Pass II: Arcade 1987', () => {
+  const OPEN2 = new Date(2027, 1, 1, 19).getTime();
+  beforeEach(() => setPrefs({ coins: 0, shards: 0, owned: [], stdFates: 0, fates: 0, moonstones: 0, bpass: undefined, bpassCarry: undefined, boosts: undefined, moonShards: 0, lunaShards: 0 } as any));
+
+  it('starts the moment Pass I ends, with no gap and no overlap', () => {
+    const [a, b] = P.SEASONS;
+    expect(b.starts).toBe(a.ends);
+    expect(P.seasonAt(a.ends - 1).id).toBe('moon1');
+    expect(P.seasonAt(a.ends).id).toBe('moon2');
+    expect(P.seasonAt(OPEN2).theme).toBe('Arcade 1987');
+    expect(P.passOpen(OPEN2)).toBe(true);
+    expect(P.PASS_ID).toBe('moon2');
+    P.syncSeason(DAY1.getTime());
+  });
+
+  it('has its own skins, all event-only, Sovereign on the premium track, the main frame at 30 and its recolour at 60', () => {
+    const s = P.seasonById('moon2')!;
+    const t = P.tracksOf(s);
+    expect(t.free).toHaveLength(60);
+    expect(t.premium).toHaveLength(60);
+    const one = P.seasonById('moon1')!;
+    const ids = [...Object.values(s.items.free), ...Object.values(s.items.premium)];
+    const old = new Set([...Object.values(one.items.free), ...Object.values(one.items.premium)]);
+    for (const id of ids) { const f = itemById(id); expect(f, id).toBeTruthy(); expect(isEventTier(f!.rarity)).toBe(true); expect(old.has(id)).toBe(false); }
+    for (const id of Object.values(s.items.premium)) expect(itemById(id)!.rarity, id).toBe('sovereign');
+    expect(s.items.premium[1]).toBe('bp2-player');
+    expect(s.items.premium[30]).toBe('bp2-cab');
+    expect(s.items.premium[60]).toBe('bp2-cab2');
+    expect(t.premium[59].ms).toBe(60);
+    expect(P.trackTotal(t.premium).ms).toBe(150);
+    expect(P.trackTotal(t.premium).enh).toBeGreaterThanOrEqual(P.trackTotal(P.tracksOf(one).premium).enh);
+  });
+
+  it('sends every unclaimed Pass I reward to the collection when Pass II starts, then starts Pass II fresh', () => {
+    P.syncSeason(DAY1.getTime());
+    setPrefs({ bpass: { ...P.passState(DAY1.getTime()), xp: 35 * P.LEVEL_XP, premium: true, free: [20], prem: [1] } } as any);
+    const carry = P.settle(OPEN2);
+    expect(carry).toBeTruthy();
+    expect(carry!.id).toBe('moon1');
+    const owned = new Set((getPrefs() as any).owned as string[]);
+    const one = P.seasonById('moon1')!;
+    for (const [lv, id] of Object.entries(one.items.premium)) if (+lv <= 36 && +lv !== 1) expect(owned.has(id), id).toBe(true);
+    expect(owned.has(one.items.premium[1])).toBe(false);
+    expect(owned.has(one.items.free[20])).toBe(false);
+    expect(P.passCarry()?.n).toBe(carry!.n);
+    const now = P.passState(OPEN2);
+    expect(now.id).toBe('moon2');
+    expect(now.xp).toBe(0);
+    expect(P.settle(OPEN2)).toBeNull();
+    P.syncSeason(DAY1.getTime());
+  });
+
+  it('leaves a later season alone if the clock goes back', () => {
+    P.syncSeason(OPEN2);
+    setPrefs({ bpass: { ...P.passState(OPEN2), xp: 5000 } } as any);
+    expect(P.settle(DAY1.getTime())).toBeNull();
+    expect((getPrefs() as any).bpass.id).toBe('moon2');
+    P.syncSeason(DAY1.getTime());
   });
 });

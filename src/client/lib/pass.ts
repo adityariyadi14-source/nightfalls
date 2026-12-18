@@ -9,7 +9,8 @@ import { weekKey } from './progress';
  *    Every finished game also gives a little (more for a win); an XP card doubles that.
  *  - Free track: something on every level, two event-only skins.
  *  - Premium (Moonstone): a much bigger reward on every level, 1,000 Moonstone back over the pass (more than
- *    it costs), 28 Enhanced Fates and nine event-only skins, ending in the Sovereign frame Moon's Crown.
+ *    it costs), 28 Enhanced Fates and ten event-only skins: the Sovereign frame Moon Vault right at level 1,
+ *    Moon's Crown at 30 and its recolour, Eclipse Crown, at 60.
  *    Premium also earns 10% more pass XP. Premium+ adds 15 levels at once; single levels can be bought.
  *  - After level 60 every further 1,000 XP is a bonus level (Stardust, and a Standard Fate on Premium).
  *  - The premium skins are Sovereign, the tier above Celestial; the free ones are Special. Never in a wish.
@@ -17,13 +18,60 @@ import { weekKey } from './progress';
  * Days and weeks follow the player's own clock, like the daily missions and the Shop. */
 
 const WIB = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d) - 7 * 3600000;
-export const PASS_ID = 'moon1';
-export const PASS_NAME = 'Moon’s Battle Pass I';
-export const PASS_THEME = 'Moon Heist';
-export const PASS_STARTS = WIB(2026, 12, 17);
-/** the pass closes at midnight after 25 January */
-export const PASS_ENDS = WIB(2027, 1, 26);
-export const PASS_DAYS = Math.round((PASS_ENDS - PASS_STARTS) / 86400000);
+
+/* ---------------------------------------------------------------- seasons
+ * One pass runs at a time, each 40 days with its own theme and skins; the next opens the moment the last closes.
+ * The PASS_* values below always describe the season open now (or, between seasons, the one that ran last): they
+ * are live bindings that `syncSeason` moves on when the clock crosses into the next season.
+ * Rewards a player earned but never claimed in a closed season are sent to them when they next play (see `settle`). */
+export interface PassSeason {
+  id: string; name: string; theme: string; starts: number; ends: number;
+  items: { free: Record<number, string>; premium: Record<number, string> };
+  /** the level 1 Sovereign frame, the level 30 frame (the pass's face), and the skins shown on the Premium card */
+  vault: string; hero: string; show: string[];
+  /** words on the reward reveal */
+  words: { got: string; finale: string; finaleSub: string };
+}
+export const SEASONS: PassSeason[] = [
+  {
+    /* Moon's Battle Pass I: Moon Heist, 17 December 2026 to 25 January 2027 */
+    id: 'moon1', name: 'Moon’s Battle Pass I', theme: 'Moon Heist', starts: WIB(2026, 12, 17), ends: WIB(2027, 1, 26),
+    items: {
+      free: { 20: 'bp1-crescent', 40: 'pol-bp1' },
+      premium: { 1: 'bp1-tide', 10: 'moth-bp1', 20: 'card-bp1', 25: 'cc-bp1', 30: 'bp1-crown', 35: 'cf-bp1', 40: 'card-bp1b', 45: 'sk-bp1', 50: 'moth-bp1b', 60: 'bp1-crown2' }
+    },
+    vault: 'bp1-tide', hero: 'bp1-crown', show: ['bp1-tide', 'bp1-crown', 'moth-bp1b', 'bp1-crown2'],
+    words: { got: 'Loot secured', finale: 'The heist is done', finaleSub: 'the vault is open' }
+  },
+  {
+    /* Moon's Battle Pass II: Arcade 1987, 26 January to 6 March 2027. A neon game centre after dark: Luna as an
+     * 8-bit sprite, an arcade cabinet whose screen is the player's photo, prize tickets, a claw machine. */
+    id: 'moon2', name: 'Moon’s Battle Pass II', theme: 'Arcade 1987', starts: WIB(2027, 1, 26), ends: WIB(2027, 3, 7),
+    items: {
+      free: { 20: 'bp2-coin', 40: 'pol-bp2' },
+      premium: { 1: 'bp2-player', 10: 'moth-bp2', 20: 'card-bp2', 25: 'cc-bp2', 30: 'bp2-cab', 35: 'cf-bp2', 40: 'card-bp2b', 45: 'sk-bp2', 50: 'moth-bp2b', 60: 'bp2-cab2' }
+    },
+    vault: 'bp2-player', hero: 'bp2-cab', show: ['bp2-player', 'bp2-cab', 'moth-bp2b', 'bp2-cab2'],
+    words: { got: 'Prize won', finale: 'New high score', finaleSub: 'you beat the game' }
+  }
+];
+/** the season open at `now`; between or after seasons, the last one that started; before them all, the first */
+export function seasonAt(now = Date.now()): PassSeason {
+  const open = SEASONS.find((s) => now >= s.starts && now < s.ends);
+  if (open) return open;
+  const started = SEASONS.filter((s) => now >= s.starts);
+  return started[started.length - 1] ?? SEASONS[0];
+}
+export const seasonById = (id: string) => SEASONS.find((s) => s.id === id);
+
+export let SEASON = seasonAt();
+export let PASS_ID = SEASON.id;
+export let PASS_NAME = SEASON.name;
+export let PASS_THEME = SEASON.theme;
+export let PASS_STARTS = SEASON.starts;
+/** the pass closes at midnight after its last day */
+export let PASS_ENDS = SEASON.ends;
+export let PASS_DAYS = Math.round((PASS_ENDS - PASS_STARTS) / 86400000);
 export const PASS_LEVELS = 60;
 export const LEVEL_XP = 1000;
 export const BONUS_MAX = 40;
@@ -80,7 +128,7 @@ export const XMAS_XP_TO = new Date(2026, 11, 27).getTime();
 export const doubleXpOn = (now = Date.now()) => now >= XMAS_XP_FROM && now < XMAS_XP_TO;
 export const doubleXpSoon = (now = Date.now()) => now < XMAS_XP_FROM && XMAS_XP_FROM - now < 7 * 86400000;
 
-export const passOpen = (now = Date.now()) => now >= PASS_STARTS && now < PASS_ENDS;
+export const passOpen = (now = Date.now()) => { syncSeason(now); return now >= PASS_STARTS && now < PASS_ENDS; };
 
 /** Open the Shop on a category (the Home card opens the pass). */
 const SHOP_START = 'nightfall.shop.start';
@@ -91,25 +139,25 @@ export function shopStart(): string | null {
 
 // ---------------------------------------------------------------- what each level pays
 export interface PassReward extends Prize { item?: string; std?: number }
-/** the event skins, by where they sit */
-export const PASS_ITEMS = {
-  free: { 20: 'bp1-crescent', 40: 'pol-bp1' } as Record<number, string>,
-  premium: { 1: 'card-bp1', 10: 'moth-bp1', 20: 'bp1-tide', 25: 'cc-bp1', 35: 'cf-bp1', 40: 'card-bp1b', 45: 'sk-bp1', 50: 'moth-bp1b', 60: 'bp1-crown' } as Record<number, string>
-};
+/** the event skins of the season now, by where they sit */
+export let PASS_ITEMS = SEASON.items;
 
-function freeAt(n: number): PassReward {
+function freeAt(n: number, items: PassSeason['items']): PassReward {
   const r: PassReward = n % 2 ? { coins: 150 + Math.floor(n / 10) * 50 } : { shards: 30 + Math.floor(n / 10) * 10 };
   if (n % 5 === 0) { delete r.shards; r.coins = undefined; r.std = 1; }
   if (n % 10 === 0) { r.std = undefined; r.fates = { enhanced: 1 }; }
   if (n === 15 || n === 30 || n === 45) r.ms = 10;
   if (n === 60) { r.fates = { enhanced: 2 }; r.ms = 30; }
-  const item = PASS_ITEMS.free[n];
+  const item = items.free[n];
   if (item) r.item = item;
   return clean(r);
 }
-function premiumAt(n: number): PassReward {
+/** Pass I hands back about 1,000 Moonstone on Premium. From Pass II it hands back about 150 (30 at levels 1, 20 and 40,
+ *  60 at level 60), and the levels that paid Moonstone pay Fates instead. */
+function premiumAt(n: number, items: PassSeason['items'], lean = false): PassReward {
   const r: PassReward = {};
-  if (n % 4 === 0) r.ms = 30;
+  if (!lean && n % 4 === 0) r.ms = 30;
+  if (lean && (n === 20 || n === 40)) r.ms = 30;
   if (n % 5 === 0) r.fates = { enhanced: 2 };
   if (!r.ms && !r.fates) {
     const k = n % 4;
@@ -117,11 +165,11 @@ function premiumAt(n: number): PassReward {
     else if (k === 2) r.shards = 80;
     else r.fates = n % 3 ? { standard: 2 } : { moon: 1, luna: 1 };
   }
-  if (n === 1) r.ms = 120;
+  if (n === 1) r.ms = lean ? 30 : 120;
   if (n === 15) r.xpCard = 1;
-  if (n === 30) { r.ms = 160; r.coinCard = 1; }
-  if (n === 60) { r.ms = 300; r.fates = { enhanced: 6 }; }
-  const item = PASS_ITEMS.premium[n];
+  if (n === 30) { r.ms = undefined; r.coinCard = 1; }
+  if (n === 60) { r.ms = lean ? 60 : 460; r.fates = { enhanced: 6 }; }
+  const item = items.premium[n];
   if (item) r.item = item;
   return clean(r);
 }
@@ -129,8 +177,27 @@ function clean(r: PassReward): PassReward {
   for (const k of Object.keys(r) as (keyof PassReward)[]) if (r[k] === undefined) delete r[k];
   return r;
 }
-export const FREE_TRACK: PassReward[] = Array.from({ length: PASS_LEVELS }, (_, i) => freeAt(i + 1));
-export const PREMIUM_TRACK: PassReward[] = Array.from({ length: PASS_LEVELS }, (_, i) => premiumAt(i + 1));
+const trackCache = new Map<string, { free: PassReward[]; premium: PassReward[] }>();
+/** both tracks of a season: the skins differ, and from Pass II Premium hands back less Moonstone */
+export function tracksOf(season: PassSeason) {
+  let t = trackCache.get(season.id);
+  if (!t) {
+    t = { free: Array.from({ length: PASS_LEVELS }, (_, i) => freeAt(i + 1, season.items)), premium: Array.from({ length: PASS_LEVELS }, (_, i) => premiumAt(i + 1, season.items, season.id !== 'moon1')) };
+    trackCache.set(season.id, t);
+  }
+  return t;
+}
+export let FREE_TRACK: PassReward[] = tracksOf(SEASON).free;
+export let PREMIUM_TRACK: PassReward[] = tracksOf(SEASON).premium;
+
+/** Move every PASS_* value on to the season open at `now`. */
+export function syncSeason(now = Date.now()) {
+  const s = seasonAt(now);
+  if (s === SEASON) return;
+  SEASON = s; PASS_ID = s.id; PASS_NAME = s.name; PASS_THEME = s.theme; PASS_STARTS = s.starts; PASS_ENDS = s.ends;
+  PASS_DAYS = Math.round((s.ends - s.starts) / 86400000); PASS_ITEMS = s.items;
+  const t = tracksOf(s); FREE_TRACK = t.free; PREMIUM_TRACK = t.premium;
+}
 export const BONUS_FREE: PassReward = { coins: 200 };
 export const BONUS_PREMIUM: PassReward = { std: 1 };
 
@@ -153,13 +220,53 @@ export interface PassState {
   checkin?: string; day?: { key: string; n: number; paid: boolean }; week?: { key: string; n: number; paid: boolean };
   /** the Tasks: per period, its key, what was counted and which tasks were claimed */
   tasks?: Partial<Record<Period, Bucket>>;
+  /** 2: the skins moved (Moon Vault to level 1, Moon's Crown to 30); `paid30` marks a level 30 claimed while it still paid 160 Moonstone (Pass I only) */
+  layout?: number; paid30?: boolean;
 }
+/** what a closed season still owed the player and sent them, for the notice on the pass */
+export interface PassCarry { id: string; name: string; n: number; items: string[] }
 export interface Bucket { key: string; n: Partial<Record<Metric, number>>; done: string[] }
-const fresh = (): PassState => ({ id: PASS_ID, xp: 0, premium: false, free: [], prem: [], bonus: 0 });
-export function passState(): PassState {
+const fresh = (): PassState => ({ id: PASS_ID, xp: 0, premium: false, free: [], prem: [], bonus: 0, layout: 2 });
+export function passState(now = Date.now()): PassState {
+  syncSeason(now);
   const s = getPrefs().bpass;
-  return s && s.id === PASS_ID ? { ...fresh(), ...s } : fresh();
+  return s && s.id === PASS_ID ? { ...fresh(), layout: undefined, ...s } : fresh();
 }
+
+/** The level reached in a state, for any season (they all share the same XP per level). */
+const levelOf = (xp: number) => Math.min(Math.floor(xp / LEVEL_XP) + 1, PASS_LEVELS);
+/**
+ * When the stored pass belongs to a season that has closed, send the player everything it still owed them (every
+ * reached level on the free track, and on the premium one if they bought it, plus bonus levels), then start the new
+ * season fresh. Called before anything changes the pass, so nothing earned is ever lost to the season changing.
+ */
+export function settle(now = Date.now()): PassCarry | null {
+  syncSeason(now);
+  const s = getPrefs().bpass;
+  if (!s || s.id === PASS_ID) return null;
+  const old = seasonById(s.id);
+  if (old && now < old.ends) return null; // a later season's pass (the clock went back): leave it be
+  const carry: PassCarry = { id: s.id, name: old?.name ?? s.id, n: 0, items: [] };
+  if (old) {
+    const t = tracksOf(old);
+    const lv = levelOf(s.xp);
+    const pay = (r: PassReward) => { give(r); carry.n++; if (r.item) carry.items.push(r.item); };
+    for (let i = 1; i <= lv; i++) {
+      if (!(s.free ?? []).includes(i)) pay(t.free[i - 1]);
+      if (s.premium && !(s.prem ?? []).includes(i)) {
+        let r = t.premium[i - 1];
+        if (old.id === 'moon1' && i === 60 && s.paid30 && r.ms) r = { ...r, ms: r.ms - 160 };
+        pay(r);
+      }
+    }
+    const bonus = Math.max(0, Math.min(BONUS_MAX, Math.floor((s.xp - (PASS_LEVELS - 1) * LEVEL_XP) / LEVEL_XP)) - (s.bonus ?? 0));
+    for (let k = 0; k < bonus; k++) { pay(BONUS_FREE); if (s.premium) pay(BONUS_PREMIUM); }
+  }
+  setPrefs({ bpass: fresh(), bpassCarry: carry.n > 0 ? carry : undefined });
+  return carry;
+}
+export const passCarry = (): PassCarry | null => getPrefs().bpassCarry ?? null;
+export const clearCarry = () => setPrefs({ bpassCarry: undefined });
 const save = (s: PassState) => setPrefs({ bpass: s });
 export function usePass() { usePrefs(); return passState(); }
 
@@ -194,12 +301,14 @@ function count(s: PassState, add: Partial<Record<Metric, number>>, now: Date): P
 }
 /** Count something toward the Tasks (wishes, a roulette spin). */
 export function passTrack(metric: Metric, n = 1, now = new Date()) {
+  settle(now.getTime());
   if (!passOpen(now.getTime()) || n <= 0) return;
   save(count(passState(), { [metric]: n }, now));
 }
 
 /** After every finished game: a little pass XP (doubled by an XP card that is still running), and the Tasks count it. */
 export function passGame(info: { won: boolean; game?: string; online?: boolean }, now = new Date()): number {
+  settle(now.getTime());
   if (!passOpen(now.getTime())) return 0;
   let s = passState();
   const before = s.xp;
@@ -220,7 +329,9 @@ export const taskReady = (task: PassTask, now = new Date()) => { const t = taskS
 /** Claim one finished task's pass XP; returns the XP gained (0 if not ready). */
 export function claimTask(id: string, now = new Date()): number {
   const task = TASKS.find((t) => t.id === id);
-  if (!task || !passOpen(now.getTime()) || !taskReady(task, now)) return 0;
+  if (!task) return 0;
+  settle(now.getTime());
+  if (!passOpen(now.getTime()) || !taskReady(task, now)) return 0;
   let s = passState();
   const b = bucket(s, task.period, now);
   s = { ...s, tasks: { ...s.tasks, [task.period]: { ...b, done: [...b.done, id] } } };
@@ -240,11 +351,22 @@ export const tasksReady = (period?: Period, now = new Date()) => TASKS.filter((t
 export const checkedIn = (now = new Date()) => passState().checkin === dayKey(now);
 /** The daily check-in: counts toward the check-in tasks and claims today's at once. Returns the XP gained. */
 export function passCheckIn(now = new Date()): number {
+  settle(now.getTime());
   if (!passOpen(now.getTime()) || checkedIn(now)) return 0;
   save({ ...count(passState(), { checkin: 1 }, now), checkin: dayKey(now) });
   return claimTask('d-checkin', now);
 }
 
+/** Since the skins moved, a premium level claimed earlier gives whatever skin sits there now (skins already owned
+ *  stay), and a level 30 claimed while it still paid 160 Moonstone takes that off level 60 so nobody gets it twice. */
+export function passUpgrade() {
+  settle();
+  const s = passState();
+  if (s.id !== 'moon1' || (s.layout ?? 1) >= 2) return;
+  const paid30 = s.prem.includes(30);
+  save({ ...s, layout: 2, paid30: paid30 || undefined });
+  for (const n of s.prem) { const item = PASS_ITEMS.premium[n]; if (item) give({ item }); }
+}
 function give(r: PassReward) {
   grantPrize(r);
   if (r.std) { const w = wallet(); setPrefs({ stdFates: w.stdFates + r.std }); }
@@ -260,8 +382,10 @@ export const canClaim = (track: Track, n: number) => {
 /** Claim one level's reward. What was earned can still be claimed after the pass closes. */
 export function claimLevel(track: Track, n: number): PassReward | null {
   if (!canClaim(track, n)) return null;
+  passUpgrade();
   const s = passState();
-  const r = (track === 'free' ? FREE_TRACK : PREMIUM_TRACK)[n - 1];
+  let r = (track === 'free' ? FREE_TRACK : PREMIUM_TRACK)[n - 1];
+  if (track === 'premium' && n === 60 && s.id === 'moon1' && s.paid30 && r.ms) r = { ...r, ms: r.ms - 160 };
   save(track === 'free' ? { ...s, free: [...s.free, n] } : { ...s, prem: [...s.prem, n] });
   give(r);
   return r;
@@ -269,6 +393,7 @@ export function claimLevel(track: Track, n: number): PassReward | null {
 export const bonusWaiting = () => { const s = passState(); return Math.max(0, passLevel(s.xp).bonusEarned - s.bonus); };
 /** Everything waiting: every reached level on both tracks (premium only if bought) and the bonus levels. */
 export function claimAll(out?: { r: PassReward; track: Track; level: number }[]): number {
+  passUpgrade();
   let n = 0;
   const { level } = passLevel();
   for (let i = 1; i <= level; i++) {
@@ -306,6 +431,7 @@ function payMs(n: number) {
   return true;
 }
 export function buyPremium(plus = false, now = Date.now()): PassBuy {
+  settle(now);
   if (!passOpen(now)) return 'closed';
   const s = passState();
   if (s.premium) return 'owned';
@@ -316,6 +442,7 @@ export function buyPremium(plus = false, now = Date.now()): PassBuy {
 }
 /** Buy one level (the XP to the next level's start). Not past 60. */
 export function buyLevel(now = Date.now()): PassBuy {
+  settle(now);
   if (!passOpen(now)) return 'closed';
   const s = passState();
   const lv = passLevel(s.xp).level;

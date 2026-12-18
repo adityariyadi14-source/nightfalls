@@ -175,7 +175,7 @@ function SketchCanvas({ strokes, canDraw, color, size, onSegment }: { strokes: S
       {/* the clip */}
       <div className="absolute -top-3 left-1/2 z-10 h-6 w-24 -translate-x-1/2 rounded-[4px] bg-gradient-to-b from-[#c9cdd2] to-[#7d838a] shadow-[0_3px_6px_rgba(0,0,0,0.5)]" />
       <div className="relative overflow-hidden rounded-[4px]" style={{ background: skin?.bg ?? PAPER, boxShadow: `0 20px 40px -16px rgba(0,0,0,0.9), 0 0 0 6px ${skin?.edge ?? '#3a2f27'}` }}>
-        {skin && <DocFx fx={skin.fx} accent={skin.accent} />}
+        {skin && <DocFx fx={skin.fx} accent={skin.accent} art={skin.art} />}
         <canvas ref={ref} width={W} height={H} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up} className="block w-full rounded-[4px]" style={{ aspectRatio: `${W} / ${H}`, touchAction: canDraw ? 'none' : 'auto', cursor: canDraw ? 'crosshair' : 'default', position: 'relative' }} />
       </div>
     </div>

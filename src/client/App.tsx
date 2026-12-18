@@ -32,6 +32,7 @@ const DeepCoverBoard = lazy(() => load(() => import('./deepcover/Board')).then((
 const GachaScreen = lazy(() => load(() => import('./screens/GachaScreen')).then((m) => ({ default: m.GachaScreen })));
 const AdminScreen = lazy(() => load(() => import('./screens/AdminScreen')).then((m) => ({ default: m.AdminScreen })));
 const LanternEvent = lazy(() => load(() => import('./screens/LanternEvent')).then((m) => ({ default: m.LanternEvent })));
+const RamadanEvent = lazy(() => load(() => import('./screens/RamadanEvent')).then((m) => ({ default: m.RamadanEvent })));
 const XmasEvent = lazy(() => load(() => import('./screens/XmasEvent')).then((m) => ({ default: m.XmasEvent })));
 const OnlineRoom = lazy(() => load(() => import('./screens/OnlineRoom')).then((m) => ({ default: m.OnlineRoom })));
 const LocalPlay = lazy(() => load(() => import('./screens/LocalPlay')).then((m) => ({ default: m.LocalPlay })));
@@ -131,6 +132,7 @@ export default function App() {
           {route.name === 'christmas' && <XmasEvent />}
           {route.name === 'newyear' && <NewYear />}
           {route.name === 'lantern' && <LanternEvent />}
+          {route.name === 'ramadan' && <RamadanEvent />}
           {route.name === 'friends' && <Friends />}
           {route.name === 'undercover-join' && <JoinRoom back="/undercover" />}
     </Suspense>

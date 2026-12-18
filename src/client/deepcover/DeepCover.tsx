@@ -11,7 +11,9 @@ import { ROOMS_AVAILABLE } from '../lib/env';
 import { Luna, LunaTrail, hasShow, useIdleShow } from '../components/Luna';
 import { candyForGame, snCoins, snLevel } from '../lib/xmas';
 import { orangesForGame } from '../lib/lantern';
+import { datesForGame } from '../lib/ramadan';
 import { XmasGameFx, XmasMoonDress } from '../components/XmasFx';
+import { PassMoonDress, hasPassFx, type LunaMood } from '../components/PassLunaFx';
 import { LunaCons } from '../components/LunaCons';
 import { navigate } from '../lib/router';
 import { useLook } from '../lib/look';
@@ -110,6 +112,7 @@ export function Moon({ done, size, flash }: { done: number; size: number; flash:
       ))}
       {broken && <motion.div className="absolute inset-y-0 left-1/2 w-3 -translate-x-1/2" initial={{ opacity: 0 }} animate={{ opacity: [0.6, 1, 0.6] }} transition={{ repeat: Infinity, duration: 2 }} style={{ background: 'linear-gradient(180deg, transparent, #ff2a3a, #fff3c4, #ff2a3a, transparent)' }} />}
       <XmasMoonDress size={size} />
+      <PassMoonDress size={size} />
       {/* cracks spreading */}
       {m.crack > 0 && !broken && (
         <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full">
@@ -663,6 +666,15 @@ export function DeepCoverRun({ run }: { run: Run }) {
     setFlight((f) => ({ n: f.n + 1, dur }));
     // in Silent Night, Luna flies a happy corkscrew, a second loop from C4
     if (skin?.fx === 'xmas' && !calm) act.start({ rotate: [0, snLevel('dc') >= 4 ? 720 : 360], transition: { duration: dur * 0.85, ease: [0.4, 0, 0.2, 1] } });
+    // the battle-pass Lunas each go up their own way: the thief swings up on her line, the fox spirals, the coin
+    // bounces up a step at a time, the robot goes straight up like a rocket with a shudder at lift-off
+    if (!calm && hasPassFx(skin)) {
+      const d = dur * 0.85;
+      if (skin!.fx === 'thief') act.start({ x: [0, -26, 22, -12, 0], rotate: [0, -20, 18, -8, 0], transition: { duration: d, ease: 'easeInOut' } });
+      else if (skin!.fx === 'kitsune') act.start({ x: [0, 22, 0, -22, 0, 14, 0], rotate: [0, 10, 0, -10, 0, 360, 360], transition: { duration: d, ease: 'easeInOut' } });
+      else if (skin!.fx === 'token') act.start({ y: [0, 10, -14, 4, -10, 2, 0], scale: [1, 1.1, 0.92, 1.06, 0.95, 1, 1], transition: { duration: d, ease: 'easeOut' } });
+      else if (skin!.fx === 'robo') act.start({ x: [0, -2, 2, -2, 2, 0, 0], scale: [1, 0.94, 1.08, 1, 1, 1, 1], transition: { duration: d, times: [0, 0.05, 0.1, 0.15, 0.2, 0.3, 1] } });
+    }
     setTimeout(() => { setLunaY(0); setTilt(0); }, dur * 800);
     setTimeout(() => setClimb(0), dur * 1000);
     animate(alt, to, { duration: dur, ease: [0.3, 0, 0.2, 1] });
@@ -676,7 +688,7 @@ export function DeepCoverRun({ run }: { run: Run }) {
     const tot = all.reduce((a, p) => a + (p ? depthOf(p) : 0), 0);
     setFinished(true);
     candyForGame('dc');
-    orangesForGame('dc');
+    orangesForGame('dc'); datesForGame('dc');
     sfx.wishFanfare(tot >= 3000 ? 3 : 1);
     const s = saveOf();
     if (run.mode === 'daily') {
@@ -757,6 +769,13 @@ export function DeepCoverRun({ run }: { run: Run }) {
   // a wrong answer makes her flinch; the last seconds make her jittery
   useEffect(() => { if (shake && !calm) act.start({ x: [0, -12, 10, -6, 0], rotate: [0, -14, 10, -6, 0], transition: { duration: 0.5 } }); }, [shake]);
   useEffect(() => { if (answering && left > 0 && left <= 5 && !calm) act.start({ x: [0, -3, 3, -2, 0], transition: { duration: 0.35 } }); }, [left]);
+  // the battle-pass Lunas show it on their faces: a wince at a wrong guess, sweat in the last seconds, tears when the
+  // light is lost and a daze when the clock runs out
+  const [wince, setWince] = useState(false);
+  useEffect(() => { if (!shake) return; setWince(true); const h = setTimeout(() => setWince(false), 1300); return () => clearTimeout(h); }, [shake]);
+  const mood: LunaMood | undefined = !hasPassFx(skin) ? undefined
+    : reveal === null ? (timedOut ? 'late' : 'lost')
+    : answering ? (wince ? 'miss' : left > 0 && left <= 5 ? 'hurry' : undefined) : undefined;
   // a rare answer gets a loop, the secret one a double spin
   useEffect(() => {
     if (!reveal || calm) return;
@@ -879,7 +898,7 @@ export function DeepCoverRun({ run }: { run: Run }) {
         <motion.div className={reveal === null ? '' : 'nf-bob6'} animate={reveal === null ? { x: [0, -8, 7, -5, 0], y: [0, 14, 6, 0] } : { x: 0, y: 0 }} transition={{ duration: reveal === null ? 0.9 : 0.3 }}>
           <LunaTrail skin={skin} run={flight.n} dur={flight.dur} calm={calm} />
           <LunaCons id={getPrefs().lunaSkin} size={92} />
-          <Luna skin={skin} size={92} idle={showN} flying={climb > 0 || roaming} beat={climb || roaming ? (skin?.fx === 'owl' ? 0.9 : 0.16) : left <= 5 && reveal === undefined ? 0.2 : reveal === undefined ? 0.55 : 0.32} />
+          <Luna skin={skin} size={92} idle={showN} flying={climb > 0 || roaming} mood={climb > 0 ? undefined : mood} beat={climb || roaming ? (skin?.fx === 'owl' ? 0.9 : 0.16) : left <= 5 && reveal === undefined ? 0.2 : reveal === undefined ? 0.55 : 0.32} />
         </motion.div>
         </motion.div>
       </motion.div>

@@ -521,3 +521,19 @@ describe('Frame banners from 28 January: Midnight Express, Witching Hour, Ribbon
     expect(releasedAt('exp-loco')).toBe(at('2027-01-28T00:00:00+07:00'));
   });
 });
+
+describe('never more than 4 limited banners at once in 2027, even while Lantern Night and Ramadan Nights overlap', () => {
+  it('counts every limited banner (any game) at every start and end', async () => {
+    const { BANNERS, bannerOpen } = await import('./cosmetics');
+    const lim = BANNERS.filter((b) => b.endsAt);
+    const from = Date.UTC(2026, 11, 31, 17);
+    const points = [...new Set(lim.flatMap((b) => [b.startsAt ?? 0, b.endsAt!]))].filter((t) => t >= from);
+    for (const t of points) {
+      const open = lim.filter((b) => bannerOpen(b, t)).map((b) => b.id);
+      expect(open.length, `${new Date(t).toISOString()} ${open.join(',')}`).toBeLessThanOrEqual(4);
+    }
+    // while both festivals run, the 2-week and 21-day tracks keep one banner each, back to back
+    const mid = Date.UTC(2027, 1, 15, 5);
+    expect(lim.filter((b) => bannerOpen(b, mid)).map((b) => b.id).sort()).toEqual(['lantern', 'love', 'ramadan', 'witching'].sort());
+  });
+});

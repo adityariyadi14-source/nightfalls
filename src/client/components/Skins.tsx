@@ -1,6 +1,7 @@
 import { ConsAura } from './ConsAura';
 import { consOf, consTheme } from '../lib/cosmetics';
 import { Charm } from './ConsAura';
+import { useId } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Avatar } from './Avatar';
 import { Icon } from './Icon';
@@ -784,6 +785,133 @@ function LuxFront({ a, b }: { a: string; b: string }) {
   );
 }
 
+/** Ngabuburit (Ramadan Nights): the sky turns from night blue to maghrib orange over a skyline of domes and
+ *  minarets, a gold crescent swings at the top with a star on a thread, a string of ketupat hangs across, the
+ *  minaret windows light up and gold dust drifts. */
+function RamadanScene() {
+  return (
+    <g>
+      <defs>
+        <linearGradient id="rmd-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0e1a3a" /><stop offset="0.45" stopColor="#3a2a5a" /><stop offset="0.75" stopColor="#c8604a" /><stop offset="1" stopColor="#ffb45a" /></linearGradient>
+        <radialGradient id="rmd-moon" cx="35%" cy="40%" r="70%"><stop offset="0" stopColor="#fffbe8" /><stop offset="1" stopColor="#e8b04a" /></radialGradient>
+        <radialGradient id="rmd-glow"><stop offset="0" stopColor="#ffe9a8" stopOpacity="0.6" /><stop offset="1" stopColor="#ffe9a8" stopOpacity="0" /></radialGradient>
+        <radialGradient id="rmd-sun"><stop offset="0" stopColor="#fff2c4" stopOpacity="0.9" /><stop offset="1" stopColor="#ff8a3a" stopOpacity="0" /></radialGradient>
+      </defs>
+      <rect x="-10" y="-10" width="160" height="190" fill="url(#rmd-sky)" />
+      {Array.from({ length: 18 }, (_, k) => <circle key={k} cx={(k * 37 + 5) % 140} cy={(k * 23 + 4) % 70} r={k % 5 ? 0.5 : 1} fill="#fff"><animate attributeName="opacity" values="0.2;1;0.2" dur={`${1.8 + (k % 4) * 0.6}s`} begin={`${k * 0.2}s`} repeatCount="indefinite" /></circle>)}
+      {/* the sun has just set behind the town */}
+      <circle cx="70" cy="150" r="46" fill="url(#rmd-sun)"><animate attributeName="opacity" values="0.75;1;0.75" dur="5s" repeatCount="indefinite" /></circle>
+      {/* the crescent swinging at the top right, a star on a thread */}
+      <g transform="translate(106 22)">
+        <g><animateTransform attributeName="transform" type="rotate" values="-6;6;-6" dur="4.6s" repeatCount="indefinite" />
+          <circle r="26" fill="url(#rmd-glow)" />
+          <path d="M0 -15 A15 15 0 1 0 0 15 A11 14 0 1 1 0 -15 Z" fill="url(#rmd-moon)" transform="rotate(-20)" />
+          <g transform="translate(4 14)"><g><animateTransform attributeName="transform" type="rotate" values="-14;14;-14" dur="2.2s" repeatCount="indefinite" />
+            <line x1="0" y1="0" x2="0" y2="14" stroke="#ffd98a" strokeWidth="0.5" />
+            <path d="M0 13 L1.2 16.4 L4.8 16.6 L2 18.8 L3 22.2 L0 20.2 L-3 22.2 L-2 18.8 L-4.8 16.6 L-1.2 16.4 Z" fill="#ffd98a" />
+          </g></g>
+        </g>
+      </g>
+      {/* a string of ketupat across the sky */}
+      <path d="M-10 52 Q70 74 150 48" fill="none" stroke="#3a2a1a" strokeWidth="0.7" />
+      {[8, 28, 48, 70, 92, 114, 134].map((x, k) => { const y = 52 + Math.sin(((x + 10) / 160) * Math.PI) * 20 - (x > 70 ? 3 : 0); return (
+        <g key={k} transform={`translate(${x} ${y})`}>
+          <g><animateTransform attributeName="transform" type="rotate" values="-9;9;-9" dur={`${2 + (k % 3) * 0.4}s`} repeatCount="indefinite" />
+            <line x1="0" y1="0" x2="0" y2="2" stroke="#6a8a2a" strokeWidth="0.5" />
+            <path d="M0 2 L5 7 L0 12 L-5 7 Z" fill="#8ac84a" stroke="#3a6a1a" strokeWidth="0.4" />
+            <path d="M-2.5 4.5 L2.5 9.5 M2.5 4.5 L-2.5 9.5" stroke="#d8f08a" strokeWidth="0.8" opacity="0.8" />
+            <path d="M-0.6 11.6 C-1.6 14 -1 16 -2 18 M0.6 11.6 C1.6 14 1 16 2 17.4" fill="none" stroke="#8ac84a" strokeWidth="0.8" />
+          </g>
+        </g>
+      ); })}
+      {/* the skyline at the bottom */}
+      <path fill="#140a22" d="M-10 180 L-10 140 L4 140 L4 132 L8 132 L8 140 L16 140 Q18 124 30 121 Q42 124 44 140 L50 140 L50 110 L51 105 L52 100 L53 105 L54 110 L54 140 L58 140 Q61 112 74 108 Q87 112 90 140 L94 140 L94 112 L95 107 L96 102 L97 107 L98 112 L98 140 L104 140 Q106 128 116 126 Q126 128 128 140 L150 140 L150 180 Z" />
+      <circle cx="30" cy="118" r="1.4" fill="#140a22" /><circle cx="74" cy="104" r="1.8" fill="#140a22" /><circle cx="116" cy="123" r="1.3" fill="#140a22" />
+      <path d="M30 121 L30 119 M74 108 L74 106 M116 126 L116 124" stroke="#140a22" strokeWidth="0.8" />
+      {[[52, 116], [96, 118], [70, 128], [78, 128], [26, 134], [112, 134]].map(([x, y], k) => (
+        <rect key={k} x={x - 0.9} y={y} width="1.8" height="3" fill="#ffd46a">
+          <animate attributeName="opacity" values="0.2;1;0.2" dur={`${2.4 + (k % 3) * 0.7}s`} begin={`${k * 0.5}s`} repeatCount="indefinite" />
+        </rect>
+      ))}
+      {/* gold dust drifting up */}
+      {Array.from({ length: 12 }, (_, k) => (
+        <circle key={k} cx={8 + ((k * 31) % 124)} cy={150} r="0.8" fill="#ffd98a">
+          <animate attributeName="cy" values="160;30" dur={`${5 + (k % 4)}s`} begin={`-${k * 0.6}s`} repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0;1;0" dur={`${5 + (k % 4)}s`} begin={`-${k * 0.6}s`} repeatCount="indefinite" />
+        </circle>
+      ))}
+    </g>
+  );
+}
+
+/** Takjil table on a polaroid: a string of ketupat swaying along the top, a bowl of dates tucked in the
+ *  corner, a little gold crescent hanging at the side, a warm glow and gold sparkles. */
+function RamadanPolaroid() {
+  const uid = useId().replace(/:/g, '');
+  const syrup = `ts${uid}`, wood = `tw${uid}`;
+  const flags = [6, 19, 32, 45, 58, 71, 84, 97];
+  return (
+    <>
+      <span className="skin-breathe pointer-events-none absolute inset-0 z-[5]" style={{ boxShadow: 'inset 0 0 16px rgba(255,170,90,0.5), 0 0 18px rgba(255,150,80,0.3)' }} />
+      {/* bunting of crescent flags strung across the top */}
+      <svg viewBox="0 0 104 24" className="pointer-events-none absolute -top-[5%] left-[-2%] z-[7] w-[104%] overflow-visible" aria-hidden>
+        <path d="M0 3 Q52 11 104 3" fill="none" stroke="#3a2a1a" strokeWidth="0.6" />
+        {flags.map((x, k) => { const y = 3 + Math.sin((x / 104) * Math.PI) * 7.4; return (
+          <g key={k} transform={`translate(${x} ${y})`}>
+            <g><animateTransform attributeName="transform" type="rotate" values="-7;7;-7" dur={`${1.8 + (k % 3) * 0.35}s`} repeatCount="indefinite" />
+              <path d="M-4.4 0 L4.4 0 L0 10 Z" fill={k % 2 ? '#2a8a6a' : '#ffd98a'} stroke={k % 2 ? '#0f3d30' : '#a8701a'} strokeWidth="0.35" />
+              <path d="M0.4 2 A2.2 2.2 0 1 0 0.4 6.4 A1.7 2 0 1 1 0.4 2 Z" fill={k % 2 ? '#ffd98a' : '#1f6a56'} />
+            </g>
+          </g>
+        ); })}
+      </svg>
+      {/* the takjil table along the bottom: es buah, a bowl of kolak steaming, a plate of dates */}
+      <svg viewBox="0 0 120 40" className="pointer-events-none absolute -bottom-[16%] left-[-10%] z-[8] w-[120%] overflow-visible" aria-hidden style={{ filter: 'drop-shadow(0 3px 3px rgba(0,0,0,0.45))' }}>
+        <defs>
+          <linearGradient id={syrup} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ff8aa0" stopOpacity="0.55" /><stop offset="1" stopColor="#e0244a" stopOpacity="0.9" /></linearGradient>
+          <linearGradient id={wood} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#a8642a" /><stop offset="1" stopColor="#5a2e10" /></linearGradient>
+        </defs>
+        {/* the table, with a batik runner */}
+        <path d="M2 30 L118 30 L114 38 L6 38 Z" fill={`url(#${wood})`} />
+        <rect x="24" y="27" width="72" height="5" rx="0.6" fill="#1f6a56" />
+        {Array.from({ length: 12 }, (_, k) => <g key={k} transform={`translate(${27 + k * 6} 29.5)`}><path d="M0 -1.6 L1.6 0 L0 1.6 L-1.6 0 Z" fill="#ffd98a" /><circle r="0.45" fill="#0f3d30" /></g>)}
+        {/* es buah: a tall glass of red syrup, fruit, ice and a striped straw */}
+        <g transform="translate(22 30)">
+          <path d="M-7 -24 L7 -24 L5.6 0 L-5.6 0 Z" fill="rgba(255,255,255,0.25)" stroke="#ffffff" strokeWidth="0.6" />
+          <path d="M-6.6 -17 L6.6 -17 L5.6 0 L-5.6 0 Z" fill={`url(#${syrup})`} />
+          {[[-3, -12, '#ffd24a'], [2.4, -9, '#8ac84a'], [-1, -5, '#ff7a3a'], [3, -3, '#ffffff'], [-3.4, -2.4, '#c8f0ff']].map(([x, y, c], k) => <rect key={k} x={Number(x) - 1.3} y={Number(y) - 1.3} width="2.6" height="2.6" rx="0.5" fill={String(c)} opacity="0.95" transform={`rotate(${k * 23} ${x} ${y})`} />)}
+          <path d="M2 -16 L8 -32" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M2 -16 L8 -32" stroke="#e0244a" strokeWidth="1.8" strokeDasharray="1.6 1.6" strokeLinecap="round" />
+          <path d="M-5.4 -22 L-4.6 -4" stroke="#ffffff" strokeWidth="0.7" opacity="0.6" />
+          <circle cx="-4.6" cy="-9" r="0.5" fill="#fff"><animate attributeName="opacity" values="0;1;0" dur="2.2s" repeatCount="indefinite" /></circle>
+        </g>
+        {/* kolak: a bowl of banana and palm sugar, steaming */}
+        <g transform="translate(60 30)">
+          {[-4, 0, 4].map((x, k) => (
+            <path key={k} d={`M${x} -12 c-2 -3 2 -5 0 -8 c-2 -3 2 -5 0 -8`} fill="none" stroke="#ffffff" strokeWidth="0.9" strokeLinecap="round" opacity="0">
+              <animate attributeName="opacity" values="0;0.7;0" dur="2.6s" begin={`${k * 0.8}s`} repeatCount="indefinite" />
+              <animateTransform attributeName="transform" type="translate" values="0 2;0 -4" dur="2.6s" begin={`${k * 0.8}s`} repeatCount="indefinite" />
+            </path>
+          ))}
+          <ellipse cx="0" cy="-11" rx="12" ry="2.6" fill="#b8642a" />
+          <ellipse cx="-4" cy="-11.4" rx="3" ry="1.1" fill="#ffe08a" /><ellipse cx="3" cy="-11" rx="2.6" ry="1" fill="#ffe08a" /><circle cx="0" cy="-10.6" r="1" fill="#f6efe0" />
+          <path d="M-12 -11 Q-12 0 0 0 Q12 0 12 -11 Z" fill="#f6efe0" stroke="#2a8a6a" strokeWidth="0.6" />
+          <path d="M-10.4 -7 Q0 -3 10.4 -7" fill="none" stroke="#2a8a6a" strokeWidth="1" />
+          <path d="M-3 0 L3 0 L4 2 L-4 2 Z" fill="#e8dcc4" />
+        </g>
+        {/* a plate of dates */}
+        <g transform="translate(96 30)">
+          <ellipse cx="0" cy="-1.4" rx="12" ry="3.2" fill="#ffd98a" stroke="#a8701a" strokeWidth="0.6" />
+          {[[-6, -4, -20], [-2, -5, 10], [2, -4.6, -8], [6, -4, 22], [0, -7, 30]].map(([x, y, r], k) => (
+            <g key={k} transform={`translate(${x} ${y}) rotate(${r})`}><ellipse rx="1.9" ry="3" fill="#7a3a12" stroke="#3a1808" strokeWidth="0.35" /><ellipse cx="-0.6" cy="-0.9" rx="0.5" ry="1.2" fill="#c8823a" opacity="0.7" /></g>
+          ))}
+        </g>
+      </svg>
+      <span className="pointer-events-none absolute inset-0 z-[5]"><SkinFx fx="stars" color="#ffd98a" /></span>
+    </>
+  );
+}
+
 /** Lantern Night: red lanterns strung across a night street, a big one in the middle swaying and glowing,
  *  sky lanterns rising past a gold full moon, a plum branch and gold sparks drifting up. */
 function LanternScene() {
@@ -857,6 +985,140 @@ function LanternScene() {
 
 /** Lantern Night on a polaroid: a string of red lanterns along the top, swaying, a red envelope tucked in the
  *  corner, a gold tassel hanging at the side, a warm glow and gold sparks. */
+/** Moon Heist snapshot (the battle pass's free Undercover polaroid): a night photo from the job. A crescent moon
+ *  peeks over the corner, a searchlight sweeps the paper, two laser lines pulse across the bottom, a silver paper
+ *  clip holds a little crew ticket, a brass evidence tag swings on its string, and a silver fingerprint is left behind. */
+/** Arcade 1987 polaroid: a photo booth strip. A neon edge with pixel lights chasing round it, a ribbon of prize tickets
+ *  curling off the bottom corner, a pixel 1UP heart sticker and a joystick token, and PRESS START blinking over the caption. */
+function ArcadePolaroid() {
+  const u = useId().replace(/:/g, '');
+  const dots: [number, number][] = [];
+  for (let k = 0; k < 10; k++) dots.push([5 + k * 10, 2.5]);
+  for (let k = 0; k < 12; k++) dots.push([97.5, 5 + k * 10]);
+  for (let k = 9; k >= 0; k--) dots.push([5 + k * 10, 117.5]);
+  for (let k = 11; k >= 0; k--) dots.push([2.5, 5 + k * 10]);
+  return (
+    <>
+      <span className="pointer-events-none absolute inset-0 z-[5]" style={{ boxShadow: 'inset 0 0 0 1.5px #ff5ea8, inset 0 0 0 3px #12052a, inset 0 0 0 4px #5ef2ff, 0 0 18px rgba(255,94,168,0.4)' }} />
+      <svg viewBox="0 0 100 120" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 z-[6] h-full w-full" shapeRendering="crispEdges" aria-hidden>
+        <defs><clipPath id={`ac${u}`}><rect width="100" height="120" /></clipPath></defs>
+        <g clipPath={`url(#ac${u})`}>
+          {dots.map(([x, y], k) => (
+            <rect key={k} x={x - 1.2} y={y - 1.2} width="2.4" height="2.4" fill={k % 2 ? '#5ef2ff' : '#ff5ea8'} opacity="0.25">
+              <animate attributeName="opacity" values="0.25;1;0.25" dur="2.2s" begin={`${-(k * 2.2) / dots.length}s`} repeatCount="indefinite" />
+            </rect>
+          ))}
+          {/* scanlines over the whole print */}
+          {Array.from({ length: 30 }, (_, k) => <rect key={`s${k}`} x="0" y={k * 4} width="100" height="0.6" fill="#12052a" opacity="0.07" />)}
+          <text x="50" y="112" textAnchor="middle" fontFamily="ui-monospace, Menlo, monospace" fontWeight="900" fontSize="5.5" fill="#ff5ea8" stroke="#12052a" strokeWidth="0.3" letterSpacing="0.6">
+            <animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.5;0.5;1" dur="1.2s" repeatCount="indefinite" calcMode="discrete" />PRESS START
+          </text>
+        </g>
+      </svg>
+      {/* the pixel 1UP heart sticker, top right */}
+      <svg viewBox="0 0 9 10" className="pointer-events-none absolute -right-[6%] -top-[5%] z-[8] w-[22%] overflow-visible" shapeRendering="crispEdges" aria-hidden style={{ filter: 'drop-shadow(0 1px 1.5px rgba(0,0,0,0.5))' }}>
+        <g transform="rotate(10 4.5 5)">
+          <rect x="-0.6" y="-0.6" width="10.2" height="10.6" fill="#ffffff" />
+          <g>
+            <animateTransform attributeName="transform" type="scale" values="1;1.08;1" additive="sum" dur="1s" repeatCount="indefinite" />
+            {['.xx.xx.', 'xxxxxxx', 'xxxxxxx', '.xxxxx.', '..xxx..', '...x...'].flatMap((row, y) => [...row].map((c, x) => (c === 'x' ? <rect key={`${x}-${y}`} x={1 + x} y={1 + y} width="1" height="1" fill="#ff3a6a" /> : null)))}
+            <rect x="1.6" y="2" width="1" height="1" fill="#ffd0dc" />
+          </g>
+          <text x="4.5" y="9.6" textAnchor="middle" fontFamily="ui-monospace, Menlo, monospace" fontWeight="900" fontSize="2.2" fill="#12052a">1UP</text>
+        </g>
+      </svg>
+      {/* a gold joystick token, top left */}
+      <svg viewBox="0 0 30 30" className="pointer-events-none absolute -left-[7%] -top-[6%] z-[8] w-[24%] overflow-visible" aria-hidden style={{ filter: 'drop-shadow(0 1px 1.5px rgba(0,0,0,0.5))' }}>
+        <circle cx="15" cy="15" r="12" fill="#ffd84a" stroke="#9a6a10" strokeWidth="1.2" />
+        <circle cx="15" cy="15" r="9" fill="none" stroke="#9a6a10" strokeWidth="0.5" strokeDasharray="1.2 1" />
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="-14 15 20;14 15 20;-14 15 20" dur="2.4s" repeatCount="indefinite" />
+          <rect x="14" y="10" width="2" height="9" fill="#5a3a08" />
+          <circle cx="15" cy="9.5" r="3.2" fill="#ff3a6a" stroke="#5a3a08" strokeWidth="0.6" />
+          <circle cx="14" cy="8.6" r="0.9" fill="#ffd0dc" />
+        </g>
+        <rect x="9" y="19" width="12" height="3" rx="1" fill="#5a3a08" />
+      </svg>
+      {/* prize tickets curling off the bottom left corner */}
+      <svg viewBox="0 0 40 30" className="pointer-events-none absolute -bottom-[9%] -left-[9%] z-[8] w-[34%] overflow-visible" aria-hidden style={{ filter: 'drop-shadow(0 1px 1.5px rgba(0,0,0,0.45))' }}>
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="-3 30 4;3 30 4;-3 30 4" dur="3s" repeatCount="indefinite" />
+          {[0, 1, 2, 3].map((k) => (
+            <g key={k} transform={`translate(${26 - k * 7.4} ${4 + k * 5.2}) rotate(${-22 - k * 6})`}>
+              <rect x="-3.6" y="-2.6" width="7.2" height="5.2" fill={k % 2 ? '#ff5ea8' : '#ff8ac0'} />
+              <circle cx="-3.6" cy="0" r="1" fill="#fff0f6" /><circle cx="3.6" cy="0" r="1" fill="#fff0f6" />
+              <path d="M0 -1.6 L0.5 -0.4 L1.7 -0.4 L0.7 0.3 L1.1 1.5 L0 0.8 L-1.1 1.5 L-0.7 0.3 L-1.7 -0.4 L-0.5 -0.4 Z" fill="#ffe45e" />
+            </g>
+          ))}
+        </g>
+      </svg>
+    </>
+  );
+}
+function HeistPolaroid() {
+  const u = useId().replace(/:/g, '');
+  return (
+    <>
+      <span className="pointer-events-none absolute inset-0 z-[5]" style={{ boxShadow: 'inset 0 0 0 1px rgba(207,227,255,0.35), inset 0 0 18px rgba(120,170,255,0.35), 0 0 18px rgba(159,216,255,0.28)' }} />
+      {/* the searchlight, swinging across the paper */}
+      <svg viewBox="0 0 100 120" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 z-[5] h-full w-full" aria-hidden>
+        <defs>
+          <linearGradient id={`hb${u}`} x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#eaf4ff" stopOpacity="0.32" /><stop offset="1" stopColor="#eaf4ff" stopOpacity="0" /></linearGradient>
+          <clipPath id={`hc${u}`}><rect width="100" height="120" /></clipPath>
+        </defs>
+        <g clipPath={`url(#hc${u})`}>
+          <path d="M8 124 L-6 -20 L22 -20 Z" fill={`url(#hb${u})`}>
+            <animateTransform attributeName="transform" type="rotate" values="-24 8 124;34 8 124;-24 8 124" dur="7s" repeatCount="indefinite" />
+          </path>
+          {/* two laser lines over the caption strip */}
+          {[[98, 104, 0], [110, 101, 1.1]].map(([y1, y2, d], k) => (
+            <g key={k}>
+              <line x1="-2" y1={y1} x2="102" y2={y2} stroke="#ff2a4a" strokeWidth="1.6" opacity="0.18"><animate attributeName="opacity" values="0.05;0.28;0.05" dur="2.2s" begin={`${d}s`} repeatCount="indefinite" /></line>
+              <line x1="-2" y1={y1} x2="102" y2={y2} stroke="#ff8a9c" strokeWidth="0.35"><animate attributeName="opacity" values="0.2;0.9;0.2" dur="2.2s" begin={`${d}s`} repeatCount="indefinite" /></line>
+            </g>
+          ))}
+        </g>
+      </svg>
+      {/* the crescent moon peeking over the top right corner */}
+      <svg viewBox="0 0 40 40" className="pointer-events-none absolute -right-[12%] -top-[10%] z-[7] w-[34%] overflow-visible" aria-hidden>
+        <circle cx="20" cy="20" r="18" fill="#cfe3ff" opacity="0.18"><animate attributeName="opacity" values="0.1;0.3;0.1" dur="4s" repeatCount="indefinite" /></circle>
+        <path d="M24 6 A14 14 0 1 0 24 34 A11 11 0 1 1 24 6 Z" fill="#f4f8ff" stroke="#9fb8e0" strokeWidth="0.6" />
+        <circle cx="14" cy="16" r="1.6" fill="#d2deef" /><circle cx="12" cy="25" r="1.1" fill="#d2deef" />
+        <path d="M30 9 L31 12 L34 13 L31 14 L30 17 L29 14 L26 13 L29 12 Z" fill="#ffffff"><animate attributeName="opacity" values="0;1;0" dur="2.6s" repeatCount="indefinite" /></path>
+      </svg>
+      {/* a silver paper clip holding a crew ticket */}
+      <svg viewBox="0 0 34 30" className="pointer-events-none absolute -left-[7%] -top-[5%] z-[8] w-[30%] overflow-visible" aria-hidden style={{ filter: 'drop-shadow(0 1px 1.5px rgba(0,0,0,0.45))' }}>
+        <g transform="rotate(-12 17 15)">
+          <rect x="6" y="9" width="24" height="12" rx="1.2" fill="#1c2a55" stroke="#9fb8e0" strokeWidth="0.6" />
+          <path d="M10 9 L10 21" stroke="#9fb8e0" strokeWidth="0.4" strokeDasharray="1 1" />
+          <path d="M8.6 13.4 A2.2 2.2 0 1 0 8.6 16.6 A1.7 1.7 0 1 1 8.6 13.4 Z" fill="#f4f8ff" />
+          <rect x="12.5" y="12" width="14" height="1.6" rx="0.6" fill="#dfe9f7" />
+          <rect x="12.5" y="15.2" width="10" height="1.2" rx="0.5" fill="#9fd8ff" opacity="0.8" />
+          <rect x="12.5" y="17.6" width="12" height="1" rx="0.5" fill="#dfe9f7" opacity="0.5" />
+          <path d="M14 3 L14 19 A3 3 0 0 0 20 19 L20 6 A2.2 2.2 0 0 0 15.6 6 L15.6 17" fill="none" stroke="#eef3fa" strokeWidth="1.1" strokeLinecap="round" />
+          <path d="M14 3 L14 19 A3 3 0 0 0 20 19 L20 6" fill="none" stroke="#8d9ab0" strokeWidth="0.35" strokeLinecap="round" />
+        </g>
+      </svg>
+      {/* a brass evidence tag swinging on its string */}
+      <svg viewBox="0 0 20 44" className="pointer-events-none absolute -left-[9%] bottom-[6%] z-[8] w-[15%] overflow-visible" aria-hidden>
+        <g><animateTransform attributeName="transform" type="rotate" values="-12 10 0;12 10 0;-12 10 0" dur="2.8s" repeatCount="indefinite" />
+          <path d="M10 0 C9 6 11 10 10 16" stroke="#dfe9f7" strokeWidth="0.7" fill="none" />
+          <path d="M4 18 L10 14 L16 18 L16 38 Q16 40 14 40 L6 40 Q4 40 4 38 Z" fill="#e8c27a" stroke="#7a4a10" strokeWidth="0.6" />
+          <circle cx="10" cy="18.4" r="1.3" fill="#1c2a55" stroke="#7a4a10" strokeWidth="0.3" />
+          <path d="M11.6 24 A4 4 0 1 0 11.6 32 A3.1 3.1 0 1 1 11.6 24 Z" fill="#1c2a55" />
+          <path d="M6.5 35.5 L13.5 35.5" stroke="#7a4a10" strokeWidth="0.6" />
+          <rect x="4.4" y="18" width="1.6" height="22" fill="#fff6dc" opacity="0.35"><animate attributeName="x" values="4.4;14;4.4" dur="3.6s" repeatCount="indefinite" /></rect>
+        </g>
+      </svg>
+      {/* the silver fingerprint left on the corner */}
+      <svg viewBox="0 0 20 24" className="pointer-events-none absolute bottom-[3%] right-[4%] z-[6] w-[15%]" aria-hidden style={{ opacity: 0.5 }}>
+        {[3, 5, 7, 9].map((r, k) => <path key={k} d={`M${10 - r} 13 A${r} ${r * 1.15} 0 0 1 ${10 + r} 13 ${k % 2 ? `L${10 + r} 16 A${r} ${r} 0 0 1 ${10 - r * 0.4} ${13 + r}` : ''}`} fill="none" stroke="#cfe3ff" strokeWidth="0.7" strokeLinecap="round" strokeDasharray={k === 2 ? '6 1.5' : undefined} />)}
+      </svg>
+      <span className="pointer-events-none absolute inset-0 z-[5]"><SkinFx fx="stars" color="#cfe3ff" /></span>
+    </>
+  );
+}
+
 function LanternPolaroid() {
   const lan = [8, 30, 52, 74, 96];
   return (
@@ -1573,11 +1835,195 @@ function FullMoonScene() {
   );
 }
 
+/* ---------------------------------------------------------------- Moon's Battle Pass II: Arcade 1987 cards */
+const ARC_MONO = 'ui-monospace, Menlo, Consolas, monospace';
+function arcSprite(rows: string[], pal: Record<string, string>, px: number) {
+  const w = rows[0].length, h = rows.length;
+  const out: JSX.Element[] = [];
+  rows.forEach((row, r) => {
+    let c = 0;
+    while (c < w) {
+      const ch = row[c]; let e = c + 1;
+      while (e < w && row[e] === ch) e++;
+      if (pal[ch]) out.push(<rect key={`${r}-${c}`} x={(c - w / 2) * px} y={(r - h) * px} width={(e - c) * px} height={px} fill={pal[ch]} />);
+      c = e;
+    }
+  });
+  return out;
+}
+/** two frames that swap (the run cycle of a sprite) */
+const ArcFrames = ({ a, b, dur = '0.36s' }: { a: JSX.Element[]; b: JSX.Element[]; dur?: string }) => (
+  <>
+    <g><animate attributeName="opacity" values="1;0" dur={dur} calcMode="discrete" repeatCount="indefinite" />{a}</g>
+    <g opacity="0"><animate attributeName="opacity" values="0;1" dur={dur} calcMode="discrete" repeatCount="indefinite" />{b}</g>
+  </>
+);
+
+/** Pixel Chase: a little 8-bit game on the card. A masked thief with a sack of loot runs the rooftops of a pixel
+ *  city, a detective in a fedora right behind; both leap the gaps; the score climbs; the detective catches up,
+ *  CAUGHT! flashes, and the chase starts over. */
+const THIEF_A = ['.kkk.', 'kwkwk', '.kkk.', 'ppppp', 'kpppk', '.p.p.', '.k.k.'];
+const THIEF_B = ['.kkk.', 'kwkwk', '.kkk.', 'ppppp', 'kpppk', 'p...p', 'k...k'];
+const COP_A = ['.hhh.', 'hhhhh', '.fef.', 'ccccc', 'fcccf', '.c.c.', '.h.h.'];
+const COP_B = ['.hhh.', 'hhhhh', '.fef.', 'ccccc', 'fcccf', 'c...c', 'h...h'];
+function PixelChaseScene() {
+  const D = 8;
+  const roof = (x: number) => (x < 43 ? 98 : x < 89 ? 90 : 102);
+  const path = (x0: number, x1: number) => {
+    const n = 24, xs: string[] = [], kt: string[] = [];
+    for (let i = 0; i <= n; i++) {
+      const x = x0 + ((x1 - x0) * i) / n;
+      let y = roof(x);
+      if (x > 34 && x < 50) y = 90 - 9 * Math.sin((Math.PI * (x - 34)) / 16);
+      if (x > 80 && x < 96) y = 90 - 9 * Math.sin((Math.PI * (x - 80)) / 16);
+      xs.push(`${x.toFixed(1)} ${y.toFixed(1)}`); kt.push(((i / n) * 0.72).toFixed(3));
+    }
+    return { values: [...xs, xs[xs.length - 1]].join(';'), keyTimes: [...kt, '1'].join(';') };
+  };
+  const th = path(-10, 122), cop = path(-50, 108);
+  const P = { k: '#1a0838', w: '#ffffff', p: '#ff5ea8' };
+  const C = { h: '#2a3a6a', f: '#ffd2b0', e: '#1a0838', c: '#5ef2ff' };
+  return (
+    <g shapeRendering="crispEdges">
+      <rect x="-10" y="-10" width="160" height="190" fill="#12052a" />
+      {/* the screen: night sky, moon, stars */}
+      <rect x="6" y="22" width="128" height="1" fill="#5ef2ff" opacity="0.5" />
+      {[[16, 34], [40, 46], [70, 30], [100, 42], [124, 32], [56, 56], [112, 60]].map(([x, y], k) => (
+        <rect key={k} x={x} y={y} width="2" height="2" fill="#ffffff"><animate attributeName="opacity" values="1;0.2;1" dur={`${1 + (k % 3) * 0.6}s`} repeatCount="indefinite" calcMode="discrete" /></rect>
+      ))}
+      <g transform="translate(108 46)">{[[-6, -8, 12], [-8, -6, 16], [-8, -2, 16], [-8, 2, 16], [-6, 6, 12]].map(([x, y, w], k) => <rect key={k} x={x} y={y} width={w} height="4" fill="#fff2b0" />)}<rect x="-2" y="-4" width="4" height="4" fill="#e8c46a" /></g>
+      {/* the rooftops */}
+      {[[0, 98, 43, '#2a0a4a'], [49, 90, 40, '#3a0a5a'], [95, 102, 50, '#2a0a4a']].map(([x, y, w, c], k) => (
+        <g key={k}>
+          <rect x={x as number} y={y as number} width={w as number} height={140 - (y as number)} fill={c as string} />
+          <rect x={x as number} y={y as number} width={w as number} height="2" fill="#ff3fd0" />
+          {Array.from({ length: 12 }, (_, j) => (
+            <rect key={j} x={(x as number) + 4 + (j % 4) * 9} y={(y as number) + 8 + Math.floor(j / 4) * 10} width="4" height="5" fill="#ffe45e" opacity={((j * 7 + k) % 3) ? 0.8 : 0.15}>
+              {(j + k) % 5 === 0 && <animate attributeName="opacity" values="0.8;0.15" dur={`${2 + j * 0.3}s`} repeatCount="indefinite" calcMode="discrete" />}
+            </rect>
+          ))}
+        </g>
+      ))}
+      {/* the HUD */}
+      <g fontFamily={ARC_MONO} fontWeight="900" fontSize="8" fill="#ffffff">
+        <text x="8" y="16">1P</text>
+        {['004200', '004350', '004500', '005000'].map((n, k) => (
+          <text key={n} x="22" y="16" fill="#ffe45e" opacity={k ? 0 : 1}>
+            <animate attributeName="opacity" values={[0, 1, 2, 3].map((j) => (j === k ? 1 : 0)).join(';')} keyTimes="0;0.25;0.5;0.75" dur="8s" repeatCount="indefinite" calcMode="discrete" />{n}
+          </text>
+        ))}
+        <text x="94" y="16">TIME</text>
+        <text x="122" y="16" fill="#5ef2ff">87</text>
+      </g>
+      {/* the thief, then the detective */}
+      <g>
+        <animateTransform attributeName="transform" type="translate" values={th.values} keyTimes={th.keyTimes} dur={`${D}s`} repeatCount="indefinite" />
+        <g transform="scale(2.2)">
+          <ArcFrames a={arcSprite(THIEF_A, P, 1.6)} b={arcSprite(THIEF_B, P, 1.6)} />
+          <g transform="translate(-6 -9)"><rect x="-2" y="-3" width="5" height="5" fill="#c9a26a" /><rect x="-1" y="-4" width="3" height="1" fill="#8a6a3a" /><rect x="-0.5" y="-1.5" width="2" height="2" fill="#ffe45e" /></g>
+        </g>
+      </g>
+      <g>
+        <animateTransform attributeName="transform" type="translate" values={cop.values} keyTimes={cop.keyTimes} dur={`${D}s`} repeatCount="indefinite" />
+        <g transform="scale(2.2)"><ArcFrames a={arcSprite(COP_A, C, 1.6)} b={arcSprite(COP_B, C, 1.6)} /></g>
+      </g>
+      {/* CAUGHT! */}
+      <g opacity="0">
+        <animate attributeName="opacity" values="0;0;1;0;1;0;1;0" keyTimes="0;0.72;0.76;0.8;0.84;0.88;0.92;0.98" dur={`${D}s`} repeatCount="indefinite" calcMode="discrete" />
+        <rect x="26" y="58" width="88" height="20" fill="#1a0838" stroke="#ffe45e" strokeWidth="2" />
+        <text x="70" y="73" textAnchor="middle" fontFamily={ARC_MONO} fontWeight="900" fontSize="13" letterSpacing="1.5" fill="#ffe45e">CAUGHT!</text>
+      </g>
+      {Array.from({ length: 22 }, (_, k) => <rect key={`l${k}`} x="0" y={k * 6.4} width="140" height="1.2" fill="#000" opacity="0.2" />)}
+    </g>
+  );
+}
+
+/** Claw Crane: a claw machine full of plushes. The claw slides over to the moon plush, drops, grips it, lifts it,
+ *  carries it to the chute and lets go; the moon falls through, WIN! flashes and the lights go wild. */
+function ClawScene() {
+  const D = '9s';
+  const kt = '0;0.15;0.3;0.36;0.5;0.65;0.7;0.9;1';
+  const cx = [30, 88, 88, 88, 88, 30, 30, 30, 30];
+  const cy = [32, 32, 90, 90, 40, 40, 40, 40, 32];
+  const prong = [26, 26, 26, 6, 6, 6, 26, 26, 26];
+  return (
+    <g>
+      <defs>
+        <linearGradient id="cw-case" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1a2a6a" /><stop offset="1" stopColor="#2a0a4a" /></linearGradient>
+        <linearGradient id="cw-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffffff" stopOpacity="0.16" /><stop offset="0.4" stopColor="#ffffff" stopOpacity="0" /><stop offset="0.6" stopColor="#ffffff" stopOpacity="0.08" /><stop offset="1" stopColor="#ffffff" stopOpacity="0" /></linearGradient>
+        <linearGradient id="cw-chrome" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#8a8aa0" /><stop offset="0.5" stopColor="#ffffff" /><stop offset="1" stopColor="#6a6a80" /></linearGradient>
+      </defs>
+      <rect x="-10" y="-10" width="160" height="190" fill="#0a0620" />
+      {/* the cabinet, its sign and its bulbs */}
+      <rect x="8" y="4" width="124" height="134" rx="5" fill="#ff3fd0" />
+      <rect x="12" y="8" width="116" height="16" rx="3" fill="#1a0838" />
+      <text x="70" y="20" textAnchor="middle" fontFamily={ARC_MONO} fontWeight="900" fontSize="11" letterSpacing="2.4" fill="#ffe45e">
+        PRIZES<animate attributeName="fill" values="#ffe45e;#ffe45e;#ffffff;#5ef2ff;#ffe45e" keyTimes="0;0.7;0.76;0.84;1" dur={D} repeatCount="indefinite" calcMode="discrete" />
+      </text>
+      {Array.from({ length: 14 }, (_, k) => (
+        <circle key={k} cx={14 + k * 8.6} cy="27" r="1.5" fill="#fff6c0">
+          <animate attributeName="opacity" values="1;0.3;0.3" keyTimes="0;0.33;1" dur="0.9s" begin={`${(k % 3) * 0.3}s`} repeatCount="indefinite" calcMode="discrete" />
+        </circle>
+      ))}
+      <rect x="14" y="30" width="112" height="100" fill="url(#cw-case)" />
+      {/* the plushes in the pit: a star, a little moth, a heart, a die; the moon sits on top */}
+      <g>
+        <path d="M14 130 Q30 112 48 118 Q70 108 90 116 Q110 108 126 118 V130 Z" fill="#3a1a6a" />
+        <g transform="translate(66 114) rotate(-14)"><path d="M0 -9 L2.6 -3 L9 -2.6 L4 1.8 L5.6 8.4 L0 5 L-5.6 8.4 L-4 1.8 L-9 -2.6 L-2.6 -3 Z" fill="#5ef2ff" stroke="#1a6a8a" strokeWidth="0.8" /><circle cx="-2" cy="-1" r="0.9" fill="#1a0838" /><circle cx="2" cy="-1" r="0.9" fill="#1a0838" /></g>
+        <g transform="translate(112 114) rotate(10)"><path d="M0 4 C-10 -2 -6 -10 0 -5 C6 -10 10 -2 0 4 Z" fill="#ff5ea8" stroke="#9a1a5a" strokeWidth="0.8" transform="scale(1.3)" /></g>
+        <g transform="translate(52 121) rotate(-20)"><rect x="-7" y="-7" width="14" height="14" rx="3" fill="#ffffff" stroke="#9a9ab0" strokeWidth="0.8" />{[[-3.4, -3.4], [3.4, 3.4], [0, 0]].map(([x, y], k) => <circle key={k} cx={x} cy={y} r="1.4" fill="#ff3a6a" />)}</g>
+        <g transform="translate(84 123)"><ellipse rx="10" ry="6" fill="#b8a0ff" /><path d="M-10 -2 C-18 -8 -16 4 -8 3 M10 -2 C18 -8 16 4 8 3" fill="#e0d0ff" stroke="#6a4ab0" strokeWidth="0.6" /><circle cx="-3" cy="-1" r="1" fill="#1a0838" /><circle cx="3" cy="-1" r="1" fill="#1a0838" /></g>
+      </g>
+      {/* the chute */}
+      <rect x="16" y="112" width="26" height="18" fill="#05030a" stroke="#5ef2ff" strokeWidth="1" />
+      {/* the moon plush, carried off */}
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 -52;-58 -52;-58 -52;-58 30;0 0;0 0" keyTimes="0;0.36;0.5;0.65;0.7;0.78;0.79;1" dur={D} repeatCount="indefinite" />
+        <animate attributeName="opacity" values="1;0;0;1" keyTimes="0;0.77;0.95;1" dur={D} repeatCount="indefinite" calcMode="discrete" />
+        <g transform="translate(88 104)">
+          <path d="M-2 -12 A12 12 0 1 0 10 6 A9 9 0 1 1 -2 -12 Z" fill="#ffe45e" stroke="#b07f10" strokeWidth="1" />
+          <circle cx="-4" cy="0" r="1.2" fill="#1a0838" /><path d="M-6 4 Q-4 6 -2 4" fill="none" stroke="#1a0838" strokeWidth="0.8" /><circle cx="-7" cy="2" r="1.4" fill="#ff8ab8" opacity="0.7" />
+        </g>
+      </g>
+      {/* the claw: carriage on its rail, the cable, the three prongs */}
+      <rect x="14" y="30" width="112" height="3" fill="url(#cw-chrome)" />
+      <g>
+        <animateTransform attributeName="transform" type="translate" values={cx.map((x) => `${x} 0`).join(';')} keyTimes={kt} dur={D} repeatCount="indefinite" />
+        <rect x="-6" y="31" width="12" height="5" rx="1" fill="url(#cw-chrome)" />
+        <line x1="0" y1="36" x2="0" y2="32" stroke="#c8c8d8" strokeWidth="1">
+          <animate attributeName="y2" values={cy.map((y) => `${y}`).join(';')} keyTimes={kt} dur={D} repeatCount="indefinite" />
+        </line>
+        <g>
+          <animateTransform attributeName="transform" type="translate" values={cy.map((y) => `0 ${y}`).join(';')} keyTimes={kt} dur={D} repeatCount="indefinite" />
+          <rect x="-5" y="0" width="10" height="5" rx="1.5" fill="url(#cw-chrome)" />
+          {[-1, 1].map((d) => (
+            <g key={d} transform={`translate(${d * 4} 5)`}>
+              <g>
+                <animateTransform attributeName="transform" type="rotate" values={prong.map((a) => `${d * a}`).join(';')} keyTimes={kt} dur={D} repeatCount="indefinite" />
+                <path d={`M0 0 L${d * 2} 9 L${d * -2} 14`} fill="none" stroke="#e0e0f0" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              </g>
+            </g>
+          ))}
+        </g>
+      </g>
+      <rect x="14" y="30" width="112" height="100" fill="url(#cw-glass)" />
+      {/* WIN! */}
+      <g opacity="0">
+        <animate attributeName="opacity" values="0;0;1;0;1;0;1;0" keyTimes="0;0.74;0.77;0.8;0.83;0.86;0.89;0.95" dur={D} repeatCount="indefinite" calcMode="discrete" />
+        <text x="70" y="70" textAnchor="middle" fontFamily={ARC_MONO} fontWeight="900" fontSize="22" letterSpacing="2" fill="#ffe45e" stroke="#1a0838" strokeWidth="3" paintOrder="stroke">WIN!</text>
+      </g>
+    </g>
+  );
+}
+
 const SCENES: Record<string, { title: string; tag: string; cute?: boolean; el: JSX.Element }> = {
   moonlit: { title: 'Moonlight Drop', tag: 'Sovereign', el: <MoonlitScene /> },
   fullmoon: { title: 'Full Moon Job', tag: 'Sovereign', el: <FullMoonScene /> },
+  pixelchase: { title: 'Pixel Chase', tag: 'Sovereign', el: <PixelChaseScene /> },
+  claw: { title: 'Claw Crane', tag: 'Sovereign', el: <ClawScene /> },
   cigar: { title: 'Cigar Lounge', tag: 'Legendary', el: <CigarScene /> },
   lantern: { title: 'Lantern Night', tag: 'Legendary', el: <LanternScene /> },
+  ramadan: { title: 'Ngabuburit', tag: 'Legendary', el: <RamadanScene /> },
   bullets: { title: 'Bullet holes', tag: 'Epic', el: <BulletScene /> },
   fedora: { title: 'Fedora shadow', tag: 'Epic', el: <FedoraScene /> },
   catburglar: { title: 'Cat Burglar', tag: 'Mythical', cute: true, el: <><LuxBack a="#b8a0ff" b="#3a2a6a" /><CatBurglarScene /><LuxFront a="#d0b8ff" b="#5a3a9a" /></> },
@@ -1667,6 +2113,9 @@ export function PolaroidExtras({ pol }: { pol?: PolSkin }) {
       )}
       {pol.extra === 'xmas' && <XmasPolaroid />}
       {pol.extra === 'lantern' && <LanternPolaroid />}
+      {pol.extra === 'heist' && <HeistPolaroid />}
+      {pol.extra === 'arcade' && <ArcadePolaroid />}
+      {pol.extra === 'ramadan' && <RamadanPolaroid />}
       {pol.extra === 'summer' && (
         <>
           <span className="pointer-events-none absolute -bottom-2 -left-2 z-[6] text-[0px]"><Starfish /></span>

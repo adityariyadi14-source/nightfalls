@@ -5,6 +5,7 @@ import { NY_YEAR, exchangeOn, giftReady, nyOn } from '../lib/newyear';
 import { XmasLights } from '../components/XmasFx';
 import { adventClaimable, xmasOn } from '../lib/xmas';
 import { envelopeReady, lanternClaimable, lanternOn } from '../lib/lantern';
+import { deedWaiting, lampClaimable, ramadanOn, sahurReady, takjilReady } from '../lib/ramadan';
 import { motion } from 'framer-motion';
 import { navigate } from '../lib/router';
 import { ROLES } from '../../engine';
@@ -58,6 +59,12 @@ export function Landing() {
             <motion.button type="button" data-lantern-entry onClick={() => { sfx.click(); navigate('/lantern'); }} className="relative mx-auto mt-3 flex items-center gap-2 border-2 px-4 py-2 text-[13px] font-bold uppercase tracking-[0.2em]" style={{ borderColor: '#ffd25a', color: '#ffd25a', background: 'linear-gradient(90deg, rgba(212,20,44,0.6), rgba(122,10,20,0.6))' }} >
               <span aria-hidden className="nf-pulse pointer-events-none absolute inset-0" style={{ boxShadow: '0 0 18px #ffb03a' }} />
               🏮 {t('Lantern Festival')}{(lanternClaimable() || envelopeReady()) && <span className="ml-1 h-2 w-2 rounded-full bg-[#ff3b4e]" />}
+            </motion.button>
+          )}
+          {ramadanOn() && (
+            <motion.button type="button" data-ramadan-entry onClick={() => { sfx.click(); navigate('/ramadan'); }} className="relative mx-auto mt-3 flex items-center gap-2 border-2 px-4 py-2 text-[13px] font-bold uppercase tracking-[0.2em]" style={{ borderColor: '#ffd98a', color: '#ffd98a', background: 'linear-gradient(90deg, rgba(42,138,106,0.6), rgba(24,36,78,0.7))' }} >
+              <span aria-hidden className="nf-pulse pointer-events-none absolute inset-0" style={{ boxShadow: '0 0 18px #ffd98a' }} />
+              🌙 {t('Ramadan Nights')}{(lampClaimable() || takjilReady() || sahurReady() || deedWaiting()) && <span className="ml-1 h-2 w-2 rounded-full bg-[#ff3b4e]" />}
             </motion.button>
           )}
           {(nyOn() || exchangeOn()) && (

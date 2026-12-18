@@ -32,7 +32,7 @@ import { saverLevel, useLite, useCalm, useSaverLevel } from '../lib/motion';
 import { MOON_SHOP, MOON_PACKS, buyMoon, packBonus, packFirst, DAILY_MS, msClaimedToday, claimDailyMs, WEEK_PACK_COST, WEEK_PACK_DAYS, weekPackDay, weekPackReady, buyWeekPack, claimWeekPack } from '../lib/shop';
 import type { MoonItem, MoonPack } from '../lib/shop';
 import { MoonstoneIcon } from '../components/Moonstone';
-import { FREE_TRACK, PREMIUM_TRACK, PASS_ITEMS, PASS_NAME, PASS_DAYS, PASS_STARTS, PASS_ENDS, PASS_LEVELS, LEVEL_XP, LEVEL_PRICE, PREMIUM_PRICE, PREMIUM_PLUS_PRICE, PLUS_LEVELS, XP_GAME, XP_WIN, TASKS, PERIODS, passState, passLevel, passOpen, claimWaiting, claimLevel, claimAll, buyPremium, buyLevel, trackTotal, checkedIn, passCheckIn, passTrack, taskState, claimTask, claimTasks, tasksReady, periodEnds, shopStart, doubleXpOn, doubleXpSoon } from '../lib/pass';
+import { FREE_TRACK, PREMIUM_TRACK, PASS_ITEMS, PASS_NAME, PASS_DAYS, PASS_STARTS, PASS_ENDS, PASS_LEVELS, LEVEL_XP, LEVEL_PRICE, PREMIUM_PRICE, PREMIUM_PLUS_PRICE, PLUS_LEVELS, XP_GAME, XP_WIN, TASKS, PERIODS, passState, passLevel, passOpen, claimWaiting, claimLevel, claimAll, buyPremium, buyLevel, trackTotal, checkedIn, passCheckIn, passTrack, taskState, claimTask, claimTasks, tasksReady, periodEnds, shopStart, doubleXpOn, doubleXpSoon, passUpgrade, SEASON, passCarry, clearCarry } from '../lib/pass';
 import type { PassTask, Period, Metric } from '../lib/pass';
 import type { PassReward as PassRewardT, Track } from '../lib/pass';
 import { starLegendaries, starMythicals, starLeft, buyStar, copyState, tradesLeft, tradeForGame, boosts, buyBoost, todaysDeals, dealBought, buyDeal, WHEEL, spunToday, spin, dayEnds, weekEnds, starRound, STAR_LEG_PRICE, STAR_LEG_LIMIT, STAR_MYTH_PRICE, STAR_MYTH_LIMIT, STAR_MYTHS, TRADE_LIMIT, XP_CARD_PRICE, COIN_CARD_PRICE, BOOST_GAMES } from '../lib/shop';
@@ -955,7 +955,7 @@ function PassReward({ r, size = 40 }: { r: PassRewardT; size?: number }) {
 }
 const isSovereign = (r: PassRewardT) => !!r.item && itemById(r.item)?.rarity === 'sovereign';
 /** the reward claim scene: one per pass screen */
-const PASS_FX_WORDS = () => ({ tap: t('tap to continue'), got: t('Loot secured'), sovereign: 'Sovereign', finale: t('The heist is done'), finaleSub: t('the vault is open'), level: (n: number) => t('Level {n}', { n }) });
+const PASS_FX_WORDS = () => ({ tap: t('tap to continue'), got: t(SEASON.words.got), sovereign: 'Sovereign', finale: t(SEASON.words.finale), finaleSub: t(SEASON.words.finaleSub), level: (n: number) => t('Level {n}', { n }) });
 function passFxSound(k: 'loot' | 'sovereign' | 'finale') { if (k === 'loot') sfx.reveal(); else sfx.wishFanfare(k === 'finale' ? 4 : 3); }
 /** the words under a reward: the item's name, or the amounts */
 function passLabel(r: PassRewardT) {
@@ -1084,7 +1084,7 @@ function PassSteps({ onTasks, onRewards }: { onTasks: () => void; onRewards: () 
 /** What Premium holds: the Sovereign skins in their light, and the two ways to buy it. */
 function PremiumOffer({ onBuy }: { onBuy: (plus: boolean) => void }) {
   const tot = trackTotal(PREMIUM_TRACK);
-  const show = ['bp1-crown', 'card-bp1b', 'moth-bp1b', 'bp1-tide'];
+  const show = SEASON.show;
   return (
     <div data-pass-offer className="relative overflow-hidden rounded-[18px] p-4 sm:p-5" style={{ boxShadow: '0 0 40px rgba(242,207,126,0.18)' }}>
       <GiltEdge radius={18} width={2} />
@@ -1110,10 +1110,50 @@ function PremiumOffer({ onBuy }: { onBuy: (plus: boolean) => void }) {
   );
 }
 
+/** Arcade 1987: behind the pass card, a neon game centre after dark: a striped sunset, a grid floor running
+ *  toward it, pixel stars blinking, and a scanline wash like an old screen. */
+function ArcadeHeroBack() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" style={{ background: 'linear-gradient(180deg, #12052a, #2a0a3a 55%, #0a0418)' }}>
+      <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 h-full w-full">
+        <defs>
+          <linearGradient id="ah-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe45e" /><stop offset="0.5" stopColor="#ff5ea8" /><stop offset="1" stopColor="#8a2aff" /></linearGradient>
+          <clipPath id="ah-cut"><rect x="0" y="0" width="400" height="128" /></clipPath>
+        </defs>
+        <g clipPath="url(#ah-cut)" opacity="0.75">
+          <circle cx="300" cy="128" r="58" fill="url(#ah-sun)" />
+          {[0, 1, 2, 3, 4].map((k) => <rect key={k} x="230" y={92 + k * 8} width="140" height={1.5 + k * 0.9} fill="#2a0a3a" />)}
+        </g>
+        <rect x="0" y="128" width="400" height="72" fill="#14052a" />
+        <g stroke="#ff3fd0" strokeWidth="1" opacity="0.55">
+          {Array.from({ length: 17 }, (_, k) => <line key={k} x1={300 + (k - 8) * 6} y1="128" x2={300 + (k - 8) * 70} y2="200" />)}
+          {[0, 1, 2, 3, 4, 5].map((k) => (
+            <line key={`h${k}`} x1="0" x2="400" y1="130" y2="130">
+              <animate attributeName="y1" values="129;200" dur="3s" begin={`${-k * 0.5}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines="0.5 0 1 1" />
+              <animate attributeName="y2" values="129;200" dur="3s" begin={`${-k * 0.5}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines="0.5 0 1 1" />
+            </line>
+          ))}
+        </g>
+        <line x1="0" y1="128" x2="400" y2="128" stroke="#5ef2ff" strokeWidth="1.4" opacity="0.8" />
+        {Array.from({ length: 22 }, (_, k) => (
+          <rect key={`s${k}`} x={(k * 53) % 400} y={(k * 31) % 110} width="3" height="3" fill={k % 3 ? '#ffffff' : '#5ef2ff'}>
+            <animate attributeName="opacity" values="0.2;1;0.2" dur={`${1.6 + (k % 5) * 0.4}s`} begin={`${-k * 0.3}s`} repeatCount="indefinite" calcMode="discrete" />
+          </rect>
+        ))}
+      </svg>
+      <div className="absolute inset-0" style={{ background: 'repeating-linear-gradient(0deg, rgba(0,0,0,0.22) 0 1px, transparent 1px 3px)' }} />
+      <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, rgba(10,4,24,0.92) 0%, rgba(10,4,24,0.55) 55%, transparent 100%)' }} />
+    </div>
+  );
+}
+
 function BattlePass() {
   usePrefs();
+  useEffect(() => passUpgrade(), []);
   const s = passState();
   const w = wallet();
+  const carry = passCarry();
+  const arcade = SEASON.id === 'moon2';
   const { level, into, need, bonusEarned } = passLevel(s.xp);
   const open = passOpen();
   const waiting = claimWaiting();
@@ -1149,16 +1189,23 @@ function BattlePass() {
   );
   return (
     <div data-battle-pass className="mt-3 flex flex-col gap-3">
+      {carry && (
+        <div data-pass-carry className="flex items-center gap-3 rounded-[14px] px-4 py-3 text-[13px] text-white/80" style={{ background: 'rgba(232,194,122,0.1)', boxShadow: 'inset 0 0 0 1px rgba(232,194,122,0.4)' }}>
+          <span className="min-w-0 flex-1">{t('{name} has closed. The {n} rewards you had not claimed are in your collection now.', { name: carry.name, n: carry.n })}</span>
+          <button type="button" onClick={() => { sfx.select(); clearCarry(); }} className="shrink-0 rounded-full px-3 py-1.5 text-[12px] font-bold" style={{ background: GOLD, color: '#1c1408' }}>OK</button>
+        </div>
+      )}
       <PassRewardHost<PassRewardT> art={(r, size) => <PassReward r={r} size={size} />} label={passLabel} words={PASS_FX_WORDS()} onSound={passFxSound} />
-      <AnimatePresence>{party !== null && <SovereignCelebration plus={party} hero={<Preview frame={itemById('bp1-crown')} size={150} />} title={party ? 'Premium+' : 'Premium'} sub={t('Sovereign unlocked')} tapText={t('tap to continue')} onDone={() => setParty(null)} />}</AnimatePresence>
+      <AnimatePresence>{party !== null && <SovereignCelebration plus={party} hero={<Preview frame={itemById(SEASON.vault)} size={150} />} title={party ? 'Premium+' : 'Premium'} sub={t('Sovereign unlocked')} tapText={t('tap to continue')} onDone={() => setParty(null)} />}</AnimatePresence>
       {/* the hero: on Premium it turns to gold */}
       <div className={`relative overflow-hidden rounded-[18px] p-4 sm:p-5 ${s.premium ? '' : 'border'}`} style={{ borderColor: 'rgba(159,216,255,0.22)', background: s.premium ? undefined : 'radial-gradient(55% 80% at 88% 20%, rgba(159,216,255,0.2), transparent 70%), radial-gradient(40% 60% at 10% 100%, rgba(232,194,122,0.1), transparent 70%), linear-gradient(160deg, #141a30, #0e0d12 70%)', boxShadow: s.premium ? '0 0 36px rgba(242,207,126,0.25)' : undefined }}>
+        {arcade && <ArcadeHeroBack />}
         {s.premium && <><GiltEdge radius={18} width={2} /><div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(55% 80% at 88% 20%, rgba(255,242,196,0.22), transparent 70%), radial-gradient(40% 60% at 10% 100%, rgba(159,216,255,0.14), transparent 70%)' }} /></>}
-        {Array.from({ length: 18 }, (_, k) => <span key={k} className="pointer-events-none absolute h-[2px] w-[2px] rounded-full bg-white" style={{ left: `${(k * 41) % 100}%`, top: `${(k * 29) % 100}%`, opacity: 0.15 + ((k * 7) % 10) / 30 }} />)}
+        {!arcade && Array.from({ length: 18 }, (_, k) => <span key={k} className="pointer-events-none absolute h-[2px] w-[2px] rounded-full bg-white" style={{ left: `${(k * 41) % 100}%`, top: `${(k * 29) % 100}%`, opacity: 0.15 + ((k * 7) % 10) / 30 }} />)}
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
-          <span className="mx-auto shrink-0 p-3 sm:mx-0"><Preview frame={itemById('bp1-crown')} size={104} /></span>
+          <span className="mx-auto shrink-0 p-3 sm:mx-0"><Preview frame={itemById(SEASON.hero)} size={104} /></span>
           <div className="min-w-0 flex-1 text-center sm:text-left">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: ICE }}>{t('Moon Heist')} · {PASS_DAYS} {t('days')}</div>
+            <div className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: arcade ? '#5ef2ff' : ICE, fontFamily: arcade ? 'ui-monospace, Menlo, monospace' : undefined, letterSpacing: arcade ? '0.22em' : undefined }}>{t(SEASON.theme)} · {PASS_DAYS} {t('days')}</div>
             <div className="text-[22px] font-bold leading-tight tracking-tight text-white sm:text-[28px]" style={{ fontFamily: IOS.display }}>{PASS_NAME}</div>
             <div className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[12px] text-white/55 sm:justify-start sm:text-[13px]">
               {open ? <span className="flex items-center gap-1.5 font-semibold tabular-nums" style={{ color: GOLD }}>{t('Ends in')} <EndsIn end={PASS_ENDS} /></span> : <span style={{ color: GOLD }}>{t(Date.now() < PASS_STARTS ? 'Not open yet' : 'Ended: claim what you earned')}</span>}
@@ -1343,7 +1390,7 @@ function ShopMall() {
     onBuy: () => after(claimWeekPack(), () => { sfx.coin(); toast(t('+1 Enhanced Fate, +100 shards'), 'success'); }, 'ms')
   };
   const pw = claimWaiting(), pl = passLevel().level;
-  const passItem: MallItem = { key: 'pass', name: PASS_NAME, art: <Preview frame={itemById('bp1-crown')} size={70} />, tone: 'ice', badge: pw > 0 ? t('{n} to claim', { n: pw }) : t('New'), sub: `Lv ${pl} / ${PASS_LEVELS} · ${t('Moon Heist')}`, price: <>{t('Open')} ›</>, onBuy: () => { sfx.click(); setCat('pass'); setSub(0); } };
+  const passItem: MallItem = { key: 'pass', name: PASS_NAME, art: <Preview frame={itemById(SEASON.hero)} size={70} />, tone: 'ice', badge: pw > 0 ? t('{n} to claim', { n: pw }) : t('New'), sub: `Lv ${pl} / ${PASS_LEVELS} · ${t(SEASON.theme)}`, price: <>{t('Open')} ›</>, onBuy: () => { sfx.click(); setCat('pass'); setSub(0); } };
   const deals = todaysDeals();
   const legs = starLegendaries();
   const round = starRound();
@@ -1664,6 +1711,7 @@ const BANNER_LOOK: Record<BannerId, { bg: string; glow: string; accent: string }
   ocean: { bg: 'radial-gradient(60% 55% at 72% 22%, rgba(138,216,255,0.45), transparent 60%), radial-gradient(70% 60% at 20% 85%, rgba(255,179,200,0.30), transparent 65%), linear-gradient(175deg, #0a4a7a, #062a4a 55%, #021428)', glow: '#8ad8ff', accent: '#ffb3c8' },
   bloodmoon: { bg: 'radial-gradient(45% 40% at 72% 24%, rgba(255,58,58,0.55), transparent 60%), radial-gradient(70% 60% at 20% 85%, rgba(106,96,128,0.40), transparent 65%), linear-gradient(170deg, #2a0810, #140408 55%, #050204)', glow: '#ff5a5a', accent: '#c8c0d8' },
   abyss: { bg: 'radial-gradient(60% 60% at 70% 20%, rgba(122,255,230,0.28), transparent 60%), radial-gradient(60% 60% at 20% 80%, rgba(255,154,230,0.25), transparent 65%), linear-gradient(175deg, #06244a, #04122a 55%, #01040c)', glow: '#7affe6', accent: '#3a7aff' },
+  ramadan: { bg: 'radial-gradient(45% 40% at 75% 18%, rgba(255,233,168,0.42), transparent 60%), radial-gradient(70% 55% at 50% 100%, rgba(255,138,74,0.38), transparent 65%), linear-gradient(170deg, #0e1a3a, #1a1a4a 50%, #3a1a3a 80%, #5a2a2a)', glow: '#ffe9a8', accent: '#8af0b0' },
   lantern: { bg: 'radial-gradient(55% 50% at 75% 20%, rgba(255,210,90,0.38), transparent 60%), radial-gradient(70% 60% at 15% 90%, rgba(212,20,44,0.45), transparent 65%), linear-gradient(165deg, #5a0812, #2a0408 55%, #0c0204)', glow: '#ffb03a', accent: '#ffd25a' },
   masquerade: { bg: 'radial-gradient(45% 45% at 72% 22%, rgba(255,58,74,0.42), transparent 60%), radial-gradient(60% 50% at 20% 85%, rgba(226,176,74,0.22), transparent 65%), linear-gradient(170deg, #2a0410, #12020a 55%, #050104)', glow: '#ff4a5a', accent: '#e2b04a' },
   express: { bg: 'radial-gradient(55% 50% at 75% 20%, rgba(255,216,106,0.30), transparent 60%), radial-gradient(70% 60% at 20% 85%, rgba(90,120,220,0.30), transparent 65%), linear-gradient(170deg, #0e1838, #0a0f26 55%, #03050e)', glow: '#ffd98a', accent: '#d8a84a' },
@@ -1924,8 +1972,8 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
             </div>
             <BannerHeroes banner={banner} heroes={heroes} />
           </div>
-          <div className="relative flex items-end justify-between gap-3 px-5 pb-4">
-            <div className="flex min-w-0 flex-wrap gap-x-3 gap-y-2">
+          <div className="relative flex flex-wrap items-end justify-between gap-3 px-5 pb-4">
+            <div className="flex min-w-0 grow basis-[15rem] flex-wrap gap-x-3 gap-y-2">
               {rest.map((f, k) => (
                 <div key={f.id} className="nf-bob4 flex flex-col items-center" style={{ animationDelay: `${k * 0.4}s` }}>
                   <Still><Preview frame={f} size={40} /></Still>
@@ -1933,7 +1981,7 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
                 </div>
               ))}
             </div>
-            <div className="flex shrink-0 gap-2">
+            <div className="ml-auto flex shrink-0 gap-2">
               <button type="button" data-history onClick={() => { sfx.click(); setHistory(true); }} className="h-8 rounded-full px-3.5 text-[13px] font-semibold text-white" style={{ background: 'rgba(0,0,0,0.35)', backdropFilter: 'blur(20px)' }}>{t('History')}</button>
               <button type="button" onClick={() => { sfx.click(); setInfo(true); }} className="h-8 rounded-full px-3.5 text-[13px] font-semibold text-white" style={{ background: 'rgba(0,0,0,0.35)', backdropFilter: 'blur(20px)' }}>{t('Details')}</button>
             </div>
@@ -2460,8 +2508,8 @@ function WishTabClassic({ game, setGame, bannerId, setBannerId, pity, mpity, gua
             </div>
             <BannerHeroes banner={banner} heroes={heroes} classic />
           </div>
-          <div className="relative flex items-end justify-between gap-3 px-5 pb-4">
-            <div className="flex min-w-0 flex-wrap gap-x-3 gap-y-2">
+          <div className="relative flex flex-wrap items-end justify-between gap-3 px-5 pb-4">
+            <div className="flex min-w-0 grow basis-[15rem] flex-wrap gap-x-3 gap-y-2">
               {rest.map((f, k) => (
                 <div key={f.id} className="nf-bob4 flex flex-col items-center" style={{ animationDelay: `${k * 0.4}s` }}>
                   <Preview frame={f} size={40} />
@@ -2469,7 +2517,7 @@ function WishTabClassic({ game, setGame, bannerId, setBannerId, pity, mpity, gua
                 </div>
               ))}
             </div>
-            <div className="flex shrink-0 gap-2">
+            <div className="ml-auto flex shrink-0 gap-2">
               <button type="button" data-history onClick={() => { sfx.click(); setHistory(true); }} className="rounded-full border border-white/30 bg-black/40 px-3 py-1 text-[11px] uppercase tracking-wider text-white/85">{t('History')}</button>
               <button type="button" onClick={() => { sfx.click(); setInfo(true); }} className="rounded-full border border-white/30 bg-black/40 px-3 py-1 text-[11px] uppercase tracking-wider text-white/85">{t('Details')}</button>
             </div>

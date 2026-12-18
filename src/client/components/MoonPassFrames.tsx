@@ -55,10 +55,11 @@ const phase = (f: number, r: number) => {
   const rx = Math.abs(1 - 2 * f) * r;
   return `M0 ${-r} A${r} ${r} 0 0 1 0 ${r} A${rx} ${r} 0 0 ${f > 0.5 ? 1 : 0} 0 ${-r} Z`;
 };
-const gilt = (id: string) => (
+const GILT = ['#fff6dc', GOLD, '#9a6a20', '#fff2c4', '#c9a24e'];
+const gilt = (id: string, g = GILT) => (
   <linearGradient id={`${id}-gilt`} x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stopColor="#fff6dc" /><stop offset="0.22" stopColor={GOLD} /><stop offset="0.45" stopColor="#9a6a20" />
-    <stop offset="0.6" stopColor="#fff2c4" /><stop offset="0.8" stopColor="#c9a24e" /><stop offset="1" stopColor={GOLD} />
+    <stop offset="0" stopColor={g[0]} /><stop offset="0.22" stopColor={g[1]} /><stop offset="0.45" stopColor={g[2]} />
+    <stop offset="0.6" stopColor={g[3]} /><stop offset="0.8" stopColor={g[4]} /><stop offset="1" stopColor={g[1]} />
   </linearGradient>
 );
 /** One rotation that plays a list of angles on a timeline (calcMode linear). */
@@ -219,11 +220,15 @@ export function MoonVault({ id, small }: { id: string; small: boolean }) {
   );
 }
 
-/* ---------------------------------------------------------------- Sovereign: Moon's Crown (premium, level 60) */
+/* ---------------------------------------------------------------- Sovereign: Moon's Crown (premium, level 30) and its
+ * recolour Eclipse Crown (premium, level 60): platinum instead of gold, midnight velvet, violet lasers and alarm. */
+export interface CrownPal { gilt: string[]; gold: [string, string, string]; vel: [string, string]; marble: [string, string]; laser: string; laserHi: string; rope: string; gems: [string, string]; jewel: string }
+const CROWN: CrownPal = { gilt: GILT, gold: ['#fffbea', GOLD, '#7a4a10'], vel: ['#c2183a', '#5a0616'], marble: ['#cfd6e2', '#a9b2c2'], laser: RED, laserHi: '#ff8a9c', rope: '#d01e44', gems: ['#9fd8ff', '#e0457a'], jewel: '#1c2a55' };
+export const ECLIPSE: CrownPal = { gilt: ['#ffffff', '#c9d6ee', '#4a5878', '#f2f6ff', '#8e9cc0'], gold: ['#ffffff', '#c9d6ee', '#3a4668'], vel: ['#4a3ad8', '#120c4a'], marble: ['#2a2f44', '#12162a'], laser: '#b06aff', laserHi: '#e2c4ff', rope: '#6a4af0', gems: ['#ffd27a', '#b06aff'], jewel: '#0a0614' };
 /** The crown on a velvet cushion under a glass bell jar, in a brass museum frame with a velvet rope.
  *  Lasers sweep the room and a camera turns to and fro. A gloved hand drops on a rope and lifts the jar:
  *  the alarm goes off, lights flash red, the hand shoots back up and the jar drops. The crown stays put. */
-export function MoonsCrown({ id, small }: { id: string; small: boolean }) {
+export function MoonsCrown({ id, small, pal = CROWN }: { id: string; small: boolean; pal?: CrownPal }) {
   const D = 11;
   // lasers: emitters at the left and right edges, each beam sweeping across the room
   const beams = [
@@ -235,14 +240,14 @@ export function MoonsCrown({ id, small }: { id: string; small: boolean }) {
   return (
     <>
       <defs>
-        {gilt(id)}
+        {gilt(id, pal.gilt)}
         <clipPath id={`${id}-m`}><path d="M-45 -45 H145 V145 H-45 Z M50 -10 A60 60 0 1 0 50.01 -10 Z" clipRule="evenodd" /></clipPath>
         <clipPath id={`${id}-c`}><rect x="-45" y="-45" width="190" height="190" /></clipPath>
         <clipPath id={`${id}-jar`}><path d="M31 -4 L31 -17 Q31 -27 50 -27 Q69 -27 69 -17 L69 -4 Z" /></clipPath>
-        <linearGradient id={`${id}-vel`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#c2183a" /><stop offset="1" stopColor="#5a0616" /></linearGradient>
-        <linearGradient id={`${id}-gold`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fffbea" /><stop offset="0.45" stopColor={GOLD} /><stop offset="1" stopColor="#7a4a10" /></linearGradient>
-        <linearGradient id={`${id}-marble`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#cfd6e2" /><stop offset="0.5" stopColor="#ffffff" /><stop offset="1" stopColor="#a9b2c2" /></linearGradient>
-        <radialGradient id={`${id}-alarm`}><stop offset="0.45" stopColor={RED} stopOpacity="0" /><stop offset="0.6" stopColor={RED} stopOpacity="0.45" /><stop offset="1" stopColor={RED} stopOpacity="0" /></radialGradient>
+        <linearGradient id={`${id}-vel`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={pal.vel[0]} /><stop offset="1" stopColor={pal.vel[1]} /></linearGradient>
+        <linearGradient id={`${id}-gold`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={pal.gold[0]} /><stop offset="0.45" stopColor={pal.gold[1]} /><stop offset="1" stopColor={pal.gold[2]} /></linearGradient>
+        <linearGradient id={`${id}-marble`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor={pal.marble[0]} /><stop offset="0.5" stopColor="#ffffff" /><stop offset="1" stopColor={pal.marble[1]} /></linearGradient>
+        <radialGradient id={`${id}-alarm`}><stop offset="0.45" stopColor={pal.laser} stopOpacity="0" /><stop offset="0.6" stopColor={pal.laser} stopOpacity="0.45" /><stop offset="1" stopColor={pal.laser} stopOpacity="0" /></radialGradient>
       </defs>
 
       {/* the alarm washing the room red */}
@@ -256,15 +261,15 @@ export function MoonsCrown({ id, small }: { id: string; small: boolean }) {
       <g clipPath={`url(#${id}-m)`}>
         {beams.map((b, k) => (
           <g key={k}>
-            <line x1={b.x1} y1={b.y1} x2={b.x2} y2="0" stroke={RED} strokeWidth="2.4" opacity="0.22"><animate attributeName="y2" values={b.ys} dur={`${b.d}s`} repeatCount="indefinite" /></line>
-            <line x1={b.x1} y1={b.y1} x2={b.x2} y2="0" stroke="#ff8a9c" strokeWidth="0.6"><animate attributeName="y2" values={b.ys} dur={`${b.d}s`} repeatCount="indefinite" /></line>
+            <line x1={b.x1} y1={b.y1} x2={b.x2} y2="0" stroke={pal.laser} strokeWidth="2.4" opacity="0.22"><animate attributeName="y2" values={b.ys} dur={`${b.d}s`} repeatCount="indefinite" /></line>
+            <line x1={b.x1} y1={b.y1} x2={b.x2} y2="0" stroke={pal.laserHi} strokeWidth="0.6"><animate attributeName="y2" values={b.ys} dur={`${b.d}s`} repeatCount="indefinite" /></line>
           </g>
         ))}
       </g>
       {beams.map((b, k) => (
         <g key={k} transform={`translate(${b.x1} ${b.y1})`}>
           <rect x="-3" y="-3" width="6" height="6" rx="1.2" fill="#1a1d26" stroke="#4a5062" strokeWidth="0.5" />
-          <circle r="1.3" fill={RED}><animate attributeName="opacity" values="0.5;1;0.5" dur="1s" repeatCount="indefinite" /></circle>
+          <circle r="1.3" fill={pal.laser}><animate attributeName="opacity" values="0.5;1;0.5" dur="1s" repeatCount="indefinite" /></circle>
         </g>
       ))}
 
@@ -274,51 +279,51 @@ export function MoonsCrown({ id, small }: { id: string; small: boolean }) {
           <rect x="-8" y="-3" width="5" height="6" rx="1" fill="#2a2f3c" />
           <g>
             {turn([18, -14, 18], [0, 0.5, 1], 6)}
-            <path d="M8 0 L44 -10 L44 22 Z" fill="#fff6dc" opacity="0.07" />
+            <path d="M8 0 L44 -10 L44 22 Z" fill={pal.gold[0]} opacity="0.07" />
             <rect x="-4" y="-3.6" width="13" height="7.2" rx="1.6" fill="#e8ecf3" stroke="#4a5062" strokeWidth="0.5" />
             <rect x="9" y="-2.4" width="2.6" height="4.8" rx="0.6" fill="#2a2f3c" />
-            <circle cx="-1" cy="-1.4" r="0.9" fill={RED}><animate attributeName="opacity" values="1;0.1;1" dur="1.2s" repeatCount="indefinite" /></circle>
+            <circle cx="-1" cy="-1.4" r="0.9" fill={pal.laser}><animate attributeName="opacity" values="1;0.1;1" dur="1.2s" repeatCount="indefinite" /></circle>
           </g>
         </g>
       )}
 
       {/* the brass museum frame with its velvet lining */}
       <circle cx="50" cy="50" r="56.4" fill="none" stroke={`url(#${id}-gilt)`} strokeWidth="6.4" />
-      <circle cx="50" cy="50" r="59.8" fill="none" stroke="#7a4a10" strokeWidth="0.6" />
+      <circle cx="50" cy="50" r="59.8" fill="none" stroke={pal.gold[2]} strokeWidth="0.6" />
       <circle cx="50" cy="50" r="52.2" fill="none" stroke={`url(#${id}-vel)`} strokeWidth="2.6" />
-      {around(small ? 8 : 16, 56.4).map(([x, y], k) => <circle key={k} cx={x} cy={y} r="0.9" fill="#fff6dc" stroke="#7a4a10" strokeWidth="0.3" />)}
+      {around(small ? 8 : 16, 56.4).map(([x, y], k) => <circle key={k} cx={x} cy={y} r="0.9" fill={pal.gold[0]} stroke={pal.gold[2]} strokeWidth="0.3" />)}
       <g>{gate(0.5, 0.8, D)}
-        <circle cx="50" cy="50" r="56.4" fill="none" stroke={RED} strokeWidth="6.4"><animate attributeName="opacity" values="0.8;0;0.8" dur="0.5s" repeatCount="indefinite" /></circle>
+        <circle cx="50" cy="50" r="56.4" fill="none" stroke={pal.laser} strokeWidth="6.4"><animate attributeName="opacity" values="0.8;0;0.8" dur="0.5s" repeatCount="indefinite" /></circle>
       </g>
 
       {/* the velvet rope on brass posts, and the little plaque */}
       {!small && (
         <>
-          <path d="M-18 98 Q50 150 118 98" fill="none" stroke="#5a0616" strokeWidth="4.2" strokeLinecap="round" />
-          <path d="M-18 98 Q50 150 118 98" fill="none" stroke="#d01e44" strokeWidth="2.8" strokeLinecap="round" />
-          <path d="M-18 98 Q50 150 118 98" fill="none" stroke="#ff8aa0" strokeWidth="0.6" strokeDasharray="1.4 2.4" opacity="0.7" />
+          <path d="M-18 98 Q50 150 118 98" fill="none" stroke={pal.vel[1]} strokeWidth="4.2" strokeLinecap="round" />
+          <path d="M-18 98 Q50 150 118 98" fill="none" stroke={pal.rope} strokeWidth="2.8" strokeLinecap="round" />
+          <path d="M-18 98 Q50 150 118 98" fill="none" stroke={pal.laserHi} strokeWidth="0.6" strokeDasharray="1.4 2.4" opacity="0.7" />
           {[-18, 118].map((x) => (
             <g key={x}>
               <rect x={x - 1.8} y="96" width="3.6" height="40" rx="1.2" fill={`url(#${id}-gold)`} />
               <ellipse cx={x} cy="137" rx="6" ry="2" fill={`url(#${id}-gold)`} />
-              <circle cx={x} cy="94" r="3.2" fill={`url(#${id}-gold)`} stroke="#7a4a10" strokeWidth="0.4" />
+              <circle cx={x} cy="94" r="3.2" fill={`url(#${id}-gold)`} stroke={pal.gold[2]} strokeWidth="0.4" />
             </g>
           ))}
-          <rect x="39" y="108" width="22" height="7" rx="1.2" fill={`url(#${id}-gold)`} stroke="#7a4a10" strokeWidth="0.5" />
-          <line x1="42" y1="110.6" x2="58" y2="110.6" stroke="#7a4a10" strokeWidth="0.6" />
-          <line x1="44" y1="112.8" x2="56" y2="112.8" stroke="#7a4a10" strokeWidth="0.4" />
+          <rect x="39" y="108" width="22" height="7" rx="1.2" fill={`url(#${id}-gold)`} stroke={pal.gold[2]} strokeWidth="0.5" />
+          <line x1="42" y1="110.6" x2="58" y2="110.6" stroke={pal.gold[2]} strokeWidth="0.6" />
+          <line x1="44" y1="112.8" x2="56" y2="112.8" stroke={pal.gold[2]} strokeWidth="0.4" />
         </>
       )}
 
       {/* alarm beacons on the posts (or on the frame when small) */}
       {[small ? -6 : -18, small ? 106 : 118].map((x, k) => (
         <g key={k} transform={`translate(${x} ${small ? 96 : 89})`}>
-          <path d="M-3.4 2 L-3.4 -1 A3.4 3.4 0 0 1 3.4 -1 L3.4 2 Z" fill="#5a0616" stroke="#2a0008" strokeWidth="0.4" />
+          <path d="M-3.4 2 L-3.4 -1 A3.4 3.4 0 0 1 3.4 -1 L3.4 2 Z" fill={pal.vel[1]} stroke="#0a0008" strokeWidth="0.4" />
           <g>{gate(0.5, 0.8, D)}
-            <path d="M-3.4 2 L-3.4 -1 A3.4 3.4 0 0 1 3.4 -1 L3.4 2 Z" fill={RED} />
+            <path d="M-3.4 2 L-3.4 -1 A3.4 3.4 0 0 1 3.4 -1 L3.4 2 Z" fill={pal.laser} />
             <g>
               {turn([0, 360], [0, 1], 0.8)}
-              <path d="M0 -1 L22 -7 L22 5 Z" fill={RED} opacity="0.35" />
+              <path d="M0 -1 L22 -7 L22 5 Z" fill={pal.laser} opacity="0.35" />
             </g>
           </g>
         </g>
@@ -327,15 +332,15 @@ export function MoonsCrown({ id, small }: { id: string; small: boolean }) {
       {/* the marble plinth, the velvet cushion and the crown */}
       <rect x="34" y="-6" width="32" height="5" rx="1" fill={`url(#${id}-marble)`} stroke="#8a93a6" strokeWidth="0.4" />
       <path d="M36 -6 Q50 -12 64 -6 Q50 -3 36 -6 Z" fill={`url(#${id}-vel)`} />
-      <circle cx="36.4" cy="-5" r="1" fill={GOLD} /><circle cx="63.6" cy="-5" r="1" fill={GOLD} />
+      <circle cx="36.4" cy="-5" r="1" fill={pal.gold[1]} /><circle cx="63.6" cy="-5" r="1" fill={pal.gold[1]} />
       <g transform="translate(50 -8) scale(0.88)">
-        <path d="M-11 0 L-12 -11 L-6.5 -5.5 L-3.2 -14 L0 -6.5 L3.2 -14 L6.5 -5.5 L12 -11 L11 0 Z" fill={`url(#${id}-gold)`} stroke="#6a4410" strokeWidth="0.5" />
-        <rect x="-11.4" y="-2.8" width="22.8" height="3.2" rx="0.8" fill={`url(#${id}-gold)`} stroke="#6a4410" strokeWidth="0.4" />
-        {[-7, 0, 7].map((x, k) => <circle key={k} cx={x} cy="-1.2" r="1" fill={k === 1 ? '#9fd8ff' : '#e0457a'} />)}
-        {[[-12, -11], [-3.2, -14], [3.2, -14], [12, -11]].map(([x, y], k) => <circle key={k} cx={x} cy={y} r="1.1" fill="#fffbea" />)}
+        <path d="M-11 0 L-12 -11 L-6.5 -5.5 L-3.2 -14 L0 -6.5 L3.2 -14 L6.5 -5.5 L12 -11 L11 0 Z" fill={`url(#${id}-gold)`} stroke={pal.gold[2]} strokeWidth="0.5" />
+        <rect x="-11.4" y="-2.8" width="22.8" height="3.2" rx="0.8" fill={`url(#${id}-gold)`} stroke={pal.gold[2]} strokeWidth="0.4" />
+        {[-7, 0, 7].map((x, k) => <circle key={k} cx={x} cy="-1.2" r="1" fill={k === 1 ? pal.gems[0] : pal.gems[1]} />)}
+        {[[-12, -11], [-3.2, -14], [3.2, -14], [12, -11]].map(([x, y], k) => <circle key={k} cx={x} cy={y} r="1.1" fill={pal.gold[0]} />)}
         {/* the moon jewel at its heart */}
         <g transform="translate(0 -9.4)">
-          <circle r="2.8" fill="#1c2a55" stroke={GOLD} strokeWidth="0.5" />
+          <circle r="2.8" fill={pal.jewel} stroke={pal.gold[1]} strokeWidth="0.5" />
           <path d={CRESCENT} transform="scale(0.32)" fill={PALE} />
         </g>
       </g>

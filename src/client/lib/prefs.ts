@@ -68,6 +68,8 @@ export interface Prefs {
   /** the Christmas event: advent doors opened, candy canes, presents found today, shop purchases */
   xmas?: { advent: number[]; candy: number; found: Record<string, number>; bought: string[]; played?: Record<string, number>; runs?: Record<string, number>; list?: Record<string, string[]>; best?: number };
   /** the Lantern Festival: lanterns lit, mandarin oranges, today's envelope, riddle and wishes, shop purchases */
+  /** Ramadan Nights: lamps lit, dates (kurma), today's takjil box, sahur gift, riddle and good deeds, shop purchases */
+  ramadan?: { lit: number[]; dates: number; bought: string[]; played?: Record<string, number>; takjil?: Record<string, number>; sahur?: Record<string, number>; riddle?: Record<string, { pick: number; ok: boolean }>; list?: Record<string, string[]> };
   lantern?: { lit: number[]; oranges: number; bought: string[]; played?: Record<string, number>; envelope?: Record<string, number>; riddle?: Record<string, { pick: number; ok: boolean }>; list?: Record<string, string[]> };
   /** snow and lights during the event (on unless turned off) */
   xmasFx?: boolean;
@@ -90,6 +92,7 @@ export interface Prefs {
   weekPack?: { from: string; got: number[] };
   /** the battle pass: level XP, premium, claimed levels, goals (pass.ts) */
   bpass?: import('./pass').PassState;
+  bpassCarry?: import('./pass').PassCarry;
   /** boost cards: games left with 2× XP and 2× Stardust, and the extra XP they have paid so far */
   boosts?: { xp: number; coin: number; bonusXp: number };
   cons?: Record<string, number>;
