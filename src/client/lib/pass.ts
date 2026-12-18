@@ -9,7 +9,8 @@ import { weekKey } from './progress';
  *    Every finished game also gives a little (more for a win); an XP card doubles that.
  *  - Free track: something on every level, two event-only skins.
  *  - Premium (Moonstone): a much bigger reward on every level, 1,000 Moonstone back over the pass (more than
- *    it costs), 28 Enhanced Fates and nine event-only skins, ending in the Sovereign frame Moon's Crown.
+ *    it costs), 28 Enhanced Fates and ten event-only skins: the Sovereign frame Moon Vault right at level 1,
+ *    Moon's Crown at 30 and its recolour, Eclipse Crown, at 60.
  *    Premium also earns 10% more pass XP. Premium+ adds 15 levels at once; single levels can be bought.
  *  - After level 60 every further 1,000 XP is a bonus level (Stardust, and a Standard Fate on Premium).
  *  - The premium skins are Sovereign, the tier above Celestial; the free ones are Special. Never in a wish.
@@ -94,7 +95,7 @@ export interface PassReward extends Prize { item?: string; std?: number }
 /** the event skins, by where they sit */
 export const PASS_ITEMS = {
   free: { 20: 'bp1-crescent', 40: 'pol-bp1' } as Record<number, string>,
-  premium: { 1: 'card-bp1', 10: 'moth-bp1', 20: 'bp1-tide', 25: 'cc-bp1', 35: 'cf-bp1', 40: 'card-bp1b', 45: 'sk-bp1', 50: 'moth-bp1b', 60: 'bp1-crown' } as Record<number, string>
+  premium: { 1: 'bp1-tide', 10: 'moth-bp1', 20: 'card-bp1', 25: 'cc-bp1', 30: 'bp1-crown', 35: 'cf-bp1', 40: 'card-bp1b', 45: 'sk-bp1', 50: 'moth-bp1b', 60: 'bp1-crown2' } as Record<number, string>
 };
 
 function freeAt(n: number): PassReward {
@@ -119,8 +120,8 @@ function premiumAt(n: number): PassReward {
   }
   if (n === 1) r.ms = 120;
   if (n === 15) r.xpCard = 1;
-  if (n === 30) { r.ms = 160; r.coinCard = 1; }
-  if (n === 60) { r.ms = 300; r.fates = { enhanced: 6 }; }
+  if (n === 30) { r.ms = undefined; r.coinCard = 1; }
+  if (n === 60) { r.ms = 460; r.fates = { enhanced: 6 }; }
   const item = PASS_ITEMS.premium[n];
   if (item) r.item = item;
   return clean(r);
@@ -153,6 +154,8 @@ export interface PassState {
   checkin?: string; day?: { key: string; n: number; paid: boolean }; week?: { key: string; n: number; paid: boolean };
   /** the Tasks: per period, its key, what was counted and which tasks were claimed */
   tasks?: Partial<Record<Period, Bucket>>;
+  /** 2: the skins moved (Moon Vault to level 1, Moon's Crown to 30); `paid30` marks a level 30 claimed while it still paid 160 Moonstone */
+  layout?: number; paid30?: boolean;
 }
 export interface Bucket { key: string; n: Partial<Record<Metric, number>>; done: string[] }
 const fresh = (): PassState => ({ id: PASS_ID, xp: 0, premium: false, free: [], prem: [], bonus: 0 });
@@ -245,6 +248,15 @@ export function passCheckIn(now = new Date()): number {
   return claimTask('d-checkin', now);
 }
 
+/** Since the skins moved, a premium level claimed earlier gives whatever skin sits there now (skins already owned
+ *  stay), and a level 30 claimed while it still paid 160 Moonstone takes that off level 60 so nobody gets it twice. */
+export function passUpgrade() {
+  const s = passState();
+  if ((s.layout ?? 1) >= 2) return;
+  const paid30 = s.prem.includes(30);
+  save({ ...s, layout: 2, paid30: paid30 || undefined });
+  for (const n of s.prem) { const item = PASS_ITEMS.premium[n]; if (item) give({ item }); }
+}
 function give(r: PassReward) {
   grantPrize(r);
   if (r.std) { const w = wallet(); setPrefs({ stdFates: w.stdFates + r.std }); }
@@ -260,8 +272,10 @@ export const canClaim = (track: Track, n: number) => {
 /** Claim one level's reward. What was earned can still be claimed after the pass closes. */
 export function claimLevel(track: Track, n: number): PassReward | null {
   if (!canClaim(track, n)) return null;
+  passUpgrade();
   const s = passState();
-  const r = (track === 'free' ? FREE_TRACK : PREMIUM_TRACK)[n - 1];
+  let r = (track === 'free' ? FREE_TRACK : PREMIUM_TRACK)[n - 1];
+  if (track === 'premium' && n === 60 && s.paid30 && r.ms) r = { ...r, ms: r.ms - 160 };
   save(track === 'free' ? { ...s, free: [...s.free, n] } : { ...s, prem: [...s.prem, n] });
   give(r);
   return r;
@@ -269,6 +283,7 @@ export function claimLevel(track: Track, n: number): PassReward | null {
 export const bonusWaiting = () => { const s = passState(); return Math.max(0, passLevel(s.xp).bonusEarned - s.bonus); };
 /** Everything waiting: every reached level on both tracks (premium only if bought) and the bonus levels. */
 export function claimAll(out?: { r: PassReward; track: Track; level: number }[]): number {
+  passUpgrade();
   let n = 0;
   const { level } = passLevel();
   for (let i = 1; i <= level; i++) {

@@ -32,7 +32,7 @@ import { saverLevel, useLite, useCalm, useSaverLevel } from '../lib/motion';
 import { MOON_SHOP, MOON_PACKS, buyMoon, packBonus, packFirst, DAILY_MS, msClaimedToday, claimDailyMs, WEEK_PACK_COST, WEEK_PACK_DAYS, weekPackDay, weekPackReady, buyWeekPack, claimWeekPack } from '../lib/shop';
 import type { MoonItem, MoonPack } from '../lib/shop';
 import { MoonstoneIcon } from '../components/Moonstone';
-import { FREE_TRACK, PREMIUM_TRACK, PASS_ITEMS, PASS_NAME, PASS_DAYS, PASS_STARTS, PASS_ENDS, PASS_LEVELS, LEVEL_XP, LEVEL_PRICE, PREMIUM_PRICE, PREMIUM_PLUS_PRICE, PLUS_LEVELS, XP_GAME, XP_WIN, TASKS, PERIODS, passState, passLevel, passOpen, claimWaiting, claimLevel, claimAll, buyPremium, buyLevel, trackTotal, checkedIn, passCheckIn, passTrack, taskState, claimTask, claimTasks, tasksReady, periodEnds, shopStart, doubleXpOn, doubleXpSoon } from '../lib/pass';
+import { FREE_TRACK, PREMIUM_TRACK, PASS_ITEMS, PASS_NAME, PASS_DAYS, PASS_STARTS, PASS_ENDS, PASS_LEVELS, LEVEL_XP, LEVEL_PRICE, PREMIUM_PRICE, PREMIUM_PLUS_PRICE, PLUS_LEVELS, XP_GAME, XP_WIN, TASKS, PERIODS, passState, passLevel, passOpen, claimWaiting, claimLevel, claimAll, buyPremium, buyLevel, trackTotal, checkedIn, passCheckIn, passTrack, taskState, claimTask, claimTasks, tasksReady, periodEnds, shopStart, doubleXpOn, doubleXpSoon, passUpgrade } from '../lib/pass';
 import type { PassTask, Period, Metric } from '../lib/pass';
 import type { PassReward as PassRewardT, Track } from '../lib/pass';
 import { starLegendaries, starMythicals, starLeft, buyStar, copyState, tradesLeft, tradeForGame, boosts, buyBoost, todaysDeals, dealBought, buyDeal, WHEEL, spunToday, spin, dayEnds, weekEnds, starRound, STAR_LEG_PRICE, STAR_LEG_LIMIT, STAR_MYTH_PRICE, STAR_MYTH_LIMIT, STAR_MYTHS, TRADE_LIMIT, XP_CARD_PRICE, COIN_CARD_PRICE, BOOST_GAMES } from '../lib/shop';
@@ -1084,7 +1084,7 @@ function PassSteps({ onTasks, onRewards }: { onTasks: () => void; onRewards: () 
 /** What Premium holds: the Sovereign skins in their light, and the two ways to buy it. */
 function PremiumOffer({ onBuy }: { onBuy: (plus: boolean) => void }) {
   const tot = trackTotal(PREMIUM_TRACK);
-  const show = ['bp1-crown', 'card-bp1b', 'moth-bp1b', 'bp1-tide'];
+  const show = ['bp1-tide', 'bp1-crown', 'moth-bp1b', 'bp1-crown2'];
   return (
     <div data-pass-offer className="relative overflow-hidden rounded-[18px] p-4 sm:p-5" style={{ boxShadow: '0 0 40px rgba(242,207,126,0.18)' }}>
       <GiltEdge radius={18} width={2} />
@@ -1112,6 +1112,7 @@ function PremiumOffer({ onBuy }: { onBuy: (plus: boolean) => void }) {
 
 function BattlePass() {
   usePrefs();
+  useEffect(() => passUpgrade(), []);
   const s = passState();
   const w = wallet();
   const { level, into, need, bonusEarned } = passLevel(s.xp);
@@ -1150,7 +1151,7 @@ function BattlePass() {
   return (
     <div data-battle-pass className="mt-3 flex flex-col gap-3">
       <PassRewardHost<PassRewardT> art={(r, size) => <PassReward r={r} size={size} />} label={passLabel} words={PASS_FX_WORDS()} onSound={passFxSound} />
-      <AnimatePresence>{party !== null && <SovereignCelebration plus={party} hero={<Preview frame={itemById('bp1-crown')} size={150} />} title={party ? 'Premium+' : 'Premium'} sub={t('Sovereign unlocked')} tapText={t('tap to continue')} onDone={() => setParty(null)} />}</AnimatePresence>
+      <AnimatePresence>{party !== null && <SovereignCelebration plus={party} hero={<Preview frame={itemById('bp1-tide')} size={150} />} title={party ? 'Premium+' : 'Premium'} sub={t('Sovereign unlocked')} tapText={t('tap to continue')} onDone={() => setParty(null)} />}</AnimatePresence>
       {/* the hero: on Premium it turns to gold */}
       <div className={`relative overflow-hidden rounded-[18px] p-4 sm:p-5 ${s.premium ? '' : 'border'}`} style={{ borderColor: 'rgba(159,216,255,0.22)', background: s.premium ? undefined : 'radial-gradient(55% 80% at 88% 20%, rgba(159,216,255,0.2), transparent 70%), radial-gradient(40% 60% at 10% 100%, rgba(232,194,122,0.1), transparent 70%), linear-gradient(160deg, #141a30, #0e0d12 70%)', boxShadow: s.premium ? '0 0 36px rgba(242,207,126,0.25)' : undefined }}>
         {s.premium && <><GiltEdge radius={18} width={2} /><div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(55% 80% at 88% 20%, rgba(255,242,196,0.22), transparent 70%), radial-gradient(40% 60% at 10% 100%, rgba(159,216,255,0.14), transparent 70%)' }} /></>}

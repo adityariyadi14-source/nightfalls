@@ -241,6 +241,11 @@ export const THEMES: Record<string, Theme> = {
     pattern: (a) => `repeating-linear-gradient(35deg, transparent 0 22px, #ff2a4a1f 22px 23px), repeating-linear-gradient(-35deg, transparent 0 30px, #ff2a4a17 30px 31px), linear-gradient(90deg, ${a}10 1px, transparent 1px) 0 0 / 44px 100%`,
     hero: (a, b) => HeistHero(a, b)
   },
+  'bp1-crown2': {
+    id: 'bp1-crown2', a: '#dfe8fb', b: '#b06aff', deep: '#07061a', glyph: CrownG, fx: 'stars', floor: 6,
+    pattern: (a) => `repeating-linear-gradient(35deg, transparent 0 22px, #b06aff22 22px 23px), repeating-linear-gradient(-35deg, transparent 0 30px, #b06aff18 30px 31px), linear-gradient(90deg, ${a}10 1px, transparent 1px) 0 0 / 44px 100%`,
+    hero: (a, b) => HeistHero(a, b)
+  },
   'bp1-tide': {
     id: 'bp1-tide', a: '#b8c4d8', b: '#f2cf7e', deep: '#070c24', glyph: VaultG, fx: 'stars', floor: 6,
     pattern: (a, b) => `radial-gradient(circle, ${a}55 1.3px, transparent 1.8px) 0 0 / 26px 26px, repeating-linear-gradient(0deg, ${a}12 0 1px, transparent 1px 26px), radial-gradient(60% 50% at 100% 0%, ${b}22, transparent 70%)`,

@@ -1,6 +1,7 @@
 import { ConsAura } from './ConsAura';
 import { consOf, consTheme } from '../lib/cosmetics';
 import { Charm } from './ConsAura';
+import { useId } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Avatar } from './Avatar';
 import { Icon } from './Icon';
@@ -956,6 +957,73 @@ function LanternScene() {
 
 /** Lantern Night on a polaroid: a string of red lanterns along the top, swaying, a red envelope tucked in the
  *  corner, a gold tassel hanging at the side, a warm glow and gold sparks. */
+/** Moon Heist snapshot (the battle pass's free Undercover polaroid): a night photo from the job. A crescent moon
+ *  peeks over the corner, a searchlight sweeps the paper, two laser lines pulse across the bottom, a silver paper
+ *  clip holds a little crew ticket, a brass evidence tag swings on its string, and a silver fingerprint is left behind. */
+function HeistPolaroid() {
+  const u = useId().replace(/:/g, '');
+  return (
+    <>
+      <span className="pointer-events-none absolute inset-0 z-[5]" style={{ boxShadow: 'inset 0 0 0 1px rgba(207,227,255,0.35), inset 0 0 18px rgba(120,170,255,0.35), 0 0 18px rgba(159,216,255,0.28)' }} />
+      {/* the searchlight, swinging across the paper */}
+      <svg viewBox="0 0 100 120" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 z-[5] h-full w-full" aria-hidden>
+        <defs>
+          <linearGradient id={`hb${u}`} x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#eaf4ff" stopOpacity="0.32" /><stop offset="1" stopColor="#eaf4ff" stopOpacity="0" /></linearGradient>
+          <clipPath id={`hc${u}`}><rect width="100" height="120" /></clipPath>
+        </defs>
+        <g clipPath={`url(#hc${u})`}>
+          <path d="M8 124 L-6 -20 L22 -20 Z" fill={`url(#hb${u})`}>
+            <animateTransform attributeName="transform" type="rotate" values="-24 8 124;34 8 124;-24 8 124" dur="7s" repeatCount="indefinite" />
+          </path>
+          {/* two laser lines over the caption strip */}
+          {[[98, 104, 0], [110, 101, 1.1]].map(([y1, y2, d], k) => (
+            <g key={k}>
+              <line x1="-2" y1={y1} x2="102" y2={y2} stroke="#ff2a4a" strokeWidth="1.6" opacity="0.18"><animate attributeName="opacity" values="0.05;0.28;0.05" dur="2.2s" begin={`${d}s`} repeatCount="indefinite" /></line>
+              <line x1="-2" y1={y1} x2="102" y2={y2} stroke="#ff8a9c" strokeWidth="0.35"><animate attributeName="opacity" values="0.2;0.9;0.2" dur="2.2s" begin={`${d}s`} repeatCount="indefinite" /></line>
+            </g>
+          ))}
+        </g>
+      </svg>
+      {/* the crescent moon peeking over the top right corner */}
+      <svg viewBox="0 0 40 40" className="pointer-events-none absolute -right-[12%] -top-[10%] z-[7] w-[34%] overflow-visible" aria-hidden>
+        <circle cx="20" cy="20" r="18" fill="#cfe3ff" opacity="0.18"><animate attributeName="opacity" values="0.1;0.3;0.1" dur="4s" repeatCount="indefinite" /></circle>
+        <path d="M24 6 A14 14 0 1 0 24 34 A11 11 0 1 1 24 6 Z" fill="#f4f8ff" stroke="#9fb8e0" strokeWidth="0.6" />
+        <circle cx="14" cy="16" r="1.6" fill="#d2deef" /><circle cx="12" cy="25" r="1.1" fill="#d2deef" />
+        <path d="M30 9 L31 12 L34 13 L31 14 L30 17 L29 14 L26 13 L29 12 Z" fill="#ffffff"><animate attributeName="opacity" values="0;1;0" dur="2.6s" repeatCount="indefinite" /></path>
+      </svg>
+      {/* a silver paper clip holding a crew ticket */}
+      <svg viewBox="0 0 34 30" className="pointer-events-none absolute -left-[7%] -top-[5%] z-[8] w-[30%] overflow-visible" aria-hidden style={{ filter: 'drop-shadow(0 1px 1.5px rgba(0,0,0,0.45))' }}>
+        <g transform="rotate(-12 17 15)">
+          <rect x="6" y="9" width="24" height="12" rx="1.2" fill="#1c2a55" stroke="#9fb8e0" strokeWidth="0.6" />
+          <path d="M10 9 L10 21" stroke="#9fb8e0" strokeWidth="0.4" strokeDasharray="1 1" />
+          <path d="M8.6 13.4 A2.2 2.2 0 1 0 8.6 16.6 A1.7 1.7 0 1 1 8.6 13.4 Z" fill="#f4f8ff" />
+          <rect x="12.5" y="12" width="14" height="1.6" rx="0.6" fill="#dfe9f7" />
+          <rect x="12.5" y="15.2" width="10" height="1.2" rx="0.5" fill="#9fd8ff" opacity="0.8" />
+          <rect x="12.5" y="17.6" width="12" height="1" rx="0.5" fill="#dfe9f7" opacity="0.5" />
+          <path d="M14 3 L14 19 A3 3 0 0 0 20 19 L20 6 A2.2 2.2 0 0 0 15.6 6 L15.6 17" fill="none" stroke="#eef3fa" strokeWidth="1.1" strokeLinecap="round" />
+          <path d="M14 3 L14 19 A3 3 0 0 0 20 19 L20 6" fill="none" stroke="#8d9ab0" strokeWidth="0.35" strokeLinecap="round" />
+        </g>
+      </svg>
+      {/* a brass evidence tag swinging on its string */}
+      <svg viewBox="0 0 20 44" className="pointer-events-none absolute -left-[9%] bottom-[6%] z-[8] w-[15%] overflow-visible" aria-hidden>
+        <g><animateTransform attributeName="transform" type="rotate" values="-12 10 0;12 10 0;-12 10 0" dur="2.8s" repeatCount="indefinite" />
+          <path d="M10 0 C9 6 11 10 10 16" stroke="#dfe9f7" strokeWidth="0.7" fill="none" />
+          <path d="M4 18 L10 14 L16 18 L16 38 Q16 40 14 40 L6 40 Q4 40 4 38 Z" fill="#e8c27a" stroke="#7a4a10" strokeWidth="0.6" />
+          <circle cx="10" cy="18.4" r="1.3" fill="#1c2a55" stroke="#7a4a10" strokeWidth="0.3" />
+          <path d="M11.6 24 A4 4 0 1 0 11.6 32 A3.1 3.1 0 1 1 11.6 24 Z" fill="#1c2a55" />
+          <path d="M6.5 35.5 L13.5 35.5" stroke="#7a4a10" strokeWidth="0.6" />
+          <rect x="4.4" y="18" width="1.6" height="22" fill="#fff6dc" opacity="0.35"><animate attributeName="x" values="4.4;14;4.4" dur="3.6s" repeatCount="indefinite" /></rect>
+        </g>
+      </svg>
+      {/* the silver fingerprint left on the corner */}
+      <svg viewBox="0 0 20 24" className="pointer-events-none absolute bottom-[3%] right-[4%] z-[6] w-[15%]" aria-hidden style={{ opacity: 0.5 }}>
+        {[3, 5, 7, 9].map((r, k) => <path key={k} d={`M${10 - r} 13 A${r} ${r * 1.15} 0 0 1 ${10 + r} 13 ${k % 2 ? `L${10 + r} 16 A${r} ${r} 0 0 1 ${10 - r * 0.4} ${13 + r}` : ''}`} fill="none" stroke="#cfe3ff" strokeWidth="0.7" strokeLinecap="round" strokeDasharray={k === 2 ? '6 1.5' : undefined} />)}
+      </svg>
+      <span className="pointer-events-none absolute inset-0 z-[5]"><SkinFx fx="stars" color="#cfe3ff" /></span>
+    </>
+  );
+}
+
 function LanternPolaroid() {
   const lan = [8, 30, 52, 74, 96];
   return (
@@ -1767,6 +1835,7 @@ export function PolaroidExtras({ pol }: { pol?: PolSkin }) {
       )}
       {pol.extra === 'xmas' && <XmasPolaroid />}
       {pol.extra === 'lantern' && <LanternPolaroid />}
+      {pol.extra === 'heist' && <HeistPolaroid />}
       {pol.extra === 'ramadan' && <RamadanPolaroid />}
       {pol.extra === 'summer' && (
         <>

@@ -27,7 +27,7 @@ describe('Moon’s Battle Pass I', () => {
     expect(prem.ms).toBe(1000);
     expect(prem.ms).toBeGreaterThan(P.PREMIUM_PRICE);
     expect(prem.enh).toBe(28);
-    expect(prem.items).toBe(9);
+    expect(prem.items).toBe(10);
     const ids = [...Object.values(P.PASS_ITEMS.free), ...Object.values(P.PASS_ITEMS.premium)];
     for (const id of ids) { const f = itemById(id); expect(f, id).toBeTruthy(); expect(isEventTier(f!.rarity)).toBe(true); }
     for (const id of Object.values(P.PASS_ITEMS.premium)) expect(itemById(id)!.rarity, id).toBe('sovereign');
@@ -93,7 +93,7 @@ describe('Moon’s Battle Pass I', () => {
     expect(P.buyPremium(false, DAY1.getTime())).toBe('ok');
     expect(wallet().moonstones).toBe(0);
     expect(P.claimLevel('premium', 1)).toBeTruthy();
-    expect(wallet().owned).toContain('card-bp1');
+    expect(wallet().owned).toContain('bp1-tide');
     expect(wallet().moonstones).toBe(120);
     expect(P.claimLevel('premium', 1)).toBeNull();
   });
@@ -113,6 +113,23 @@ describe('Moon’s Battle Pass I', () => {
     P.claimAll();
     expect(P.bonusWaiting()).toBe(0);
     expect(wallet().owned).toContain('bp1-crown');
+    expect(wallet().owned).toContain('bp1-crown2');
     expect(wallet().stdFates).toBeGreaterThanOrEqual(before + 3);
+  });
+
+  it('moved skins: a level claimed before the move gives the skin that sits there now, and level 30 Moonstone is not paid twice', () => {
+    setPrefs({ owned: ['card-bp1'], moonstones: 0, bpass: { id: P.PASS_ID, xp: 59 * P.LEVEL_XP + 999, premium: true, free: [], prem: Array.from({ length: 30 }, (_, i) => i + 1), bonus: 0 } } as any);
+    P.passUpgrade();
+    expect(wallet().owned).toEqual(expect.arrayContaining(['card-bp1', 'bp1-tide', 'bp1-crown']));
+    expect(P.passState().paid30).toBe(true);
+    setPrefs({ bpass: { ...P.passState(), xp: 60 * P.LEVEL_XP } } as any);
+    const before = wallet().moonstones;
+    const r = P.claimLevel('premium', 60);
+    expect(r?.ms).toBe(300);
+    expect(r?.item).toBe('bp1-crown2');
+    expect(P.PREMIUM_TRACK[59].ms).toBe(460);
+    expect(P.PREMIUM_TRACK[0].item).toBe('bp1-tide');
+    expect(P.PREMIUM_TRACK[29].item).toBe('bp1-crown');
+    expect(wallet().moonstones).toBeGreaterThanOrEqual(before + 300);
   });
 });
