@@ -13,7 +13,7 @@ import { LunaCons } from './LunaCons';
 export const LUNA_DEFAULT: MothSkin = { w1: '#f1ecff', w2: '#b8c6ff', edge: '#8e97d8', spot: '#7380f0', body: '#f6f2ff', eye: '#1b1530', glow: '#cfe3ff' };
 
 /** the skins that put on an idle show and leave a trail */
-const SHOWS = new Set(['skull', 'fire', 'owl', 'bunny', 'kitty', 'bat', 'whale', 'seahorse', 'werewolf', 'vampire', 'thief', 'kitsune', 'lantern', 'ramadan']);
+const SHOWS = new Set(['skull', 'fire', 'owl', 'bunny', 'kitty', 'bat', 'whale', 'seahorse', 'werewolf', 'vampire', 'thief', 'kitsune', 'lantern', 'ramadan', 'pixel', 'synth']);
 export const hasShow = (s?: MothSkin) => !!s?.fx && SHOWS.has(s.fx);
 export const hasTrail = (s?: MothSkin) => hasShow(s) || s?.fx === 'firefly' || s?.fx === 'xmas' || s?.fx === 'lantern' || s?.fx === 'ramadan' || s?.fx === 'shrimp' || s?.fx === 'jelly' || s?.fx === 'ghost' || s?.fx === 'raven';
 
@@ -42,6 +42,8 @@ export function Luna(p: P) {
   if (s.shape === 'lny') return <LanternSpirit {...p} s={s} kind="lny" />;
   if (s.shape === 'hilal') return <Hilal {...p} s={s} />;
   if (s.shape === 'sea') return <SeaBubble {...p} s={s} />;
+  if (s.shape === 'pixel') return <PixelLuna {...p} s={s} />;
+  if (s.shape === 'synth') return <SynthLuna {...p} s={s} />;
   return <Moth {...p} s={s} />;
 }
 
@@ -923,6 +925,276 @@ function LanternSpirit({ s, size = 120, style, className = '', idle = 0, flying,
 
 const STAR5 = 'M0 -3.2 L0.9 -1 L3.2 -1 L1.4 0.4 L2 2.8 L0 1.4 L-2 2.8 L-1.4 0.4 L-3.2 -1 L-0.9 -1 Z';
 const HILAL = 'M15.12 -25.91 A30 30 0 1 0 15.12 25.91 A26 26 0 1 1 15.12 -25.91 Z';
+
+/* ---------------------------------------------------------------- Moon's Battle Pass II: Arcade 1987
+ * Pixel Luna (level 10): Luna as an 8-bit sprite. Two hand-drawn frames swap for the wingbeat (no tweening,
+ * like an old game), she bobs in whole pixels over a blocky moon, coins pop out of the air with a "+100",
+ * and pixel stars blink. Her show: she flashes white three times, LEVEL UP blinks over her head, sparks
+ * fly out in eight directions and a 1UP heart floats away. */
+const PIX_A = [
+  '........y....',
+  '.........o...',
+  'oo........o..',
+  'oloo......ooo',
+  'olaaoo...oeBB',
+  'olasaaoo..oBk',
+  'olssaaaaaaoBB',
+  '.olsaaaaaaoBk',
+  '..ooaaaaaaoBB',
+  '...obbbbbboBk',
+  '..obbsbbbboBB',
+  '..obswsbbboBk',
+  '..obbsbbbboBB',
+  '...obbbbbo.oB',
+  '....ooooo..oB',
+  '............o'
+];
+const PIX_B = [
+  '........y....',
+  '.........o...',
+  '..........o..',
+  '..........ooo',
+  'ooo......oeBB',
+  'olloooo...oBk',
+  'olasaaaaaaoBB',
+  'olssaaaaaaoBk',
+  '.ooaaaaaaaoBB',
+  '..obbbbbbboBk',
+  '.obbsbbbbboBB',
+  '.obswsbbbboBk',
+  '..obbsbbbboBB',
+  '...oobbbbo.oB',
+  '.....oooo..oB',
+  '............o'
+];
+/** the sprite as rects (runs of one colour merged), left half mirrored, 4 units a pixel, centred on 0,0 */
+function pixSprite(rows: string[], pal: Record<string, string>, px = 4) {
+  const out: JSX.Element[] = [];
+  const top = -(rows.length * px) / 2;
+  rows.forEach((row, r) => {
+    const full = row + row.slice(0, -1).split('').reverse().join('');
+    let c = 0;
+    while (c < full.length) {
+      const ch = full[c];
+      let e = c + 1;
+      while (e < full.length && full[e] === ch) e++;
+      if (ch !== '.' && pal[ch]) out.push(<rect key={`${r}-${c}`} x={(c - 12) * px - px / 2} y={top + r * px} width={(e - c) * px} height={px} fill={pal[ch]} />);
+      c = e;
+    }
+  });
+  return out;
+}
+/** a filled pixel disc, radius n cells */
+function pixDisc(n: number, px: number, fill: string, key = 'd') {
+  const out: JSX.Element[] = [];
+  for (let r = -n; r < n; r++) {
+    const y = r + 0.5;
+    const half = Math.floor(Math.sqrt(n * n - y * y) + 0.3);
+    out.push(<rect key={`${key}${r}`} x={-half * px} y={r * px} width={half * 2 * px} height={px} fill={fill} />);
+  }
+  return out;
+}
+const PIX_HEART = ['.oo.oo.', 'orrorro', 'orwrrro', 'orrrrro', '.orrro.', '..oro..', '...o...'];
+
+function PixelLuna({ s, size = 120, beat = 0.55, style, className = '', idle = 0, flying }: P & { s: MothSkin }) {
+  const showing = idle > 0;
+  const D = '4.6s';
+  const flap = `${(flying ? 0.24 : Math.max(0.34, beat * 0.8)) * 2}s`;
+  const pal = { o: s.edge, a: s.w1, b: s.w2, s: s.spot, w: '#ffffff', B: s.body, e: s.eye, l: s.body, k: s.w1, y: s.spot };
+  const flash = { o: s.edge, a: '#ffffff', b: '#ffffff', s: '#ffffff', w: '#ffffff', B: '#ffffff', e: s.edge, l: '#ffffff', k: '#ffffff', y: '#ffffff' };
+  const A = useMemo(() => pixSprite(PIX_A, pal), [s]); // eslint-disable-line react-hooks/exhaustive-deps
+  const B = useMemo(() => pixSprite(PIX_B, pal), [s]); // eslint-disable-line react-hooks/exhaustive-deps
+  const FA = useMemo(() => pixSprite(PIX_A, flash), [s]); // eslint-disable-line react-hooks/exhaustive-deps
+  const moon = useMemo(() => pixDisc(5, 2.4, '#ffe9a0'), []);
+  const moonHi = useMemo(() => pixDisc(3, 2.4, '#fff8dc', 'h'), []);
+  return (
+    <svg key={idle} viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} shapeRendering="crispEdges" style={{ overflow: 'visible', ...style }}>
+      {/* a blocky moon up in the corner, and a soft glow behind her */}
+      <circle r={flying ? 70 : 58} fill={s.glow} opacity="0.12" />
+      <g transform="translate(38 -40)">
+        {moon}
+        <g transform="translate(-3 -3)">{moonHi}</g>
+        {[[-6, -4, 4], [2, 3, 3], [-2, 6, 2]].map(([x, y, w], k) => <rect key={k} x={x} y={y} width={w} height={w} fill="#e8c46a" />)}
+      </g>
+      {/* pixel stars blinking */}
+      {[[-56, -44], [52, -50], [-60, 20], [58, 14], [-34, -58], [36, 40], [-44, 46], [62, -18]].map(([x, y], k) => (
+        <g key={k} transform={`translate(${x} ${y})`} fill={k % 2 ? '#5ef2ff' : '#ffffff'}>
+          <animate attributeName="opacity" values="1;0.15;1;0.6" dur={`${1.4 + (k % 4) * 0.5}s`} begin={`${-k * 0.37}s`} calcMode="discrete" repeatCount="indefinite" />
+          <rect x="-1" y="-3" width="2" height="6" /><rect x="-3" y="-1" width="6" height="2" />
+        </g>
+      ))}
+      {/* coins popping out of the air with a score */}
+      {[[-40, 0], [44, 1.6], [-22, 3.1]].map(([x, d], k) => (
+        <g key={`c${k}`} opacity="0">
+          <animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;0.05;0.4;0.55;1" dur="4.8s" begin={`${d}s`} repeatCount="indefinite" calcMode="discrete" />
+          <g>
+            <animateTransform attributeName="transform" type="translate" values={`${x} 22;${x} 14;${x} 6;${x} -2;${x} -10;${x} -18;${x} -18`} keyTimes="0;0.08;0.16;0.24;0.32;0.4;1" calcMode="discrete" dur="4.8s" begin={`${d}s`} repeatCount="indefinite" />
+            <g>
+              <animateTransform attributeName="transform" type="scale" values="1 1;0.5 1;0.15 1;0.5 1" dur="0.48s" calcMode="discrete" repeatCount="indefinite" />
+              <rect x="-4" y="-6" width="8" height="12" fill="#c98a10" /><rect x="-6" y="-4" width="12" height="8" fill="#c98a10" />
+              <rect x="-4" y="-4" width="8" height="8" fill="#ffd84a" /><rect x="-1" y="-3" width="2" height="6" fill="#fff6c0" />
+            </g>
+            <text x="0" y="-10" textAnchor="middle" fontFamily="ui-monospace, Menlo, monospace" fontWeight="800" fontSize="8" fill="#ffe45e" stroke="#2a0a3a" strokeWidth="2" paintOrder="stroke">+100</text>
+          </g>
+        </g>
+      ))}
+      {/* Luna herself: two frames, bobbing a pixel at a time */}
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0 0;0 -4;0 -4;0 0" dur={flying ? '0.6s' : '1.6s'} calcMode="discrete" repeatCount="indefinite" />
+        <g transform="scale(1.15)">
+          <g><animate attributeName="opacity" values="1;0" dur={flap} calcMode="discrete" repeatCount="indefinite" />{A}</g>
+          <g opacity="0"><animate attributeName="opacity" values="0;1" dur={flap} calcMode="discrete" repeatCount="indefinite" />{B}</g>
+          {showing && <g opacity="0"><animate attributeName="opacity" values="0;1;0;1;0;1;0;0" keyTimes="0;0.1;0.16;0.22;0.28;0.34;0.4;1" dur={D} calcMode="discrete" fill="freeze" />{FA}</g>}
+        </g>
+      </g>
+      {showing && (
+        <>
+          <text x="0" y="-48" textAnchor="middle" fontFamily="ui-monospace, Menlo, monospace" fontWeight="900" fontSize="13" letterSpacing="1" fill="#ffe45e" stroke="#2a0a3a" strokeWidth="3" paintOrder="stroke" opacity="0">
+            <animate attributeName="opacity" values="0;1;0;1;0;1;1;0" keyTimes="0;0.38;0.46;0.54;0.62;0.7;0.9;1" dur={D} calcMode="discrete" fill="freeze" />LEVEL UP!
+          </text>
+          {Array.from({ length: 8 }, (_, k) => {
+            const a = (k / 8) * Math.PI * 2;
+            const steps = [0, 1, 2, 3, 4, 5].map((i) => `${(Math.cos(a) * (14 + i * 10)).toFixed(0)} ${(Math.sin(a) * (14 + i * 10)).toFixed(0)}`);
+            return (
+              <g key={`sp${k}`} opacity="0" fill={k % 2 ? '#5ef2ff' : '#ffe45e'}>
+                <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.4;0.7;0.71" dur={D} calcMode="discrete" fill="freeze" />
+                <animateTransform attributeName="transform" type="translate" values={`0 0;${steps.join(';')}`} keyTimes="0;0.4;0.46;0.52;0.58;0.64;0.7" dur={D} calcMode="discrete" fill="freeze" />
+                <rect x="-3" y="-3" width="6" height="6" />
+              </g>
+            );
+          })}
+          <g opacity="0">
+            <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.6;0.95;1" dur={D} calcMode="discrete" fill="freeze" />
+            <animateTransform attributeName="transform" type="translate" values="30 0;30 -6;32 -12;30 -18;28 -24;30 -30;30 -36" keyTimes="0;0.6;0.66;0.72;0.78;0.84;0.9" dur={D} calcMode="discrete" fill="freeze" />
+            {pixSpriteSmall(PIX_HEART, { o: '#2a0a3a', r: '#ff3a6a', w: '#ffffff' })}
+            <text x="0" y="-16" textAnchor="middle" fontFamily="ui-monospace, Menlo, monospace" fontWeight="900" fontSize="8" fill="#5ef2ff" stroke="#2a0a3a" strokeWidth="2" paintOrder="stroke">1UP</text>
+          </g>
+        </>
+      )}
+    </svg>
+  );
+}
+function pixSpriteSmall(rows: string[], pal: Record<string, string>, px = 2.4) {
+  const w = rows[0].length;
+  return rows.flatMap((row, r) => row.split('').map((ch, c) => (ch === '.' || !pal[ch] ? null : <rect key={`${r}-${c}`} x={(c - w / 2) * px} y={(r - rows.length / 2) * px} width={px} height={px} fill={pal[ch]} />)));
+}
+
+/* Synthwave Luna (level 50): Luna rebuilt as a neon wireframe for a 1987 night drive. Faceted wings drawn as a
+ * glowing low-poly mesh beat over a striped sunset sun, a grid floor rushes toward you, a chrome body, a visor
+ * with a shine running across it, neon shards drifting up. Her show: the sun swells, the mesh flares white,
+ * twin lasers sweep the floor from her visor and a ring of neon shards bursts out. */
+const SY_FORE: [number, number][] = [[0, -4], [-20, -30], [-46, -42], [-63, -32], [-57, -14], [-32, 0], [-4, 4]];
+const SY_HIND: [number, number][] = [[-2, 6], [-26, 9], [-47, 24], [-41, 39], [-25, 42], [-15, 55], [-8, 31], [-2, 12]];
+const syPath = (pts: [number, number][]) => `M${pts.map(([x, y]) => `${x} ${y}`).join(' L')} Z`;
+/** the inner mesh: a few edges inside each wing, joining its points to the body and to each other */
+const SY_MESH = 'M-20 -30 L-32 0 M-46 -42 L-32 0 M-46 -42 L-57 -14 M-20 -30 L-4 4 M-32 0 L-63 -32 M-26 9 L-41 39 M-47 24 L-8 31 M-26 9 L-8 31 M-25 42 L-8 31 M-41 39 L-15 55';
+
+function SynthLuna({ s, size = 120, beat = 0.55, style, className = '', idle = 0, flying }: P & { s: MothSkin }) {
+  const id = useId().replace(/:/g, '');
+  const sun = `s${id}`, cut = `c${id}`, neon = `n${id}`, chrome = `h${id}`, visor = `v${id}`, floor = `f${id}`, fade = `d${id}`, aura = `a${id}`, glass = `g${id}`;
+  const showing = idle > 0;
+  const D = '4.6s';
+  const wing = (
+    <>
+      <path d={syPath(SY_FORE)} fill={`url(#${glass})`} />
+      <path d={syPath(SY_HIND)} fill={`url(#${glass})`} />
+      <path d={`${syPath(SY_FORE)} ${syPath(SY_HIND)}`} fill="none" stroke={s.w1} strokeWidth="6" strokeLinejoin="round" opacity="0.22" />
+      <path d={SY_MESH} stroke={s.w2} strokeWidth="0.8" opacity="0.75" fill="none" />
+      <path d={`${syPath(SY_FORE)} ${syPath(SY_HIND)}`} fill="none" stroke={`url(#${neon})`} strokeWidth="2" strokeLinejoin="round" />
+      {[...SY_FORE, ...SY_HIND].filter((_, k) => k % 2 === 1).map(([x, y], k) => <circle key={k} cx={x} cy={y} r="1.5" fill="#ffffff" />)}
+      {/* the eye spots: neon triangles, breathing */}
+      <path d="M-40 -26 L-33 -14 L-47 -14 Z" fill="none" stroke={s.spot} strokeWidth="1.6" strokeLinejoin="round">
+        <animate attributeName="opacity" values="0.5;1;0.5" dur="1.8s" repeatCount="indefinite" />
+      </path>
+      <path d="M-27 22 L-22 31 L-32 31 Z" fill={s.spot} opacity="0.7" />
+      {showing && (
+        <path d={`${syPath(SY_FORE)} ${syPath(SY_HIND)} ${SY_MESH}`} fill="none" stroke="#ffffff" strokeWidth="2.4" strokeLinejoin="round" opacity="0">
+          <animate attributeName="opacity" values="0;0;1;0.2;1;0" keyTimes="0;0.3;0.38;0.48;0.56;0.8" dur={D} fill="freeze" />
+        </path>
+      )}
+    </>
+  );
+  return (
+    <svg key={idle} viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
+      <defs>
+        <radialGradient id={aura}><stop offset="0" stopColor={s.glow} stopOpacity="0.45" /><stop offset="0.6" stopColor="#8a2aff" stopOpacity="0.15" /><stop offset="1" stopColor={s.glow} stopOpacity="0" /></radialGradient>
+        <linearGradient id={sun} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff27a" /><stop offset="0.45" stopColor="#ff7a5e" /><stop offset="0.75" stopColor="#ff3fa8" /><stop offset="1" stopColor="#8a2aff" /></linearGradient>
+        <mask id={cut} maskUnits="userSpaceOnUse" x="-40" y="-50" width="80" height="80">
+          <rect x="-40" y="-50" width="80" height="80" fill="#fff" />
+          {[0, 1, 2, 3, 4, 5].map((k) => (
+            <rect key={k} x="-40" y={-14 + k * 6} width="80" height={1 + k * 0.7} fill="#000">
+              <animate attributeName="y" values={`${-14 + k * 6};${-20 + k * 6}`} dur="2.4s" repeatCount="indefinite" />
+            </rect>
+          ))}
+        </mask>
+        <linearGradient id={neon} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={s.w2} /><stop offset="0.55" stopColor={s.w1} /><stop offset="1" stopColor="#ffe45e" /></linearGradient>
+        <linearGradient id={glass} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#3a0a5a" stopOpacity="0.85" /><stop offset="1" stopColor="#0a0420" stopOpacity="0.65" /></linearGradient>
+        <linearGradient id={chrome} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#6a4ab0" /><stop offset="0.3" stopColor="#ffffff" /><stop offset="0.5" stopColor="#9ff4ff" /><stop offset="0.7" stopColor="#ff9ad8" /><stop offset="1" stopColor="#4a2a8a" /></linearGradient>
+        <linearGradient id={visor} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor={s.w1} /><stop offset="1" stopColor={s.w2} /></linearGradient>
+        <linearGradient id={fade} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset="0.25" stopColor="#fff" stopOpacity="1" /><stop offset="1" stopColor="#fff" stopOpacity="0.2" /></linearGradient>
+        <mask id={floor} maskUnits="userSpaceOnUse" x="-70" y="18" width="140" height="44"><rect x="-70" y="18" width="140" height="44" fill={`url(#${fade})`} /></mask>
+      </defs>
+      <circle r={flying ? 78 : 66} fill={`url(#${aura})`} style={{ transition: 'r 0.6s' }} />
+      {/* the sunset sun, its stripes drifting up */}
+      <g mask={`url(#${cut})`}>
+        <circle cx="0" cy="-12" r="30" fill={`url(#${sun})`}>
+          {showing && <animate attributeName="r" values="30;30;38;34;30" keyTimes="0;0.3;0.42;0.7;1" dur={D} fill="freeze" />}
+        </circle>
+      </g>
+      {/* the grid floor rushing toward you */}
+      <g mask={`url(#${floor})`} stroke="#ff3fd0" strokeWidth="0.8">
+        <line x1="-70" y1="18" x2="70" y2="18" stroke={s.w2} strokeWidth="1.2" />
+        {Array.from({ length: 13 }, (_, k) => <line key={k} x1={(k - 6) * 5} y1="18" x2={(k - 6) * 26} y2="62" />)}
+        {[0, 1, 2, 3, 4].map((k) => (
+          <line key={`h${k}`} x1="-70" x2="70" y1="18" y2="18">
+            <animate attributeName="y1" values="18;62" dur={flying ? '1s' : '2.2s'} begin={`${-k * (flying ? 0.2 : 0.44)}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines="0.55 0 1 1" />
+            <animate attributeName="y2" values="18;62" dur={flying ? '1s' : '2.2s'} begin={`${-k * (flying ? 0.2 : 0.44)}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines="0.55 0 1 1" />
+          </line>
+        ))}
+      </g>
+      {/* neon shards drifting up */}
+      {Array.from({ length: 7 }, (_, k) => (
+        <path key={k} d="M0 -2.4 L2 1.4 L-2 1.4 Z" fill="none" stroke={k % 2 ? s.w2 : s.w1} strokeWidth="0.8" transform={`translate(${-54 + k * 18} 0)`}>
+          <animateTransform attributeName="transform" type="translate" values={`${-54 + k * 18} 40;${-48 + k * 18} -56`} dur={`${5 + (k % 3)}s`} begin={`${-k * 0.9}s`} repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0;1;0" dur={`${5 + (k % 3)}s`} begin={`${-k * 0.9}s`} repeatCount="indefinite" />
+        </path>
+      ))}
+      {/* the twin lasers from her visor */}
+      {showing && [-1, 1].map((d) => (
+        <path key={d} d={`M${d * 3} -20 L${d * 30} 60`} stroke={d < 0 ? s.w2 : s.w1} strokeWidth="1.6" opacity="0">
+          <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.4;0.44;0.7;0.76" dur={D} fill="freeze" />
+          <animate attributeName="d" values={`M${d * 3} -20 L${d * 4} 60;M${d * 3} -20 L${d * 4} 60;M${d * 3} -20 L${d * 60} 60;M${d * 3} -20 L${d * 4} 60`} keyTimes="0;0.42;0.58;0.74" dur={D} fill="freeze" />
+        </path>
+      ))}
+      <Wings beat={beat}>{wing}</Wings>
+      {/* the chrome body */}
+      <g>
+        <path d="M0 -14 L4 -8 L4.6 6 L3 22 L0 30 L-3 22 L-4.6 6 L-4 -8 Z" fill={`url(#${chrome})`} stroke="#1a0838" strokeWidth="0.8" />
+        {[0, 7, 14, 20].map((y) => <line key={y} x1="-4" y1={y} x2="4" y2={y} stroke="#3a1a6a" strokeWidth="0.7" />)}
+        {/* antennae, neon tips */}
+        <path d="M-1.6 -14 L-10 -30 L-14 -31 M1.6 -14 L10 -30 L14 -31" stroke={`url(#${visor})`} strokeWidth="1.2" fill="none" strokeLinecap="round" />
+        {[-14, 14].map((x) => <circle key={x} cx={x} cy="-31" r="2" fill={x < 0 ? s.w2 : s.w1}><animate attributeName="r" values="1.6;2.6;1.6" dur="1.4s" begin={x < 0 ? '0s' : '0.7s'} repeatCount="indefinite" /></circle>)}
+        {/* the visor and the shine running across it */}
+        <rect x="-6.4" y="-12.6" width="12.8" height="4.2" rx="1.6" fill={`url(#${visor})`} stroke="#1a0838" strokeWidth="0.6" />
+        <rect x="-6" y="-12" width="2.4" height="3" fill="#ffffff" opacity="0.85">
+          <animate attributeName="x" values="-6;3.6;3.6" keyTimes="0;0.35;1" dur="2.6s" repeatCount="indefinite" />
+        </rect>
+      </g>
+      {/* her show: a ring of shards bursting out */}
+      {showing && Array.from({ length: 12 }, (_, k) => {
+        const a = (k / 12) * 360;
+        return (
+          <g key={`b${k}`} transform={`rotate(${a})`} opacity="0">
+            <animate attributeName="opacity" values="0;0;1;0" keyTimes="0;0.52;0.56;0.9" dur={D} fill="freeze" />
+            <path d="M0 -2.6 L2.2 1.6 L-2.2 1.6 Z" fill={k % 2 ? s.w1 : s.w2}>
+              <animateTransform attributeName="transform" type="translate" values="0 -10;0 -10;0 -66" keyTimes="0;0.52;0.9" dur={D} fill="freeze" />
+            </path>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
 
 /** Crescent Luna (Ramadan Nights): Luna is the new moon itself, a sleeping golden crescent that rocks like a cradle.
  *  A brass fanous hangs from her upper horn into the curve of the moon and a little woven ketupat swings from the

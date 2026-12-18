@@ -235,7 +235,66 @@ const HeistHero = (a: string, b: string) => (
   </>
 );
 
+/* the Sovereign frames of Moon's Battle Pass II: Arcade 1987, a neon game centre after dark */
+const JoystickG = (c: string) => (
+  <g>
+    <path d="M-9 5 L-7 2 H7 L9 5 V8 H-9 Z" fill={c} opacity="0.55" />
+    <ellipse cy="2" rx="4" ry="1.4" fill={c} />
+    <path d="M0 2 V-5" stroke={c} strokeWidth="1.4" strokeLinecap="round" />
+    <circle cy="-6.6" r="2.8" fill={c} />
+    <circle cx="-0.9" cy="-7.5" r="0.8" fill="#fff" opacity="0.8" />
+    <circle cx="5" cy="3" r="1.2" fill="#fff" opacity="0.8" />
+  </g>
+);
+const ShipG = (c: string) => (
+  <g fill={c}>
+    {[[0, -9, 2, 4], [-2, -5, 6, 4], [-6, -1, 14, 4], [-8, 3, 4, 4], [6, 3, 4, 4], [-2, 3, 6, 2]].map(([x, y, w, h], k) => <rect key={k} x={x - 1} y={y} width={w} height={h} />)}
+    <rect x="-3" y="7" width="2" height="2" opacity="0.6" /><rect x="1" y="7" width="2" height="2" opacity="0.6" />
+  </g>
+);
+/* a striped sunset over a neon grid floor, pixel moths hanging in the sky */
+const ArcadeHero = (a: string, b: string) => (
+  <>
+    <svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMax slice" className="absolute inset-x-0 bottom-0 h-[60%] w-full" style={{ opacity: 0.3 }} aria-hidden>
+      <defs>
+        <linearGradient id="pt-arc-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe45e" /><stop offset="0.6" stopColor={a} /><stop offset="1" stopColor="#6a1aff" /></linearGradient>
+      </defs>
+      <circle cx="200" cy="120" r="80" fill="url(#pt-arc-sun)" />
+      {[0, 1, 2, 3, 4, 5].map((k) => <rect key={k} x="110" y={84 + k * 7} width="180" height={1.6 + k * 0.9} fill="#0a0418" />)}
+      <rect x="0" y="120" width="400" height="100" fill="#0a0418" />
+      <g stroke={a} strokeWidth="1.2">
+        {Array.from({ length: 21 }, (_, k) => <line key={k} x1={200 + (k - 10) * 8} y1="120" x2={200 + (k - 10) * 60} y2="220" />)}
+        {[124, 130, 140, 154, 174, 200].map((y) => <line key={y} x1="0" x2="400" y1={y} y2={y} />)}
+      </g>
+      <line x1="0" x2="400" y1="120" y2="120" stroke={b} strokeWidth="2" />
+    </svg>
+    <div className="pt-drift absolute left-[8%] top-[10%] flex gap-6 opacity-25">
+      {[0, 1, 2, 3].map((k) => (
+        <svg key={k} viewBox="0 0 7 6" width="34" height="29" shapeRendering="crispEdges" aria-hidden>
+          <path d="M0 0h1v1H0zM6 0h1v1H6zM1 1h1v1H1zM5 1h1v1H5zM0 2h7v2H0zM1 4h1v1H1zM3 4h1v1H3zM5 4h1v1H5zM2 5h1v1H2zM4 5h1v1H4z" fill={k % 2 ? b : a} />
+        </svg>
+      ))}
+    </div>
+    <div className="absolute inset-0" style={{ background: 'repeating-linear-gradient(0deg, rgba(0,0,0,0.18) 0 1px, transparent 1px 4px)', opacity: 0.5 }} />
+  </>
+);
+
 export const THEMES: Record<string, Theme> = {
+  'bp2-player': {
+    id: 'bp2-player', a: '#5ef2ff', b: '#ff3fd0', deep: '#0a0620', glyph: ShipG, fx: 'stars', floor: 6,
+    pattern: (a, b) => `radial-gradient(circle, ${a}66 1px, transparent 1.6px) 0 0 / 22px 22px, linear-gradient(90deg, ${b}14 1px, transparent 1px) 0 0 / 44px 100%, radial-gradient(60% 50% at 100% 0%, ${b}26, transparent 70%)`,
+    hero: (a, b) => ArcadeHero(b, a)
+  },
+  'bp2-cab': {
+    id: 'bp2-cab', a: '#ff3fd0', b: '#5ef2ff', deep: '#12052a', glyph: JoystickG, fx: 'confetti', floor: 6,
+    pattern: (a, b) => `linear-gradient(${a}18 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, ${b}18 1px, transparent 1px) 0 0 / 24px 24px, radial-gradient(70% 50% at 50% 100%, ${a}22, transparent 70%)`,
+    hero: (a, b) => ArcadeHero(a, b)
+  },
+  'bp2-cab2': {
+    id: 'bp2-cab2', a: '#ffd84a', b: '#ff4a3a', deep: '#140c04', glyph: JoystickG, fx: 'embers', floor: 6,
+    pattern: (a, b) => `linear-gradient(${a}18 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, ${a}14 1px, transparent 1px) 0 0 / 24px 24px, radial-gradient(70% 50% at 50% 100%, ${b}22, transparent 70%)`,
+    hero: (a, b) => ArcadeHero(a, b)
+  },
   'bp1-crown': {
     id: 'bp1-crown', a: '#f2cf7e', b: '#9fd8ff', deep: '#0b0814', glyph: CrownG, fx: 'embers', floor: 6,
     pattern: (a) => `repeating-linear-gradient(35deg, transparent 0 22px, #ff2a4a1f 22px 23px), repeating-linear-gradient(-35deg, transparent 0 30px, #ff2a4a17 30px 31px), linear-gradient(90deg, ${a}10 1px, transparent 1px) 0 0 / 44px 100%`,

@@ -17,6 +17,23 @@ export function DocFx({ fx, accent, dense = 1, art }: { fx?: DocFxKind; accent: 
   const calm = useCalm();
   return <>{!calm && <DocFxLayer fx={fx} accent={accent} dense={dense} />}<DocArt art={art} still={calm} /></>;
 }
+/** Arcade 1987 sprite sheet: a little pixel moth, listed in the order it is drawn, row by row. */
+const SPRITE_ROWS = ['pp.....pp', 'ppp.c.ppp', 'pppcycppp', '.ppwcwpp.', '..pcccp..', '.pp.c.pp.', 'pp..c..pp'];
+const SPRITE_PAL: Record<string, string> = { p: '#ff5ea8', c: '#5ef2ff', y: '#ffe45e', w: '#ffffff' };
+const SPRITE_CELLS: [number, number, string][] = SPRITE_ROWS.flatMap((row, y) => [...row].flatMap((ch, x) => (SPRITE_PAL[ch] ? [[x, y, SPRITE_PAL[ch]] as [number, number, string]] : [])));
+const SPRITE_CURSOR_TIMES = SPRITE_CELLS.map((_, k) => (k === 0 ? '0' : ((k + 1) / (SPRITE_CELLS.length + 6)).toFixed(3))).join(';');
+/** The prize-ticket counter climbing on the Arcade 1987 case file, a step every few seconds. */
+function TicketCount() {
+  return (
+    <svg viewBox="0 0 30 10" className="inline-block h-[10px] w-[30px] align-[-1px]" aria-hidden>
+      {['00120', '00250', '00375', '00500', '01000'].map((v, k) => (
+        <text key={v} x="0" y="8.5" fontFamily="ui-monospace, Menlo, monospace" fontWeight="900" fontSize="9" fill="#ffe45e" opacity={k === 0 ? 1 : 0}>
+          <animate attributeName="opacity" values={[0, 1, 2, 3, 4].map((j) => (j === k ? 1 : 0)).join(';')} dur="8s" repeatCount="indefinite" calcMode="discrete" />{v}
+        </text>
+      ))}
+    </svg>
+  );
+}
 function DocFxLayer({ fx, accent, dense = 1 }: { fx?: DocFxKind; accent: string; dense?: number }) {
   if (!fx) return null;
   if (fx === 'sheen' || fx === 'snow' || fx === 'pulse' || fx === 'stars') return <SkinFx fx={fx} color={accent} />;
@@ -199,6 +216,95 @@ function DocFxLayer({ fx, accent, dense = 1 }: { fx?: DocFxKind; accent: string;
       {[[10, 30], [88, 46], [20, 76], [70, 18]].map(([x, y], k) => (
         <span key={k} className="ds-fall absolute top-0 h-[3px] w-[3px] rounded-full" style={{ left: `${x}%`, background: '#8a6a3a', opacity: 0.35, animationDuration: `${12 + k * 3}s`, animationDelay: `${-(y / 10)}s` }} />
       ))}
+    </span>
+  );
+  if (fx === 'cartridge') return (
+    <span className={box}>
+      {/* Arcade 1987: the dossier is a game cartridge. Grip ridges across the top, gold contacts along the foot, an
+       *  arrow saying which way it goes in, and a save slot in the corner: the bar fills, SAVING blinks, SAVED. */}
+      <span className="ds-sheen absolute inset-0" style={{ background: 'linear-gradient(105deg, transparent 38%, rgba(255,255,255,0.18) 50%, transparent 62%)', animationDuration: '7s' }} />
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>
+        {Array.from({ length: 6 }, (_, k) => <rect key={k} x="18" y={2 + k * 1.6} width="64" height="0.7" fill="#000" opacity="0.35" />)}
+        <path d="M0 0 H100 V3 L96 6 H4 L0 3 Z" fill="#000" opacity="0.18" />
+        {Array.from({ length: 14 }, (_, k) => <rect key={`p${k}`} x={9 + k * 6} y="95" width="3.6" height="5" fill="#e8c46a" stroke="#8a6a1a" strokeWidth="0.2" />)}
+      </svg>
+      <svg viewBox="0 0 60 26" className="absolute bottom-[8%] left-[4%] w-[38%] max-w-[180px]" aria-hidden>
+        <rect x="0.5" y="0.5" width="59" height="25" rx="2" fill="#12052a" stroke={accent} strokeWidth="1" />
+        <text x="4" y="8" fontFamily="ui-monospace, Menlo, monospace" fontWeight="900" fontSize="5.4" fill="#5ef2ff">SAVE 01</text>
+        <rect x="4" y="11" width="52" height="5" fill="#2a0a4a" />
+        <rect x="4" y="11" width="0" height="5" fill={accent}>
+          <animate attributeName="width" values="0;52;52;0" keyTimes="0;0.6;0.95;1" dur="5s" repeatCount="indefinite" />
+        </rect>
+        <text x="4" y="23" fontFamily="ui-monospace, Menlo, monospace" fontWeight="900" fontSize="4.6" fill="#ffe45e">
+          <animate attributeName="opacity" values="1;0;1;0;1;1" keyTimes="0;0.15;0.3;0.45;0.6;1" dur="5s" repeatCount="indefinite" calcMode="discrete" />SAVING...
+        </text>
+        <text x="4" y="23" fontFamily="ui-monospace, Menlo, monospace" fontWeight="900" fontSize="4.6" fill="#46f08a" opacity="0">
+          <animate attributeName="opacity" values="0;1;0" keyTimes="0;0.62;0.95" dur="5s" repeatCount="indefinite" calcMode="discrete" />SAVED ✓
+        </text>
+      </svg>
+      <svg viewBox="0 0 14 30" className="absolute right-[3%] top-[34%] w-[7%] max-w-[30px]" aria-hidden>
+        <path d="M7 0 L13 8 H9 V20 H5 V8 H1 Z" fill={accent}>
+          <animateTransform attributeName="transform" type="translate" values="0 0;0 -2;0 0" dur="1.4s" repeatCount="indefinite" />
+        </path>
+        <path d="M2 24 h2v2h-2z M5 24 h4v2h-4z M10 24 h2v2h-2z M3 27 h8v2h-8z" fill="#5ef2ff" />
+      </svg>
+    </span>
+  );
+  if (fx === 'tickets') return (
+    <span className={box}>
+      {/* Arcade 1987: the case file of a prize counter. A ribbon of tickets feeds out down the right side, the count
+       *  climbs in the corner, a stack of tokens sits at the top and one hops now and then. */}
+      <svg viewBox="0 0 100 100" preserveAspectRatio="xMaxYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
+        <defs><clipPath id="tk-strip"><rect x="84" y="0" width="14" height="100" /></clipPath></defs>
+        <g clipPath="url(#tk-strip)">
+          <g>
+            <animateTransform attributeName="transform" type="translate" values="0 -12;0 0" dur="1.6s" repeatCount="indefinite" />
+            {Array.from({ length: 10 }, (_, k) => (
+              <g key={k} transform={`translate(0 ${k * 12})`}>
+                <rect x="86" y="0" width="10" height="11.4" fill={accent} />
+                <circle cx="86" cy="5.7" r="1.4" fill="#fff0f6" /><circle cx="96" cy="5.7" r="1.4" fill="#fff0f6" />
+                <path d="M91 3 L91.7 5 L93.6 5 L92 6.2 L92.6 8.2 L91 7 L89.4 8.2 L90 6.2 L88.4 5 L90.3 5 Z" fill="#ffe45e" />
+                <line x1="86" y1="11.7" x2="96" y2="11.7" stroke="#fff0f6" strokeWidth="0.5" strokeDasharray="0.8 0.8" />
+              </g>
+            ))}
+          </g>
+        </g>
+        <rect x="83" y="0" width="16" height="3" fill="#3a0a2a" />
+      </svg>
+      <svg viewBox="0 0 40 30" className="absolute left-[4%] top-[4%] w-[16%] max-w-[70px]" aria-hidden>
+        {[0, 1, 2].map((k) => <ellipse key={k} cx="16" cy={24 - k * 4} rx="10" ry="3.4" fill="#ffd84a" stroke="#9a6a10" strokeWidth="0.8" />)}
+        <g>
+          <animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 -8;0 0" keyTimes="0;0.7;0.82;1" dur="3s" repeatCount="indefinite" />
+          <ellipse cx="16" cy="12" rx="10" ry="3.4" fill="#ffe98a" stroke="#9a6a10" strokeWidth="0.8" />
+          <text x="16" y="13.6" textAnchor="middle" fontFamily="ui-monospace, Menlo, monospace" fontWeight="900" fontSize="4" fill="#9a6a10">1987</text>
+        </g>
+      </svg>
+      <span className="absolute right-[18%] top-[3%] rounded px-1.5 py-0.5 font-mono text-[10px] font-black leading-none" style={{ background: '#3a0a2a', color: '#ffe45e' }}>
+        🎟 <TicketCount />
+      </span>
+    </span>
+  );
+  if (fx === 'sprite') return (
+    <span className={box}>
+      {/* Arcade 1987: a sprite sheet on graph paper. In the corner a little pixel moth is drawn cell by cell, row by
+       *  row, the cursor moving along; the palette at the foot picks its colours in turn. */}
+      <svg viewBox="0 0 40 34" className="absolute right-[4%] top-[4%] w-[30%] max-w-[150px]" shapeRendering="crispEdges" aria-hidden>
+        <rect x="0.5" y="0.5" width="39" height="33" fill="none" stroke={accent} strokeWidth="0.6" strokeDasharray="1.4 1" />
+        {SPRITE_CELLS.map(([x, y, c], k) => (
+          <rect key={k} x={3.8 + x * 3.6} y={4.4 + y * 3.6} width="3.6" height="3.6" fill={c} opacity="0">
+            <animate attributeName="opacity" values="0;1;1;0" keyTimes={`0;${((k + 1) / (SPRITE_CELLS.length + 6)).toFixed(3)};0.94;1`} dur="9s" repeatCount="indefinite" calcMode="discrete" />
+          </rect>
+        ))}
+        <path d="M0 0 L0 6 L1.6 4.4 L3 7 L4 6.4 L2.8 4 L5 4 Z" fill="#ffffff" stroke="#1a1a3a" strokeWidth="0.5">
+          <animateTransform attributeName="transform" type="translate" values={SPRITE_CELLS.map(([x, y]) => `${5.6 + x * 3.6} ${6.2 + y * 3.6}`).join(';')} keyTimes={SPRITE_CURSOR_TIMES} dur="9s" repeatCount="indefinite" calcMode="discrete" />
+        </path>
+      </svg>
+      <svg viewBox="0 0 54 12" className="absolute bottom-[4%] left-[4%] w-[30%] max-w-[150px]" shapeRendering="crispEdges" aria-hidden>
+        {['#ff5ea8', '#5ef2ff', '#ffe45e', '#5a1a8a', '#ffffff'].map((c, k) => <rect key={k} x={1 + k * 10.4} y="2" width="8" height="8" fill={c} stroke="#1a1a3a" strokeWidth="0.5" />)}
+        <rect x="0" y="1" width="10" height="10" fill="none" stroke={accent} strokeWidth="1">
+          <animate attributeName="x" values="0;10.4;20.8;31.2;41.6" dur="5s" repeatCount="indefinite" calcMode="discrete" />
+        </rect>
+      </svg>
     </span>
   );
   if (fx === 'lantern') return (

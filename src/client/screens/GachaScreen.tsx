@@ -32,7 +32,7 @@ import { saverLevel, useLite, useCalm, useSaverLevel } from '../lib/motion';
 import { MOON_SHOP, MOON_PACKS, buyMoon, packBonus, packFirst, DAILY_MS, msClaimedToday, claimDailyMs, WEEK_PACK_COST, WEEK_PACK_DAYS, weekPackDay, weekPackReady, buyWeekPack, claimWeekPack } from '../lib/shop';
 import type { MoonItem, MoonPack } from '../lib/shop';
 import { MoonstoneIcon } from '../components/Moonstone';
-import { FREE_TRACK, PREMIUM_TRACK, PASS_ITEMS, PASS_NAME, PASS_DAYS, PASS_STARTS, PASS_ENDS, PASS_LEVELS, LEVEL_XP, LEVEL_PRICE, PREMIUM_PRICE, PREMIUM_PLUS_PRICE, PLUS_LEVELS, XP_GAME, XP_WIN, TASKS, PERIODS, passState, passLevel, passOpen, claimWaiting, claimLevel, claimAll, buyPremium, buyLevel, trackTotal, checkedIn, passCheckIn, passTrack, taskState, claimTask, claimTasks, tasksReady, periodEnds, shopStart, doubleXpOn, doubleXpSoon, passUpgrade } from '../lib/pass';
+import { FREE_TRACK, PREMIUM_TRACK, PASS_ITEMS, PASS_NAME, PASS_DAYS, PASS_STARTS, PASS_ENDS, PASS_LEVELS, LEVEL_XP, LEVEL_PRICE, PREMIUM_PRICE, PREMIUM_PLUS_PRICE, PLUS_LEVELS, XP_GAME, XP_WIN, TASKS, PERIODS, passState, passLevel, passOpen, claimWaiting, claimLevel, claimAll, buyPremium, buyLevel, trackTotal, checkedIn, passCheckIn, passTrack, taskState, claimTask, claimTasks, tasksReady, periodEnds, shopStart, doubleXpOn, doubleXpSoon, passUpgrade, SEASON, passCarry, clearCarry } from '../lib/pass';
 import type { PassTask, Period, Metric } from '../lib/pass';
 import type { PassReward as PassRewardT, Track } from '../lib/pass';
 import { starLegendaries, starMythicals, starLeft, buyStar, copyState, tradesLeft, tradeForGame, boosts, buyBoost, todaysDeals, dealBought, buyDeal, WHEEL, spunToday, spin, dayEnds, weekEnds, starRound, STAR_LEG_PRICE, STAR_LEG_LIMIT, STAR_MYTH_PRICE, STAR_MYTH_LIMIT, STAR_MYTHS, TRADE_LIMIT, XP_CARD_PRICE, COIN_CARD_PRICE, BOOST_GAMES } from '../lib/shop';
@@ -955,7 +955,7 @@ function PassReward({ r, size = 40 }: { r: PassRewardT; size?: number }) {
 }
 const isSovereign = (r: PassRewardT) => !!r.item && itemById(r.item)?.rarity === 'sovereign';
 /** the reward claim scene: one per pass screen */
-const PASS_FX_WORDS = () => ({ tap: t('tap to continue'), got: t('Loot secured'), sovereign: 'Sovereign', finale: t('The heist is done'), finaleSub: t('the vault is open'), level: (n: number) => t('Level {n}', { n }) });
+const PASS_FX_WORDS = () => ({ tap: t('tap to continue'), got: t(SEASON.words.got), sovereign: 'Sovereign', finale: t(SEASON.words.finale), finaleSub: t(SEASON.words.finaleSub), level: (n: number) => t('Level {n}', { n }) });
 function passFxSound(k: 'loot' | 'sovereign' | 'finale') { if (k === 'loot') sfx.reveal(); else sfx.wishFanfare(k === 'finale' ? 4 : 3); }
 /** the words under a reward: the item's name, or the amounts */
 function passLabel(r: PassRewardT) {
@@ -1084,7 +1084,7 @@ function PassSteps({ onTasks, onRewards }: { onTasks: () => void; onRewards: () 
 /** What Premium holds: the Sovereign skins in their light, and the two ways to buy it. */
 function PremiumOffer({ onBuy }: { onBuy: (plus: boolean) => void }) {
   const tot = trackTotal(PREMIUM_TRACK);
-  const show = ['bp1-tide', 'bp1-crown', 'moth-bp1b', 'bp1-crown2'];
+  const show = SEASON.show;
   return (
     <div data-pass-offer className="relative overflow-hidden rounded-[18px] p-4 sm:p-5" style={{ boxShadow: '0 0 40px rgba(242,207,126,0.18)' }}>
       <GiltEdge radius={18} width={2} />
@@ -1110,11 +1110,50 @@ function PremiumOffer({ onBuy }: { onBuy: (plus: boolean) => void }) {
   );
 }
 
+/** Arcade 1987: behind the pass card, a neon game centre after dark: a striped sunset, a grid floor running
+ *  toward it, pixel stars blinking, and a scanline wash like an old screen. */
+function ArcadeHeroBack() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" style={{ background: 'linear-gradient(180deg, #12052a, #2a0a3a 55%, #0a0418)' }}>
+      <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 h-full w-full">
+        <defs>
+          <linearGradient id="ah-sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe45e" /><stop offset="0.5" stopColor="#ff5ea8" /><stop offset="1" stopColor="#8a2aff" /></linearGradient>
+          <clipPath id="ah-cut"><rect x="0" y="0" width="400" height="128" /></clipPath>
+        </defs>
+        <g clipPath="url(#ah-cut)" opacity="0.75">
+          <circle cx="300" cy="128" r="58" fill="url(#ah-sun)" />
+          {[0, 1, 2, 3, 4].map((k) => <rect key={k} x="230" y={92 + k * 8} width="140" height={1.5 + k * 0.9} fill="#2a0a3a" />)}
+        </g>
+        <rect x="0" y="128" width="400" height="72" fill="#14052a" />
+        <g stroke="#ff3fd0" strokeWidth="1" opacity="0.55">
+          {Array.from({ length: 17 }, (_, k) => <line key={k} x1={300 + (k - 8) * 6} y1="128" x2={300 + (k - 8) * 70} y2="200" />)}
+          {[0, 1, 2, 3, 4, 5].map((k) => (
+            <line key={`h${k}`} x1="0" x2="400" y1="130" y2="130">
+              <animate attributeName="y1" values="129;200" dur="3s" begin={`${-k * 0.5}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines="0.5 0 1 1" />
+              <animate attributeName="y2" values="129;200" dur="3s" begin={`${-k * 0.5}s`} repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines="0.5 0 1 1" />
+            </line>
+          ))}
+        </g>
+        <line x1="0" y1="128" x2="400" y2="128" stroke="#5ef2ff" strokeWidth="1.4" opacity="0.8" />
+        {Array.from({ length: 22 }, (_, k) => (
+          <rect key={`s${k}`} x={(k * 53) % 400} y={(k * 31) % 110} width="3" height="3" fill={k % 3 ? '#ffffff' : '#5ef2ff'}>
+            <animate attributeName="opacity" values="0.2;1;0.2" dur={`${1.6 + (k % 5) * 0.4}s`} begin={`${-k * 0.3}s`} repeatCount="indefinite" calcMode="discrete" />
+          </rect>
+        ))}
+      </svg>
+      <div className="absolute inset-0" style={{ background: 'repeating-linear-gradient(0deg, rgba(0,0,0,0.22) 0 1px, transparent 1px 3px)' }} />
+      <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, rgba(10,4,24,0.92) 0%, rgba(10,4,24,0.55) 55%, transparent 100%)' }} />
+    </div>
+  );
+}
+
 function BattlePass() {
   usePrefs();
   useEffect(() => passUpgrade(), []);
   const s = passState();
   const w = wallet();
+  const carry = passCarry();
+  const arcade = SEASON.id === 'moon2';
   const { level, into, need, bonusEarned } = passLevel(s.xp);
   const open = passOpen();
   const waiting = claimWaiting();
@@ -1150,16 +1189,23 @@ function BattlePass() {
   );
   return (
     <div data-battle-pass className="mt-3 flex flex-col gap-3">
+      {carry && (
+        <div data-pass-carry className="flex items-center gap-3 rounded-[14px] px-4 py-3 text-[13px] text-white/80" style={{ background: 'rgba(232,194,122,0.1)', boxShadow: 'inset 0 0 0 1px rgba(232,194,122,0.4)' }}>
+          <span className="min-w-0 flex-1">{t('{name} has closed. The {n} rewards you had not claimed are in your collection now.', { name: carry.name, n: carry.n })}</span>
+          <button type="button" onClick={() => { sfx.select(); clearCarry(); }} className="shrink-0 rounded-full px-3 py-1.5 text-[12px] font-bold" style={{ background: GOLD, color: '#1c1408' }}>OK</button>
+        </div>
+      )}
       <PassRewardHost<PassRewardT> art={(r, size) => <PassReward r={r} size={size} />} label={passLabel} words={PASS_FX_WORDS()} onSound={passFxSound} />
-      <AnimatePresence>{party !== null && <SovereignCelebration plus={party} hero={<Preview frame={itemById('bp1-tide')} size={150} />} title={party ? 'Premium+' : 'Premium'} sub={t('Sovereign unlocked')} tapText={t('tap to continue')} onDone={() => setParty(null)} />}</AnimatePresence>
+      <AnimatePresence>{party !== null && <SovereignCelebration plus={party} hero={<Preview frame={itemById(SEASON.vault)} size={150} />} title={party ? 'Premium+' : 'Premium'} sub={t('Sovereign unlocked')} tapText={t('tap to continue')} onDone={() => setParty(null)} />}</AnimatePresence>
       {/* the hero: on Premium it turns to gold */}
       <div className={`relative overflow-hidden rounded-[18px] p-4 sm:p-5 ${s.premium ? '' : 'border'}`} style={{ borderColor: 'rgba(159,216,255,0.22)', background: s.premium ? undefined : 'radial-gradient(55% 80% at 88% 20%, rgba(159,216,255,0.2), transparent 70%), radial-gradient(40% 60% at 10% 100%, rgba(232,194,122,0.1), transparent 70%), linear-gradient(160deg, #141a30, #0e0d12 70%)', boxShadow: s.premium ? '0 0 36px rgba(242,207,126,0.25)' : undefined }}>
+        {arcade && <ArcadeHeroBack />}
         {s.premium && <><GiltEdge radius={18} width={2} /><div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(55% 80% at 88% 20%, rgba(255,242,196,0.22), transparent 70%), radial-gradient(40% 60% at 10% 100%, rgba(159,216,255,0.14), transparent 70%)' }} /></>}
-        {Array.from({ length: 18 }, (_, k) => <span key={k} className="pointer-events-none absolute h-[2px] w-[2px] rounded-full bg-white" style={{ left: `${(k * 41) % 100}%`, top: `${(k * 29) % 100}%`, opacity: 0.15 + ((k * 7) % 10) / 30 }} />)}
+        {!arcade && Array.from({ length: 18 }, (_, k) => <span key={k} className="pointer-events-none absolute h-[2px] w-[2px] rounded-full bg-white" style={{ left: `${(k * 41) % 100}%`, top: `${(k * 29) % 100}%`, opacity: 0.15 + ((k * 7) % 10) / 30 }} />)}
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
-          <span className="mx-auto shrink-0 p-3 sm:mx-0"><Preview frame={itemById('bp1-crown')} size={104} /></span>
+          <span className="mx-auto shrink-0 p-3 sm:mx-0"><Preview frame={itemById(SEASON.hero)} size={104} /></span>
           <div className="min-w-0 flex-1 text-center sm:text-left">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: ICE }}>{t('Moon Heist')} · {PASS_DAYS} {t('days')}</div>
+            <div className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: arcade ? '#5ef2ff' : ICE, fontFamily: arcade ? 'ui-monospace, Menlo, monospace' : undefined, letterSpacing: arcade ? '0.22em' : undefined }}>{t(SEASON.theme)} · {PASS_DAYS} {t('days')}</div>
             <div className="text-[22px] font-bold leading-tight tracking-tight text-white sm:text-[28px]" style={{ fontFamily: IOS.display }}>{PASS_NAME}</div>
             <div className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[12px] text-white/55 sm:justify-start sm:text-[13px]">
               {open ? <span className="flex items-center gap-1.5 font-semibold tabular-nums" style={{ color: GOLD }}>{t('Ends in')} <EndsIn end={PASS_ENDS} /></span> : <span style={{ color: GOLD }}>{t(Date.now() < PASS_STARTS ? 'Not open yet' : 'Ended: claim what you earned')}</span>}
@@ -1344,7 +1390,7 @@ function ShopMall() {
     onBuy: () => after(claimWeekPack(), () => { sfx.coin(); toast(t('+1 Enhanced Fate, +100 shards'), 'success'); }, 'ms')
   };
   const pw = claimWaiting(), pl = passLevel().level;
-  const passItem: MallItem = { key: 'pass', name: PASS_NAME, art: <Preview frame={itemById('bp1-crown')} size={70} />, tone: 'ice', badge: pw > 0 ? t('{n} to claim', { n: pw }) : t('New'), sub: `Lv ${pl} / ${PASS_LEVELS} · ${t('Moon Heist')}`, price: <>{t('Open')} ›</>, onBuy: () => { sfx.click(); setCat('pass'); setSub(0); } };
+  const passItem: MallItem = { key: 'pass', name: PASS_NAME, art: <Preview frame={itemById(SEASON.hero)} size={70} />, tone: 'ice', badge: pw > 0 ? t('{n} to claim', { n: pw }) : t('New'), sub: `Lv ${pl} / ${PASS_LEVELS} · ${t(SEASON.theme)}`, price: <>{t('Open')} ›</>, onBuy: () => { sfx.click(); setCat('pass'); setSub(0); } };
   const deals = todaysDeals();
   const legs = starLegendaries();
   const round = starRound();

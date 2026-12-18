@@ -29,7 +29,7 @@ export interface FrameDef {
   /** a small ornament on top (emoji or text) */
   crown?: string;
   /** Mythicals are drawn as full illustrations instead of a ring */
-  art?: 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles' | 'sun' | 'xcane' | 'xdeer' | 'xglobe' | 'xginger' | 'xsanta' | 'aurora' | 'polarstar' | 'snowfox' | 'icecrown' | 'frostfern' | 'glacier' | 'snowdrift' | 'pinefrost' | 'midnight' | 'mintaurora' | 'nyfireworks' | 'nymidnight' | 'nytoast' | 'nebulabloom' | 'clockmoon' | 'cometcrown' | 'comettail' | 'starfall' | 'moonlace' | 'starlitdots' | 'moonstone' | 'smokering' | 'jellyqueen' | 'angler' | 'biolum' | 'sunkenpearl' | 'kraken' | 'bubblering' | 'coral' | 'deepblue' | 'blackswan' | 'koipond' | 'sakurastorm' | 'velvetrose' | 'goldfeather' | 'jadevine' | 'ivyvine' | 'pearlstring' | 'oceanwave' | 'midcarnival' | 'stainedglass' | 'thundercrown' | 'neonnoir' | 'obsidian' | 'ferris' | 'pixelborder' | 'candystripe' | 'copperwire' | 'crimsoneclipse' | 'masqmask' | 'operacurtain' | 'silvermask' | 'rubyveil' | 'blackfeather' | 'goldfiligree' | 'velvetribbon' | 'lnydragon' | 'lnysky' | 'lnymoon' | 'lnypaper' | 'lnyfirecracker' | 'lnyplum' | 'lnycoin' | 'lnyknot' | 'lnysilk' | 'bpcrescent' | 'bptide' | 'bpcrown' | 'bpcrown2' | 'cupidarrow' | 'sealedletter' | 'petalrain' | 'lovebirds' | 'candyhearts' | 'heartstitch' | 'kissmark' | 'lovenote' | 'locomotive' | 'goldticket' | 'stationclock' | 'raillantern' | 'signallights' | 'starlitrails' | 'ticketpunch' | 'brassrivets' | 'steampuff' | 'cauldron' | 'crystalball' | 'philstone' | 'blackcat' | 'broomstick' | 'spellbook' | 'potions' | 'runecircle' | 'toadstools' | 'raindrop' | 'umbrella' | 'ripples' | 'paperboat' | 'windowfog' | 'drizzle' | 'greysky' | 'snailtrail' | 'teddy' | 'cherrybow' | 'polkaheart' | 'daisychain' | 'supernova' | 'asteroids' | 'wormhole' | 'rmdhilal' | 'rmdmaghrib' | 'rmdfitri' | 'rmdkurma' | 'rmdbedug' | 'rmdketupat' | 'rmdpelita' | 'rmdcolok' | 'rmdmudik';
+  art?: 'galaxy' | 'eclipse' | 'astrolabe' | 'constellation' | 'wreath' | 'kitten' | 'lace' | 'bunny' | 'gingham' | 'clover' | 'berry' | 'bakery' | 'citrus' | 'pearl' | 'kittycloud' | 'cream' | 'sprinkles' | 'sun' | 'xcane' | 'xdeer' | 'xglobe' | 'xginger' | 'xsanta' | 'aurora' | 'polarstar' | 'snowfox' | 'icecrown' | 'frostfern' | 'glacier' | 'snowdrift' | 'pinefrost' | 'midnight' | 'mintaurora' | 'nyfireworks' | 'nymidnight' | 'nytoast' | 'nebulabloom' | 'clockmoon' | 'cometcrown' | 'comettail' | 'starfall' | 'moonlace' | 'starlitdots' | 'moonstone' | 'smokering' | 'jellyqueen' | 'angler' | 'biolum' | 'sunkenpearl' | 'kraken' | 'bubblering' | 'coral' | 'deepblue' | 'blackswan' | 'koipond' | 'sakurastorm' | 'velvetrose' | 'goldfeather' | 'jadevine' | 'ivyvine' | 'pearlstring' | 'oceanwave' | 'midcarnival' | 'stainedglass' | 'thundercrown' | 'neonnoir' | 'obsidian' | 'ferris' | 'pixelborder' | 'candystripe' | 'copperwire' | 'crimsoneclipse' | 'masqmask' | 'operacurtain' | 'silvermask' | 'rubyveil' | 'blackfeather' | 'goldfiligree' | 'velvetribbon' | 'lnydragon' | 'lnysky' | 'lnymoon' | 'lnypaper' | 'lnyfirecracker' | 'lnyplum' | 'lnycoin' | 'lnyknot' | 'lnysilk' | 'bpcrescent' | 'bptide' | 'bpcrown' | 'bpcrown2' | 'cupidarrow' | 'sealedletter' | 'petalrain' | 'lovebirds' | 'candyhearts' | 'heartstitch' | 'kissmark' | 'lovenote' | 'locomotive' | 'goldticket' | 'stationclock' | 'raillantern' | 'signallights' | 'starlitrails' | 'ticketpunch' | 'brassrivets' | 'steampuff' | 'cauldron' | 'crystalball' | 'philstone' | 'blackcat' | 'broomstick' | 'spellbook' | 'potions' | 'runecircle' | 'toadstools' | 'raindrop' | 'umbrella' | 'ripples' | 'paperboat' | 'windowfog' | 'drizzle' | 'greysky' | 'snailtrail' | 'teddy' | 'cherrybow' | 'polkaheart' | 'daisychain' | 'supernova' | 'asteroids' | 'wormhole' | 'rmdhilal' | 'rmdmaghrib' | 'rmdfitri' | 'rmdkurma' | 'rmdbedug' | 'rmdketupat' | 'rmdpelita' | 'rmdcolok' | 'rmdmudik' | 'bpcoin' | 'bpplayer' | 'bpcab' | 'bpcab2';
   /** the photo inside is cut round to match a round frame */
   round?: boolean;
   /** which banner a Mythical belongs to */
@@ -47,9 +47,9 @@ export interface FrameDef {
 /** Luna's colours: fore and hind wing gradient, wing edge, eye spots, body, eyes, the glow round her. */
 export interface MothSkin {
   w1: string; w2: string; edge: string; spot: string; body: string; eye: string; glow: string;
-  fx?: 'dust' | 'fire' | 'skull' | 'frost' | 'atlas' | 'owl' | 'firefly' | 'xmas' | 'bunny' | 'kitty' | 'berry' | 'candy' | 'bee' | 'bat' | 'wisp' | 'shroom' | 'lantern' | 'ramadan' | 'whale' | 'seahorse' | 'shrimp' | 'jelly' | 'bubble' | 'werewolf' | 'vampire' | 'ghost' | 'raven' | 'thief' | 'kitsune';
+  fx?: 'dust' | 'fire' | 'skull' | 'frost' | 'atlas' | 'owl' | 'firefly' | 'xmas' | 'bunny' | 'kitty' | 'berry' | 'candy' | 'bee' | 'bat' | 'wisp' | 'shroom' | 'lantern' | 'ramadan' | 'whale' | 'seahorse' | 'shrimp' | 'jelly' | 'bubble' | 'werewolf' | 'vampire' | 'ghost' | 'raven' | 'thief' | 'kitsune' | 'pixel' | 'synth';
   /** a different creature drawn in Luna's place */
-  shape?: 'owl' | 'firefly' | 'bunny' | 'kitty' | 'bat' | 'whale' | 'seahorse' | 'shrimp' | 'werewolf' | 'vampire' | 'jelly' | 'ghost' | 'raven' | 'thief' | 'kitsune' | 'lny' | 'hilal' | 'sea';
+  shape?: 'owl' | 'firefly' | 'bunny' | 'kitty' | 'bat' | 'whale' | 'seahorse' | 'shrimp' | 'werewolf' | 'vampire' | 'jelly' | 'ghost' | 'raven' | 'thief' | 'kitsune' | 'lny' | 'hilal' | 'sea' | 'pixel' | 'synth';
   /** a keepsake carried by the Ocean Friends Epics (shape 'sea') */
   acc?: 'star' | 'foam' | 'pearl' | 'shell';
   /** the colour the moon starts from (it still turns red case by case), for the Mythicals */
@@ -63,7 +63,7 @@ export const slotOf = (f: FrameDef): Slot => f.slot ?? 'frame';
 export const SLOT_FIELD = { frame: 'frame', card: 'cardSkin', polaroid: 'polaroid', dossier: 'ccSkin', sketchbook: 'skSkin', casefile: 'caseSkin', moth: 'lunaSkin' } as const;
 
 /** A paper skin: the Cold Case folder, the Sketch Artist sheet, the Case of the Day notebook. */
-export type DocFx = 'sheen' | 'snow' | 'pulse' | 'stars' | 'radar' | 'cipher' | 'swirl' | 'gold' | 'web' | 'rain' | 'xmas' | 'lantern' | 'ramadan' | 'blueprint' | 'loot' | 'wanted';
+export type DocFx = 'sheen' | 'snow' | 'pulse' | 'stars' | 'radar' | 'cipher' | 'swirl' | 'gold' | 'web' | 'rain' | 'xmas' | 'lantern' | 'ramadan' | 'blueprint' | 'loot' | 'wanted' | 'cartridge' | 'tickets' | 'sprite';
 export interface DocSkin {
   /** the surface (CSS background) */
   bg: string;
@@ -88,14 +88,14 @@ export interface CardSkin {
   ink: string;
   stamp: string;
   emblem: 'eye' | 'moon' | 'skull' | 'crown' | 'key' | 'star4' | 'sun';
-  fx?: 'sheen' | 'stars' | 'embers' | 'absolute' | 'snow' | 'waves' | 'math' | 'time' | 'xmas' | 'contract' | 'revolver' | 'cigar' | 'bullets' | 'fedora' | 'catburglar' | 'donut' | 'bunnyboss' | 'duckie' | 'hamster' | 'paws' | 'berry' | 'heartlock' | 'cloud' | 'candy' | 'lantern' | 'ramadan' | 'sunkiss' | 'poolside' | 'aviator' | 'palms' | 'orangeslice' | 'aether' | 'chimes' | 'feather' | 'gust' | 'lining' | 'fullmoon' | 'moonlit';
+  fx?: 'sheen' | 'stars' | 'embers' | 'absolute' | 'snow' | 'waves' | 'math' | 'time' | 'xmas' | 'contract' | 'revolver' | 'cigar' | 'bullets' | 'fedora' | 'catburglar' | 'donut' | 'bunnyboss' | 'duckie' | 'hamster' | 'paws' | 'berry' | 'heartlock' | 'cloud' | 'candy' | 'lantern' | 'ramadan' | 'sunkiss' | 'poolside' | 'aviator' | 'palms' | 'orangeslice' | 'aether' | 'chimes' | 'feather' | 'gust' | 'lining' | 'fullmoon' | 'moonlit' | 'pixelchase' | 'claw';
 }
 /** An Undercover polaroid on the board. */
 export interface PolSkin {
   paper: string;
   ink: string;
   pin?: string;
-  extra?: 'tape' | 'stain' | 'film' | 'uv' | 'nova' | 'xmas' | 'summer' | 'blackhole' | 'angel' | 'kitty' | 'bakery' | 'stickers' | 'rainbow' | 'bubbles' | 'washi' | 'lantern' | 'ramadan' | 'heist';
+  extra?: 'tape' | 'stain' | 'film' | 'uv' | 'nova' | 'xmas' | 'summer' | 'blackhole' | 'angel' | 'kitty' | 'bakery' | 'stickers' | 'rainbow' | 'bubbles' | 'washi' | 'lantern' | 'ramadan' | 'heist' | 'arcade';
   fx?: 'sheen' | 'pulse' | 'snow';
 }
 
@@ -458,6 +458,19 @@ export const FRAMES: FrameDef[] = [
   { id: 'moth-bp1b', slot: 'moth', name: 'Nine-Tail Luna', rarity: 'sovereign', pool: 'event', ring: {}, moth: { w1: '#e8f4ff', w2: '#7aa2ff', edge: '#c9a24e', spot: '#ffffff', body: '#fffaf0', eye: '#1a1040', glow: '#cfe3ff', fx: 'kitsune', shape: 'kitsune', moon: [255, 244, 214] } },
   { id: 'bp1-crown', name: 'Moon’s Crown', rarity: 'sovereign', pool: 'event', ring: {}, art: 'bpcrown', round: true },
   { id: 'bp1-crown2', name: 'Eclipse Crown', rarity: 'sovereign', pool: 'event', ring: {}, art: 'bpcrown2', round: true },
+  // Moon's Battle Pass II: Arcade 1987 (pass.ts). Event tiers, only from the pass. Every piece has art of its own.
+  { id: 'bp2-coin', name: 'Insert Coin', rarity: 'special', pool: 'event', ring: {}, art: 'bpcoin', round: true },
+  { id: 'pol-bp2', slot: 'polaroid', name: 'Photo booth strip', rarity: 'special', pool: 'event', ring: {}, pol: { paper: 'linear-gradient(180deg, #1a0838, #2a0a4a 60%, #12052a)', ink: '#ffe9fb', pin: '#5ef2ff', extra: 'arcade' } },
+  { id: 'bp2-player', name: 'Player One', rarity: 'sovereign', pool: 'event', ring: {}, art: 'bpplayer', round: true },
+  { id: 'moth-bp2', slot: 'moth', name: 'Pixel Luna', rarity: 'sovereign', pool: 'event', ring: {}, moth: { w1: '#ff5ea8', w2: '#5ef2ff', edge: '#5a1a8a', spot: '#ffe45e', body: '#fff4fa', eye: '#1a0838', glow: '#ff5ea8', fx: 'pixel', shape: 'pixel', moon: [255, 210, 240] } },
+  { id: 'card-bp2', slot: 'card', name: 'Pixel Chase', rarity: 'sovereign', pool: 'event', ring: {}, card: { back: 'linear-gradient(180deg, #12052a, #2a0a3a)', edge: '#5ef2ff', ink: '#ffe9fb', stamp: '#ff5ea8', emblem: 'star4', fx: 'pixelchase' } },
+  { id: 'cc-bp2', slot: 'dossier', name: 'Save cartridge', rarity: 'sovereign', pool: 'event', ring: {}, doc: { bg: 'repeating-linear-gradient(90deg, rgba(0,0,0,0.18) 0 2px, transparent 2px 9px), linear-gradient(180deg, #3a3a4a, #23232e)', ink: '#f2f2f8', accent: '#ff5ea8', edge: '#5ef2ff', fx: 'cartridge' } },
+  { id: 'bp2-cab', name: 'Arcade Cabinet', rarity: 'sovereign', pool: 'event', ring: {}, art: 'bpcab', round: true },
+  { id: 'cf-bp2', slot: 'casefile', name: 'Prize tickets', rarity: 'sovereign', pool: 'event', ring: {}, doc: { bg: 'radial-gradient(120% 90% at 50% 50%, transparent 60%, rgba(120,20,60,0.25) 100%), linear-gradient(180deg, #fff0f6, #ffe0ec)', ink: '#3a0a2a', accent: '#e02a6a', line: 'rgba(224,42,106,0.2)', edge: '#ffd84a', fx: 'tickets' } },
+  { id: 'card-bp2b', slot: 'card', name: 'Claw Crane', rarity: 'sovereign', pool: 'event', ring: {}, card: { back: 'linear-gradient(180deg, #0a1a3a, #1a0a3a)', edge: '#ffd84a', ink: '#fff6dc', stamp: '#5ef2ff', emblem: 'moon', fx: 'claw' } },
+  { id: 'sk-bp2', slot: 'sketchbook', name: 'Sprite sheet', rarity: 'sovereign', pool: 'event', ring: {}, doc: { bg: 'linear-gradient(rgba(90,120,200,0.18) 1px, transparent 1px) 0 0 / 10px 10px, linear-gradient(90deg, rgba(90,120,200,0.18) 1px, transparent 1px) 0 0 / 10px 10px, #f8f8ff', ink: '#1a1a3a', accent: '#ff3a8a', line: 'rgba(90,120,200,0.3)', edge: '#3a4a8a', fx: 'sprite' } },
+  { id: 'moth-bp2b', slot: 'moth', name: 'Synthwave Luna', rarity: 'sovereign', pool: 'event', ring: {}, moth: { w1: '#ff3fd0', w2: '#4af0ff', edge: '#1a0838', spot: '#ffe45e', body: '#ffffff', eye: '#1a0838', glow: '#ff3fd0', fx: 'synth', shape: 'synth', moon: [255, 200, 120] } },
+  { id: 'bp2-cab2', name: 'Champion Cabinet', rarity: 'sovereign', pool: 'event', ring: {}, art: 'bpcab2', round: true },
   // Christmas event: never from WISH, only from the advent calendar and the Christmas shop
   { id: 'evt-candycane', name: 'Peppermint twist', rarity: 'special', pool: 'event', ring: {}, art: 'xcane', round: true },
   { id: 'evt-reindeer', name: 'Rudolph’s harness', rarity: 'special', pool: 'event', ring: {}, art: 'xdeer', round: true },
