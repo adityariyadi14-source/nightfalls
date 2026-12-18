@@ -248,68 +248,91 @@ export function GoldenMaghrib({ id, small }: { id: string; small: boolean }) {
 }
 
 /* ---------------------------------------------------------------- Celestial: Hari Raya (the 30th lamp) */
-/** Lebaran: the first crescent of Syawal rises behind the photo, a ring of ketupat circles slowly, takbiran
- *  fireworks burst round it in gold and green, gold dust drifts down and a light runs round the celestial rim. */
+/** Lebaran: the photo stands in a mosque gateway. A pointed arch of green and gold mosaic rises over it to the
+ *  Syawal crescent at its peak, two minarets stand either side with their windows lighting one by one, ketupat
+ *  swing from the arch, takbiran fireworks burst in the sky behind and the celestial rim glitters with stars. */
+const ARCH_R = 80, ARCH_C = 72, ARCH_Y = 40, ARCH_FOOT = 116;
+const archY = (x: number) => ARCH_Y - Math.sqrt(ARCH_R * ARCH_R - (x < 50 ? x - ARCH_C : x - (100 - ARCH_C)) ** 2);
+const ARCH = `M-8 ${ARCH_FOOT} L-8 ${ARCH_Y} A${ARCH_R} ${ARCH_R} 0 0 1 50 ${archY(50).toFixed(1)} A${ARCH_R} ${ARCH_R} 0 0 1 108 ${ARCH_Y} L108 ${ARCH_FOOT}`;
+function Minaret({ x, d }: { x: number; d: number }) {
+  return (
+    <g transform={`translate(${x} 0)`}>
+      <path d="M-5 120 L-5 22 L5 22 L5 120 Z" fill="#14324a" stroke={DEEPGOLD} strokeWidth="0.6" />
+      {[34, 58, 82].map((y) => <rect key={y} x="-7" y={y} width="14" height="2.4" rx="0.6" fill={DEEPGOLD} />)}
+      <path d="M-6 22 L6 22 L4 14 L-4 14 Z" fill="#14324a" stroke={DEEPGOLD} strokeWidth="0.5" />
+      <path d="M-4.6 14 C-6 8 -2 4 0 0 C2 4 6 8 4.6 14 Z" fill={GREEN} stroke={GOLD} strokeWidth="0.5" />
+      <line x1="0" y1="0" x2="0" y2="-4" stroke={GOLD} strokeWidth="0.6" />
+      <g transform="translate(0 -6.5)"><Crescent r={2.4} /></g>
+      {[44, 68, 92, 108].map((y, k) => (
+        <path key={y} d={`M-1.6 ${y + 4} L-1.6 ${y + 1} A1.6 1.6 0 0 1 1.6 ${y + 1} L1.6 ${y + 4} Z`} fill="#ffcf6a">
+          <animate attributeName="opacity" values="0.25;1;1;0.25" keyTimes="0;0.15;0.6;1" dur="4s" begin={`${-(d + k * 0.7)}s`} repeatCount="indefinite" />
+        </path>
+      ))}
+    </g>
+  );
+}
 export function HariRaya({ id, small }: { id: string; small: boolean }) {
-  const n = small ? 6 : 10;
-  const bursts = useMemo(() => { const r = seeded(310); return Array.from({ length: small ? 2 : 5 }, (_, k) => { const [x, y] = P(-150 + k * 70 + r() * 20, 74 + r() * 12); return { x, y, c: k % 2 ? '#8af0b0' : GOLD, d: 2.6 + r() * 1.4, b: r() * 3 }; }); }, [small]);
-  const dust = useMemo(() => { const r = seeded(311); return Array.from({ length: small ? 4 : 12 }, () => ({ x: -30 + r() * 160, d: 6 + r() * 5, b: r() * 10 })); }, [small]);
+  const bursts = useMemo(() => { const r = seeded(310); return Array.from({ length: small ? 3 : 6 }, (_, k) => ({ x: [-30, 130, -20, 120, 6, 94][k], y: [-28, -24, 6, 10, -40, -38][k], c: k % 2 ? '#8af0b0' : GOLD, d: 2.6 + r() * 1.4, b: r() * 3 })); }, [small]);
+  const tiles = useMemo(() => { const out: [number, number][] = []; for (let x = -8; x <= 108.01; x += 116 / 14) out.push([x, archY(x)]); return [...[96, 80, 64].map((y) => [-8, y] as [number, number]), ...out, ...[64, 80, 96].map((y) => [108, y] as [number, number])]; }, []);
   return (
     <>
       <defs>
         <Hole id={id} />
-        <radialGradient id={`${id}-sky`} cx="50%" cy="50%" r="50%"><stop offset="56%" stopColor="#0a2a3a" stopOpacity="0" /><stop offset="74%" stopColor="#123a4a" stopOpacity="0.6" /><stop offset="100%" stopColor="#040a18" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`${id}-sky`} cx="50%" cy="40%" r="60%"><stop offset="50%" stopColor="#0a2a3a" stopOpacity="0" /><stop offset="78%" stopColor="#123a4a" stopOpacity="0.55" /><stop offset="100%" stopColor="#040a18" stopOpacity="0" /></radialGradient>
         <radialGradient id={`${id}-moon`} cx="35%" cy="40%" r="70%"><stop offset="0" stopColor="#ffffff" /><stop offset="0.6" stopColor="#e8f4ff" /><stop offset="1" stopColor="#a8c8ff" /></radialGradient>
-        <radialGradient id={`${id}-glow`}><stop offset="0" stopColor="#e8f4ff" stopOpacity="0.75" /><stop offset="1" stopColor="#a8c8ff" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`${id}-glow`}><stop offset="0" stopColor="#e8f4ff" stopOpacity="0.8" /><stop offset="1" stopColor="#a8c8ff" stopOpacity="0" /></radialGradient>
         <linearGradient id={`${id}-cel`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffffff" /><stop offset="0.3" stopColor="#9fd8ff" /><stop offset="0.62" stopColor="#c6a8ff" /><stop offset="1" stopColor="#ffd1f0" /></linearGradient>
       </defs>
-      <circle cx="50" cy="50" r="96" fill={`url(#${id}-sky)`} />
-      {/* takbiran fireworks */}
+      <path d={`${ARCH} Z`} fill={`url(#${id}-sky)`} mask={`url(#${id}-hole)`} />
+      {/* takbiran fireworks in the sky behind the gateway */}
       <g mask={`url(#${id}-hole)`}>
         {bursts.map((b, k) => (
           <g key={k} transform={`translate(${b.x} ${b.y})`}>
-            {Array.from({ length: 10 }, (_, j) => { const a = (j / 10) * Math.PI * 2; return (
-              <circle key={j} r="1" fill={b.c}>
-                <animate attributeName="cx" values={`0;${(Math.cos(a) * 12).toFixed(1)}`} dur={`${b.d}s`} begin={`${-b.b}s`} repeatCount="indefinite" />
-                <animate attributeName="cy" values={`0;${(Math.sin(a) * 12 + 3).toFixed(1)}`} dur={`${b.d}s`} begin={`${-b.b}s`} repeatCount="indefinite" />
+            {Array.from({ length: 12 }, (_, j) => { const a = (j / 12) * Math.PI * 2; return (
+              <circle key={j} r="0.9" fill={j % 3 ? b.c : '#fff'}>
+                <animate attributeName="cx" values={`0;${(Math.cos(a) * 11).toFixed(1)}`} dur={`${b.d}s`} begin={`${-b.b}s`} repeatCount="indefinite" />
+                <animate attributeName="cy" values={`0;${(Math.sin(a) * 11 + 3).toFixed(1)}`} dur={`${b.d}s`} begin={`${-b.b}s`} repeatCount="indefinite" />
                 <animate attributeName="opacity" values="0;1;0" keyTimes="0;0.2;1" dur={`${b.d}s`} begin={`${-b.b}s`} repeatCount="indefinite" />
               </circle>
             ); })}
           </g>
         ))}
       </g>
-      {/* the ring of ketupat, circling */}
-      <g>
-        <animateTransform attributeName="transform" type="rotate" values="0 50 50;360 50 50" dur="56s" repeatCount="indefinite" />
-        <circle cx="50" cy="50" r="70" fill="none" stroke="#8ac84a" strokeWidth="0.6" strokeDasharray="2 3" opacity="0.7" />
-        {around(n, 70).map(([x, y], k) => (
-          <g key={k} transform={`translate(${x} ${y - 4})`}>
-            <g><animateTransform attributeName="transform" type="rotate" values="-9;9;-9" dur={`${2.4 + (k % 3) * 0.4}s`} repeatCount="indefinite" /><Ketupat s={0.62} /></g>
-          </g>
-        ))}
-      </g>
-      {/* gold dust drifting down */}
-      {dust.map((p, k) => (
-        <g key={k} mask={`url(#${id}-hole)`}>
-          <circle r="0.9" fill={k % 3 ? GOLD : '#fff'}>
-            <animateTransform attributeName="transform" type="translate" values={`${p.x} -40;${p.x + 12} 60;${p.x - 6} 150`} dur={`${p.d}s`} begin={`${-p.b}s`} repeatCount="indefinite" />
-          </circle>
+      {/* the minarets */}
+      {!small && <><Minaret x={-28} d={0} /><Minaret x={128} d={2} /></>}
+      {/* the mosaic arch */}
+      <path d={ARCH} fill="none" stroke="#0a1a24" strokeWidth="9" strokeLinejoin="round" />
+      <path d={ARCH} fill="none" stroke={DEEPGREEN} strokeWidth="7" strokeLinejoin="round" />
+      <path d={ARCH} fill="none" stroke={GOLD} strokeWidth="0.7" opacity="0.9" />
+      {tiles.map(([x, y], k) => (
+        <g key={k} transform={`translate(${x} ${y}) rotate(${k * 11})`}>
+          <Star8 r={2.6} fill={k % 2 ? GREEN : GOLD} stroke={DEEPGOLD} />
+          <circle r="0.7" fill={k % 2 ? GOLD : '#fff'}><animate attributeName="opacity" values="0.4;1;0.4" dur="3s" begin={`${-k * 0.2}s`} repeatCount="indefinite" /></circle>
         </g>
       ))}
-      {/* the celestial rim */}
+      {/* ketupat swinging from the arch */}
+      {[16, 84].map((x, k) => (
+        <g key={x} transform={`translate(${x} ${archY(x) + 3})`}>
+          <g><animateTransform attributeName="transform" type="rotate" values="-10;10;-10" dur={`${2.4 + k * 0.5}s`} repeatCount="indefinite" /><Ketupat s={0.58} /></g>
+        </g>
+      ))}
+      {/* the celestial rim, glittering with stars */}
       <circle cx="50" cy="50" r="54" fill="none" stroke="#040a18" strokeWidth="5" />
       <circle cx="50" cy="50" r="54" fill="none" stroke={`url(#${id}-cel)`} strokeWidth="2.4" />
-      <circle cx="50" cy="50" r="54" fill="none" stroke="#ffffff" strokeWidth="1.4" strokeLinecap="round" strokeDasharray="6 333" opacity="0.9">
-        <animate attributeName="stroke-dashoffset" values="0;-339" dur="3.2s" repeatCount="indefinite" />
-      </circle>
-      {/* the Syawal crescent, rising and settling on top of the rim */}
-      <g transform="translate(50 -8)">
-        <g>
-          <animateTransform attributeName="transform" type="translate" values="0 4;0 -2;0 4" dur="6s" repeatCount="indefinite" />
-          <circle r="18" fill={`url(#${id}-glow)`} />
-          <Crescent r={12} fill={`url(#${id}-moon)`} stroke="#9fc8ff" />
-          <g transform="translate(10 -2)"><Star5 r={3} fill="#fff" /></g>
+      {around(small ? 6 : 12, 54).map(([x, y], k) => (
+        <g key={k} transform={`translate(${x} ${y})`}>
+          <path d="M0 -2.6 L0.6 -0.6 L2.6 0 L0.6 0.6 L0 2.6 L-0.6 0.6 L-2.6 0 L-0.6 -0.6 Z" fill="#fff">
+            <animate attributeName="opacity" values="0;1;0" dur="2.6s" begin={`${-(k * 2.6) / (small ? 6 : 12)}s`} repeatCount="indefinite" />
+          </path>
         </g>
+      ))}
+      {/* the Syawal crescent in its medallion at the peak */}
+      <g transform={`translate(50 ${(archY(50) + 5).toFixed(1)})`}>
+        <circle r="17" fill={`url(#${id}-glow)`}><animate attributeName="r" values="15;19;15" dur="4s" repeatCount="indefinite" /></circle>
+        <circle r="10.5" fill={NIGHT} stroke={GOLD} strokeWidth="1.1" />
+        <circle r="8.6" fill="none" stroke={DEEPGOLD} strokeWidth="0.5" strokeDasharray="1 1.4" />
+        <g transform="translate(-1 0)"><Crescent r={6.4} fill={`url(#${id}-moon)`} stroke="#9fc8ff" /></g>
+        <g transform="translate(3.6 -2.4)"><Star5 r={2.2} fill="#fff" /></g>
       </g>
       <circle cx="50" cy="50" r="50.6" fill="none" stroke="#ffffff" strokeWidth="0.9" />
     </>

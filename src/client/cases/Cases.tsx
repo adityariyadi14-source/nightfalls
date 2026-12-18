@@ -356,7 +356,7 @@ export function CaseRun({ id }: { id: string }) {
 
         {/* the brief */}
         <div className="relative isolate mt-4 overflow-hidden rounded-[6px] p-4 text-[14px] leading-relaxed text-[#2a1d0c]" style={nb ? { background: nb.bg, color: nb.ink, boxShadow: '0 14px 24px -12px rgba(0,0,0,0.85)' } : { backgroundImage: `${NOISE}, linear-gradient(180deg, #e2c48a, #cfad70)`, boxShadow: '0 14px 24px -12px rgba(0,0,0,0.85)' }}>
-          {nb && <span className="absolute inset-0 -z-10"><DocFx fx={nb.fx} accent={nb.accent} /></span>}
+          {nb && <span className="absolute inset-0 -z-10"><DocFx fx={nb.fx} accent={nb.accent} art={nb.art} /></span>}
           <div className="mb-1 text-[11px] uppercase tracking-[0.25em] opacity-70">{t('Case file')}</div>
           {t('Each suspect was in exactly one place and held exactly one item. The culprit is whoever held the {item}.', { item: weapon })}
           {spec.kind === 'story' && <button type="button" className="ml-1 underline opacity-70" onClick={() => { setPage(0); setStage('intro'); }}>{t('Read the story again')}</button>}
@@ -383,7 +383,7 @@ export function CaseRun({ id }: { id: string }) {
 
         {/* the notebook: only what you have uncovered */}
         <div className="relative isolate mt-3 overflow-hidden rounded-[6px] p-3 text-[#1f2a36]" style={nb ? { background: `repeating-linear-gradient(180deg, transparent 0 27px, ${nb.line ?? 'rgba(60,110,170,0.22)'} 27px 28px), linear-gradient(90deg, transparent 30px, ${nb.accent}66 30px 31px, transparent 31px), ${nb.bg}`, color: nb.ink } : { backgroundImage: 'repeating-linear-gradient(180deg, transparent 0 27px, rgba(60,110,170,0.22) 27px 28px), linear-gradient(90deg, transparent 30px, rgba(208,52,44,0.3) 30px 31px, transparent 31px), linear-gradient(180deg, #f6f2e6, #ebe5d2)' }}>
-          {nb && <span className="absolute inset-0 -z-10"><DocFx fx={nb.fx} accent={nb.accent} /></span>}
+          {nb && <span className="absolute inset-0 -z-10"><DocFx fx={nb.fx} accent={nb.accent} art={nb.art} /></span>}
           <div className="mb-1 pl-8 font-['Anton'] text-[15px] uppercase tracking-wide">{t('Notebook')} <span className="font-normal opacity-60">· {t('tap to cross out')}</span></div>
           {found.length === 0 && <div className="pl-8 text-[14px] italic leading-[28px] opacity-60">{t('Empty. Examine the evidence to fill it.')}</div>}
           <AnimatePresence initial={false}>

@@ -847,36 +847,64 @@ function RamadanScene() {
 /** Takjil table on a polaroid: a string of ketupat swaying along the top, a bowl of dates tucked in the
  *  corner, a little gold crescent hanging at the side, a warm glow and gold sparkles. */
 function RamadanPolaroid() {
-  const kt = [10, 30, 52, 74, 94];
+  const uid = useId().replace(/:/g, '');
+  const syrup = `ts${uid}`, wood = `tw${uid}`;
+  const flags = [6, 19, 32, 45, 58, 71, 84, 97];
   return (
     <>
-      <span className="skin-breathe pointer-events-none absolute inset-0 z-[5]" style={{ boxShadow: 'inset 0 0 14px rgba(255,200,110,0.45), 0 0 16px rgba(138,200,74,0.3)' }} />
-      <svg viewBox="0 0 104 26" className="pointer-events-none absolute -top-[6%] left-[-2%] z-[7] w-[104%] overflow-visible" aria-hidden>
-        <path d="M0 3 Q52 12 104 3" fill="none" stroke="#3a2a1a" strokeWidth="0.7" />
-        {kt.map((x, k) => { const y = 3 + Math.sin((x / 104) * Math.PI) * 8; return (
+      <span className="skin-breathe pointer-events-none absolute inset-0 z-[5]" style={{ boxShadow: 'inset 0 0 16px rgba(255,170,90,0.5), 0 0 18px rgba(255,150,80,0.3)' }} />
+      {/* bunting of crescent flags strung across the top */}
+      <svg viewBox="0 0 104 24" className="pointer-events-none absolute -top-[5%] left-[-2%] z-[7] w-[104%] overflow-visible" aria-hidden>
+        <path d="M0 3 Q52 11 104 3" fill="none" stroke="#3a2a1a" strokeWidth="0.6" />
+        {flags.map((x, k) => { const y = 3 + Math.sin((x / 104) * Math.PI) * 7.4; return (
           <g key={k} transform={`translate(${x} ${y})`}>
-            <g><animateTransform attributeName="transform" type="rotate" values="-10;10;-10" dur={`${2 + (k % 3) * 0.4}s`} repeatCount="indefinite" />
-              <line x1="0" y1="0" x2="0" y2="2" stroke="#6a8a2a" strokeWidth="0.5" />
-              <path d="M0 2 L5.4 7.4 L0 12.8 L-5.4 7.4 Z" fill="#8ac84a" stroke="#3a6a1a" strokeWidth="0.4" />
-              <path d="M-2.7 4.7 L2.7 10.1 M2.7 4.7 L-2.7 10.1" stroke="#d8f08a" strokeWidth="0.9" opacity="0.8" />
-              <path d="M-0.6 12.4 C-1.6 15 -1 17 -2 19 M0.6 12.4 C1.6 15 1 17 2 18.4" fill="none" stroke="#8ac84a" strokeWidth="0.8" />
+            <g><animateTransform attributeName="transform" type="rotate" values="-7;7;-7" dur={`${1.8 + (k % 3) * 0.35}s`} repeatCount="indefinite" />
+              <path d="M-4.4 0 L4.4 0 L0 10 Z" fill={k % 2 ? '#2a8a6a' : '#ffd98a'} stroke={k % 2 ? '#0f3d30' : '#a8701a'} strokeWidth="0.35" />
+              <path d="M0.4 2 A2.2 2.2 0 1 0 0.4 6.4 A1.7 2 0 1 1 0.4 2 Z" fill={k % 2 ? '#ffd98a' : '#1f6a56'} />
             </g>
           </g>
         ); })}
       </svg>
-      {/* a bowl of dates in the bottom right corner */}
-      <svg viewBox="0 0 40 30" className="pointer-events-none absolute -bottom-[7%] -right-[10%] z-[8] w-[30%] overflow-visible" aria-hidden style={{ filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.4))' }}>
-        {[[12, 12, -20], [17, 10, 10], [22, 11, -6], [27, 12, 20], [15, 15, 30], [24, 15, -24]].map(([x, y, r], k) => (
-          <g key={k} transform={`translate(${x} ${y}) rotate(${r})`}><ellipse rx="3" ry="4.4" fill="#7a3a12" stroke="#3a1808" strokeWidth="0.4" /><ellipse cx="-1" cy="-1.4" rx="0.8" ry="1.8" fill="#c8823a" opacity="0.7" /></g>
-        ))}
-        <path d="M4 15 Q20 32 36 15 Z" fill="#2a8a6a" stroke="#0f3d30" strokeWidth="0.8" />
-        <path d="M6 17 Q20 22 34 17" fill="none" stroke="#ffd98a" strokeWidth="0.8" />
-      </svg>
-      {/* a gold crescent swinging at the left */}
-      <svg viewBox="0 0 20 40" className="pointer-events-none absolute -left-[9%] top-[26%] z-[8] w-[13%] overflow-visible" aria-hidden>
-        <g><animateTransform attributeName="transform" type="rotate" values="-10 10 0;10 10 0;-10 10 0" dur="2.8s" repeatCount="indefinite" />
-          <line x1="10" y1="0" x2="10" y2="14" stroke="#c8902a" strokeWidth="0.8" />
-          <path d="M10 14 A8 8 0 1 0 10 30 A6 7.4 0 1 1 10 14 Z" fill="#ffd98a" stroke="#c8902a" strokeWidth="0.5" transform="rotate(-20 10 22)" />
+      {/* the takjil table along the bottom: es buah, a bowl of kolak steaming, a plate of dates */}
+      <svg viewBox="0 0 120 40" className="pointer-events-none absolute -bottom-[16%] left-[-10%] z-[8] w-[120%] overflow-visible" aria-hidden style={{ filter: 'drop-shadow(0 3px 3px rgba(0,0,0,0.45))' }}>
+        <defs>
+          <linearGradient id={syrup} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ff8aa0" stopOpacity="0.55" /><stop offset="1" stopColor="#e0244a" stopOpacity="0.9" /></linearGradient>
+          <linearGradient id={wood} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#a8642a" /><stop offset="1" stopColor="#5a2e10" /></linearGradient>
+        </defs>
+        {/* the table, with a batik runner */}
+        <path d="M2 30 L118 30 L114 38 L6 38 Z" fill={`url(#${wood})`} />
+        <rect x="24" y="27" width="72" height="5" rx="0.6" fill="#1f6a56" />
+        {Array.from({ length: 12 }, (_, k) => <g key={k} transform={`translate(${27 + k * 6} 29.5)`}><path d="M0 -1.6 L1.6 0 L0 1.6 L-1.6 0 Z" fill="#ffd98a" /><circle r="0.45" fill="#0f3d30" /></g>)}
+        {/* es buah: a tall glass of red syrup, fruit, ice and a striped straw */}
+        <g transform="translate(22 30)">
+          <path d="M-7 -24 L7 -24 L5.6 0 L-5.6 0 Z" fill="rgba(255,255,255,0.25)" stroke="#ffffff" strokeWidth="0.6" />
+          <path d="M-6.6 -17 L6.6 -17 L5.6 0 L-5.6 0 Z" fill={`url(#${syrup})`} />
+          {[[-3, -12, '#ffd24a'], [2.4, -9, '#8ac84a'], [-1, -5, '#ff7a3a'], [3, -3, '#ffffff'], [-3.4, -2.4, '#c8f0ff']].map(([x, y, c], k) => <rect key={k} x={Number(x) - 1.3} y={Number(y) - 1.3} width="2.6" height="2.6" rx="0.5" fill={String(c)} opacity="0.95" transform={`rotate(${k * 23} ${x} ${y})`} />)}
+          <path d="M2 -16 L8 -32" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M2 -16 L8 -32" stroke="#e0244a" strokeWidth="1.8" strokeDasharray="1.6 1.6" strokeLinecap="round" />
+          <path d="M-5.4 -22 L-4.6 -4" stroke="#ffffff" strokeWidth="0.7" opacity="0.6" />
+          <circle cx="-4.6" cy="-9" r="0.5" fill="#fff"><animate attributeName="opacity" values="0;1;0" dur="2.2s" repeatCount="indefinite" /></circle>
+        </g>
+        {/* kolak: a bowl of banana and palm sugar, steaming */}
+        <g transform="translate(60 30)">
+          {[-4, 0, 4].map((x, k) => (
+            <path key={k} d={`M${x} -12 c-2 -3 2 -5 0 -8 c-2 -3 2 -5 0 -8`} fill="none" stroke="#ffffff" strokeWidth="0.9" strokeLinecap="round" opacity="0">
+              <animate attributeName="opacity" values="0;0.7;0" dur="2.6s" begin={`${k * 0.8}s`} repeatCount="indefinite" />
+              <animateTransform attributeName="transform" type="translate" values="0 2;0 -4" dur="2.6s" begin={`${k * 0.8}s`} repeatCount="indefinite" />
+            </path>
+          ))}
+          <ellipse cx="0" cy="-11" rx="12" ry="2.6" fill="#b8642a" />
+          <ellipse cx="-4" cy="-11.4" rx="3" ry="1.1" fill="#ffe08a" /><ellipse cx="3" cy="-11" rx="2.6" ry="1" fill="#ffe08a" /><circle cx="0" cy="-10.6" r="1" fill="#f6efe0" />
+          <path d="M-12 -11 Q-12 0 0 0 Q12 0 12 -11 Z" fill="#f6efe0" stroke="#2a8a6a" strokeWidth="0.6" />
+          <path d="M-10.4 -7 Q0 -3 10.4 -7" fill="none" stroke="#2a8a6a" strokeWidth="1" />
+          <path d="M-3 0 L3 0 L4 2 L-4 2 Z" fill="#e8dcc4" />
+        </g>
+        {/* a plate of dates */}
+        <g transform="translate(96 30)">
+          <ellipse cx="0" cy="-1.4" rx="12" ry="3.2" fill="#ffd98a" stroke="#a8701a" strokeWidth="0.6" />
+          {[[-6, -4, -20], [-2, -5, 10], [2, -4.6, -8], [6, -4, 22], [0, -7, 30]].map(([x, y, r], k) => (
+            <g key={k} transform={`translate(${x} ${y}) rotate(${r})`}><ellipse rx="1.9" ry="3" fill="#7a3a12" stroke="#3a1808" strokeWidth="0.35" /><ellipse cx="-0.6" cy="-0.9" rx="0.5" ry="1.2" fill="#c8823a" opacity="0.7" /></g>
+          ))}
         </g>
       </svg>
       <span className="pointer-events-none absolute inset-0 z-[5]"><SkinFx fx="stars" color="#ffd98a" /></span>

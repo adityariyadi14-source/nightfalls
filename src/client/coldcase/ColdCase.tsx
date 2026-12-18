@@ -117,7 +117,7 @@ function CaseFile({ c, sealed, round, total, left }: { c: CcCaseView; sealed: bo
     <motion.div initial={{ rotate: -3, y: 20, opacity: 0 }} animate={{ rotate: -1, y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 180, damping: 18 }} className="relative mx-auto w-full max-w-md">
       <div className="ml-6 h-5 w-28 rounded-t-[8px]" style={{ background: skin?.edge ?? '#c9a66b' }} />
       <div className="relative isolate overflow-hidden rounded-[4px_10px_10px_10px] p-5 text-[#2a1d0c]" style={skin ? { background: skin.bg, color: skin.ink, boxShadow: '0 18px 30px -12px rgba(0,0,0,0.85)' } : { backgroundImage: `${NOISE}, linear-gradient(180deg, #e2c48a, #cfad70)`, boxShadow: '0 18px 30px -12px rgba(0,0,0,0.85)' }}>
-        {skin && <span className="absolute inset-0 -z-10"><DocFx fx={skin.fx} accent={skin.accent} /></span>}
+        {skin && <span className="absolute inset-0 -z-10"><DocFx fx={skin.fx} accent={skin.accent} art={skin.art} /></span>}
         <div className="flex items-center justify-between text-[12px] uppercase tracking-[0.2em]">
           <span>{t('Case file')} · №{String(round + 1).padStart(3, '0')}<span className="opacity-60">/{total}</span></span>
           <span>{c.kind === 'number' ? t('A number') : t('A word')}</span>

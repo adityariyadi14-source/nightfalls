@@ -1926,8 +1926,8 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
             </div>
             <BannerHeroes banner={banner} heroes={heroes} />
           </div>
-          <div className="relative flex items-end justify-between gap-3 px-5 pb-4">
-            <div className="flex min-w-0 flex-wrap gap-x-3 gap-y-2">
+          <div className="relative flex flex-wrap items-end justify-between gap-3 px-5 pb-4">
+            <div className="flex min-w-0 grow basis-[15rem] flex-wrap gap-x-3 gap-y-2">
               {rest.map((f, k) => (
                 <div key={f.id} className="nf-bob4 flex flex-col items-center" style={{ animationDelay: `${k * 0.4}s` }}>
                   <Still><Preview frame={f} size={40} /></Still>
@@ -1935,7 +1935,7 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
                 </div>
               ))}
             </div>
-            <div className="flex shrink-0 gap-2">
+            <div className="ml-auto flex shrink-0 gap-2">
               <button type="button" data-history onClick={() => { sfx.click(); setHistory(true); }} className="h-8 rounded-full px-3.5 text-[13px] font-semibold text-white" style={{ background: 'rgba(0,0,0,0.35)', backdropFilter: 'blur(20px)' }}>{t('History')}</button>
               <button type="button" onClick={() => { sfx.click(); setInfo(true); }} className="h-8 rounded-full px-3.5 text-[13px] font-semibold text-white" style={{ background: 'rgba(0,0,0,0.35)', backdropFilter: 'blur(20px)' }}>{t('Details')}</button>
             </div>
@@ -2462,8 +2462,8 @@ function WishTabClassic({ game, setGame, bannerId, setBannerId, pity, mpity, gua
             </div>
             <BannerHeroes banner={banner} heroes={heroes} classic />
           </div>
-          <div className="relative flex items-end justify-between gap-3 px-5 pb-4">
-            <div className="flex min-w-0 flex-wrap gap-x-3 gap-y-2">
+          <div className="relative flex flex-wrap items-end justify-between gap-3 px-5 pb-4">
+            <div className="flex min-w-0 grow basis-[15rem] flex-wrap gap-x-3 gap-y-2">
               {rest.map((f, k) => (
                 <div key={f.id} className="nf-bob4 flex flex-col items-center" style={{ animationDelay: `${k * 0.4}s` }}>
                   <Preview frame={f} size={40} />
@@ -2471,7 +2471,7 @@ function WishTabClassic({ game, setGame, bannerId, setBannerId, pity, mpity, gua
                 </div>
               ))}
             </div>
-            <div className="flex shrink-0 gap-2">
+            <div className="ml-auto flex shrink-0 gap-2">
               <button type="button" data-history onClick={() => { sfx.click(); setHistory(true); }} className="rounded-full border border-white/30 bg-black/40 px-3 py-1 text-[11px] uppercase tracking-wider text-white/85">{t('History')}</button>
               <button type="button" onClick={() => { sfx.click(); setInfo(true); }} className="rounded-full border border-white/30 bg-black/40 px-3 py-1 text-[11px] uppercase tracking-wider text-white/85">{t('Details')}</button>
             </div>

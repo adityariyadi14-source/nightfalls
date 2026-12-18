@@ -76,7 +76,10 @@ export interface DocSkin {
   /** the clipboard / binding / folder tab colour */
   edge?: string;
   fx?: DocFx;
+  /** a drawing of its own over the corners (the Ramadan skins) */
+  art?: DocArt;
 }
+export type DocArt = 'sahur' | 'arabesque' | 'journal';
 
 /** A Mafia role card: what the sealed back looks like. */
 export interface CardSkin {
@@ -429,10 +432,10 @@ export const FRAMES: FrameDef[] = [
   { id: 'rmd-hilal', name: 'Hilal', rarity: 'mythical', ring: {}, art: 'rmdhilal', pool: 'limited', round: true },
   { id: 'rmd-maghrib', name: 'Golden Maghrib', rarity: 'mythical', ring: {}, art: 'rmdmaghrib', pool: 'limited', round: true },
   { id: 'card-rmd', slot: 'card', name: 'Ngabuburit', rarity: 'legendary', pool: 'limited', ring: {}, card: { back: 'linear-gradient(180deg, #0e1a3a, #3a2a5a 55%, #b8643a)', edge: '#ffd98a', ink: '#fff4dc', stamp: '#2a8a6a', emblem: 'moon', fx: 'ramadan' } },
-  { id: 'pol-rmd', slot: 'polaroid', name: 'Takjil table', rarity: 'legendary', pool: 'limited', ring: {}, pol: { paper: 'radial-gradient(circle at 80% 12%, rgba(255,217,138,0.38), transparent 40%), linear-gradient(180deg, #fffaf0, #f4e6c8)', ink: '#1f5a46', pin: '#2a8a6a', extra: 'ramadan', fx: 'sheen' } },
-  { id: 'cc-rmd', slot: 'dossier', name: 'Sahur watch', rarity: 'legendary', pool: 'limited', ring: {}, doc: { bg: 'radial-gradient(80% 60% at 50% 0%, rgba(255,217,138,0.26), transparent 70%), radial-gradient(circle at 30% 40%, rgba(255,255,255,0.05) 1px, transparent 2px) 0 0 / 14px 14px, linear-gradient(170deg, #12305a, #081830)', ink: '#fff4dc', accent: '#ffd98a', edge: '#ffd98a', fx: 'ramadan' } },
-  { id: 'sk-rmd', slot: 'sketchbook', name: 'Arabesque ink', rarity: 'legendary', pool: 'limited', ring: {}, doc: { bg: 'radial-gradient(120% 90% at 50% 50%, transparent 62%, rgba(42,138,106,0.25) 100%), radial-gradient(60% 40% at 50% 0%, rgba(255,217,138,0.3), transparent 70%), linear-gradient(180deg, #fffaf0, #f2e8d0)', ink: '#123a2e', accent: '#2a8a6a', edge: '#b8862a', fx: 'ramadan' } },
-  { id: 'cf-rmd', slot: 'casefile', name: 'Ramadan journal', rarity: 'legendary', pool: 'limited', ring: {}, doc: { bg: 'radial-gradient(70% 50% at 50% 0%, rgba(255,217,138,0.26), transparent 70%), linear-gradient(180deg, #145a46, #08261e)', ink: '#fff4dc', accent: '#ffd98a', line: 'rgba(255,217,138,0.16)', fx: 'ramadan' } },
+  { id: 'pol-rmd', slot: 'polaroid', name: 'Takjil table', rarity: 'legendary', pool: 'limited', ring: {}, pol: { paper: 'radial-gradient(circle at 82% 10%, rgba(255,246,208,0.55), transparent 30%), radial-gradient(130% 70% at 50% 105%, rgba(255,140,70,0.75), transparent 60%), linear-gradient(180deg, #2a2050, #6a3a6a 55%, #d8784a)', ink: '#fff4dc', pin: '#ffd98a', extra: 'ramadan' } },
+  { id: 'cc-rmd', slot: 'dossier', name: 'Sahur watch', rarity: 'legendary', pool: 'limited', ring: {}, doc: { bg: 'radial-gradient(80% 60% at 50% 0%, rgba(255,217,138,0.26), transparent 70%), radial-gradient(circle at 30% 40%, rgba(255,255,255,0.05) 1px, transparent 2px) 0 0 / 14px 14px, linear-gradient(170deg, #12305a, #081830)', ink: '#fff4dc', accent: '#ffd98a', edge: '#ffd98a', fx: 'ramadan', art: 'sahur' } },
+  { id: 'sk-rmd', slot: 'sketchbook', name: 'Arabesque ink', rarity: 'legendary', pool: 'limited', ring: {}, doc: { bg: 'radial-gradient(120% 90% at 50% 50%, transparent 62%, rgba(42,138,106,0.25) 100%), radial-gradient(60% 40% at 50% 0%, rgba(255,217,138,0.3), transparent 70%), linear-gradient(180deg, #fffaf0, #f2e8d0)', ink: '#123a2e', accent: '#2a8a6a', edge: '#b8862a', fx: 'ramadan', art: 'arabesque' } },
+  { id: 'cf-rmd', slot: 'casefile', name: 'Ramadan journal', rarity: 'legendary', pool: 'limited', ring: {}, doc: { bg: 'radial-gradient(70% 50% at 50% 0%, rgba(255,217,138,0.26), transparent 70%), linear-gradient(180deg, #145a46, #08261e)', ink: '#fff4dc', accent: '#ffd98a', line: 'rgba(255,217,138,0.16)', fx: 'ramadan', art: 'journal' } },
   { id: 'moth-rmd', slot: 'moth', name: 'Crescent Luna', rarity: 'legendary', pool: 'limited', ring: {}, moth: { w1: '#ffe9a8', w2: '#1f6a56', edge: '#0a2a22', spot: '#ffd98a', body: '#fff6e0', eye: '#0a1a2a', glow: '#ffd98a', fx: 'ramadan', shape: 'hilal', moon: [255, 233, 168] } },
   // Ramadan event frames: never from WISH, only from the lamp calendar and the Ramadan shop
   { id: 'rmd-kurma', name: 'Date Palm', rarity: 'special', pool: 'event', ring: {}, art: 'rmdkurma', round: true },

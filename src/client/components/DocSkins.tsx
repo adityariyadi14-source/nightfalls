@@ -5,7 +5,7 @@ import { ConsAura } from './ConsAura';
 import { consOf, consTheme, slotOf } from '../lib/cosmetics';
 import { useCalm } from '../lib/motion';
 import { t } from '../lib/i18n';
-import type { DocFx as DocFxKind, DocSkin, FrameDef } from '../lib/cosmetics';
+import type { DocArt as DocArtKind, DocFx as DocFxKind, DocSkin, FrameDef } from '../lib/cosmetics';
 
 /* Paper skins for the newer games: the Cold Case folder, the Sketch Artist sheet, the Case of the Day notebook.
  * Every skin is a surface plus, for the rarer ones, a moving effect drawn over it. */
@@ -13,9 +13,12 @@ import type { DocFx as DocFxKind, DocSkin, FrameDef } from '../lib/cosmetics';
 const CIPHER = '0123456789ABCDEF§¶†‡$£€¥#'.split('');
 
 /** The moving layer of a paper skin. Sits inside a `relative overflow-hidden` box, never takes clicks. */
-export function DocFx({ fx, accent, dense = 1 }: { fx?: DocFxKind; accent: string; dense?: number }) {
+export function DocFx({ fx, accent, dense = 1, art }: { fx?: DocFxKind; accent: string; dense?: number; art?: DocArtKind }) {
   const calm = useCalm();
-  if (!fx || calm) return null;
+  return <>{!calm && <DocFxLayer fx={fx} accent={accent} dense={dense} />}<DocArt art={art} still={calm} /></>;
+}
+function DocFxLayer({ fx, accent, dense = 1 }: { fx?: DocFxKind; accent: string; dense?: number }) {
+  if (!fx) return null;
   if (fx === 'sheen' || fx === 'snow' || fx === 'pulse' || fx === 'stars') return <SkinFx fx={fx} color={accent} />;
   const box = 'ds-box pointer-events-none absolute inset-0 overflow-hidden';
   if (fx === 'radar') return (
@@ -275,6 +278,87 @@ export function DocFx({ fx, accent, dense = 1 }: { fx?: DocFxKind; accent: strin
   return null;
 }
 
+/** A Ramadan paper skin's own drawing, laid over its corners so the page stays readable.
+ *  sahur (Sahur watch): a crescent and stars at the top, an alarm clock at 3:30 ringing in the corner.
+ *  arabesque (Arabesque ink): a gold double border with an eight-point rosette turning in every corner.
+ *  journal (Ramadan journal): ketupat washi tape, a green ribbon bookmark with a crescent charm, a mosque sticker. */
+export function DocArt({ art, still }: { art?: DocArtKind; still?: boolean }) {
+  if (!art) return null;
+  const pos = 'pointer-events-none absolute overflow-visible';
+  if (art === 'sahur') return (
+    <span className="pointer-events-none absolute inset-0" aria-hidden>
+      <svg viewBox="0 0 40 24" className={`${pos} right-[4%] top-[5%] w-[30%]`}>
+        <path d="M30 2 A9 9 0 1 0 30 20 A7 8 0 1 1 30 2 Z" fill="#ffd98a" transform="rotate(-20 30 11)" />
+        {[[8, 6, 1.6], [16, 14, 1.1], [4, 18, 0.9], [20, 4, 0.8]].map(([x, y, r], k) => (
+          <circle key={k} cx={x} cy={y} r={r} fill="#fff4dc">{!still && <animate attributeName="opacity" values="0.3;1;0.3" dur={`${1.8 + k * 0.5}s`} repeatCount="indefinite" />}</circle>
+        ))}
+      </svg>
+      <svg viewBox="0 0 40 40" className={`${pos} bottom-[4%] right-[4%] w-[26%]`} style={{ filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.45))' }}>
+        <g>
+          {!still && <animateTransform attributeName="transform" type="rotate" values="0 20 22;0 20 22;-7 20 22;7 20 22;-7 20 22;7 20 22;0 20 22;0 20 22" keyTimes="0;0.6;0.65;0.7;0.75;0.8;0.85;1" dur="3.6s" repeatCount="indefinite" />}
+          <circle cx="11" cy="9" r="5" fill="#ffd98a" stroke="#8a5a10" strokeWidth="0.8" />
+          <circle cx="29" cy="9" r="5" fill="#ffd98a" stroke="#8a5a10" strokeWidth="0.8" />
+          <path d="M14 7 L20 4 L26 7" fill="none" stroke="#8a5a10" strokeWidth="1.2" />
+          <path d="M12 35 L9 39 M28 35 L31 39" stroke="#8a5a10" strokeWidth="1.6" strokeLinecap="round" />
+          <circle cx="20" cy="22" r="13" fill="#2a8a6a" stroke="#ffd98a" strokeWidth="1.4" />
+          <circle cx="20" cy="22" r="10.4" fill="#fff4dc" />
+          {Array.from({ length: 12 }, (_, k) => { const a = (k / 12) * Math.PI * 2; return <circle key={k} cx={20 + Math.sin(a) * 8.6} cy={22 - Math.cos(a) * 8.6} r={k % 3 ? 0.5 : 0.9} fill="#0f3d30" />; })}
+          <path d="M20 22 L25.2 23.4" stroke="#0f3d30" strokeWidth="1.4" strokeLinecap="round" />
+          <path d="M20 22 L20 29.4" stroke="#0f3d30" strokeWidth="0.9" strokeLinecap="round" />
+          <circle cx="20" cy="22" r="1.1" fill="#c8902a" />
+        </g>
+        {!still && [0, 1].map((k) => (
+          <path key={k} d={k ? 'M35 6 q3 2 2 6 M37 3 q5 3 3 10' : 'M5 6 q-3 2 -2 6 M3 3 q-5 3 -3 10'} fill="none" stroke="#ffd98a" strokeWidth="0.9" strokeLinecap="round" opacity="0">
+            <animate attributeName="opacity" values="0;0;1;0;1;0;0" keyTimes="0;0.6;0.66;0.72;0.78;0.86;1" dur="3.6s" repeatCount="indefinite" />
+          </path>
+        ))}
+      </svg>
+    </span>
+  );
+  if (art === 'arabesque') return (
+    <span className="pointer-events-none absolute inset-0" aria-hidden>
+      <span className="absolute inset-[3%] rounded-[2px]" style={{ border: '1.5px solid rgba(184,134,42,0.75)', boxShadow: 'inset 0 0 0 3px transparent, inset 0 0 0 4px rgba(42,138,106,0.45)' }} />
+      {[['left-0 top-0', 0], ['right-0 top-0', 90], ['right-0 bottom-0', 180], ['left-0 bottom-0', 270]].map(([p, r], k) => (
+        <svg key={k} viewBox="-20 -20 40 40" className={`${pos} ${p} w-[24%] max-w-[64px]`} style={{ transform: `rotate(${r}deg)` }}>
+          <g>
+            {!still && <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="40s" repeatCount="indefinite" />}
+            {Array.from({ length: 8 }, (_, j) => <ellipse key={j} cx="0" cy="-10" rx="3" ry="7" fill={j % 2 ? '#2a8a6a' : '#e8c27a'} opacity="0.85" transform={`rotate(${j * 45})`} />)}
+            <rect x="-6" y="-6" width="12" height="12" fill="#fffaf0" stroke="#b8862a" strokeWidth="0.9" />
+            <rect x="-6" y="-6" width="12" height="12" fill="#fffaf0" stroke="#b8862a" strokeWidth="0.9" transform="rotate(45)" />
+            <circle r="3.4" fill="#2a8a6a" stroke="#b8862a" strokeWidth="0.6" />
+            <circle r="1.2" fill="#ffd98a" />
+          </g>
+        </svg>
+      ))}
+    </span>
+  );
+  return (
+    <span className="pointer-events-none absolute inset-0" aria-hidden>
+      {/* ketupat washi tape */}
+      <span className="absolute -left-[4%] top-[4%] h-[9%] min-h-[8px] w-[34%] -rotate-[14deg] opacity-90" style={{ background: 'repeating-linear-gradient(45deg, rgba(138,200,74,0.9) 0 4px, rgba(216,240,138,0.9) 4px 6px), #8ac84a', boxShadow: '0 1px 2px rgba(0,0,0,0.3)' }} />
+      {/* the ribbon bookmark and its crescent charm */}
+      <svg viewBox="0 0 20 60" className={`${pos} -top-[2%] right-[10%] w-[12%] max-w-[30px]`}>
+        <path d="M5 0 L15 0 L15 40 L10 35 L5 40 Z" fill="#1f6a56" stroke="#0f3d30" strokeWidth="0.6" />
+        <path d="M7 0 L7 37 M13 0 L13 37" stroke="#ffd98a" strokeWidth="0.5" opacity="0.8" />
+        <g>
+          {!still && <animateTransform attributeName="transform" type="rotate" values="-14 10 36;14 10 36;-14 10 36" dur="2.6s" repeatCount="indefinite" />}
+          <line x1="10" y1="36" x2="10" y2="44" stroke="#c8902a" strokeWidth="0.7" />
+          <path d="M10 44 A5.4 5.4 0 1 0 10 55 A4 4.8 0 1 1 10 44 Z" fill="#ffd98a" stroke="#a8701a" strokeWidth="0.5" transform="rotate(-20 10 49.5)" />
+        </g>
+      </svg>
+      {/* a mosque sticker */}
+      <svg viewBox="0 0 40 34" className={`${pos} bottom-[5%] left-[22%] w-[30%] max-w-[84px] rotate-[-6deg]`} style={{ filter: 'drop-shadow(0 1px 1.5px rgba(0,0,0,0.35))' }}>
+        <path d="M3 32 L3 18 L8 18 L8 32 Z M32 32 L32 18 L37 18 L37 32 Z M9 32 L9 20 C9 10 31 10 31 20 L31 32 Z" fill="#fff" stroke="#fff" strokeWidth="4" strokeLinejoin="round" />
+        <path d="M3 32 L3 18 L8 18 L8 32 Z M32 32 L32 18 L37 18 L37 32 Z" fill="#2a8a6a" />
+        <path d="M2.4 18 L5.5 12 L8.6 18 Z M31.4 18 L34.5 12 L37.6 18 Z" fill="#ffd98a" />
+        <path d="M9 32 L9 20 C9 10 31 10 31 20 L31 32 Z" fill="#1f6a56" />
+        <path d="M14 32 L14 25 A6 6 0 0 1 26 25 L26 32 Z" fill="#ffd98a">{!still && <animate attributeName="opacity" values="0.6;1;0.6" dur="2.4s" repeatCount="indefinite" />}</path>
+        <path d="M20 5 A2.6 2.6 0 1 0 20 10.2 A2 2.2 0 1 1 20 5 Z" fill="#ffd98a" />
+      </svg>
+    </span>
+  );
+}
+
 /** Style for a surface wearing a paper skin. */
 export const docStyle = (d?: DocSkin, fallback?: CSSProperties): CSSProperties => (d ? { background: d.bg, color: d.ink } : fallback ?? {});
 
@@ -289,8 +373,8 @@ export function MiniDoc({ def, size, cons }: { def: FrameDef; size: number; cons
     <div data-skin={size} className="relative" style={{ width: w, height: h, transform: 'rotate(-3deg)' }}>
       <div className="absolute left-[10%] top-0 h-[12%] w-[40%] rounded-t-[4px]" style={{ background: d.edge ?? d.accent }} />
       <div className="absolute inset-x-0 bottom-0 top-[9%] overflow-hidden rounded-[3px_6px_6px_6px] shadow-[0_6px_10px_-4px_rgba(0,0,0,0.8)]" style={{ background: d.bg }}>
-        <DocFx fx={d.fx} accent={d.accent} dense={0.5} />
-        <div className="absolute left-1/2 top-[42%] whitespace-nowrap border-2 px-1 font-['Anton'] uppercase leading-tight" style={{ transform: 'translate(-50%,-50%) rotate(-8deg)', borderColor: d.accent, color: d.accent, fontSize: Math.max(7, size * 0.11) }}>Top secret</div>
+        <DocFx fx={d.fx} accent={d.accent} dense={0.5} art={d.art} />
+        <div className="absolute left-1/2 top-[42%] whitespace-nowrap border-2 px-1 font-['Anton'] uppercase leading-tight" style={{ transform: 'translate(-50%,-50%) rotate(-8deg)', borderColor: d.accent, color: d.accent, fontSize: Math.max(7, size * 0.11) }}>{d.art === 'sahur' ? 'Sahur' : 'Top secret'}</div>
         <div className="absolute inset-x-[14%] bottom-[18%] space-y-[3px]">{[0, 1].map((k) => <div key={k} className="h-[2px] rounded-full" style={{ background: d.ink, opacity: 0.35, width: k ? '60%' : '100%' }} />)}</div>
       </div>
       <ConsAura level={cons ?? consOf(def.id)} size={w} round={false} color={th.color} charm={th.charm} />
@@ -299,8 +383,8 @@ export function MiniDoc({ def, size, cons }: { def: FrameDef; size: number; cons
   if (slot === 'sketchbook') return (
     <div data-skin={size} className="relative" style={{ width: w, height: h, transform: 'rotate(2deg)' }}>
       <div className="absolute inset-0 overflow-hidden rounded-[3px] shadow-[0_6px_10px_-4px_rgba(0,0,0,0.8)]" style={{ background: d.bg, boxShadow: `0 0 0 3px ${d.edge ?? '#3a2f27'}, 0 6px 10px -4px rgba(0,0,0,0.8)` }}>
-        <DocFx fx={d.fx} accent={d.accent} dense={0.5} />
-        <svg viewBox="0 0 60 60" className="absolute inset-[18%]"><path d="M8 40 C 16 18, 26 52, 34 26 S 50 30, 54 14" fill="none" stroke={d.ink} strokeWidth="3" strokeLinecap="round" /><circle cx="44" cy="42" r="6" fill="none" stroke={d.accent} strokeWidth="2.5" /></svg>
+        <DocFx fx={d.fx} accent={d.accent} dense={0.5} art={d.art} />
+        {d.art !== 'arabesque' && <svg viewBox="0 0 60 60" className="absolute inset-[18%]"><path d="M8 40 C 16 18, 26 52, 34 26 S 50 30, 54 14" fill="none" stroke={d.ink} strokeWidth="3" strokeLinecap="round" /><circle cx="44" cy="42" r="6" fill="none" stroke={d.accent} strokeWidth="2.5" /></svg>}
       </div>
       <div className="absolute -top-[5px] left-1/2 h-[9px] w-[36%] -translate-x-1/2 rounded-[2px] bg-gradient-to-b from-[#c9cdd2] to-[#7d838a]" />
       <ConsAura level={cons ?? consOf(def.id)} size={w} round={false} color={th.color} charm={th.charm} />
@@ -311,7 +395,7 @@ export function MiniDoc({ def, size, cons }: { def: FrameDef; size: number; cons
       <div className="absolute inset-0 overflow-hidden rounded-[2px_6px_6px_2px] shadow-[0_6px_10px_-4px_rgba(0,0,0,0.8)]" style={{ background: d.bg }}>
         <div className="absolute inset-0" style={{ backgroundImage: `repeating-linear-gradient(180deg, transparent 0 ${Math.max(5, size / 9)}px, ${d.line ?? 'rgba(60,110,170,0.25)'} ${Math.max(5, size / 9)}px ${Math.max(5, size / 9) + 1}px)` }} />
         <div className="absolute inset-y-0 left-[18%] w-px" style={{ background: d.accent, opacity: 0.6 }} />
-        <DocFx fx={d.fx} accent={d.accent} dense={0.5} />
+        <DocFx fx={d.fx} accent={d.accent} dense={0.5} art={d.art} />
         <div className="absolute left-[26%] right-[10%] top-[22%] space-y-[5px]">{[0, 1, 2].map((k) => <div key={k} className="h-[2px] rounded-full" style={{ background: d.ink, opacity: 0.55, width: `${90 - k * 22}%` }} />)}</div>
       </div>
       <div className="absolute inset-y-[6%] -left-[3px] flex flex-col justify-between">{Array.from({ length: 5 }, (_, k) => <span key={k} className="h-[4px] w-[7px] rounded-full bg-gradient-to-r from-[#8a8f96] to-[#e3e6ea]" />)}</div>
