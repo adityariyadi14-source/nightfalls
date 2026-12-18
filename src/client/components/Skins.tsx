@@ -784,6 +784,105 @@ function LuxFront({ a, b }: { a: string; b: string }) {
   );
 }
 
+/** Ngabuburit (Ramadan Nights): the sky turns from night blue to maghrib orange over a skyline of domes and
+ *  minarets, a gold crescent swings at the top with a star on a thread, a string of ketupat hangs across, the
+ *  minaret windows light up and gold dust drifts. */
+function RamadanScene() {
+  return (
+    <g>
+      <defs>
+        <linearGradient id="rmd-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0e1a3a" /><stop offset="0.45" stopColor="#3a2a5a" /><stop offset="0.75" stopColor="#c8604a" /><stop offset="1" stopColor="#ffb45a" /></linearGradient>
+        <radialGradient id="rmd-moon" cx="35%" cy="40%" r="70%"><stop offset="0" stopColor="#fffbe8" /><stop offset="1" stopColor="#e8b04a" /></radialGradient>
+        <radialGradient id="rmd-glow"><stop offset="0" stopColor="#ffe9a8" stopOpacity="0.6" /><stop offset="1" stopColor="#ffe9a8" stopOpacity="0" /></radialGradient>
+        <radialGradient id="rmd-sun"><stop offset="0" stopColor="#fff2c4" stopOpacity="0.9" /><stop offset="1" stopColor="#ff8a3a" stopOpacity="0" /></radialGradient>
+      </defs>
+      <rect x="-10" y="-10" width="160" height="190" fill="url(#rmd-sky)" />
+      {Array.from({ length: 18 }, (_, k) => <circle key={k} cx={(k * 37 + 5) % 140} cy={(k * 23 + 4) % 70} r={k % 5 ? 0.5 : 1} fill="#fff"><animate attributeName="opacity" values="0.2;1;0.2" dur={`${1.8 + (k % 4) * 0.6}s`} begin={`${k * 0.2}s`} repeatCount="indefinite" /></circle>)}
+      {/* the sun has just set behind the town */}
+      <circle cx="70" cy="150" r="46" fill="url(#rmd-sun)"><animate attributeName="opacity" values="0.75;1;0.75" dur="5s" repeatCount="indefinite" /></circle>
+      {/* the crescent swinging at the top right, a star on a thread */}
+      <g transform="translate(106 22)">
+        <g><animateTransform attributeName="transform" type="rotate" values="-6;6;-6" dur="4.6s" repeatCount="indefinite" />
+          <circle r="26" fill="url(#rmd-glow)" />
+          <path d="M0 -15 A15 15 0 1 0 0 15 A11 14 0 1 1 0 -15 Z" fill="url(#rmd-moon)" transform="rotate(-20)" />
+          <g transform="translate(4 14)"><g><animateTransform attributeName="transform" type="rotate" values="-14;14;-14" dur="2.2s" repeatCount="indefinite" />
+            <line x1="0" y1="0" x2="0" y2="14" stroke="#ffd98a" strokeWidth="0.5" />
+            <path d="M0 13 L1.2 16.4 L4.8 16.6 L2 18.8 L3 22.2 L0 20.2 L-3 22.2 L-2 18.8 L-4.8 16.6 L-1.2 16.4 Z" fill="#ffd98a" />
+          </g></g>
+        </g>
+      </g>
+      {/* a string of ketupat across the sky */}
+      <path d="M-10 52 Q70 74 150 48" fill="none" stroke="#3a2a1a" strokeWidth="0.7" />
+      {[8, 28, 48, 70, 92, 114, 134].map((x, k) => { const y = 52 + Math.sin(((x + 10) / 160) * Math.PI) * 20 - (x > 70 ? 3 : 0); return (
+        <g key={k} transform={`translate(${x} ${y})`}>
+          <g><animateTransform attributeName="transform" type="rotate" values="-9;9;-9" dur={`${2 + (k % 3) * 0.4}s`} repeatCount="indefinite" />
+            <line x1="0" y1="0" x2="0" y2="2" stroke="#6a8a2a" strokeWidth="0.5" />
+            <path d="M0 2 L5 7 L0 12 L-5 7 Z" fill="#8ac84a" stroke="#3a6a1a" strokeWidth="0.4" />
+            <path d="M-2.5 4.5 L2.5 9.5 M2.5 4.5 L-2.5 9.5" stroke="#d8f08a" strokeWidth="0.8" opacity="0.8" />
+            <path d="M-0.6 11.6 C-1.6 14 -1 16 -2 18 M0.6 11.6 C1.6 14 1 16 2 17.4" fill="none" stroke="#8ac84a" strokeWidth="0.8" />
+          </g>
+        </g>
+      ); })}
+      {/* the skyline at the bottom */}
+      <path fill="#140a22" d="M-10 180 L-10 140 L4 140 L4 132 L8 132 L8 140 L16 140 Q18 124 30 121 Q42 124 44 140 L50 140 L50 110 L51 105 L52 100 L53 105 L54 110 L54 140 L58 140 Q61 112 74 108 Q87 112 90 140 L94 140 L94 112 L95 107 L96 102 L97 107 L98 112 L98 140 L104 140 Q106 128 116 126 Q126 128 128 140 L150 140 L150 180 Z" />
+      <circle cx="30" cy="118" r="1.4" fill="#140a22" /><circle cx="74" cy="104" r="1.8" fill="#140a22" /><circle cx="116" cy="123" r="1.3" fill="#140a22" />
+      <path d="M30 121 L30 119 M74 108 L74 106 M116 126 L116 124" stroke="#140a22" strokeWidth="0.8" />
+      {[[52, 116], [96, 118], [70, 128], [78, 128], [26, 134], [112, 134]].map(([x, y], k) => (
+        <rect key={k} x={x - 0.9} y={y} width="1.8" height="3" fill="#ffd46a">
+          <animate attributeName="opacity" values="0.2;1;0.2" dur={`${2.4 + (k % 3) * 0.7}s`} begin={`${k * 0.5}s`} repeatCount="indefinite" />
+        </rect>
+      ))}
+      {/* gold dust drifting up */}
+      {Array.from({ length: 12 }, (_, k) => (
+        <circle key={k} cx={8 + ((k * 31) % 124)} cy={150} r="0.8" fill="#ffd98a">
+          <animate attributeName="cy" values="160;30" dur={`${5 + (k % 4)}s`} begin={`-${k * 0.6}s`} repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0;1;0" dur={`${5 + (k % 4)}s`} begin={`-${k * 0.6}s`} repeatCount="indefinite" />
+        </circle>
+      ))}
+    </g>
+  );
+}
+
+/** Takjil table on a polaroid: a string of ketupat swaying along the top, a bowl of dates tucked in the
+ *  corner, a little gold crescent hanging at the side, a warm glow and gold sparkles. */
+function RamadanPolaroid() {
+  const kt = [10, 30, 52, 74, 94];
+  return (
+    <>
+      <span className="skin-breathe pointer-events-none absolute inset-0 z-[5]" style={{ boxShadow: 'inset 0 0 14px rgba(255,200,110,0.45), 0 0 16px rgba(138,200,74,0.3)' }} />
+      <svg viewBox="0 0 104 26" className="pointer-events-none absolute -top-[6%] left-[-2%] z-[7] w-[104%] overflow-visible" aria-hidden>
+        <path d="M0 3 Q52 12 104 3" fill="none" stroke="#3a2a1a" strokeWidth="0.7" />
+        {kt.map((x, k) => { const y = 3 + Math.sin((x / 104) * Math.PI) * 8; return (
+          <g key={k} transform={`translate(${x} ${y})`}>
+            <g><animateTransform attributeName="transform" type="rotate" values="-10;10;-10" dur={`${2 + (k % 3) * 0.4}s`} repeatCount="indefinite" />
+              <line x1="0" y1="0" x2="0" y2="2" stroke="#6a8a2a" strokeWidth="0.5" />
+              <path d="M0 2 L5.4 7.4 L0 12.8 L-5.4 7.4 Z" fill="#8ac84a" stroke="#3a6a1a" strokeWidth="0.4" />
+              <path d="M-2.7 4.7 L2.7 10.1 M2.7 4.7 L-2.7 10.1" stroke="#d8f08a" strokeWidth="0.9" opacity="0.8" />
+              <path d="M-0.6 12.4 C-1.6 15 -1 17 -2 19 M0.6 12.4 C1.6 15 1 17 2 18.4" fill="none" stroke="#8ac84a" strokeWidth="0.8" />
+            </g>
+          </g>
+        ); })}
+      </svg>
+      {/* a bowl of dates in the bottom right corner */}
+      <svg viewBox="0 0 40 30" className="pointer-events-none absolute -bottom-[7%] -right-[10%] z-[8] w-[30%] overflow-visible" aria-hidden style={{ filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.4))' }}>
+        {[[12, 12, -20], [17, 10, 10], [22, 11, -6], [27, 12, 20], [15, 15, 30], [24, 15, -24]].map(([x, y, r], k) => (
+          <g key={k} transform={`translate(${x} ${y}) rotate(${r})`}><ellipse rx="3" ry="4.4" fill="#7a3a12" stroke="#3a1808" strokeWidth="0.4" /><ellipse cx="-1" cy="-1.4" rx="0.8" ry="1.8" fill="#c8823a" opacity="0.7" /></g>
+        ))}
+        <path d="M4 15 Q20 32 36 15 Z" fill="#2a8a6a" stroke="#0f3d30" strokeWidth="0.8" />
+        <path d="M6 17 Q20 22 34 17" fill="none" stroke="#ffd98a" strokeWidth="0.8" />
+      </svg>
+      {/* a gold crescent swinging at the left */}
+      <svg viewBox="0 0 20 40" className="pointer-events-none absolute -left-[9%] top-[26%] z-[8] w-[13%] overflow-visible" aria-hidden>
+        <g><animateTransform attributeName="transform" type="rotate" values="-10 10 0;10 10 0;-10 10 0" dur="2.8s" repeatCount="indefinite" />
+          <line x1="10" y1="0" x2="10" y2="14" stroke="#c8902a" strokeWidth="0.8" />
+          <path d="M10 14 A8 8 0 1 0 10 30 A6 7.4 0 1 1 10 14 Z" fill="#ffd98a" stroke="#c8902a" strokeWidth="0.5" transform="rotate(-20 10 22)" />
+        </g>
+      </svg>
+      <span className="pointer-events-none absolute inset-0 z-[5]"><SkinFx fx="stars" color="#ffd98a" /></span>
+    </>
+  );
+}
+
 /** Lantern Night: red lanterns strung across a night street, a big one in the middle swaying and glowing,
  *  sky lanterns rising past a gold full moon, a plum branch and gold sparks drifting up. */
 function LanternScene() {
@@ -1578,6 +1677,7 @@ const SCENES: Record<string, { title: string; tag: string; cute?: boolean; el: J
   fullmoon: { title: 'Full Moon Job', tag: 'Sovereign', el: <FullMoonScene /> },
   cigar: { title: 'Cigar Lounge', tag: 'Legendary', el: <CigarScene /> },
   lantern: { title: 'Lantern Night', tag: 'Legendary', el: <LanternScene /> },
+  ramadan: { title: 'Ngabuburit', tag: 'Legendary', el: <RamadanScene /> },
   bullets: { title: 'Bullet holes', tag: 'Epic', el: <BulletScene /> },
   fedora: { title: 'Fedora shadow', tag: 'Epic', el: <FedoraScene /> },
   catburglar: { title: 'Cat Burglar', tag: 'Mythical', cute: true, el: <><LuxBack a="#b8a0ff" b="#3a2a6a" /><CatBurglarScene /><LuxFront a="#d0b8ff" b="#5a3a9a" /></> },
@@ -1667,6 +1767,7 @@ export function PolaroidExtras({ pol }: { pol?: PolSkin }) {
       )}
       {pol.extra === 'xmas' && <XmasPolaroid />}
       {pol.extra === 'lantern' && <LanternPolaroid />}
+      {pol.extra === 'ramadan' && <RamadanPolaroid />}
       {pol.extra === 'summer' && (
         <>
           <span className="pointer-events-none absolute -bottom-2 -left-2 z-[6] text-[0px]"><Starfish /></span>

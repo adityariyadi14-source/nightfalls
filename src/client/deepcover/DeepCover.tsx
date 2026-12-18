@@ -11,6 +11,7 @@ import { ROOMS_AVAILABLE } from '../lib/env';
 import { Luna, LunaTrail, hasShow, useIdleShow } from '../components/Luna';
 import { candyForGame, snCoins, snLevel } from '../lib/xmas';
 import { orangesForGame } from '../lib/lantern';
+import { datesForGame } from '../lib/ramadan';
 import { XmasGameFx, XmasMoonDress } from '../components/XmasFx';
 import { LunaCons } from '../components/LunaCons';
 import { navigate } from '../lib/router';
@@ -676,7 +677,7 @@ export function DeepCoverRun({ run }: { run: Run }) {
     const tot = all.reduce((a, p) => a + (p ? depthOf(p) : 0), 0);
     setFinished(true);
     candyForGame('dc');
-    orangesForGame('dc');
+    orangesForGame('dc'); datesForGame('dc');
     sfx.wishFanfare(tot >= 3000 ? 3 : 1);
     const s = saveOf();
     if (run.mode === 'daily') {

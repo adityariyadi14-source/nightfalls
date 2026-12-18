@@ -230,6 +230,39 @@ export function DocFx({ fx, accent, dense = 1 }: { fx?: DocFxKind; accent: strin
       ))}
     </span>
   );
+  if (fx === 'ramadan') return (
+    <span className={box}>
+      {/* a warm glow, a sheen now and then, a crescent and stars hanging along the top and swaying, gold dust rising */}
+      <span className="ds-glow absolute inset-0" style={{ boxShadow: `inset 0 0 0 2px ${accent}aa, inset 0 0 26px rgba(255,200,110,0.35)` }} />
+      <span className="ds-sheen absolute inset-0" style={{ background: 'linear-gradient(105deg, transparent 38%, rgba(255,233,168,0.3) 50%, transparent 62%)' }} />
+      <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
+        {Array.from({ length: Math.round(10 * dense) + 4 }, (_, k) => (
+          <circle key={k} cx={(k * 29 + 5) % 96} cy="100" r={k % 3 ? 0.7 : 1.1} fill="#ffd98a">
+            <animate attributeName="cy" values="105;-5" dur={`${6 + (k % 4)}s`} begin={`${-(k * 0.8)}s`} repeatCount="indefinite" />
+            <animate attributeName="opacity" values="0;1;0" dur={`${6 + (k % 4)}s`} begin={`${-(k * 0.8)}s`} repeatCount="indefinite" />
+          </circle>
+        ))}
+      </svg>
+      <svg viewBox="0 0 100 30" preserveAspectRatio="xMidYMin meet" className="absolute inset-x-0 top-0 w-full max-h-[24%]" aria-hidden>
+        <path d="M0 2 Q50 10 100 2" fill="none" stroke="#3a2a1a" strokeWidth="0.5" />
+        {[12, 31, 50, 69, 88].map((x, k) => (
+          <g key={k} transform={`translate(${x} ${2 + Math.sin((x / 100) * Math.PI) * 6})`}>
+            <g><animateTransform attributeName="transform" type="rotate" values="-9;9;-9" dur={`${2.2 + (k % 3) * 0.4}s`} repeatCount="indefinite" />
+              <line x1="0" y1="0" x2="0" y2={k === 2 ? 4 : 6} stroke="#c8902a" strokeWidth="0.4" />
+              {k === 2
+                ? <path d="M0 4 A7 7 0 1 0 0 18 A5.2 6.4 0 1 1 0 4 Z" fill="#ffd98a" stroke="#c8902a" strokeWidth="0.4" transform="rotate(-20 0 11)" />
+                : k % 2
+                  ? <path d="M0 6 L1 9 L4 9.2 L1.6 11 L2.4 14 L0 12.2 L-2.4 14 L-1.6 11 L-4 9.2 L-1 9 Z" fill="#ffd98a" />
+                  : <g><path d="M0 6 L4.4 10.4 L0 14.8 L-4.4 10.4 Z" fill="#8ac84a" stroke="#3a6a1a" strokeWidth="0.35" /><path d="M-2.2 8.2 L2.2 12.6 M2.2 8.2 L-2.2 12.6" stroke="#d8f08a" strokeWidth="0.7" opacity="0.8" /></g>}
+            </g>
+          </g>
+        ))}
+      </svg>
+      {[[16, 42], [82, 60], [34, 82], [88, 32]].map(([x, y], k) => (
+        <span key={`s${k}`} className="ds-twinkle absolute text-[11px] leading-none" style={{ left: `${x}%`, top: `${y}%`, color: '#ffd98a', textShadow: '0 0 6px #ffb45a', animationDelay: `${k * 0.6}s` }}>✦</span>
+      ))}
+    </span>
+  );
   if (fx === 'rain') return (
     <span className={box}>
       {Array.from({ length: Math.round(22 * dense) }, (_, k) => (

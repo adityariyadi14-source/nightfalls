@@ -124,6 +124,21 @@ const Cloud = (c: string) => (
     <circle cx="0" cy="-8.4" r="1.6" fill="#fff6d0" />
   </g>
 );
+const CrescentG = (c: string) => (
+  <g>
+    <circle r="9.6" fill={c} opacity="0.2" />
+    <path d="M1 -8.4 A8.6 8.6 0 1 0 1 8.4 A6.6 7.6 0 1 1 1 -8.4 Z" fill={c} transform="rotate(-20)" />
+    <path d="M5.4 -3 L6.1 -1.3 L7.9 -1.2 L6.5 -0.1 L7 1.7 L5.4 0.7 L3.8 1.7 L4.3 -0.1 L2.9 -1.2 L4.7 -1.3 Z" fill="#fff6d0" />
+  </g>
+);
+const DomeG = (c: string) => (
+  <g>
+    <circle cy="-2" r="9.6" fill={c} opacity="0.18" />
+    <path d="M-8 7 L-8 2 Q-8 -6 0 -7.4 Q8 -6 8 2 L8 7 Z" fill={c} />
+    <rect x="-1.4" y="2" width="2.8" height="5" rx="1.4" fill="#2a1408" opacity="0.6" />
+    <path d="M0 -7.4 L0 -10 M-1.4 -10.6 A1.6 1.6 0 1 0 1.2 -9.2 A1.2 1.2 0 1 1 -1.4 -10.6" stroke={c} strokeWidth="0.7" fill={c} />
+  </g>
+);
 const Lantern = (c: string) => (
   <g>
     <circle r="9.4" fill={c} opacity="0.22" />
@@ -294,6 +309,24 @@ export const THEMES: Record<string, Theme> = {
       {HeroGlyph(Lantern, 110, { left: '10%', top: '22%' }, b, 'pt-float')}
       {HeroGlyph(Lantern, 80, { right: '30%', bottom: '18%' }, a, 'pt-float')}
       <div className="absolute inset-x-0 bottom-0 h-[34%]" style={{ background: `linear-gradient(0deg, ${a}22, transparent)` }} />
+    </>
+  },
+  'rmd-hilal': {
+    id: 'rmd-hilal', a: '#ffe29a', b: '#8af0b0', deep: '#06101e', glyph: CrescentG, fx: 'stars',
+    pattern: (a, b) => `radial-gradient(circle, ${a}66 0.8px, transparent 1.4px) 0 0 / 18px 18px, conic-gradient(from 45deg at 50% 50%, ${b}14 0 25%, transparent 0 50%, ${b}14 0 75%, transparent 0) 0 0 / 28px 28px`,
+    hero: (a, b) => <>
+      <div className="pt-pulse absolute right-[4%] top-[4%] h-[180px] w-[180px] rounded-full blur-[26px]" style={{ background: `radial-gradient(circle, ${a}88, ${b}33 50%, transparent 72%)` }} />
+      {HeroGlyph(CrescentG, 240, { right: '-20px', top: '2%' }, a, 'pt-float-slow')}
+      {HeroGlyph(Star4, 50, { left: '14%', top: '24%' }, b, 'pt-twinkle')}
+    </>
+  },
+  'rmd-maghrib': {
+    id: 'rmd-maghrib', a: '#ffb45a', b: '#ff7a5a', deep: '#1a0a22', glyph: DomeG, fx: 'embers',
+    pattern: (a, b) => `linear-gradient(0deg, ${a}2a, transparent 55%), radial-gradient(circle at 50% 100%, transparent 6px, ${b}33 6.6px, transparent 8px) 0 0 / 18px 12px`,
+    hero: (a, b) => <>
+      <div className="absolute inset-x-0 bottom-0 h-[50%]" style={{ background: `linear-gradient(0deg, ${a}44, ${b}22 50%, transparent)` }} />
+      {HeroGlyph(DomeG, 220, { right: '-10px', bottom: '-6%' }, '#1a0a22')}
+      {HeroGlyph(CrescentG, 70, { right: '40%', top: '10%' }, a, 'pt-float')}
     </>
   },
   'love-cupid': {
