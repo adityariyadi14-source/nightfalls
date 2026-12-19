@@ -113,6 +113,7 @@ function ProfilerRun({ seed, daily, onExit, onPractice }: { seed: string; daily:
   const [done, setDone] = useState(!!saved?.done);
   const [gaveUp, setGaveUp] = useState(!!saved?.gaveUp);
   const [typed, setTyped] = useState('');
+  const [ready, setReady] = useState(!!saved?.done);
   const [miss, setMiss] = useState<{ word: string; broke: number } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const suspect = chain[chain.length - 1];
@@ -152,12 +153,16 @@ function ProfilerRun({ seed, daily, onExit, onPractice }: { seed: string; daily:
   };
 
   return (
-    <IosPage style={{ background: 'radial-gradient(70% 40% at 50% 30%, rgba(232,180,90,0.16), transparent 70%), linear-gradient(180deg, #120d07, #050403 80%)', minHeight: '100%' }}>
-      <NavBar onBack={onExit} backLabel="Profiler" tint={AMBER} title={daily ? t('Case #{n}', { n: caseNo(seed) }) : t('Practice case')} />
-      <div className="mx-auto max-w-[520px]">
+    <div className="ios fixed inset-0 z-[5] flex flex-col" style={{ background: WOOD, fontFamily: IOS.font, color: IOS.label }}>
+      <div className="relative flex h-12 shrink-0 items-center justify-center px-3" style={{ marginTop: 'env(safe-area-inset-top)' }}>
+        <button type="button" onClick={onExit} className="absolute left-2 flex items-center gap-1 px-2 py-2 text-[17px]" style={{ color: AMBER }}>
+          <svg viewBox="0 0 12 20" width="11" height="18" aria-hidden><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>Profiler
+        </button>
+        <span className="text-[17px] font-semibold" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.6)' }}>{daily ? t('Case #{n}', { n: caseNo(seed) }) : t('Practice case')}</span>
+      </div>
         {/* the clue cards on a ring: it spins in zoomed out, zooms in on the clue, and turns to bring in the next */}
         {!done && (
-          <Ring step={step}>
+          <Ring step={step} onReady={() => setReady(true)}>
             {(i) => i > step ? <CardBack n={i + 1} /> : (
               <ClueFace n={i + 1} text={clueText(cs.clues[i], cs.cat)} live={i === step}>
                 {i === step ? (
@@ -179,8 +184,9 @@ function ProfilerRun({ seed, daily, onExit, onPractice }: { seed: string; daily:
           </Ring>
         )}
 
-        {!done ? (
-          <form className="mt-6 flex gap-2" onSubmit={(e) => { e.preventDefault(); name(); }}>
+        {!done && (
+          <motion.div className="mx-auto w-full max-w-[520px] shrink-0 px-4 pb-[max(20px,env(safe-area-inset-bottom))]" initial={false} animate={ready ? { opacity: 1, y: 0 } : { opacity: 0, y: 40 }} transition={{ type: 'spring', stiffness: 200, damping: 22 }} style={{ pointerEvents: ready ? 'auto' : 'none' }}>
+          <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); name(); }}>
             <input ref={input} id="pf-input" value={typed} onChange={(e) => setTyped(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder={t('Type a suspect…')} maxLength={24}
               className="min-w-0 flex-1 rounded-[12px] px-4 text-[17px] outline-none" style={{ background: 'rgba(242,232,210,0.1)', boxShadow: '0 0 0 1px rgba(242,232,210,0.2) inset', color: IOS.label, height: 50 }} />
             {typed.trim() || !fits ? (
@@ -189,21 +195,20 @@ function ProfilerRun({ seed, daily, onExit, onPractice }: { seed: string; daily:
               <IosButton id="pf-next" tint={OK} className="!w-auto px-5" onClick={next}>{step === CLUES - 1 ? t('Close case') : t('Next clue')}</IosButton>
             )}
           </form>
-        ) : null}
-        {/* the trail: every clue so far, with how the suspect stands against it */}
-        {!done && <div className="mt-5 flex flex-col gap-1.5">
-          {cs.clues.slice(0, step).map((c, i) => (
-            <div key={i} className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-[13px]" style={{ background: 'rgba(242,232,210,0.07)', boxShadow: '0 0 0 1px rgba(242,232,210,0.1) inset' }}>
-              <span className="w-12 shrink-0 font-mono text-[11px] font-bold uppercase" style={{ color: AMBER }}>#{i + 1}</span>
-              <span className="flex-1" style={{ color: IOS.label2 }}>{clueText(c, cs.cat)}</span>
-              {shown && <span className="font-bold" style={{ color: (miss ? check(miss.word, cs, step) : marks)?.[i] ? '#5fd38a' : '#ff6b5b' }}>{(miss ? check(miss.word, cs, step) : marks)?.[i] ? '✓' : '✗'}</span>}
-            </div>
-          ))}
-        </div>}
-        {!done && <button type="button" id="pf-giveup" className="mx-auto mt-4 block text-[13px]" style={{ color: IOS.label3 }} onClick={() => finish(true)}>{t('Give up and see the answers')}</button>}
+        {/* the trail: how the suspect stands against each clue so far */}
+        <div className="mt-3 flex items-center justify-center gap-1.5">
+          {cs.clues.map((_, i) => {
+            const r = miss ? check(miss.word, cs, step) : marks;
+            const on = i <= step && !!shown;
+            return <span key={i} className="flex h-7 min-w-[44px] items-center justify-center rounded-full px-2 font-mono text-[12px] font-bold" style={{ background: i > step ? 'rgba(0,0,0,0.25)' : on ? (r?.[i] ? 'rgba(47,143,78,0.85)' : 'rgba(192,57,43,0.85)') : 'rgba(242,232,210,0.18)', color: '#fff8e6' }}>#{i + 1}{on ? (r?.[i] ? ' ✓' : ' ✗') : ''}</span>;
+          })}
+        </div>
+        <button type="button" id="pf-giveup" className="mx-auto mt-3 block text-[13px]" style={{ color: 'rgba(255,241,204,0.6)' }} onClick={() => finish(true)}>{t('Give up and see the answers')}</button>
+          </motion.div>
+        )}
 
         {done && (
-          <div className="mt-2 text-center">
+          <div className="flex-1 overflow-y-auto px-4 pb-10 text-center"><div className="mx-auto max-w-[520px]">
             <motion.div initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 14 }} className="font-mono text-[56px] font-black leading-none" style={{ color: AMBER, textShadow: '0 0 24px rgba(232,180,90,0.45)' }}>{solved}/{CLUES}</motion.div>
             <div className="mt-1 text-[13px] font-semibold uppercase tracking-[0.14em]" style={{ color: AMBER }}>{gaveUp ? t('Case unsolved') : t('Case closed')}</div>
             <div className="mt-3 flex justify-center gap-1.5">
@@ -236,48 +241,75 @@ function ProfilerRun({ seed, daily, onExit, onPractice }: { seed: string; daily:
               <IosButton id="pf-again" tint={AMBER} ink={INK} onClick={onPractice}>{t('Practice case')}</IosButton>
             </div>
           </div>
+          </div>
         )}
-      </div>
-    </IosPage>
+    </div>
   );
 }
 
 /* ---------------------------------------------------------------- the ring of clue cards */
 
-const R = 330, CW = 270, CH = 320, H = 420, STEP = 360 / CLUES;
+const R = 470, CW = 270, CH = 320, STEP = 360 / CLUES;
+const REACH = R + Math.hypot(CW, CH) / 2 + 16;
 
-/** five cards on a wheel. On arrival it spins in, zoomed out, then the camera glides in on the clue; each next clue
- * turns the wheel so the new card swings in along the curve from the right, with a breath of zoom on the way */
-function Ring({ step, children }: { step: number; children: (i: number) => ReactNode }) {
+/** five cards on a wheel that fills the table. On arrival it spins in, zoomed out around its centre so the whole wheel
+ * shows, then the camera glides in on the clue; each next clue turns the wheel so the new card swings in along the
+ * curve from the right, with a breath of zoom on the way. `onReady` once the camera has landed. */
+function Ring({ step, onReady, children }: { step: number; onReady: () => void; children: (i: number) => ReactNode }) {
   const calm = useCalm();
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [near, setNear] = useState(calm);
   const [turns, setTurns] = useState(0);
-  useEffect(() => { if (near) return; const id = setTimeout(() => setNear(true), 1500); return () => clearTimeout(id); }, [near]);
+  useEffect(() => {
+    const el = box.current; if (!el) return;
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el); return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!size) return;
+    if (near) { const id = setTimeout(onReady, calm ? 0 : 900); return () => clearTimeout(id); }
+    const id = setTimeout(() => setNear(true), 1900); return () => clearTimeout(id);
+  }, [near, !!size]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (step) setTurns((n) => n + 1); }, [step]);
-  const zoom = near ? 1 : 0.4;
-  const y = H / 2 + R * zoom;
+  const W = size?.w ?? 360, H = size?.h ?? 420;
+  const far = Math.min(W, H) / (2 * REACH);
+  const zi = Math.min(1, (H - 24) / CH, (W - 24) / CW);
+  const at = (z: number, centred: boolean) => ({ scale: z, y: H / 2 + (centred ? 0 : R * z) });
+  const breathe = !!turns && near && !calm;
   return (
-    <div className="relative -mx-4 overflow-hidden" style={{ height: H }}>
-      <motion.div className="absolute left-1/2 top-0" style={{ transformOrigin: '0 0' }}
-        initial={calm || turns ? false : { scale: 0.4, y: H / 2 + R * 0.4 }}
-        animate={turns && near && !calm ? { scale: [1, 0.74, 1], y: [H / 2 + R, H / 2 + R * 0.74, H / 2 + R] } : { scale: zoom, y }}
-        transition={turns && near ? { duration: 0.95, times: [0, 0.45, 1], ease: [0.45, 0, 0.2, 1] } : { type: 'spring', stiffness: 70, damping: 16 }}
-        key={turns}>
-        <motion.div style={{ transformOrigin: '0 0' }} initial={calm ? false : { rotate: turns ? -(step - 1) * STEP : 200 }} animate={{ rotate: -step * STEP }}
-          transition={turns ? { type: 'spring', stiffness: 60, damping: 12, mass: 0.9 } : { duration: 1.7, ease: [0.16, 1, 0.3, 1] }}>
-          {Array.from({ length: CLUES }, (_, i) => {
-            const a = (i * STEP - 90) * Math.PI / 180;
-            return (
-              <div key={i} className="absolute" style={{ width: CW, height: CH, left: R * Math.cos(a) - CW / 2, top: R * Math.sin(a) - CH / 2, transform: `rotate(${i * STEP}deg)` }}>
-                {children(i)}
-              </div>
-            );
-          })}
+    <div ref={box} className="relative min-h-0 flex-1 overflow-hidden">
+      {size && (
+        <motion.div className="absolute left-1/2 top-0" style={{ transformOrigin: '0 0' }} key={turns}
+          initial={calm || turns ? false : at(far, true)}
+          animate={breathe ? { scale: [zi, zi * 0.72, zi], y: [at(zi, false).y, H / 2 + R * zi * 0.72, at(zi, false).y] } : near ? at(zi, false) : at(far, true)}
+          transition={breathe ? { duration: 1, times: [0, 0.45, 1], ease: [0.45, 0, 0.2, 1] } : { type: 'spring', stiffness: 55, damping: 15 }}>
+          <motion.div style={{ transformOrigin: '0 0' }} initial={calm ? false : { rotate: turns ? -(step - 1) * STEP : 240 }} animate={{ rotate: -step * STEP }}
+            transition={turns ? { type: 'spring', stiffness: 55, damping: 12, mass: 0.9 } : { duration: 1.9, ease: [0.16, 1, 0.3, 1] }}>
+            {Array.from({ length: CLUES }, (_, i) => {
+              const a = (i * STEP - 90) * Math.PI / 180;
+              return (
+                <div key={i} className="absolute" style={{ width: CW, height: CH, left: R * Math.cos(a) - CW / 2, top: R * Math.sin(a) - CH / 2, transform: `rotate(${i * STEP}deg)` }}>
+                  {children(i)}
+                </div>
+              );
+            })}
+          </motion.div>
         </motion.div>
-      </motion.div>
+      )}
     </div>
   );
 }
+
+/* a lamp-lit wooden table: planks with grain, a warm pool of light in the middle and dark edges */
+const GRAIN = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.16" numOctaves="3" seed="7"/><feColorMatrix values="0 0 0 0 0.12  0 0 0 0 0.06  0 0 0 0 0.02  0 0 0 1.1 -0.35"/></filter><rect width="480" height="480" filter="url(#g)"/></svg>')}")`;
+const WOOD = [
+  'radial-gradient(55% 45% at 50% 42%, rgba(255,196,120,0.30), transparent 72%)',
+  'radial-gradient(130% 100% at 50% 45%, transparent 45%, rgba(10,5,2,0.78))',
+  'repeating-linear-gradient(0deg, rgba(20,10,4,0.55) 0 2px, rgba(255,220,170,0.06) 2px 3px, transparent 3px 120px)',
+  GRAIN,
+  'linear-gradient(180deg, #7a4e2a, #5a361b 60%, #45280f)'
+].join(', ');
 
 const MoonPin = () => (
   <svg viewBox="0 0 24 24" width="26" height="26" className="absolute left-1/2 top-[-12px] -translate-x-1/2" aria-hidden><circle cx="12" cy="12" r="9" fill={AMBER} stroke="#6a4612" strokeWidth="1.4" /><path d="M15 6 A7 7 0 1 0 15 18 A5.5 5.5 0 1 1 15 6 Z" fill="#fff8e6" /></svg>
