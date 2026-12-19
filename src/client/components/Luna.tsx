@@ -382,18 +382,20 @@ function Thief({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fl
   );
 }
 
-/** Moon Thief Luna climbing to the moon, seen from behind: her two long ears up, the ends of her mask fluttering
- *  out from the back of her head, her cape spread into two long wings sweeping down past her, little feet kicking, and the
+/** Moon Thief Luna climbing to the moon, seen from behind: her two long ears blown back and hanging down her sides, the
+ *  ends of her mask fluttering out from the back of her head, her cape swept straight down into two long wings by the
+ *  speed of the climb, little feet kicking, and the
  *  loot sack at her side with a hole in it, gems, coins and sparkles spilling out and scattering below her. */
 function ThiefRise({ s, size = 120, style, className = '' }: { s: MothSkin; size?: number; style?: CSSProperties; className?: string }) {
   const id = useId().replace(/:/g, '');
   const cape = `c${id}`, lining = `l${id}`, aura = `a${id}`, sack = `s${id}`, shirt = `t${id}`;
   const wing = (d: -1 | 1) => (
-    <g key={d} transform={`translate(${d * 9} -1) scale(${d} 1)`}>
+    <g key={d} transform={`translate(${d * 10} 0) scale(${d} 1)`}>
       <g>
-        <animateTransform attributeName="transform" type="rotate" values="-10;8;-10" dur="0.34s" begin={d < 0 ? '0s' : '-0.05s'} repeatCount="indefinite" />
-        <path d="M0 0 C12 2 24 16 34 44 C28 40 24 42 20 36 C16 36 12 32 10 26 C6 22 2 12 0 0 Z" fill={`url(#${cape})`} stroke={s.edge} strokeWidth="1.1" strokeLinejoin="round" />
-        <path d="M1 3 C10 6 18 16 26 34 C20 32 14 26 10 20 C6 14 3 9 1 3 Z" fill={`url(#${lining})`} opacity="0.85" />
+        {/* swept straight down by the speed of the climb, only trembling */}
+        <animateTransform attributeName="transform" type="rotate" values="-2;2.5;-2" dur="0.16s" begin={d < 0 ? '0s' : '-0.08s'} repeatCount="indefinite" />
+        <path d="M0 0 C7 4 13 20 17 52 C13 48 10 47 8 41 C4 28 1 13 0 0 Z" fill={`url(#${cape})`} stroke={s.edge} strokeWidth="1.1" strokeLinejoin="round" />
+        <path d="M1.4 4 C6 9 10 22 13 42 C10 38 8 32 6 26 C4 18 2.4 10 1.4 4 Z" fill={`url(#${lining})`} opacity="0.85" />
       </g>
     </g>
   );
@@ -431,6 +433,16 @@ function ThiefRise({ s, size = 120, style, className = '' }: { s: MothSkin; size
         {/* a little bob as she beats upward */}
         <animateTransform attributeName="transform" type="translate" values="0 2;0 -2;0 2" dur="0.68s" repeatCount="indefinite" />
         {wing(-1)}{wing(1)}
+        {/* her long ears, blown back by the climb and hanging down along both sides */}
+        {[-1, 1].map((d) => (
+          <g key={`ear${d}`} transform={`scale(${d} 1)`}>
+            <g>
+              <animateTransform attributeName="transform" type="rotate" values="-3 5 -22;4 5 -22;-3 5 -22" dur="0.3s" begin={d < 0 ? '0s' : '-0.12s'} repeatCount="indefinite" />
+              <path d="M3 -23 C9 -32 18 -27 19 -14 C20 -3 19 6 16 14 C13 7 11 -4 9 -12 C8 -17 6 -20 3 -23 Z" fill={s.body} stroke={s.edge} strokeWidth="1" strokeLinejoin="round" />
+              <path d="M8 -22 C13 -22 16 -14 16 -6 C16 0 15.4 5 15 8" stroke={s.edge} strokeWidth="0.5" opacity="0.4" fill="none" />
+            </g>
+          </g>
+        ))}
         {/* feet, kicking */}
         {[-1, 1].map((d) => (
           <ellipse key={d} cx={d * 6} cy="30" rx="4.4" ry="2.8" fill={s.body} stroke={s.edge} strokeWidth="0.8">
@@ -448,16 +460,6 @@ function ThiefRise({ s, size = 120, style, className = '' }: { s: MothSkin; size
           <path d="M12 8 C14 4 18 4 20 7" fill="none" stroke="#4a3414" strokeWidth="1.6" strokeLinecap="round" />
           <path d="M17 29 l2 1.4 l2 -1 l-1 1.8 Z" fill="#2a1a08" />
           <ellipse cx="11" cy="10" rx="3.4" ry="2.8" fill={s.body} stroke={s.edge} strokeWidth="0.8" />
-        </g>
-        {/* the ears, straight up (one bent at the tip), streaming in the wind */}
-        <g>
-          <animateTransform attributeName="transform" type="rotate" values="-3 -6 -26;3 -6 -26;-3 -6 -26" dur="0.5s" repeatCount="indefinite" />
-          <ellipse cx="-6" cy="-40" rx="5" ry="16" transform="rotate(-6 -6 -40)" fill={s.body} stroke={s.edge} strokeWidth="1" />
-          <path d="M-8 -52 C-7 -44 -7 -34 -6 -26" stroke={s.edge} strokeWidth="0.5" opacity="0.4" fill="none" />
-        </g>
-        <g>
-          <animateTransform attributeName="transform" type="rotate" values="3 6 -26;-3 6 -26;3 6 -26" dur="0.5s" repeatCount="indefinite" />
-          <path d="M2 -26 C1 -40 4 -52 10 -54 C14 -55 16 -51 12 -48 C10 -44 11 -34 10 -26 Z" fill={s.body} stroke={s.edge} strokeWidth="1" strokeLinejoin="round" />
         </g>
         {/* the back of her head: the mask's strap, its two ends fluttering out to the sides */}
         <circle cx="0" cy="-12" r="14" fill={s.body} stroke={s.edge} strokeWidth="1" />
