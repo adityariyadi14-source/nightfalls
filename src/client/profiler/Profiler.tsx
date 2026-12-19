@@ -73,7 +73,7 @@ export function ProfilerHub() {
   const open = (which: 'daily' | 'practice') => {
     if (opening) return;
     setOpening(which);
-    setTimeout(() => { setRun(which === 'daily' ? { key: todayKey(), daily: true } : { key: 'p' + Date.now(), daily: false }); setOpening(null); }, calm ? 0 : 420);
+    setTimeout(() => { setRun(which === 'daily' ? { key: todayKey(), daily: true } : { key: 'p' + Date.now(), daily: false }); setOpening(null); }, calm ? 0 : 560);
   };
   if (run) return <ProfilerRun key={run.key} seed={run.key} daily={run.daily} onExit={() => setRun(null)} onPractice={() => setRun({ key: 'p' + Date.now(), daily: false })} />;
   const stars = day?.done && !day.gaveUp ? Math.max(1, 6 - Math.max(1, day.chain.length)) : 0;
@@ -104,13 +104,20 @@ export function ProfilerHub() {
             {/* the folder's back, its tab and the case file inside */}
             <div className="absolute inset-x-0 bottom-0 top-5 rounded-[6px]" style={{ background: 'linear-gradient(180deg, #d9ac5e, #a97a32)', boxShadow: '0 24px 40px -14px rgba(0,0,0,0.9)' }} />
             <div className="absolute left-4 top-0 h-8 w-[46%] rounded-t-[8px] px-3 pt-1.5 font-mono text-[12px] font-black uppercase tracking-[0.16em]" style={{ background: '#d9ac5e', color: '#5a3a10' }}>{t('Case #{n}', { n })}</div>
-            <motion.div className="absolute inset-x-5 top-9 h-[150px] rounded-[3px] px-4 pt-3" animate={opening === 'daily' ? { y: -70, rotate: -3 } : { y: 0, rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 18 }}
-              style={{ background: `linear-gradient(180deg, ${PAPER}, #e6d9bb)`, color: INK }}>
+            {/* the case file: it peeks out of the folder, and on a tap it rises out whole and comes to the front */}
+            <motion.div className="absolute inset-x-6 top-7 flex h-[150px] flex-col rounded-[3px] px-4 pt-3" animate={opening === 'daily' ? { y: -158, rotate: -3, scale: 1.04 } : { y: 0, rotate: 0, scale: 1 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+              style={{ zIndex: opening === 'daily' ? 3 : 1, background: `linear-gradient(180deg, ${PAPER}, #e6d9bb)`, color: INK, boxShadow: '0 -2px 8px -3px rgba(0,0,0,0.35), 0 16px 30px -12px rgba(0,0,0,0.7)' }}>
+              <MoonPin />
               <div className="font-mono text-[11px] font-bold uppercase tracking-[0.16em]" style={{ color: '#8a2a1a' }}>{t('Clue {n} of {m}', { n: 1, m: CLUES })}</div>
-              <div className="mt-2 space-y-2">{[86, 70, 78].map((w, i) => <div key={i} className="h-[6px] rounded-full" style={{ width: `${w}%`, background: 'rgba(42,33,22,0.18)' }} />)}</div>
+              <div className="mt-2 space-y-2">{[86, 64].map((w, i) => <div key={i} className="h-[6px] rounded-full" style={{ width: `${w}%`, background: 'rgba(42,33,22,0.2)' }} />)}</div>
+              <div className="mt-auto border-t border-dashed pb-2 pt-1.5 text-center" style={{ borderColor: 'rgba(42,33,22,0.3)' }}>
+                <div className="font-mono text-[9px] font-bold uppercase tracking-[0.2em]" style={{ color: 'rgba(42,33,22,0.55)' }}>{t('Suspect')}</div>
+                <div className="font-mono text-[20px] font-black leading-none">?</div>
+              </div>
             </motion.div>
             {/* the folder's front, with today's stamp */}
-            <div className="absolute inset-x-0 bottom-0 h-[150px] rounded-[6px] px-5 pt-5" style={{ background: 'linear-gradient(180deg, #e8be70, #c08c3c)', boxShadow: '0 -2px 0 rgba(255,240,200,0.35) inset, 0 -8px 16px -10px rgba(0,0,0,0.5)' }}>
+            <div className="absolute inset-x-0 bottom-0 h-[150px] rounded-[6px] px-5 pt-5" style={{ zIndex: 2, background: 'linear-gradient(180deg, #e8be70, #c08c3c)', boxShadow: '0 -2px 0 rgba(255,240,200,0.35) inset, 0 -8px 16px -10px rgba(0,0,0,0.5)' }}>
               <div className="font-mono text-[12px] font-bold uppercase tracking-[0.2em]" style={{ color: '#5a3a10' }}>{t('Today’s case')}</div>
               <div className="mt-1 text-[22px] font-bold leading-tight" style={{ color: '#3a2508', fontFamily: 'ui-serif, Georgia, serif' }}>{day?.done ? (day.gaveUp ? t('Case unsolved') : t('Case closed')) : t('Five clues, one suspect')}</div>
               <div className="mt-2 text-[13px] font-semibold" style={{ color: '#5a3a10' }}>{day?.done ? t('See today’s case') : t('Tap to open the file')}</div>
