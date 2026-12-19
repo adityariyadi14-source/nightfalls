@@ -249,8 +249,8 @@ function ProfilerRun({ seed, daily, onExit, onPractice }: { seed: string; daily:
 const R = 470, CW = 270, CH = 320, STEP = 360 / CLUES;
 const REACH = R + Math.hypot(CW, CH) / 2 + 16;
 
-/** five cards on a wheel that fills the table. On arrival it spins in, zoomed out around its centre so the whole wheel
- * shows, then the camera glides in on the clue; each next clue turns the wheel so the new card swings in along the
+/** five cards on a wheel that fills the table. On arrival the camera starts close in at the wheel's middle and pulls
+ * back while the wheel spins, until the whole wheel shows, then the camera glides in on the clue; each next clue turns the wheel so the new card swings in along the
  * curve from the right, with a breath of zoom on the way. `onReady` once the camera has landed. */
 function Ring({ step, onReady, children }: { step: number; onReady: () => void; children: (i: number) => ReactNode }) {
   const calm = useCalm();
@@ -278,9 +278,9 @@ function Ring({ step, onReady, children }: { step: number; onReady: () => void; 
     <div ref={box} className="relative min-h-0 flex-1 overflow-hidden">
       {size && (
         <motion.div className="absolute left-1/2 top-0" style={{ transformOrigin: '0 0' }} key={turns}
-          initial={calm || turns ? false : at(far, true)}
+          initial={calm || turns ? false : { scale: Math.max(1.3, far * 3.2), y: H / 2 }}
           animate={breathe ? { scale: [zi, zi * 0.72, zi], y: [at(zi, false).y, H / 2 + R * zi * 0.72, at(zi, false).y] } : near ? at(zi, false) : at(far, true)}
-          transition={breathe ? { duration: 1, times: [0, 0.45, 1], ease: [0.45, 0, 0.2, 1] } : { type: 'spring', stiffness: 55, damping: 15 }}>
+          transition={breathe ? { duration: 1, times: [0, 0.45, 1], ease: [0.45, 0, 0.2, 1] } : near ? { type: 'spring', stiffness: 55, damping: 15 } : { duration: 1.9, ease: [0.16, 1, 0.3, 1] }}>
           <motion.div style={{ transformOrigin: '0 0' }} initial={calm ? false : { rotate: turns ? -(step - 1) * STEP : 240 }} animate={{ rotate: -step * STEP }}
             transition={turns ? { type: 'spring', stiffness: 55, damping: 12, mass: 0.9 } : { duration: 1.9, ease: [0.16, 1, 0.3, 1] }}>
             {Array.from({ length: CLUES }, (_, i) => {
