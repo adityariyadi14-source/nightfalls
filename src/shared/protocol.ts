@@ -26,6 +26,9 @@ export interface LobbyPlayerInfo {
   frame?: string;
   /** the player's public friend id, so others can add them as a friend */
   fid?: string;
+  /** the Luna skin they wear and their highest Deep Cover Daily (shown in the Deep Cover lobby) */
+  luna?: string;
+  best?: number;
 }
 
 export type RoomStatus = 'lobby' | 'playing' | 'ended';
@@ -90,7 +93,7 @@ export interface MatchRecord {
 }
 
 export type C2S =
-  | { t: 'hello'; guestId: string | null; secret: string | null; name: string; avatar: number; photo?: string | null; frame?: string | null; fid?: string | null; v?: number }
+  | { t: 'hello'; guestId: string | null; secret: string | null; name: string; avatar: number; photo?: string | null; frame?: string | null; fid?: string | null; luna?: string | null; best?: number | null; v?: number }
   | { t: 'createRoom'; isPublic: boolean; settings?: Partial<GameSettings> }
   | { t: 'joinRoom'; code: string }
   | { t: 'quickJoin' }
@@ -106,7 +109,7 @@ export type C2S =
   | { t: 'sk'; action: SkAction }
   | { t: 'updateDcSettings'; settings: Partial<DcSettings> }
   | { t: 'dc'; action: DcAction }
-  | { t: 'updateProfile'; name: string; avatar: number; photo?: string | null; frame?: string | null; fid?: string | null }
+  | { t: 'updateProfile'; name: string; avatar: number; photo?: string | null; frame?: string | null; fid?: string | null; luna?: string | null; best?: number | null }
   | { t: 'kick'; playerId: string }
   | { t: 'startGame' }
   | { t: 'tutorial'; on: boolean }

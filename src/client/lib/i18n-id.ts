@@ -4555,6 +4555,5 @@ export const ID: Record<string, string> = {
   "{frame}: {colour} colour": "{frame}: warna {colour}",
   "Unlocks at level {n} of the Premium pass.": "Terbuka di level {n} Pass Premium.",
   "Highest Daily": "Daily tertinggi",
-  "No Daily flown yet": "Belum pernah main Daily",
-  "Red moon": "Bulan merah"
+  "Waiting…": "Menunggu…"
 };

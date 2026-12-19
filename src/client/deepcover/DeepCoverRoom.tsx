@@ -20,6 +20,7 @@ import { ALL_CASES, match, MISS_MOON, MOLE_MOON, TIER_SQUARE, TRIES } from '../.
 import { checkIssue, checkRemote, remoteEnabled } from './remote';
 import { ISSUE_TEXT } from './DeepCover';
 import type { Tier } from '../../deepcover/engine';
+import type { LobbyPlayerInfo } from '../../shared/protocol';
 import { SECRET_LABEL, TIER_LABEL } from '../../deepcover/sky';
 import { candyForGame, snCoins } from '../lib/xmas';
 import { orangesForGame } from '../lib/lantern';
@@ -60,6 +61,42 @@ export function DeepCoverRoom() {
 function leave() { send({ t: 'leaveRoom' }); navigate('/deepcover'); }
 
 // ------------------------------------------------------------------ lobby
+const NOTCH = 'polygon(0 0, 100% 0, 100% 90%, 50% 100%, 0 90%)';
+const GOLD = 'linear-gradient(180deg, #fff1c2, #d8a84a 40%, #8a5a1a 75%, #f2d48a)';
+
+/** One player's banner in the lobby: a gold-edged pennant with their frame and name, their Luna under the frame
+ *  and their highest Daily. Drawn still (no looping motion) so six of them cost nothing on an iPad. */
+function LobbyBanner({ p, me }: { p: LobbyPlayerInfo; me: boolean }) {
+  const skin = me ? lunaSkin() : skinOf(p.luna);
+  const best = me ? Math.max(getPrefs().deepcover?.best ?? 0, p.best ?? 0) : p.best ?? 0;
+  return (
+    <div className="w-[136px]" style={{ clipPath: NOTCH, background: me ? GOLD : 'linear-gradient(180deg, #c8d4ff, #6a7ac8 50%, #2a3270)', padding: 2, opacity: p.connected ? 1 : 0.45 }}>
+      <div className="flex h-[272px] flex-col items-center px-2 pb-8 pt-3" style={{ clipPath: NOTCH, background: 'linear-gradient(180deg, #1c2350 0%, #121638 55%, #0a0c22 100%)' }}>
+        <div className="h-4 text-[10px] font-bold uppercase tracking-[0.12em]" style={{ color: '#f2d48a' }}>{p.isHost ? t('Host') : me ? t('you') : ''}</div>
+        <div className="mt-1"><Avatar index={p.avatar} photo={p.photo} frame={p.frame} size={58} ring={false} /></div>
+        <div className="mt-2 w-full truncate text-center text-[15px] font-semibold" style={{ fontFamily: IOS.display }}>{p.name}</div>
+        {!p.connected && <div className="text-[11px]" style={{ color: IOS.label2 }}>{t('Reconnecting…')}</div>}
+        <div className="my-2 h-px w-3/4" style={{ background: 'linear-gradient(90deg, transparent, #f2d48a, transparent)' }} />
+        <div style={{ width: 72, height: 72 }}><Luna skin={skin} size={72} beat={0.6} /></div>
+        <div className="mt-2 text-[10px] font-semibold uppercase tracking-[0.12em]" style={{ color: '#f2d48a' }}>{t('Highest Daily')}</div>
+        <div className="text-[17px] font-bold tabular-nums">{best > 0 ? `${fmt(best)} m` : '–'}</div>
+      </div>
+    </div>
+  );
+}
+
+/** A free place in the room, waiting for a friend to join. */
+function EmptyBanner() {
+  return (
+    <div className="w-[136px] shrink-0 snap-start" style={{ clipPath: NOTCH, background: 'rgba(157,184,255,0.22)', padding: 1.5 }}>
+      <div className="flex h-[272px] flex-col items-center justify-center" style={{ clipPath: NOTCH, background: 'linear-gradient(180deg, rgba(40,52,120,0.55), rgba(14,18,48,0.7))' }}>
+        <div className="flex h-12 w-12 items-center justify-center rounded-[10px] text-[26px] font-bold" style={{ background: 'rgba(6,8,26,0.7)', color: '#9db8ff', boxShadow: '0 0 0 1px rgba(157,184,255,0.35) inset' }}>?</div>
+        <div className="mt-3 text-[12px]" style={{ color: IOS.label2 }}>{t('Waiting…')}</div>
+      </div>
+    </div>
+  );
+}
+
 function DcLobby() {
   const online = useOnline();
   const room = online.room!;
@@ -84,22 +121,23 @@ function DcLobby() {
             <IosButton size="medium" kind="tinted" tint={TINT} onClick={copy}>{t('Copy invite link')}</IosButton>
           </div>
         </motion.div>
-        {/* everyone's Luna, waiting on the ground */}
-        <div className="mt-8 flex h-[96px] items-end justify-center gap-3">
-          {room.players.map((p, k) => (
-            <motion.div key={p.id} className="flex flex-col items-center" initial={{ opacity: 0, y: 20 }} animate={{ opacity: p.connected ? 1 : 0.35, y: [0, -6, 0] }} transition={{ opacity: { duration: 0.3 }, y: { repeat: Infinity, duration: 2.6 + k * 0.2, ease: 'easeInOut', delay: k * 0.15 } }}>
-              <Luna skin={p.id === me ? lunaSkin() : undefined} size={56} beat={0.6} />
-            </motion.div>
-          ))}
+        {/* everyone's banner: frame, name, their Luna under it and their highest Daily; empty slots wait for friends */}
+        <div className="mt-7 flex items-baseline justify-between px-1">
+          <div className="text-[13px] font-semibold uppercase tracking-[0.06em]" style={{ color: IOS.label2 }}>{t('Players · {n}/{max}', { n: room.players.length, max: DC_MAX_PLAYERS })}</div>
+          {(tooMany || connected < DC_MIN_PLAYERS) && <div className="text-[13px]" style={{ color: IOS.label2 }}>{tooMany ? t('Deep Cover fits at most {n} players.', { n: DC_MAX_PLAYERS }) : t('Waiting for at least one more player.')}</div>}
+        </div>
+        <div className="-mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-3" style={{ scrollbarWidth: 'none' }}>
+          {Array.from({ length: Math.max(DC_MAX_PLAYERS, room.players.length) }, (_, k) => {
+            const p = room.players[k];
+            return p ? (
+              <div key={p.id} className="flex shrink-0 snap-start flex-col items-center">
+                <LobbyBanner p={p} me={p.id === me} />
+                {isHost && p.id !== me && <button type="button" className="mt-2 text-[13px] font-semibold" style={{ color: '#ff6961' }} onClick={() => send({ t: 'kick', playerId: p.id })}>{t('Remove')}</button>}
+              </div>
+            ) : <EmptyBanner key={`e${k}`} />;
+          })}
         </div>
         <GamePickerRow tint={TINT} />
-        <Group header={t('Players · {n}/{max}', { n: room.players.length, max: DC_MAX_PLAYERS })} footer={tooMany ? t('Deep Cover fits at most {n} players.', { n: DC_MAX_PLAYERS }) : connected < DC_MIN_PLAYERS ? t('Waiting for at least one more player.') : undefined}>
-          {room.players.map((p) => (
-            <Row key={p.id} icon={<Avatar index={p.avatar} photo={p.photo} frame={p.frame} size={29} ring={false} />} iconBg="transparent" title={<>{p.name}{p.id === me && <span style={{ color: IOS.label2 }}> · {t('you')}</span>}</>} subtitle={!p.connected ? t('Reconnecting…') : undefined} value={p.isHost ? t('Host') : undefined}>
-              {isHost && p.id !== me && <IosButton size="small" kind="gray" tint="#ff453a" onClick={() => send({ t: 'kick', playerId: p.id })}>{t('Remove')}</IosButton>}
-            </Row>
-          ))}
-        </Group>
         <Group header={t('Settings')} footer={isHost ? t('Answers stay hidden until everyone is done. Then all the Lunas fly together.') : t('Only the host can change these.')}>
           <div className="space-y-3 px-4 py-3">
             <div>
@@ -112,9 +150,9 @@ function DcLobby() {
             </div>
           </div>
         </Group>
-        <div className="mt-8">
+        <div className="mt-8 flex flex-col items-center">
           {isHost ? (
-            <IosButton id="dc-start" className="w-full" tint={TINT} ink={INK} disabled={!canStart} onClick={() => send({ t: 'startGame' })}>{t('Start · {n} players', { n: connected })}</IosButton>
+            <button id="dc-start" type="button" disabled={!canStart} onClick={() => send({ t: 'startGame' })} className="w-full max-w-[360px] rounded-full px-8 py-4 text-[20px] font-bold tracking-[0.02em] disabled:opacity-40" style={{ background: 'linear-gradient(180deg, #fff6d8, #f2c45a 55%, #d8962a)', color: '#2a1a04', boxShadow: '0 0 0 2px #fff3c4 inset, 0 8px 24px rgba(242,196,90,0.3)', fontFamily: IOS.display }}>{t('Start · {n} players', { n: connected })}</button>
           ) : (
             <div className="flex h-[50px] items-center justify-center gap-2 rounded-[14px] text-[17px]" style={{ background: IOS.fill2, color: IOS.label2 }}><span className="h-2 w-2 animate-pulse rounded-full" style={{ background: TINT }} />{t('Waiting for the host to start…')}</div>
           )}

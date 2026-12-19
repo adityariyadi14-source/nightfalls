@@ -15,7 +15,6 @@ import { datesForGame } from '../lib/ramadan';
 import { XmasGameFx, XmasMoonDress } from '../components/XmasFx';
 import { PassMoonDress, hasMoodFx, hasPassFx, type LunaMood } from '../components/PassLunaFx';
 import { LunaCons } from '../components/LunaCons';
-import { Avatar } from '../components/Avatar';
 import { navigate } from '../lib/router';
 import { useLook } from '../lib/look';
 import { preloadVoice, say } from '../lib/voice';
@@ -24,7 +23,7 @@ import { sfx } from '../lib/audio';
 import { t } from '../lib/i18n';
 import { toast } from '../lib/toast';
 import { getPrefs, setPrefs, usePrefs } from '../lib/prefs';
-import { giveFates, itemById, myFrame, wallet } from '../lib/cosmetics';
+import { giveFates, itemById, wallet } from '../lib/cosmetics';
 import { useCalm } from '../lib/motion';
 import { todayKey } from '../../cases/engine';
 import { dailyCases, dailyReward, DEPTH, depthOf, emptySeen, endlessCases, markSeen, match, MISS_MOON, MOLE_MOON, randomCases, shareText, TIER_SQUARE, TRIES } from '../../deepcover/engine';
@@ -620,77 +619,7 @@ export const ISSUE_TEXT: Record<NonNullable<ReturnType<typeof checkIssue>>, stri
   locked: 'Ascent needs an access code for the AI checker. Your try was not used.'
 };
 const LUNA_LINES = ['luna_1', 'luna_2', 'luna_3', 'luna_4', 'luna_5', 'luna_secret', 'luna_miss'] as const;
-/** A Daily opens on a lobby first: my banner (frame, name, my Luna under it and my highest Daily) beside today's seven
- *  sealed cases, and a big Fly. Ascent goes straight up. */
 export function DeepCoverRun({ run }: { run: Run }) {
-  const [lobby, setLobby] = useState(() => run.mode === 'daily' && !saveOf().daily[todayKey()]);
-  if (lobby) return <DailyLobby onFly={() => setLobby(false)} />;
-  return <DeepCoverFlight run={run} />;
-}
-
-function DailyLobby({ onFly }: { onFly: () => void }) {
-  const prefs = usePrefs();
-  const today = todayKey();
-  const s = saveOf();
-  // my highest Daily, and how that day's seven cases went
-  const top = Object.values(s.daily).reduce<{ depth: number; tiers: number[] } | null>((b, d) => (d && (!b || d.depth > b.depth) ? d : b), null);
-  const best = Math.max(s.best, top?.depth ?? 0);
-  const skin = lunaSkin();
-  const GOLD = 'linear-gradient(180deg, #fff1c2, #d8a84a 40%, #8a5a1a 75%, #f2d48a)';
-  const notch = 'polygon(0 0, 100% 0, 100% 90%, 50% 100%, 0 90%)';
-  return (
-    <div className="relative min-h-full overflow-hidden" style={{ color: MOONLIGHT, background: skyFor(0, 0) }}>
-      <Stars n={28} />
-      <IosPage wide>
-        <NavBar back="/deepcover" backLabel="Deep Cover" tint="#9db8ff" title={`${t('Daily')} · ${dateLabel(today)}`} />
-        <div className="mx-auto mt-2 flex max-w-[860px] items-start gap-4 sm:gap-6">
-          {/* my banner: a pennant in gold, my frame and name, my Luna under them, my highest Daily */}
-          <div className="w-[46%] max-w-[230px] shrink-0" style={{ clipPath: notch, background: GOLD, padding: 2.5 }}>
-            <div className="flex flex-col items-center px-3 pb-12 pt-4" style={{ clipPath: notch, background: 'linear-gradient(180deg, #1c2350 0%, #121638 55%, #0a0c22 100%)' }}>
-              <svg width="34" height="14" viewBox="0 0 34 14" aria-hidden><path d="M17 1 L20 7 L17 13 L14 7 Z" fill="#f2d48a" /><path d="M2 7 H12 M22 7 H32" stroke="#f2d48a" strokeWidth="1" opacity="0.7" /></svg>
-              <div className="mt-2"><Avatar index={prefs.avatar} photo={prefs.photo} frame={myFrame()} size={76} ring={false} /></div>
-              <div className="mt-3 max-w-full truncate text-[17px] font-semibold" style={{ fontFamily: IOS.display }}>{prefs.name || t('Player')}</div>
-              <div className="my-3 h-px w-3/4" style={{ background: 'linear-gradient(90deg, transparent, #f2d48a, transparent)' }} />
-              <div style={{ width: 92, height: 92 }}><Luna skin={skin} size={92} /></div>
-              <div className="mt-3 text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: '#f2d48a' }}>{t('Highest Daily')}</div>
-              {best > 0 ? (
-                <>
-                  <div className="mt-1 text-[24px] font-bold tabular-nums tracking-[-0.02em]">{fmt(best)} m</div>
-                  <div className="text-[12px]" style={{ color: IOS.label2 }}>{zoneOf(best).name}</div>
-                  {top && <div className="mt-1 text-[14px] tracking-[0.1em]">{moonsOf(top.tiers)}</div>}
-                </>
-              ) : <div className="mt-1 text-[13px]" style={{ color: IOS.label2 }}>{t('No Daily flown yet')}</div>}
-            </div>
-          </div>
-          {/* today's seven cases, sealed until she flies, and the red moon at the end */}
-          <div className="grid min-w-0 flex-1 grid-cols-2 gap-3 sm:grid-cols-4">
-            {Array.from({ length: 8 }, (_, k) => (
-              <div key={k} className="flex aspect-[3/4] flex-col items-center justify-center rounded-[14px]" style={{ background: k < 7 ? 'linear-gradient(180deg, rgba(60,80,170,0.38), rgba(20,26,70,0.55))' : 'radial-gradient(circle at 50% 40%, rgba(255,90,90,0.35), rgba(40,10,24,0.6))', boxShadow: `0 0 0 1px ${k < 7 ? 'rgba(157,184,255,0.22)' : 'rgba(255,120,120,0.35)'} inset` }}>
-                {k < 7 ? (
-                  <>
-                    <div className="flex h-11 w-11 items-center justify-center rounded-[8px] text-[24px] font-bold" style={{ background: 'rgba(6,8,26,0.7)', color: '#9db8ff', boxShadow: '0 0 0 1px rgba(157,184,255,0.35) inset' }}>?</div>
-                    <div className="mt-2 text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: IOS.label2 }}>{k + 1} / 7</div>
-                  </>
-                ) : (
-                  <>
-                    <div className="h-11 w-11 rounded-full" style={{ background: 'radial-gradient(circle at 38% 34%, #ffd0c0, #e0504a 60%, #7a1420)', boxShadow: '0 0 18px rgba(255,90,80,0.55)' }} />
-                    <div className="mt-2 text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: '#ffb0a8' }}>{t('Red moon')}</div>
-                  </>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="mt-8 flex flex-col items-center pb-10">
-          <button id="dc-lobby-fly" type="button" onClick={() => { sfx.click(); onFly(); }} className="min-w-[220px] rounded-full px-10 py-4 text-[22px] font-bold tracking-[0.04em]" style={{ background: 'linear-gradient(180deg, #fff6d8, #f2c45a 55%, #d8962a)', color: '#2a1a04', boxShadow: '0 0 0 2px #fff3c4 inset, 0 8px 24px rgba(242,196,90,0.35)', fontFamily: IOS.display }}>{t('Fly')} ↑</button>
-          <p className="mt-3 max-w-[22rem] text-center text-[14px]" style={{ color: IOS.label2 }}>{t('The same for everyone today. Reach the red moon.')}</p>
-        </div>
-      </IosPage>
-    </div>
-  );
-}
-
-function DeepCoverFlight({ run }: { run: Run }) {
   // Luna's voice is fetched and decoded before the first answer, so her reaction comes at once
   useEffect(() => { preloadVoice([...LUNA_LINES]); }, []);
   usePrefs();

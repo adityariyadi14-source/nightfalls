@@ -5,7 +5,7 @@ import { Icon } from './Icon';
 import { Button, Toggle } from './ui';
 import { usePrefs, setPrefs, getPrefs } from '../lib/prefs';
 import { fileToSource, renderPhoto } from '../lib/photo';
-import { send, useOnline } from '../online/socket';
+import { profileExtra, send, useOnline } from '../online/socket';
 import { SERVER_AVAILABLE as ONLINE_AVAILABLE } from '../lib/env';
 import { sfx } from '../lib/audio';
 import { toast } from '../lib/toast';
@@ -51,7 +51,7 @@ function Barcode({ seed }: { seed: string }) {
 
 function syncProfile() {
   const p = getPrefs();
-  send({ t: 'updateProfile', name: p.name, avatar: p.avatar, photo: p.photo ?? null, frame: wornTag(), fid: p.friendId ?? null });
+  send({ t: 'updateProfile', name: p.name, avatar: p.avatar, photo: p.photo ?? null, frame: wornTag(), fid: p.friendId ?? null, ...profileExtra() });
 }
 
 /**
