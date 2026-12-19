@@ -197,12 +197,6 @@ export function PassAscent({ fx, s }: { fx?: string; s: MothSkin }) {
   if (fx === 'thief') return (
     <g>
       {lines}
-      {/* the grappling line: a hook caught somewhere above, the rope pulling taut and swaying */}
-      <g>
-        <animateTransform attributeName="transform" type="rotate" values="-4 0 -120;4 0 -120;-4 0 -120" dur="1s" repeatCount="indefinite" />
-        <line x1="0" y1="-150" x2="6" y2="-20" stroke="#d8c8a8" strokeWidth="1.6" />
-        <line x1="0" y1="-150" x2="6" y2="-20" stroke="#8a7040" strokeWidth="0.6" strokeDasharray="2 2" />
-      </g>
       {/* gems spilling out of the sack as she goes */}
       {[0, 1, 2, 3].map((k) => (
         <path key={k} d="M0 -3 L2.6 0 L0 3 L-2.6 0 Z" fill={k % 2 ? '#9fd8ff' : '#ffe9a8'} stroke="#ffffff" strokeWidth="0.4" opacity="0">
