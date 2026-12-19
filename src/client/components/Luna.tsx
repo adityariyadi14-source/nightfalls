@@ -285,8 +285,9 @@ const HIND = 'M-2 4 C-30 6 -46 22 -38 34 C-34 40 -26 38 -22 46 C-20 52 -22 58 -2
 /** Moon Thief Luna: a white rabbit in a black domino mask and a striped shirt, a loot sack with the moon on it slung
  *  over one shoulder, flying on a thief's cape that flaps like wings. Her show: her eyes dart left and right,
  *  she slips a moon gem out of the sack, it flashes, she tucks it back and winks. */
-function Thief({ s, size = 120, beat = 0.55, style, className = '', idle = 0, flying, mood }: P & { s: MothSkin }) {
+function Thief({ s, size = 120, beat = 0.55, style, className = '', idle = 0, flying, mood, rising }: P & { s: MothSkin }) {
   const id = useId().replace(/:/g, '');
+  if (rising) return <ThiefRise s={s} size={size} style={style} className={className} />;
   const face = mood && mood !== 'hurry' ? mood : undefined;
   const cape = `c${id}`, lining = `l${id}`, aura = `a${id}`, sack = `s${id}`, shirt = `t${id}`;
   const showing = idle > 0;
@@ -377,6 +378,96 @@ function Thief({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fl
       {/* a paw on the sack's neck */}
       <ellipse cx="12" cy="4" rx="3.6" ry="3" fill={s.body} stroke={s.edge} strokeWidth="0.8" />
       <MoodEmote fx="thief" mood={mood} y={-44} />
+    </svg>
+  );
+}
+
+/** Moon Thief Luna climbing to the moon, seen from behind: her two long ears up, the ends of her mask fluttering
+ *  out from the back of her head, her cape spread into two long wings sweeping down past her, little feet kicking, and the
+ *  loot sack at her side with a hole in it, gems, coins and sparkles spilling out and scattering below her. */
+function ThiefRise({ s, size = 120, style, className = '' }: { s: MothSkin; size?: number; style?: CSSProperties; className?: string }) {
+  const id = useId().replace(/:/g, '');
+  const cape = `c${id}`, lining = `l${id}`, aura = `a${id}`, sack = `s${id}`, shirt = `t${id}`;
+  const wing = (d: -1 | 1) => (
+    <g key={d} transform={`translate(${d * 9} -1) scale(${d} 1)`}>
+      <g>
+        <animateTransform attributeName="transform" type="rotate" values="-10;8;-10" dur="0.34s" begin={d < 0 ? '0s' : '-0.05s'} repeatCount="indefinite" />
+        <path d="M0 0 C12 2 24 16 34 44 C28 40 24 42 20 36 C16 36 12 32 10 26 C6 22 2 12 0 0 Z" fill={`url(#${cape})`} stroke={s.edge} strokeWidth="1.1" strokeLinejoin="round" />
+        <path d="M1 3 C10 6 18 16 26 34 C20 32 14 26 10 20 C6 14 3 9 1 3 Z" fill={`url(#${lining})`} opacity="0.85" />
+      </g>
+    </g>
+  );
+  const loot = [
+    { x: -14, c: '#ff8ab4', k: 'gem', d: 0 }, { x: 6, c: '#ffd24a', k: 'coin', d: 0.18 }, { x: -4, c: '#ff8ab4', k: 'bar', d: 0.36 },
+    { x: 18, c: '#ffb3d0', k: 'dot', d: 0.5 }, { x: -22, c: '#ffb3d0', k: 'dot', d: 0.64 }, { x: 14, c: '#ff8ab4', k: 'bar', d: 0.78 },
+    { x: -10, c: s.spot, k: 'gem', d: 0.9 }, { x: 24, c: '#ffd24a', k: 'coin', d: 1.02 }
+  ];
+  return (
+    <svg viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
+      <defs>
+        <linearGradient id={cape} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#2a2f48" /><stop offset="1" stopColor={s.w2} /></linearGradient>
+        <linearGradient id={lining} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#5a2a8a" /><stop offset="1" stopColor="#9a4ac8" stopOpacity="0.4" /></linearGradient>
+        <radialGradient id={aura}><stop offset="0" stopColor={s.glow} stopOpacity="0.45" /><stop offset="1" stopColor={s.glow} stopOpacity="0" /></radialGradient>
+        <linearGradient id={sack} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#c9a26a" /><stop offset="1" stopColor="#7a5a2a" /></linearGradient>
+        <clipPath id={shirt}><ellipse cx="0" cy="14" rx="14" ry="15" /></clipPath>
+      </defs>
+      <circle r="74" fill={`url(#${aura})`} />
+      <PassAscent fx="thief" s={s} />
+      {/* the loot spilling out of the sack and scattering below her */}
+      {loot.map((l, k) => (
+        <g key={k} opacity="0">
+          <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.7;1" dur="1.2s" begin={`${-l.d}s`} repeatCount="indefinite" />
+          <animateTransform attributeName="transform" type="translate" values={`18 30;${18 + l.x} 84`} dur="1.2s" begin={`${-l.d}s`} repeatCount="indefinite" />
+          <g>
+            <animateTransform attributeName="transform" type="rotate" values={`0;${k % 2 ? 240 : -240}`} dur="1.2s" begin={`${-l.d}s`} repeatCount="indefinite" />
+            {l.k === 'gem' && <path d="M0 -4 L3 -0.6 L0 4 L-3 -0.6 Z" fill={l.c} stroke="#ffffff" strokeWidth="0.5" />}
+            {l.k === 'coin' && <><circle r="3" fill={l.c} stroke="#a8781a" strokeWidth="0.6" /><circle r="1.4" fill="none" stroke="#a8781a" strokeWidth="0.4" /></>}
+            {l.k === 'bar' && <path d="M-3 -2 L3 -3 L3.6 2 L-2.4 3 Z" fill="none" stroke={l.c} strokeWidth="1.1" strokeLinejoin="round" />}
+            {l.k === 'dot' && <circle r="1.3" fill={l.c} />}
+          </g>
+        </g>
+      ))}
+      <g>
+        {/* a little bob as she beats upward */}
+        <animateTransform attributeName="transform" type="translate" values="0 2;0 -2;0 2" dur="0.68s" repeatCount="indefinite" />
+        {wing(-1)}{wing(1)}
+        {/* feet, kicking */}
+        {[-1, 1].map((d) => (
+          <ellipse key={d} cx={d * 6} cy="30" rx="4.4" ry="2.8" fill={s.body} stroke={s.edge} strokeWidth="0.8">
+            <animate attributeName="cy" values={d < 0 ? '30;32.4;30' : '32.4;30;32.4'} dur="0.5s" repeatCount="indefinite" />
+          </ellipse>
+        ))}
+        {/* her back, in the striped shirt */}
+        <ellipse cx="0" cy="14" rx="14" ry="15" fill="#ffffff" stroke={s.edge} strokeWidth="1" />
+        <g clipPath={`url(#${shirt})`}>{[2, 8, 14, 20, 26].map((y) => <rect key={y} x="-15" y={y} width="30" height="3" fill="#1a1d2e" />)}</g>
+        <ellipse cx="0" cy="14" rx="14" ry="15" fill="none" stroke={s.edge} strokeWidth="1" />
+        {/* the sack at her side, with a hole the loot falls out of */}
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="-5 12 8;5 12 8;-5 12 8" dur="0.68s" repeatCount="indefinite" />
+          <path d="M12 8 C24 6 30 14 29 24 C28 32 18 34 13 28 C9 22 8 14 12 8 Z" fill={`url(#${sack})`} stroke="#4a3414" strokeWidth="1" />
+          <path d="M12 8 C14 4 18 4 20 7" fill="none" stroke="#4a3414" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M17 29 l2 1.4 l2 -1 l-1 1.8 Z" fill="#2a1a08" />
+          <ellipse cx="11" cy="10" rx="3.4" ry="2.8" fill={s.body} stroke={s.edge} strokeWidth="0.8" />
+        </g>
+        {/* the ears, straight up (one bent at the tip), streaming in the wind */}
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="-3 -6 -26;3 -6 -26;-3 -6 -26" dur="0.5s" repeatCount="indefinite" />
+          <ellipse cx="-6" cy="-40" rx="5" ry="16" transform="rotate(-6 -6 -40)" fill={s.body} stroke={s.edge} strokeWidth="1" />
+          <path d="M-8 -52 C-7 -44 -7 -34 -6 -26" stroke={s.edge} strokeWidth="0.5" opacity="0.4" fill="none" />
+        </g>
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="3 6 -26;-3 6 -26;3 6 -26" dur="0.5s" repeatCount="indefinite" />
+          <path d="M2 -26 C1 -40 4 -52 10 -54 C14 -55 16 -51 12 -48 C10 -44 11 -34 10 -26 Z" fill={s.body} stroke={s.edge} strokeWidth="1" strokeLinejoin="round" />
+        </g>
+        {/* the back of her head: the mask's strap, its two ends fluttering out to the sides */}
+        <circle cx="0" cy="-12" r="14" fill={s.body} stroke={s.edge} strokeWidth="1" />
+        <path d="M-14 -14 C-6 -11 6 -11 14 -14 L14 -9 C6 -6 -6 -6 -14 -9 Z" fill="#14161f" />
+        {[-1, 1].map((d) => (
+          <path key={d} d={`M${d * 13} -11.5 C${d * 18} -14 ${d * 22} -9 ${d * 27} -12`} stroke="#14161f" strokeWidth="2.2" fill="none" strokeLinecap="round">
+            <animate attributeName="d" values={`M${d * 13} -11.5 C${d * 18} -14 ${d * 22} -9 ${d * 27} -12;M${d * 13} -11.5 C${d * 18} -9 ${d * 22} -14 ${d * 27} -9;M${d * 13} -11.5 C${d * 18} -14 ${d * 22} -9 ${d * 27} -12`} dur="0.4s" repeatCount="indefinite" />
+          </path>
+        ))}
+      </g>
     </svg>
   );
 }
