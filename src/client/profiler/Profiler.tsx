@@ -105,9 +105,9 @@ export function ProfilerHub() {
             <div className="absolute inset-x-0 bottom-0 top-5 rounded-[6px]" style={{ background: 'linear-gradient(180deg, #d9ac5e, #a97a32)', boxShadow: '0 24px 40px -14px rgba(0,0,0,0.9)' }} />
             <div className="absolute left-4 top-0 h-8 w-[46%] rounded-t-[8px] px-3 pt-1.5 font-mono text-[12px] font-black uppercase tracking-[0.16em]" style={{ background: '#d9ac5e', color: '#5a3a10' }}>{t('Case #{n}', { n })}</div>
             {/* the case file: it peeks out of the folder, and on a tap it rises out whole and comes to the front */}
-            <motion.div className="absolute inset-x-6 top-7 flex h-[150px] flex-col rounded-[3px] px-4 pt-3" animate={opening === 'daily' ? { y: -158, rotate: -3, scale: 1.04 } : { y: 0, rotate: 0, scale: 1 }}
+            <motion.div className="absolute top-7 flex h-[150px] flex-col rounded-[3px] px-4 pt-3" animate={opening === 'daily' ? { y: -158, rotate: -3, scale: 1.04 } : { y: 0, rotate: 0, scale: 1 }}
               transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-              style={{ zIndex: opening === 'daily' ? 3 : 1, background: `linear-gradient(180deg, ${PAPER}, #e6d9bb)`, color: INK, boxShadow: '0 -2px 8px -3px rgba(0,0,0,0.35), 0 16px 30px -12px rgba(0,0,0,0.7)' }}>
+              style={{ left: 18, width: 'calc(100% - 36px)', zIndex: opening === 'daily' ? 3 : 1, background: `linear-gradient(180deg, ${PAPER}, #e6d9bb)`, color: INK, boxShadow: '0 -2px 8px -3px rgba(0,0,0,0.35), 0 16px 30px -12px rgba(0,0,0,0.7)' }}>
               <MoonPin />
               <div className="font-mono text-[11px] font-bold uppercase tracking-[0.16em]" style={{ color: '#8a2a1a' }}>{t('Clue {n} of {m}', { n: 1, m: CLUES })}</div>
               <div className="mt-2 space-y-2">{[86, 64].map((w, i) => <div key={i} className="h-[6px] rounded-full" style={{ width: `${w}%`, background: 'rgba(42,33,22,0.2)' }} />)}</div>
@@ -121,13 +121,13 @@ export function ProfilerHub() {
               <div className="font-mono text-[12px] font-bold uppercase tracking-[0.2em]" style={{ color: '#5a3a10' }}>{t('Today’s case')}</div>
               <div className="mt-1 text-[22px] font-bold leading-tight" style={{ color: '#3a2508', fontFamily: 'ui-serif, Georgia, serif' }}>{day?.done ? (day.gaveUp ? t('Case unsolved') : t('Case closed')) : t('Five clues, one suspect')}</div>
               <div className="mt-2 text-[13px] font-semibold" style={{ color: '#5a3a10' }}>{day?.done ? t('See today’s case') : t('Tap to open the file')}</div>
+            </div>
               {/* the stamp: the one bright red thing on the table, so the eye goes to it first */}
               <motion.div initial={calm ? false : { scale: 2.4, opacity: 0, rotate: -30 }} animate={{ scale: 1, opacity: 1, rotate: -12 }} transition={{ delay: 0.85, type: 'spring', stiffness: 520, damping: 14 }}
-                className="absolute bottom-5 right-4 rounded-[5px] px-3 py-1.5 text-center font-mono font-black uppercase" style={{ color: day?.done ? OK : '#c0392b', boxShadow: `0 0 0 3px ${day?.done ? OK : '#c0392b'} inset`, background: 'rgba(255,245,225,0.18)' }}>
+                className="absolute right-3 top-0 rounded-[5px] px-3 py-1.5 text-center font-mono font-black uppercase" style={{ zIndex: 4, color: day?.done ? OK : '#c0392b', boxShadow: `0 0 0 3px ${day?.done ? OK : '#c0392b'} inset`, background: 'rgba(255,245,225,0.55)', backdropFilter: 'blur(1px)' }}>
                 <div className="text-[18px] tracking-[0.14em]">{day?.done ? `${stars}/5` : t('New')}</div>
                 {day?.done && !day.gaveUp && <div className="text-[11px] tracking-[0.1em]">{'★'.repeat(stars)}{'☆'.repeat(5 - stars)}</div>}
               </motion.div>
-            </div>
           </motion.div>
         </motion.div>
 
