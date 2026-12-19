@@ -4657,5 +4657,8 @@ export const ID: Record<string, string> = {
   "practice": "latihan",
   "unsolved": "belum terpecahkan",
   "{n} suspects": "{n} tersangka",
-  "{n} suspects, {m} tries": "{n} tersangka, {m} percobaan"
+  "{n} suspects, {m} tries": "{n} tersangka, {m} percobaan",
+  "Tap to open the file": "Ketuk untuk buka berkasnya",
+  "Opening…": "Membuka…",
+  "A new case every time": "Kasus baru tiap kali main"
 };

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { useCalm } from '../lib/motion';
-import { IOS, IosButton, IosPage, NavBar } from '../components/ios';
+import { IOS, IosButton } from '../components/ios';
 import { currentLang, t } from '../lib/i18n';
 import { toast } from '../lib/toast';
+import { navigate } from '../lib/router';
 import { todayKey } from '../../cases/engine';
 import { loadDays, profilerToday, saveDay } from './store';
 import { CLUES, check, deal, fitsAll, known, norm, suspects, type Case, type Clue, type Lang } from './engine';
@@ -53,51 +54,98 @@ export function clueText(c: Clue, cat: Case['cat']): string {
   }
 }
 
-/* ---------------------------------------------------------------- the hub */
+/* ---------------------------------------------------------------- the hub: a case folder waiting on the table */
+
+/** things land on the table: they drop in on a slight arc, squash as they hit and settle with a small bounce */
+const land = (delay: number, rot = 0, from = -30) => ({
+  initial: { y: -160, x: from, rotate: rot - 12, opacity: 0, scaleX: 0.94, scaleY: 1.08 },
+  animate: { y: [-160, 0, -7, 0], x: [from, 0, 0, 0], rotate: [rot - 12, rot, rot, rot], opacity: [0, 1, 1, 1], scaleX: [0.94, 1.07, 0.98, 1], scaleY: [1.08, 0.9, 1.03, 1] },
+  transition: { delay, duration: 0.75, times: [0, 0.55, 0.78, 1], ease: [0.3, 0, 0.2, 1] }
+});
 
 export function ProfilerHub() {
   const [run, setRun] = useState<{ key: string; daily: boolean } | null>(null);
+  const [opening, setOpening] = useState<'daily' | 'practice' | null>(null);
+  const calm = useCalm();
   const day = profilerToday();
+  const n = caseNo(todayKey());
+  // tap: the folder dips (anticipation), the case file slides out of it, and the case opens straight after
+  const open = (which: 'daily' | 'practice') => {
+    if (opening) return;
+    setOpening(which);
+    setTimeout(() => { setRun(which === 'daily' ? { key: todayKey(), daily: true } : { key: 'p' + Date.now(), daily: false }); setOpening(null); }, calm ? 0 : 420);
+  };
   if (run) return <ProfilerRun key={run.key} seed={run.key} daily={run.daily} onExit={() => setRun(null)} onPractice={() => setRun({ key: 'p' + Date.now(), daily: false })} />;
+  const stars = day?.done && !day.gaveUp ? Math.max(1, 6 - Math.max(1, day.chain.length)) : 0;
   return (
-    <IosPage style={{ background: 'radial-gradient(80% 50% at 50% -10%, rgba(232,180,90,0.22), transparent 60%), linear-gradient(180deg, #120d07, #000 70%)', minHeight: '100%' }}>
-      <NavBar back="/" backLabel={t('Home')} tint={AMBER} title="Profiler" />
-      <div className="mx-auto mt-4 max-w-[460px] text-center">
-        <Dossier className="mx-auto" />
-        <h1 className="mt-5 text-[34px] font-bold tracking-tight">Profiler</h1>
-        <p className="mx-auto mt-2 max-w-[340px] text-[15px]" style={{ color: IOS.label2 }}>{t('Five clues, one suspect. Every clue narrows the profile, and your suspect has to fit them all.')}</p>
-        <div className="mt-7 flex flex-col gap-3">
-          <IosButton id="pf-daily" tint={AMBER} ink={INK} onClick={() => setRun({ key: todayKey(), daily: true })}>
-            {day?.done ? t('See today’s case') : t('Case #{n} · today', { n: caseNo(todayKey()) })}
-          </IosButton>
-          <IosButton id="pf-practice" kind="tinted" tint={AMBER} onClick={() => setRun({ key: 'p' + Date.now(), daily: false })}>{t('Practice case')}</IosButton>
-        </div>
-        <div className="mt-8 rounded-[16px] p-4 text-left text-[14px] leading-relaxed" style={{ background: 'rgba(232,180,90,0.08)', boxShadow: '0 0 0 1px rgba(232,180,90,0.2) inset', color: IOS.label2 }}>
-          <div className="mb-1 text-[12px] font-semibold uppercase tracking-[0.12em]" style={{ color: AMBER }}>{t('How to play')}</div>
-          <p>{t('1. Read the first clue and name a suspect that fits.')}</p>
-          <p>{t('2. Open the next clue. If your suspect still fits every clue, keep it. If not, name a new one.')}</p>
-          <p>{t('3. After the fifth clue, close the case. Fewer suspects, better score.')}</p>
-          <p className="mt-2 text-[13px]" style={{ color: IOS.label3 }}>{currentLang() === 'id' ? t('Answers are Indonesian words.') : t('Answers are English words.')}</p>
-        </div>
+    <div className="ios fixed inset-0 z-[5] overflow-y-auto" style={{ background: WOOD, fontFamily: IOS.font, color: IOS.label }}>
+      <div className="relative flex h-12 items-center px-3" style={{ marginTop: 'env(safe-area-inset-top)' }}>
+        <button type="button" onClick={() => navigate('/')} className="flex items-center gap-1 px-2 py-2 text-[17px]" style={{ color: AMBER }}>
+          <svg viewBox="0 0 12 20" width="11" height="18" aria-hidden><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>{t('Home')}
+        </button>
       </div>
-    </IosPage>
-  );
-}
+      <div className="mx-auto flex max-w-[560px] flex-col items-center px-5 pb-16">
+        {/* the name, on a typed label, with the magnifying glass resting on it and swaying a little */}
+        <motion.div {...land(0.05, -2)} className="relative mt-2 rounded-[3px] px-7 pb-3 pt-4 text-center" style={{ background: `linear-gradient(180deg, ${PAPER}, #e2d3b0)`, color: INK, boxShadow: '0 14px 30px -12px rgba(0,0,0,0.85)' }}>
+          <div className="font-mono text-[34px] font-black uppercase tracking-[0.18em]">Profiler</div>
+          <div className="mt-0.5 max-w-[260px] text-[13px] leading-snug" style={{ fontFamily: 'ui-serif, Georgia, serif', color: 'rgba(42,33,22,0.75)' }}>{t('Five clues, one suspect')}</div>
+          <motion.svg viewBox="0 0 60 60" width="62" height="62" className="absolute -right-8 -top-6" aria-hidden
+            animate={calm ? undefined : { rotate: [-8, 6, -8] }} transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }} style={{ transformOrigin: '30% 30%' }}>
+            <circle cx="24" cy="24" r="15" fill="rgba(207,227,255,0.35)" stroke="#2a2116" strokeWidth="5" /><path d="M35 35 L52 52" stroke="#5a3a1a" strokeWidth="8" strokeLinecap="round" /><path d="M16 18 A10 10 0 0 1 24 13" stroke="#fff" strokeWidth="2.5" fill="none" strokeLinecap="round" opacity="0.8" />
+          </motion.svg>
+        </motion.div>
 
-function Dossier({ className = '' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 120 96" width="120" height="96" className={className} aria-hidden>
-      <defs>
-        <linearGradient id="pfF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f0c878" /><stop offset="1" stopColor="#a8742a" /></linearGradient>
-        <radialGradient id="pfM" cx="40%" cy="35%" r="60%"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#cfe3ff" /></radialGradient>
-      </defs>
-      <path d="M10 22 H46 L54 30 H110 V86 H10 Z" fill="url(#pfF)" stroke="#6a4612" strokeWidth="1.5" />
-      <rect x="18" y="14" width="78" height="58" rx="2" fill={PAPER} transform="rotate(-5 57 43)" />
-      <path d="M26 30 H80 M26 40 H72 M26 50 H76" stroke="#b9ab8c" strokeWidth="2" transform="rotate(-5 57 43)" />
-      <path d="M10 40 H110 V86 H10 Z" fill="url(#pfF)" stroke="#6a4612" strokeWidth="1.5" />
-      <circle cx="86" cy="60" r="15" fill="none" stroke="#2a2116" strokeWidth="4" /><path d="M97 71 L108 82" stroke="#2a2116" strokeWidth="6" strokeLinecap="round" />
-      <circle cx="86" cy="60" r="11" fill="url(#pfM)" opacity="0.5" />
-    </svg>
+        {/* today's case: the one big thing on the table */}
+        <motion.div {...land(0.22, 1.5, 40)} className="relative mt-10 w-[min(340px,88vw)]">
+          <motion.button type="button" id="pf-daily" onClick={() => open('daily')} aria-label={day?.done ? t('See today’s case') : t('Case #{n} · today', { n })}
+            drag={!calm} dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }} dragElastic={0.32} dragSnapToOrigin
+            whileHover={{ y: -4, rotate: -0.6 }} whileTap={{ scaleX: 1.04, scaleY: 0.94, y: 4 }} transition={{ type: 'spring', stiffness: 500, damping: 22 }}
+            className="relative block h-[230px] w-full text-left" style={{ touchAction: 'pan-y' }}>
+            {/* the folder's back, its tab and the case file inside */}
+            <div className="absolute inset-x-0 bottom-0 top-5 rounded-[6px]" style={{ background: 'linear-gradient(180deg, #d9ac5e, #a97a32)', boxShadow: '0 24px 40px -14px rgba(0,0,0,0.9)' }} />
+            <div className="absolute left-4 top-0 h-8 w-[46%] rounded-t-[8px] px-3 pt-1.5 font-mono text-[12px] font-black uppercase tracking-[0.16em]" style={{ background: '#d9ac5e', color: '#5a3a10' }}>{t('Case #{n}', { n })}</div>
+            <motion.div className="absolute inset-x-5 top-9 h-[150px] rounded-[3px] px-4 pt-3" animate={opening === 'daily' ? { y: -70, rotate: -3 } : { y: 0, rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 18 }}
+              style={{ background: `linear-gradient(180deg, ${PAPER}, #e6d9bb)`, color: INK }}>
+              <div className="font-mono text-[11px] font-bold uppercase tracking-[0.16em]" style={{ color: '#8a2a1a' }}>{t('Clue {n} of {m}', { n: 1, m: CLUES })}</div>
+              <div className="mt-2 space-y-2">{[86, 70, 78].map((w, i) => <div key={i} className="h-[6px] rounded-full" style={{ width: `${w}%`, background: 'rgba(42,33,22,0.18)' }} />)}</div>
+            </motion.div>
+            {/* the folder's front, with today's stamp */}
+            <div className="absolute inset-x-0 bottom-0 h-[150px] rounded-[6px] px-5 pt-5" style={{ background: 'linear-gradient(180deg, #e8be70, #c08c3c)', boxShadow: '0 -2px 0 rgba(255,240,200,0.35) inset, 0 -8px 16px -10px rgba(0,0,0,0.5)' }}>
+              <div className="font-mono text-[12px] font-bold uppercase tracking-[0.2em]" style={{ color: '#5a3a10' }}>{t('Today’s case')}</div>
+              <div className="mt-1 text-[22px] font-bold leading-tight" style={{ color: '#3a2508', fontFamily: 'ui-serif, Georgia, serif' }}>{day?.done ? (day.gaveUp ? t('Case unsolved') : t('Case closed')) : t('Five clues, one suspect')}</div>
+              <div className="mt-2 text-[13px] font-semibold" style={{ color: '#5a3a10' }}>{day?.done ? t('See today’s case') : t('Tap to open the file')}</div>
+              {/* the stamp: the one bright red thing on the table, so the eye goes to it first */}
+              <motion.div initial={calm ? false : { scale: 2.4, opacity: 0, rotate: -30 }} animate={{ scale: 1, opacity: 1, rotate: -12 }} transition={{ delay: 0.85, type: 'spring', stiffness: 520, damping: 14 }}
+                className="absolute bottom-5 right-4 rounded-[5px] px-3 py-1.5 text-center font-mono font-black uppercase" style={{ color: day?.done ? OK : '#c0392b', boxShadow: `0 0 0 3px ${day?.done ? OK : '#c0392b'} inset`, background: 'rgba(255,245,225,0.18)' }}>
+                <div className="text-[18px] tracking-[0.14em]">{day?.done ? `${stars}/5` : t('New')}</div>
+                {day?.done && !day.gaveUp && <div className="text-[11px] tracking-[0.1em]">{'★'.repeat(stars)}{'☆'.repeat(5 - stars)}</div>}
+              </motion.div>
+            </div>
+          </motion.button>
+        </motion.div>
+
+        {/* practice: a pile of plain folders to the side, quieter than today's case */}
+        <motion.button type="button" id="pf-practice" {...land(0.4, -3, -40)} onClick={() => open('practice')} whileTap={{ scaleX: 1.05, scaleY: 0.93 }}
+          className="relative mt-8 flex h-[74px] w-[min(300px,80vw)] items-center gap-4 rounded-[6px] px-4 text-left" style={{ background: 'linear-gradient(180deg, #8a6a3e, #6a4c26)', boxShadow: '6px 6px 0 -1px #5a3e1c, 11px 11px 0 -2px #4a3216, 0 18px 30px -12px rgba(0,0,0,0.9)' }}>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full font-mono text-[22px] font-black" style={{ background: 'rgba(255,241,204,0.16)', color: '#fff1cc' }}>∞</span>
+          <span>
+            <span className="block text-[17px] font-semibold" style={{ color: '#fff1cc' }}>{t('Practice case')}</span>
+            <span className="block text-[13px]" style={{ color: 'rgba(255,241,204,0.7)' }}>{opening === 'practice' ? t('Opening…') : t('A new case every time')}</span>
+          </span>
+        </motion.button>
+
+        {/* how to play: three index cards, dealt one after another */}
+        <div className="mt-10 grid w-full grid-cols-3 gap-2.5">
+          {[t('1. Read the first clue and name a suspect that fits.'), t('2. Open the next clue. If your suspect still fits every clue, keep it. If not, name a new one.'), t('3. After the fifth clue, close the case. Fewer suspects, better score.')].map((txt, i) => (
+            <motion.div key={i} {...land(0.55 + i * 0.09, [-3, 1.5, -1][i], 0)} className="rounded-[4px] p-2.5 text-left text-[12px] leading-snug" style={{ background: '#fbf6ea', color: INK, boxShadow: '0 10px 20px -10px rgba(0,0,0,0.85)', backgroundImage: 'repeating-linear-gradient(180deg, transparent 0 17px, rgba(90,140,200,0.18) 17px 18px)' }}>
+              <div className="mb-1 font-mono text-[20px] font-black" style={{ color: '#8a2a1a' }}>{i + 1}</div>
+              {txt.replace(/^\d\.\s*/, '')}
+            </motion.div>
+          ))}
+        </div>
+        <p className="mt-5 text-[13px]" style={{ color: 'rgba(255,241,204,0.6)' }}>{currentLang() === 'id' ? t('Answers are Indonesian words.') : t('Answers are English words.')}</p>
+      </div>
+    </div>
   );
 }
 
@@ -169,7 +217,7 @@ function ProfilerRun({ seed, daily, onExit, onPractice }: { seed: string; daily:
                   <>
                     <div className="mt-1 min-h-[38px] font-mono text-[30px] font-bold uppercase tracking-[0.06em]">{shown ?? '?'}</div>
                     {shown && (
-                      <motion.div key={shown + step} initial={{ scale: 1.8, opacity: 0, rotate: -14 }} animate={{ scale: 1, opacity: 1, rotate: -6 }} transition={{ type: 'spring', stiffness: 420, damping: 18 }}
+                      <motion.div key={shown + step} initial={{ scale: 1.9, opacity: 0, rotate: -16 }} animate={shownFits ? { scale: 1, opacity: 1, rotate: -6 } : { scale: 1, opacity: 1, rotate: -6, x: [0, -9, 8, -6, 4, 0] }} transition={shownFits ? { type: 'spring', stiffness: 420, damping: 16 } : { type: 'spring', stiffness: 420, damping: 16, x: { delay: 0.12, duration: 0.42 } }}
                         className="mx-auto mt-1 inline-block rounded-[4px] px-3 py-1 font-mono text-[15px] font-black uppercase tracking-[0.16em]" style={{ color: shownFits ? OK : BAD, boxShadow: `0 0 0 2.5px ${shownFits ? OK : BAD} inset` }}>
                         {shownFits ? t('Fits') : t('No fit')}
                       </motion.div>
@@ -210,8 +258,14 @@ function ProfilerRun({ seed, daily, onExit, onPractice }: { seed: string; daily:
         {done && (
           <div className="flex-1 overflow-y-auto px-4 pb-[max(48px,env(safe-area-inset-bottom))] text-center"><div className="mx-auto max-w-[520px]">
             <motion.div initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 14 }} className="font-mono text-[56px] font-black leading-none" style={{ color: AMBER, textShadow: '0 0 24px rgba(232,180,90,0.45)' }}>{stars}/5</motion.div>
-            <div className="mt-1 text-[13px] font-semibold uppercase tracking-[0.14em]" style={{ color: AMBER }}>{gaveUp ? t('Case unsolved') : t('Case closed')}</div>
-            <div className="mt-3 flex justify-center gap-1.5">
+            <motion.div initial={{ scale: 2.4, opacity: 0, rotate: -24 }} animate={{ scale: 1, opacity: 1, rotate: -5 }} transition={{ delay: 0.15, type: 'spring', stiffness: 520, damping: 14 }}
+              className="mx-auto mt-2 inline-block rounded-[4px] px-3 py-1 font-mono text-[14px] font-black uppercase tracking-[0.18em]" style={{ color: gaveUp ? '#ff7a6a' : '#7be0a0', boxShadow: `0 0 0 2.5px ${gaveUp ? '#ff7a6a' : '#7be0a0'} inset` }}>{gaveUp ? t('Case unsolved') : t('Case closed')}</motion.div>
+            <div className="relative mt-3 flex justify-center gap-1.5">
+              {stars === 5 && Array.from({ length: 14 }, (_, i) => {
+                const a = (i / 14) * Math.PI * 2, d = 90 + (i % 3) * 30;
+                return <motion.span key={'b' + i} className="pointer-events-none absolute left-1/2 top-1/2 h-2.5 w-1.5 rounded-[1px]" style={{ background: [AMBER, '#fff1cc', '#7be0a0', '#ff9f7a'][i % 4] }}
+                  initial={{ x: 0, y: 0, opacity: 1, rotate: 0 }} animate={{ x: Math.cos(a) * d, y: Math.sin(a) * d * 0.6 + 30, opacity: 0, rotate: 360 + i * 40 }} transition={{ delay: 1, duration: 1.3, ease: [0.1, 0.8, 0.3, 1] }} />;
+              })}
               {Array.from({ length: 5 }, (_, i) => (
                 <motion.svg key={i} viewBox="0 0 24 24" width="34" height="34" initial={{ scale: 0, rotate: -120 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.35 + i * 0.12, type: 'spring', stiffness: 380, damping: 13 }}>
                   <path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" fill={i < stars ? AMBER : 'rgba(232,180,90,0.16)'} stroke={i < stars ? '#fff1cc' : 'rgba(232,180,90,0.3)'} strokeWidth="1" strokeLinejoin="round" />
