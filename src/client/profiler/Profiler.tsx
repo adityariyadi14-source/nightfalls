@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { motion } from 'framer-motion';
+import { useCalm } from '../lib/motion';
 import { IOS, IosButton, IosPage, NavBar } from '../components/ios';
 import { currentLang, t } from '../lib/i18n';
 import { toast } from '../lib/toast';
@@ -142,9 +143,11 @@ function ProfilerRun({ seed, daily, onExit, onPractice }: { seed: string; daily:
 
   const shown = miss?.word ?? suspect;
   const shownFits = miss ? false : fits;
-  const stars = gaveUp ? 0 : chain.length <= 2 ? 3 : chain.length === 3 ? 2 : 1;
+  // clues cleared: all five once the case is closed, else the ones the last suspect got through
+  const solved = gaveUp ? step : CLUES;
+  const stars = gaveUp ? 0 : Math.max(1, 6 - Math.max(1, chain.length));
   const share = () => {
-    const txt = `Profiler ${daily ? '#' + caseNo(seed) : t('practice')} · ${gaveUp ? t('unsolved') : '★'.repeat(stars) + '☆'.repeat(3 - stars)}\n${t('{n} suspects, {m} tries', { n: chain.length, m: tries })}\nnightfalls.my.id`;
+    const txt = `Profiler ${daily ? '#' + caseNo(seed) : t('practice')} · ${solved}/${CLUES} ${'★'.repeat(stars) + '☆'.repeat(5 - stars)}\n${t('{n} suspects, {m} tries', { n: chain.length, m: tries })}\nnightfalls.my.id`;
     navigator.clipboard.writeText(txt).then(() => toast(t('Copied!'), 'success'), () => toast(txt, 'info'));
   };
 
@@ -152,42 +155,29 @@ function ProfilerRun({ seed, daily, onExit, onPractice }: { seed: string; daily:
     <IosPage style={{ background: 'radial-gradient(70% 40% at 50% 30%, rgba(232,180,90,0.16), transparent 70%), linear-gradient(180deg, #120d07, #050403 80%)', minHeight: '100%' }}>
       <NavBar onBack={onExit} backLabel="Profiler" tint={AMBER} title={daily ? t('Case #{n}', { n: caseNo(seed) }) : t('Practice case')} />
       <div className="mx-auto max-w-[520px]">
-        {/* the trail: every clue so far, with how the suspect stands against it */}
-        <div className="mb-4 flex flex-col gap-1.5">
-          {cs.clues.slice(0, step).map((c, i) => (
-            <div key={i} className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-[13px]" style={{ background: 'rgba(242,232,210,0.07)', boxShadow: '0 0 0 1px rgba(242,232,210,0.1) inset' }}>
-              <span className="w-12 shrink-0 font-mono text-[11px] font-bold uppercase" style={{ color: AMBER }}>#{i + 1}</span>
-              <span className="flex-1" style={{ color: IOS.label2 }}>{clueText(c, cs.cat)}</span>
-              {shown && <span className="font-bold" style={{ color: (miss ? check(miss.word, cs, step) : marks)?.[i] ? '#5fd38a' : '#ff6b5b' }}>{(miss ? check(miss.word, cs, step) : marks)?.[i] ? '✓' : '✗'}</span>}
-            </div>
-          ))}
-        </div>
-
-        {/* the clue card, pinned to the board */}
-        <AnimatePresence mode="wait">
-          <motion.div key={step} initial={{ opacity: 0, y: 24, rotate: 3 }} animate={{ opacity: 1, y: 0, rotate: -1.2 }} exit={{ opacity: 0, y: -16, rotate: -4 }} transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-            className="relative rounded-[6px] px-5 pb-6 pt-7" style={{ background: `linear-gradient(180deg, ${PAPER}, #e6d9bb)`, color: INK, boxShadow: '0 18px 40px -12px rgba(0,0,0,0.8), 0 1px 0 rgba(255,255,255,0.6) inset' }}>
-            <svg viewBox="0 0 24 24" width="26" height="26" className="absolute left-1/2 top-[-12px] -translate-x-1/2" aria-hidden><circle cx="12" cy="12" r="9" fill={AMBER} stroke="#6a4612" strokeWidth="1.4" /><path d="M15 6 A7 7 0 1 0 15 18 A5.5 5.5 0 1 1 15 6 Z" fill="#fff8e6" /></svg>
-            <div className="flex items-center justify-between border-b pb-2 font-mono text-[12px] font-bold uppercase tracking-[0.14em]" style={{ borderColor: 'rgba(42,33,22,0.25)', color: '#8a2a1a' }}>
-              <span>{t('Clue {n} of {m}', { n: step + 1, m: CLUES })}</span>
-              <span className="flex gap-1">{Array.from({ length: CLUES }, (_, i) => <span key={i} className="h-2 w-2 rounded-full" style={{ background: i <= step ? '#8a2a1a' : 'rgba(42,33,22,0.2)' }} />)}</span>
-            </div>
-            <p className="mt-3 text-[21px] font-semibold leading-snug" style={{ fontFamily: 'ui-serif, Georgia, serif' }}>{clueText(cs.clues[step], cs.cat)}</p>
-            <div className="mt-5 border-t border-dashed pt-4 text-center" style={{ borderColor: 'rgba(42,33,22,0.3)' }}>
-              <div className="font-mono text-[11px] font-bold uppercase tracking-[0.2em]" style={{ color: 'rgba(42,33,22,0.55)' }}>{t('Suspect')}</div>
-              <div className="mt-1 min-h-[40px] font-mono text-[32px] font-bold uppercase tracking-[0.06em]">{shown ?? '?'}</div>
-              {shown && (
-                <motion.div key={shown + step} initial={{ scale: 1.8, opacity: 0, rotate: -14 }} animate={{ scale: 1, opacity: 1, rotate: -6 }} transition={{ type: 'spring', stiffness: 420, damping: 18 }}
-                  className="mx-auto mt-2 inline-block rounded-[4px] px-3 py-1 font-mono text-[15px] font-black uppercase tracking-[0.16em]" style={{ color: shownFits ? OK : BAD, boxShadow: `0 0 0 2.5px ${shownFits ? OK : BAD} inset` }}>
-                  {shownFits ? t('Fits') : t('No fit')}
-                </motion.div>
-              )}
-              <div className="mt-2 text-[13px]" style={{ color: 'rgba(42,33,22,0.7)' }}>
-                {!shown ? t('Name something that fits this clue.') : shownFits ? t('Fits every clue so far.') : miss ? t('It breaks clue {n}. Name another suspect.', { n: miss.broke }) : t('It no longer fits. Name a new suspect.')}
-              </div>
-            </div>
-          </motion.div>
-        </AnimatePresence>
+        {/* the clue cards on a ring: it spins in zoomed out, zooms in on the clue, and turns to bring in the next */}
+        {!done && (
+          <Ring step={step}>
+            {(i) => i > step ? <CardBack n={i + 1} /> : (
+              <ClueFace n={i + 1} text={clueText(cs.clues[i], cs.cat)} live={i === step}>
+                {i === step ? (
+                  <>
+                    <div className="mt-1 min-h-[38px] font-mono text-[30px] font-bold uppercase tracking-[0.06em]">{shown ?? '?'}</div>
+                    {shown && (
+                      <motion.div key={shown + step} initial={{ scale: 1.8, opacity: 0, rotate: -14 }} animate={{ scale: 1, opacity: 1, rotate: -6 }} transition={{ type: 'spring', stiffness: 420, damping: 18 }}
+                        className="mx-auto mt-1 inline-block rounded-[4px] px-3 py-1 font-mono text-[15px] font-black uppercase tracking-[0.16em]" style={{ color: shownFits ? OK : BAD, boxShadow: `0 0 0 2.5px ${shownFits ? OK : BAD} inset` }}>
+                        {shownFits ? t('Fits') : t('No fit')}
+                      </motion.div>
+                    )}
+                    <div className="mt-2 text-[13px]" style={{ color: 'rgba(42,33,22,0.7)' }}>
+                      {!shown ? t('Name something that fits this clue.') : shownFits ? t('Fits every clue so far.') : miss ? t('It breaks clue {n}. Name another suspect.', { n: miss.broke }) : t('It no longer fits. Name a new suspect.')}
+                    </div>
+                  </>
+                ) : <div className="mt-2 font-mono text-[22px] font-bold uppercase opacity-70">✓</div>}
+              </ClueFace>
+            )}
+          </Ring>
+        )}
 
         {!done ? (
           <form className="mt-6 flex gap-2" onSubmit={(e) => { e.preventDefault(); name(); }}>
@@ -200,12 +190,43 @@ function ProfilerRun({ seed, daily, onExit, onPractice }: { seed: string; daily:
             )}
           </form>
         ) : null}
+        {/* the trail: every clue so far, with how the suspect stands against it */}
+        {!done && <div className="mt-5 flex flex-col gap-1.5">
+          {cs.clues.slice(0, step).map((c, i) => (
+            <div key={i} className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-[13px]" style={{ background: 'rgba(242,232,210,0.07)', boxShadow: '0 0 0 1px rgba(242,232,210,0.1) inset' }}>
+              <span className="w-12 shrink-0 font-mono text-[11px] font-bold uppercase" style={{ color: AMBER }}>#{i + 1}</span>
+              <span className="flex-1" style={{ color: IOS.label2 }}>{clueText(c, cs.cat)}</span>
+              {shown && <span className="font-bold" style={{ color: (miss ? check(miss.word, cs, step) : marks)?.[i] ? '#5fd38a' : '#ff6b5b' }}>{(miss ? check(miss.word, cs, step) : marks)?.[i] ? '✓' : '✗'}</span>}
+            </div>
+          ))}
+        </div>}
         {!done && <button type="button" id="pf-giveup" className="mx-auto mt-4 block text-[13px]" style={{ color: IOS.label3 }} onClick={() => finish(true)}>{t('Give up and see the answers')}</button>}
 
         {done && (
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mt-6 rounded-[18px] p-5 text-center" style={{ background: 'rgba(232,180,90,0.1)', boxShadow: '0 0 0 1px rgba(232,180,90,0.3) inset' }}>
-            <div className="text-[13px] font-semibold uppercase tracking-[0.14em]" style={{ color: AMBER }}>{gaveUp ? t('Case unsolved') : t('Case closed')}</div>
-            {!gaveUp && <div className="mt-1 text-[30px] tracking-[0.2em]" style={{ color: AMBER }}>{'★'.repeat(stars)}<span style={{ opacity: 0.25 }}>{'★'.repeat(3 - stars)}</span></div>}
+          <div className="mt-2 text-center">
+            <motion.div initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 14 }} className="font-mono text-[56px] font-black leading-none" style={{ color: AMBER, textShadow: '0 0 24px rgba(232,180,90,0.45)' }}>{solved}/{CLUES}</motion.div>
+            <div className="mt-1 text-[13px] font-semibold uppercase tracking-[0.14em]" style={{ color: AMBER }}>{gaveUp ? t('Case unsolved') : t('Case closed')}</div>
+            <div className="mt-3 flex justify-center gap-1.5">
+              {Array.from({ length: 5 }, (_, i) => (
+                <motion.svg key={i} viewBox="0 0 24 24" width="34" height="34" initial={{ scale: 0, rotate: -120 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.35 + i * 0.12, type: 'spring', stiffness: 380, damping: 13 }}>
+                  <path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" fill={i < stars ? AMBER : 'rgba(232,180,90,0.16)'} stroke={i < stars ? '#fff1cc' : 'rgba(232,180,90,0.3)'} strokeWidth="1" strokeLinejoin="round" />
+                </motion.svg>
+              ))}
+            </div>
+            {/* the case's five clue cards, fanned out like a hand */}
+            <div className="relative mx-auto mt-6 h-[200px] w-full max-w-[420px]">
+              {cs.clues.map((c, i) => {
+                const k = i - 2;
+                return (
+                  <motion.div key={i} initial={{ y: 160, rotate: 0, x: 0, opacity: 0 }} animate={{ y: Math.abs(k) * 10, rotate: k * 11, x: k * 62, opacity: 1 }} transition={{ delay: 0.9 + i * 0.08, type: 'spring', stiffness: 160, damping: 16 }}
+                    className="absolute left-1/2 top-0 flex h-[170px] w-[122px] -ml-[61px] flex-col rounded-[6px] p-2.5 text-left" style={{ transformOrigin: '50% 120%', background: `linear-gradient(180deg, ${PAPER}, #e6d9bb)`, color: INK, boxShadow: '0 10px 24px -8px rgba(0,0,0,0.8)' }}>
+                    <span className="font-mono text-[10px] font-bold uppercase" style={{ color: '#8a2a1a' }}>{t('Clue {n} of {m}', { n: i + 1, m: CLUES })}</span>
+                    <span className="mt-1 text-[12px] font-semibold leading-snug" style={{ fontFamily: 'ui-serif, Georgia, serif' }}>{clueText(c, cs.cat)}</span>
+                    <span className="mt-auto self-end font-mono text-[18px] font-black" style={{ color: i < solved ? OK : BAD }}>{i < solved ? '✓' : '✗'}</span>
+                  </motion.div>
+                );
+              })}
+            </div>
             {chain.length > 0 && <div className="mt-2 font-mono text-[15px] font-bold uppercase">{chain.join(' → ')}</div>}
             <div className="mt-1 text-[13px]" style={{ color: IOS.label2 }}>{t('{n} suspects, {m} tries', { n: chain.length, m: tries })}</div>
             <div className="mt-4 text-[12px] font-semibold uppercase tracking-[0.12em]" style={{ color: IOS.label3 }}>{t('Every suspect that fits all five clues')}</div>
@@ -214,9 +235,79 @@ function ProfilerRun({ seed, daily, onExit, onPractice }: { seed: string; daily:
               <IosButton kind="tinted" tint={AMBER} onClick={share}>{t('Share')}</IosButton>
               <IosButton id="pf-again" tint={AMBER} ink={INK} onClick={onPractice}>{t('Practice case')}</IosButton>
             </div>
-          </motion.div>
+          </div>
         )}
       </div>
     </IosPage>
+  );
+}
+
+/* ---------------------------------------------------------------- the ring of clue cards */
+
+const R = 330, CW = 270, CH = 320, H = 420, STEP = 360 / CLUES;
+
+/** five cards on a wheel. On arrival it spins in, zoomed out, then the camera glides in on the clue; each next clue
+ * turns the wheel so the new card swings in along the curve from the right, with a breath of zoom on the way */
+function Ring({ step, children }: { step: number; children: (i: number) => ReactNode }) {
+  const calm = useCalm();
+  const [near, setNear] = useState(calm);
+  const [turns, setTurns] = useState(0);
+  useEffect(() => { if (near) return; const id = setTimeout(() => setNear(true), 1500); return () => clearTimeout(id); }, [near]);
+  useEffect(() => { if (step) setTurns((n) => n + 1); }, [step]);
+  const zoom = near ? 1 : 0.4;
+  const y = H / 2 + R * zoom;
+  return (
+    <div className="relative -mx-4 overflow-hidden" style={{ height: H }}>
+      <motion.div className="absolute left-1/2 top-0" style={{ transformOrigin: '0 0' }}
+        initial={calm || turns ? false : { scale: 0.4, y: H / 2 + R * 0.4 }}
+        animate={turns && near && !calm ? { scale: [1, 0.74, 1], y: [H / 2 + R, H / 2 + R * 0.74, H / 2 + R] } : { scale: zoom, y }}
+        transition={turns && near ? { duration: 0.95, times: [0, 0.45, 1], ease: [0.45, 0, 0.2, 1] } : { type: 'spring', stiffness: 70, damping: 16 }}
+        key={turns}>
+        <motion.div style={{ transformOrigin: '0 0' }} initial={calm ? false : { rotate: turns ? -(step - 1) * STEP : 200 }} animate={{ rotate: -step * STEP }}
+          transition={turns ? { type: 'spring', stiffness: 60, damping: 12, mass: 0.9 } : { duration: 1.7, ease: [0.16, 1, 0.3, 1] }}>
+          {Array.from({ length: CLUES }, (_, i) => {
+            const a = (i * STEP - 90) * Math.PI / 180;
+            return (
+              <div key={i} className="absolute" style={{ width: CW, height: CH, left: R * Math.cos(a) - CW / 2, top: R * Math.sin(a) - CH / 2, transform: `rotate(${i * STEP}deg)` }}>
+                {children(i)}
+              </div>
+            );
+          })}
+        </motion.div>
+      </motion.div>
+    </div>
+  );
+}
+
+const MoonPin = () => (
+  <svg viewBox="0 0 24 24" width="26" height="26" className="absolute left-1/2 top-[-12px] -translate-x-1/2" aria-hidden><circle cx="12" cy="12" r="9" fill={AMBER} stroke="#6a4612" strokeWidth="1.4" /><path d="M15 6 A7 7 0 1 0 15 18 A5.5 5.5 0 1 1 15 6 Z" fill="#fff8e6" /></svg>
+);
+
+function ClueFace({ n, text, live, children }: { n: number; text: string; live: boolean; children: ReactNode }) {
+  return (
+    <div className="relative flex h-full w-full flex-col rounded-[6px] px-5 pb-5 pt-6" style={{ background: `linear-gradient(180deg, ${PAPER}, #e6d9bb)`, color: INK, boxShadow: live ? '0 22px 44px -12px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.5) inset' : '0 12px 26px -10px rgba(0,0,0,0.8)', filter: live ? undefined : 'brightness(0.8)' }}>
+      <MoonPin />
+      <div className="flex items-center justify-between border-b pb-2 font-mono text-[12px] font-bold uppercase tracking-[0.14em]" style={{ borderColor: 'rgba(42,33,22,0.25)', color: '#8a2a1a' }}>
+        <span>{t('Clue {n} of {m}', { n, m: CLUES })}</span>
+        <span className="flex gap-1">{Array.from({ length: CLUES }, (_, i) => <span key={i} className="h-2 w-2 rounded-full" style={{ background: i < n ? '#8a2a1a' : 'rgba(42,33,22,0.2)' }} />)}</span>
+      </div>
+      <p className="mt-3 text-[19px] font-semibold leading-snug" style={{ fontFamily: 'ui-serif, Georgia, serif' }}>{text}</p>
+      <div className="mt-auto border-t border-dashed pt-3 text-center" style={{ borderColor: 'rgba(42,33,22,0.3)' }}>
+        <div className="font-mono text-[11px] font-bold uppercase tracking-[0.2em]" style={{ color: 'rgba(42,33,22,0.55)' }}>{t('Suspect')}</div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function CardBack({ n }: { n: number }) {
+  return (
+    <div className="relative flex h-full w-full flex-col items-center justify-center rounded-[6px]" style={{ background: 'linear-gradient(160deg, #c99a4a, #7a5220)', boxShadow: '0 12px 26px -10px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,240,200,0.35) inset' }}>
+      <MoonPin />
+      <div className="absolute inset-3 rounded-[4px]" style={{ boxShadow: '0 0 0 1.5px rgba(255,240,200,0.35) inset' }} />
+      <svg viewBox="0 0 60 60" width="70" height="70" aria-hidden><circle cx="30" cy="30" r="26" fill="none" stroke="#fff1cc" strokeWidth="2" strokeDasharray="3 4" opacity="0.7" /><path d="M36 14 A17 17 0 1 0 36 46 A13 13 0 1 1 36 14 Z" fill="#fff1cc" opacity="0.85" /></svg>
+      <div className="mt-3 font-mono text-[14px] font-black uppercase tracking-[0.24em]" style={{ color: '#fff1cc' }}>{t('Clue {n} of {m}', { n, m: CLUES })}</div>
+      <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.3em]" style={{ color: 'rgba(255,241,204,0.6)' }}>{t('Sealed')}</div>
+    </div>
   );
 }
