@@ -148,7 +148,7 @@ function ProfilerRun({ seed, daily, onExit, onPractice }: { seed: string; daily:
   const solved = gaveUp ? step : CLUES;
   const stars = gaveUp ? 0 : Math.max(1, 6 - Math.max(1, chain.length));
   const share = () => {
-    const txt = `Profiler ${daily ? '#' + caseNo(seed) : t('practice')} · ${solved}/${CLUES} ${'★'.repeat(stars) + '☆'.repeat(5 - stars)}\n${t('{n} suspects, {m} tries', { n: chain.length, m: tries })}\nnightfalls.my.id`;
+    const txt = `Profiler ${daily ? '#' + caseNo(seed) : t('practice')} · ${stars}/5 ${'★'.repeat(stars) + '☆'.repeat(5 - stars)}\n${t('{n} suspects, {m} tries', { n: chain.length, m: tries })}\nnightfalls.my.id`;
     navigator.clipboard.writeText(txt).then(() => toast(t('Copied!'), 'success'), () => toast(txt, 'info'));
   };
 
@@ -208,8 +208,8 @@ function ProfilerRun({ seed, daily, onExit, onPractice }: { seed: string; daily:
         )}
 
         {done && (
-          <div className="flex-1 overflow-y-auto px-4 pb-10 text-center"><div className="mx-auto max-w-[520px]">
-            <motion.div initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 14 }} className="font-mono text-[56px] font-black leading-none" style={{ color: AMBER, textShadow: '0 0 24px rgba(232,180,90,0.45)' }}>{solved}/{CLUES}</motion.div>
+          <div className="flex-1 overflow-y-auto px-4 pb-[max(48px,env(safe-area-inset-bottom))] text-center"><div className="mx-auto max-w-[520px]">
+            <motion.div initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 14 }} className="font-mono text-[56px] font-black leading-none" style={{ color: AMBER, textShadow: '0 0 24px rgba(232,180,90,0.45)' }}>{stars}/5</motion.div>
             <div className="mt-1 text-[13px] font-semibold uppercase tracking-[0.14em]" style={{ color: AMBER }}>{gaveUp ? t('Case unsolved') : t('Case closed')}</div>
             <div className="mt-3 flex justify-center gap-1.5">
               {Array.from({ length: 5 }, (_, i) => (
@@ -218,24 +218,21 @@ function ProfilerRun({ seed, daily, onExit, onPractice }: { seed: string; daily:
                 </motion.svg>
               ))}
             </div>
-            {/* the case's five clue cards, fanned out like a hand */}
-            <div className="relative mx-auto mt-6 h-[200px] w-full max-w-[420px]">
-              {cs.clues.map((c, i) => {
-                const k = i - 2;
-                return (
-                  <motion.div key={i} initial={{ y: 160, rotate: 0, x: 0, opacity: 0 }} animate={{ y: Math.abs(k) * 10, rotate: k * 11, x: k * 62, opacity: 1 }} transition={{ delay: 0.9 + i * 0.08, type: 'spring', stiffness: 160, damping: 16 }}
-                    className="absolute left-1/2 top-0 flex h-[170px] w-[122px] -ml-[61px] flex-col rounded-[6px] p-2.5 text-left" style={{ transformOrigin: '50% 120%', background: `linear-gradient(180deg, ${PAPER}, #e6d9bb)`, color: INK, boxShadow: '0 10px 24px -8px rgba(0,0,0,0.8)' }}>
-                    <span className="font-mono text-[10px] font-bold uppercase" style={{ color: '#8a2a1a' }}>{t('Clue {n} of {m}', { n: i + 1, m: CLUES })}</span>
-                    <span className="mt-1 text-[12px] font-semibold leading-snug" style={{ fontFamily: 'ui-serif, Georgia, serif' }}>{clueText(c, cs.cat)}</span>
-                    <span className="mt-auto self-end font-mono text-[18px] font-black" style={{ color: i < solved ? OK : BAD }}>{i < solved ? '✓' : '✗'}</span>
-                  </motion.div>
-                );
-              })}
+            {/* the case's five clue cards, fanned out like a hand; the clues themselves are listed below, readable */}
+            <Fan solved={solved} />
+            <div className="mx-auto mt-2 flex max-w-[420px] flex-col gap-1.5 text-left">
+              {cs.clues.map((c, i) => (
+                <div key={i} className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-[14px]" style={{ background: 'rgba(242,232,210,0.92)', color: INK, boxShadow: '0 4px 12px -6px rgba(0,0,0,0.6)' }}>
+                  <span className="w-7 shrink-0 font-mono text-[12px] font-bold" style={{ color: '#8a2a1a' }}>#{i + 1}</span>
+                  <span className="flex-1 leading-snug" style={{ fontFamily: 'ui-serif, Georgia, serif' }}>{clueText(c, cs.cat)}</span>
+                  <span className="font-mono text-[16px] font-black" style={{ color: i < solved ? OK : BAD }}>{i < solved ? '✓' : '✗'}</span>
+                </div>
+              ))}
             </div>
             {chain.length > 0 && <div className="mt-2 font-mono text-[15px] font-bold uppercase">{chain.join(' → ')}</div>}
-            <div className="mt-1 text-[13px]" style={{ color: IOS.label2 }}>{t('{n} suspects, {m} tries', { n: chain.length, m: tries })}</div>
-            <div className="mt-4 text-[12px] font-semibold uppercase tracking-[0.12em]" style={{ color: IOS.label3 }}>{t('Every suspect that fits all five clues')}</div>
-            <div className="mt-1 font-mono text-[14px] uppercase" style={{ color: IOS.label2 }}>{suspects(cs).join(' · ')}</div>
+            <div className="mt-1 text-[13px]" style={{ color: 'rgba(255,241,204,0.75)' }}>{t('{n} suspects, {m} tries', { n: chain.length, m: tries })}</div>
+            <div className="mt-4 text-[12px] font-semibold uppercase tracking-[0.12em]" style={{ color: 'rgba(255,241,204,0.65)' }}>{t('Every suspect that fits all five clues')}</div>
+            <div className="mt-1 font-mono text-[15px] font-bold uppercase" style={{ color: '#fff1cc' }}>{suspects(cs).join(' · ')}</div>
             <div className="mt-5 flex gap-2">
               <IosButton kind="tinted" tint={AMBER} onClick={share}>{t('Share')}</IosButton>
               <IosButton id="pf-again" tint={AMBER} ink={INK} onClick={onPractice}>{t('Practice case')}</IosButton>
@@ -340,6 +337,28 @@ function CardBack({ n }: { n: number }) {
       <svg viewBox="0 0 60 60" width="70" height="70" aria-hidden><circle cx="30" cy="30" r="26" fill="none" stroke="#fff1cc" strokeWidth="2" strokeDasharray="3 4" opacity="0.7" /><path d="M36 14 A17 17 0 1 0 36 46 A13 13 0 1 1 36 14 Z" fill="#fff1cc" opacity="0.85" /></svg>
       <div className="mt-3 font-mono text-[14px] font-black uppercase tracking-[0.24em]" style={{ color: '#fff1cc' }}>{t('Clue {n} of {m}', { n, m: CLUES })}</div>
       <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.3em]" style={{ color: 'rgba(255,241,204,0.6)' }}>{t('Sealed')}</div>
+    </div>
+  );
+}
+
+/** the five case cards fanned like a hand, sized to the screen so none runs off the edge */
+function Fan({ solved }: { solved: number }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(340);
+  useEffect(() => { const el = box.current; if (!el) return; const ro = new ResizeObserver(() => setW(el.clientWidth)); ro.observe(el); return () => ro.disconnect(); }, []);
+  const cw = Math.min(96, w / 4.2), ch = cw * 1.4, gap = Math.min(cw * 0.78, (w - cw - 24) / 4);
+  return (
+    <div ref={box} className="relative mx-auto mt-5 w-full max-w-[420px]" style={{ height: ch + 34 }}>
+      {Array.from({ length: CLUES }, (_, i) => {
+        const k = i - 2;
+        return (
+          <motion.div key={i} initial={{ y: ch + 40, rotate: 0, x: 0, opacity: 0 }} animate={{ y: Math.abs(k) * 7, rotate: k * 9, x: k * gap, opacity: 1 }} transition={{ delay: 0.9 + i * 0.08, type: 'spring', stiffness: 160, damping: 16 }}
+            className="absolute left-1/2 top-0 flex flex-col items-center justify-center rounded-[6px]" style={{ width: cw, height: ch, marginLeft: -cw / 2, transformOrigin: '50% 130%', background: `linear-gradient(180deg, ${PAPER}, #e6d9bb)`, color: INK, boxShadow: '0 10px 22px -8px rgba(0,0,0,0.8)' }}>
+            <span className="font-mono text-[11px] font-bold uppercase tracking-[0.12em]" style={{ color: '#8a2a1a' }}>#{i + 1}</span>
+            <span className="mt-1 font-mono font-black leading-none" style={{ fontSize: cw * 0.42, color: i < solved ? OK : BAD }}>{i < solved ? '✓' : '✗'}</span>
+          </motion.div>
+        );
+      })}
     </div>
   );
 }

@@ -143,7 +143,7 @@ export default function App() {
     <MotionConfig reducedMotion={calm ? 'always' : 'never'}>
       {!inGame && route.name !== 'landing' && route.name !== 'deepcover' && route.name !== 'profiler' && route.name !== 'local-setup' && route.name !== 'gacha' && route.name !== 'closet' && route.name !== 'profile' && route.name !== 'admin' && route.name !== 'join' && route.name !== 'undercover-join' && route.name !== 'shop' && route.name !== 'account' && route.name !== 'rewards' && route.name !== 'christmas' && route.name !== 'newyear' && route.name !== 'friends' && <Background uc={ucRoute} rain={route.name === 'menu'} />}
       <Toasts />
-      <XmasLayer route={route.name} inGame={inGame} />
+      <XmasLayer route={route.name} inGame={inGame || route.name === 'profiler'} />
       <FpsMeter />
       <NewYearLayer inGame={inGame} />
       <InvitePopup />
