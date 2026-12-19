@@ -382,8 +382,8 @@ function Thief({ s, size = 120, beat = 0.55, style, className = '', idle = 0, fl
   );
 }
 
-/** Moon Thief Luna climbing to the moon, seen from behind: her two long ears blown back and hanging down her sides, the
- *  ends of her mask fluttering out from the back of her head, her cape swept straight down into two long wings by the
+/** Moon Thief Luna climbing to the moon, her two long ears blown back and hanging down her sides, her masked face looking up,
+ *  her cape swept straight down into two long wings by the
  *  speed of the climb, little feet kicking, and the
  *  loot sack at her side with a hole in it, gems, coins and sparkles spilling out and scattering below her. */
 function ThiefRise({ s, size = 120, style, className = '' }: { s: MothSkin; size?: number; style?: CSSProperties; className?: string }) {
@@ -457,18 +457,21 @@ function ThiefRise({ s, size = 120, style, className = '' }: { s: MothSkin; size
         <g>
           <animateTransform attributeName="transform" type="rotate" values="-5 12 8;5 12 8;-5 12 8" dur="0.68s" repeatCount="indefinite" />
           <path d="M12 8 C24 6 30 14 29 24 C28 32 18 34 13 28 C9 22 8 14 12 8 Z" fill={`url(#${sack})`} stroke="#4a3414" strokeWidth="1" />
-          <path d="M12 8 C14 4 18 4 20 7" fill="none" stroke="#4a3414" strokeWidth="1.6" strokeLinecap="round" />
           <path d="M17 29 l2 1.4 l2 -1 l-1 1.8 Z" fill="#2a1a08" />
           <ellipse cx="11" cy="10" rx="3.4" ry="2.8" fill={s.body} stroke={s.edge} strokeWidth="0.8" />
         </g>
-        {/* the back of her head: the mask's strap, its two ends fluttering out to the sides */}
+        {/* her head, facing us as she climbs: the mask, her eyes looking up, the little nose and a grin */}
         <circle cx="0" cy="-12" r="14" fill={s.body} stroke={s.edge} strokeWidth="1" />
-        <path d="M-14 -14 C-6 -11 6 -11 14 -14 L14 -9 C6 -6 -6 -6 -14 -9 Z" fill="#14161f" />
-        {[-1, 1].map((d) => (
-          <path key={d} d={`M${d * 13} -11.5 C${d * 18} -14 ${d * 22} -9 ${d * 27} -12`} stroke="#14161f" strokeWidth="2.2" fill="none" strokeLinecap="round">
-            <animate attributeName="d" values={`M${d * 13} -11.5 C${d * 18} -14 ${d * 22} -9 ${d * 27} -12;M${d * 13} -11.5 C${d * 18} -9 ${d * 22} -14 ${d * 27} -9;M${d * 13} -11.5 C${d * 18} -14 ${d * 22} -9 ${d * 27} -12`} dur="0.4s" repeatCount="indefinite" />
-          </path>
+        <path d="M-14 -15 C-9 -20 -4 -18 0 -16 C4 -18 9 -20 14 -15 C13 -9 8 -7 4.6 -9 C2.8 -10 1 -11 0 -11 C-1 -11 -2.8 -10 -4.6 -9 C-8 -7 -13 -9 -14 -15 Z" fill="#14161f" />
+        {[-6.6, 6.6].map((x) => (
+          <g key={x}>
+            <ellipse cx={x} cy="-13.6" rx="2.8" ry="2.5" fill="#ffffff" />
+            <circle cx={x + 0.4} cy="-14.6" r="1.5" fill={s.eye} />
+            <circle cx={x + 1} cy="-15.3" r="0.5" fill="#ffffff" />
+          </g>
         ))}
+        <path d="M-1.3 -6.6 L1.3 -6.6 L0 -5.3 Z" fill="#ff8aa8" />
+        <path d="M-3 -3.6 Q0 -1.2 3.2 -4" stroke={s.edge} strokeWidth="0.9" fill="none" strokeLinecap="round" />
       </g>
     </svg>
   );
