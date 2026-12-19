@@ -76,8 +76,9 @@ function LobbyBanner({ p, me }: { p: LobbyPlayerInfo; me: boolean }) {
   const deco = decorated(lunaId) && skin;
   return (
     <div className="relative w-full" style={{ opacity: p.connected ? 1 : 0.45 }}>
+      {deco && <SeatDecor s={skin} />}
       <div className="relative" style={{ clipPath: NOTCH, background: deco ? `linear-gradient(180deg, ${skin.glow}, ${skin.edge})` : 'rgba(157,184,255,0.35)', padding: 1.5 }}>
-        <div className="relative flex h-[272px] flex-col items-center px-2 pb-8 pt-7" style={{ clipPath: NOTCH, background: 'linear-gradient(180deg, #1c2350 0%, #121638 55%, #0a0c22 100%)' }}>
+        <div className="relative flex h-[272px] flex-col items-center px-2 pb-6 pt-6" style={{ clipPath: NOTCH, background: 'linear-gradient(180deg, #1c2350 0%, #121638 55%, #0a0c22 100%)' }}>
           {/* connection bars, top left */}
           <div className="absolute left-2.5 top-2.5 flex items-end gap-[2px]" aria-label={p.connected ? t('Connected') : t('Reconnecting…')}>
             {[4, 7, 10].map((h, k) => <span key={h} className="w-[3px] rounded-[1px]" style={{ height: h, background: p.connected ? '#5ee08a' : k === 0 ? '#ff6961' : 'rgba(255,255,255,0.2)' }} />)}
@@ -86,15 +87,15 @@ function LobbyBanner({ p, me }: { p: LobbyPlayerInfo; me: boolean }) {
           {p.isHost && (
             <svg className="absolute right-2.5 top-2" width="15" height="14" viewBox="0 0 15 14" aria-label={t('Host')}><path d="M7.5 1 L14 6.6 L12 6.6 L12 13 L9 13 L9 9 L6 9 L6 13 L3 13 L3 6.6 L1 6.6 Z" fill="#ffffff" /></svg>
           )}
-          <Avatar index={p.avatar} photo={p.photo} frame={p.frame} size={58} ring={false} />
-          <div className="mt-2 w-full truncate text-center text-[15px] font-semibold" style={{ fontFamily: IOS.display }}>{p.name}{me && <span className="font-normal" style={{ color: IOS.label2 }}> · {t('you')}</span>}</div>
+          {/* a frame can reach well past the photo, so it gets a box of its own above the name */}
+          <div className="flex h-[70px] w-full shrink-0 items-center justify-center"><Avatar index={p.avatar} photo={p.photo} frame={p.frame} size={46} ring={false} /></div>
+          <div className="relative z-10 mt-1 w-full truncate text-center text-[15px] font-semibold" style={{ fontFamily: IOS.display, color: MOONLIGHT, textShadow: '0 1px 3px rgba(0,0,0,0.8)' }}>{p.name}{me && <span className="font-normal" style={{ color: IOS.label2 }}> · {t('you')}</span>}</div>
           <div className="my-2 h-px w-3/4" style={{ background: 'rgba(157,184,255,0.3)' }} />
-          <div style={{ width: 72, height: 72 }}><Luna skin={skin} size={72} beat={0.6} /></div>
-          <div className="mt-2 text-[10px] font-semibold uppercase tracking-[0.12em]" style={{ color: IOS.label2 }}>{t('Highest Daily')}</div>
-          <div className="text-[17px] font-bold tabular-nums">{best > 0 ? `${fmt(best)} m` : '–'}</div>
+          <div className="relative z-0 shrink-0 overflow-hidden" style={{ width: 66, height: 66 }}><Luna skin={skin} size={66} beat={0.6} /></div>
+          <div className="relative z-10 mt-2 text-[10px] font-semibold uppercase tracking-[0.12em]" style={{ color: IOS.label2 }}>{t('Highest Daily')}</div>
+          <div className="relative z-10 text-[17px] font-bold tabular-nums" style={{ color: MOONLIGHT }}>{best > 0 ? `${fmt(best)} m` : '–'}</div>
         </div>
       </div>
-      {deco && <SeatDecor s={skin} />}
     </div>
   );
 }
@@ -146,7 +147,7 @@ function DcLobby() {
           {Array.from({ length: Math.max(DC_MAX_PLAYERS, room.players.length) }, (_, k) => {
             const p = room.players[k];
             return (
-              <div key={p ? p.id : `e${k}`} className="flex w-[136px] shrink-0 snap-start flex-col items-center md:w-auto">
+              <div key={p ? p.id : `e${k}`} className="flex w-[136px] shrink-0 snap-start flex-col items-center md:justify-self-center">
                 {p ? <LobbyBanner p={p} me={p.id === me} /> : <EmptyBanner />}
                 {p && isHost && p.id !== me && <button type="button" className="mt-10 text-[13px] font-semibold" style={{ color: '#ff6961' }} onClick={() => send({ t: 'kick', playerId: p.id })}>{t('Remove')}</button>}
               </div>

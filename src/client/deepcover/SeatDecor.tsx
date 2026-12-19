@@ -33,7 +33,7 @@ function pieces(key: string, s: MothSkin): ReactNode {
       <>
         {/* a fan of tails spread under the seat, foxfire at the top corners and a little crown */}
         {[-60, -38, -16, 16, 38, 60].map((a, k) => (
-          <path key={k} d="M0 0 C-9 20 -9 50 0 70 C9 50 9 20 0 0 Z" transform={`translate(68 258) rotate(${a + 180}) translate(0 -2)`} fill={k % 2 ? '#e8f4ff' : '#9fb8ff'} stroke="#c9a24e" strokeWidth="0.8" />
+          <path key={k} d="M0 0 C-8 14 -8 36 0 52 C8 36 8 14 0 0 Z" transform={`translate(68 266) rotate(${a})`} fill={k % 2 ? '#e8f4ff' : '#9fb8ff'} stroke="#c9a24e" strokeWidth="0.8" />
         ))}
         <path d="M56 -2 L58 -16 L63 -8 L68 -20 L73 -8 L78 -16 L80 -2 Z" fill="#e8c27a" stroke="#7a4a10" strokeWidth="1" />
         <circle cx="68" cy="-12" r="2" fill="#7aa2ff" />
@@ -175,7 +175,7 @@ export function SeatDecor({ s }: { s: MothSkin }) {
   const art = pieces(key, s);
   if (!art) return null;
   return (
-    <svg aria-hidden viewBox="-16 -46 168 362" className="pointer-events-none absolute -left-[12%] -top-[46px] h-[calc(100%+87px)] w-[124%] overflow-visible" preserveAspectRatio="none">
+    <svg aria-hidden viewBox="-16 -46 168 362" width="168" height="362" className="pointer-events-none absolute overflow-visible" style={{ left: -16, top: -46 }}>
       {art}
     </svg>
   );
