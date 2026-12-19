@@ -15,7 +15,8 @@ export const ROOM_GAMES: { id: GameType; name: string; icon: string; tint: strin
 ];
 
 /** A row in the lobby showing the current game; the host taps it to switch. */
-export function GamePickerRow({ tint }: { tint: string }) {
+/** The room's game, and (for the host) a way to switch it. `square`: a small square switch for the top of a lobby. */
+export function GamePickerRow({ tint, square }: { tint: string; square?: boolean }) {
   const online = useOnline();
   const room = online.room!;
   const isHost = room.hostId === online.guestId;
@@ -24,9 +25,16 @@ export function GamePickerRow({ tint }: { tint: string }) {
   const players = room.players.length;
   return (
     <>
-      <Group header={t('Game')} footer={isHost ? t('You can switch the room to another game at any time in the lobby.') : t('Only the host can change these.')}>
-        <Row id="switch-game" icon={cur.icon} iconBg={`${cur.tint}33`} title={cur.name} subtitle={t(cur.who)} value={isHost ? t('Change') : undefined} tint={isHost ? undefined : undefined} onClick={isHost ? () => setOpen(true) : undefined} />
-      </Group>
+      {square ? (
+        <button id="switch-game" type="button" aria-label={t('Switch game')} disabled={!isHost} onClick={() => setOpen(true)} className="flex h-[58px] w-[58px] flex-col items-center justify-center rounded-[14px] transition-transform active:scale-95 disabled:cursor-default" style={{ background: `${cur.tint}26`, boxShadow: `0 0 0 1px ${cur.tint}55 inset` }}>
+          <span className="text-[22px] leading-none">{cur.icon}</span>
+          {isHost && <span className="mt-1 text-[9px] font-semibold uppercase tracking-[0.08em]" style={{ color: IOS.label2 }}>{t('Change')}</span>}
+        </button>
+      ) : (
+        <Group header={t('Game')} footer={isHost ? t('You can switch the room to another game at any time in the lobby.') : t('Only the host can change these.')}>
+          <Row id="switch-game" icon={cur.icon} iconBg={`${cur.tint}33`} title={cur.name} subtitle={t(cur.who)} value={isHost ? t('Change') : undefined} tint={isHost ? undefined : undefined} onClick={isHost ? () => setOpen(true) : undefined} />
+        </Group>
+      )}
       <AnimatePresence>
         {open && (
           <Sheet open onClose={() => setOpen(false)} title={t('Switch game')}>
