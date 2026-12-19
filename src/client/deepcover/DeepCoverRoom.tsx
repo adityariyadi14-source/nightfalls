@@ -21,7 +21,7 @@ import { checkIssue, checkRemote, remoteEnabled } from './remote';
 import { ISSUE_TEXT } from './DeepCover';
 import type { Tier } from '../../deepcover/engine';
 import type { LobbyPlayerInfo } from '../../shared/protocol';
-import type { MothSkin } from '../lib/cosmetics';
+import { SeatDecor } from './SeatDecor';
 import { SECRET_LABEL, TIER_LABEL } from '../../deepcover/sky';
 import { candyForGame, snCoins } from '../lib/xmas';
 import { orangesForGame } from '../lib/lantern';
@@ -64,31 +64,6 @@ function leave() { send({ t: 'leaveRoom' }); navigate('/deepcover'); }
 // ------------------------------------------------------------------ lobby
 const NOTCH = 'polygon(0 0, 100% 0, 100% 90%, 50% 100%, 0 90%)';
 
-/** Seat decoration for a Mythical Limited or Sovereign Luna: horns at the top corners, a halo above, fins on the sides
- *  and flourishes under the point, in that Luna's own colours. Everyone else gets a plain banner. */
-function SeatDecor({ s }: { s: MothSkin }) {
-  const a = s.glow, b = s.spot, e = s.edge;
-  return (
-    <svg aria-hidden viewBox="-16 -30 168 340" className="pointer-events-none absolute -left-[12%] -top-[30px] h-[calc(100%+64px)] w-[124%] overflow-visible" preserveAspectRatio="none">
-      {/* halo */}
-      <ellipse cx="68" cy="-16" rx="18" ry="4.4" fill="none" stroke={b} strokeWidth="2.4" opacity="0.95" />
-      <ellipse cx="68" cy="-16" rx="18" ry="4.4" fill="none" stroke="#ffffff" strokeWidth="0.7" opacity="0.7" />
-      {/* horns sweeping up from the top corners */}
-      {[-1, 1].map((d) => (
-        <path key={`h${d}`} transform={d < 0 ? undefined : 'translate(136 0) scale(-1 1)'} d="M4 8 C-6 -2 -8 -18 -2 -28 C0 -18 6 -8 18 -4 C28 -1 40 -2 52 -8 C44 2 30 8 16 9 Z" fill={a} stroke={e} strokeWidth="1.2" strokeLinejoin="round" />
-      ))}
-      {/* fins on the sides */}
-      {[-1, 1].map((d) => (
-        <path key={`f${d}`} transform={d < 0 ? undefined : 'translate(136 0) scale(-1 1)'} d="M0 70 C-10 86 -12 104 -6 122 C-4 108 -2 96 0 88 Z" fill={b} stroke={e} strokeWidth="1" opacity="0.9" />
-      ))}
-      {/* flourishes under the point */}
-      {[-1, 1].map((d) => (
-        <path key={`t${d}`} transform={d < 0 ? undefined : 'translate(136 0) scale(-1 1)'} d="M8 262 C24 276 42 286 62 296 C46 296 26 288 6 272 Z" fill={a} stroke={e} strokeWidth="1" />
-      ))}
-    </svg>
-  );
-}
-
 /** a seat that gets the decoration: its Luna is a limited Mythical or a battle-pass Sovereign */
 const decorated = (id?: string) => { const d = itemById(id); return !!d && (d.rarity === 'sovereign' || (d.rarity === 'mythical' && d.pool === 'limited')); };
 
@@ -101,7 +76,6 @@ function LobbyBanner({ p, me }: { p: LobbyPlayerInfo; me: boolean }) {
   const deco = decorated(lunaId) && skin;
   return (
     <div className="relative w-full" style={{ opacity: p.connected ? 1 : 0.45 }}>
-      {deco && <SeatDecor s={skin} />}
       <div className="relative" style={{ clipPath: NOTCH, background: deco ? `linear-gradient(180deg, ${skin.glow}, ${skin.edge})` : 'rgba(157,184,255,0.35)', padding: 1.5 }}>
         <div className="relative flex h-[272px] flex-col items-center px-2 pb-8 pt-7" style={{ clipPath: NOTCH, background: 'linear-gradient(180deg, #1c2350 0%, #121638 55%, #0a0c22 100%)' }}>
           {/* connection bars, top left */}
@@ -120,6 +94,7 @@ function LobbyBanner({ p, me }: { p: LobbyPlayerInfo; me: boolean }) {
           <div className="text-[17px] font-bold tabular-nums">{best > 0 ? `${fmt(best)} m` : '–'}</div>
         </div>
       </div>
+      {deco && <SeatDecor s={skin} />}
     </div>
   );
 }
@@ -167,13 +142,13 @@ function DcLobby() {
           {(tooMany || connected < DC_MIN_PLAYERS) && <div className="text-[13px]" style={{ color: IOS.label2 }}>{tooMany ? t('Deep Cover fits at most {n} players.', { n: DC_MAX_PLAYERS }) : t('Waiting for at least one more player.')}</div>}
         </div>
         {/* phones scroll the seats sideways; an iPad or a laptop fits all six */}
-        <div className="-mx-4 flex snap-x gap-5 overflow-x-auto px-6 pb-6 pt-9 md:mx-0 md:grid md:grid-cols-6 md:gap-6 md:overflow-visible md:px-4" style={{ scrollbarWidth: 'none' }}>
+        <div className="-mx-4 flex snap-x gap-5 overflow-x-auto px-6 pb-12 pt-14 md:mx-0 md:grid md:grid-cols-6 md:gap-6 md:overflow-visible md:px-4" style={{ scrollbarWidth: 'none' }}>
           {Array.from({ length: Math.max(DC_MAX_PLAYERS, room.players.length) }, (_, k) => {
             const p = room.players[k];
             return (
               <div key={p ? p.id : `e${k}`} className="flex w-[136px] shrink-0 snap-start flex-col items-center md:w-auto">
                 {p ? <LobbyBanner p={p} me={p.id === me} /> : <EmptyBanner />}
-                {p && isHost && p.id !== me && <button type="button" className="mt-3 text-[13px] font-semibold" style={{ color: '#ff6961' }} onClick={() => send({ t: 'kick', playerId: p.id })}>{t('Remove')}</button>}
+                {p && isHost && p.id !== me && <button type="button" className="mt-10 text-[13px] font-semibold" style={{ color: '#ff6961' }} onClick={() => send({ t: 'kick', playerId: p.id })}>{t('Remove')}</button>}
               </div>
             );
           })}
