@@ -76,7 +76,7 @@ function LobbyBanner({ p, me }: { p: LobbyPlayerInfo; me: boolean }) {
   const deco = decorated(lunaId) && skin;
   return (
     <div className="relative w-full" style={{ opacity: p.connected ? 1 : 0.45 }}>
-      {deco && <SeatDecor s={skin} />}
+      {deco && <SeatDecor s={skin} moving={itemById(lunaId)?.rarity === 'sovereign'} />}
       <div className="relative" style={{ clipPath: NOTCH, background: deco ? `linear-gradient(180deg, ${skin.glow}, ${skin.edge})` : 'rgba(157,184,255,0.35)', padding: 1.5 }}>
         <div className="relative flex h-[272px] flex-col items-center px-2 pb-6 pt-6" style={{ clipPath: NOTCH, background: 'linear-gradient(180deg, #1c2350 0%, #121638 55%, #0a0c22 100%)' }}>
           {/* connection bars, top left */}
@@ -143,7 +143,7 @@ function DcLobby() {
           {(tooMany || connected < DC_MIN_PLAYERS) && <div className="text-[13px]" style={{ color: IOS.label2 }}>{tooMany ? t('Deep Cover fits at most {n} players.', { n: DC_MAX_PLAYERS }) : t('Waiting for at least one more player.')}</div>}
         </div>
         {/* phones scroll the seats sideways; an iPad or a laptop fits all six */}
-        <div className="-mx-4 flex snap-x gap-5 overflow-x-auto px-6 pb-12 pt-14 md:mx-0 md:grid md:grid-cols-6 md:gap-6 md:overflow-visible md:px-4" style={{ scrollbarWidth: 'none' }}>
+        <div className="-mx-4 flex snap-x gap-14 overflow-x-auto px-16 pb-24 pt-24 md:mx-0 md:grid md:grid-cols-6 md:gap-8 md:overflow-visible md:px-10" style={{ scrollbarWidth: 'none' }}>
           {Array.from({ length: Math.max(DC_MAX_PLAYERS, room.players.length) }, (_, k) => {
             const p = room.players[k];
             return (
