@@ -12,7 +12,7 @@ import { Dizzy, MoodEye, MoodMouth, RainCloud, Sweat, type LunaMood } from './Pa
 type P = { s: MothSkin; size?: number; beat?: number; style?: CSSProperties; className?: string; idle?: number; flying?: boolean; mood?: LunaMood; rising?: boolean };
 
 /** the frame every one of them is drawn in: the glow round her and, for a Mythical, the ring of stars */
-function Frame({ s, size = 120, style, className = '', flying, myth, children, defs }: { s: MothSkin; size?: number; style?: CSSProperties; className?: string; flying?: boolean; myth?: boolean; children: ReactNode; defs?: ReactNode }) {
+export function Frame({ s, size = 120, style, className = '', flying, myth, children, defs }: { s: MothSkin; size?: number; style?: CSSProperties; className?: string; flying?: boolean; myth?: boolean; children: ReactNode; defs?: ReactNode }) {
   const aura = `a${useId().replace(/:/g, '')}`;
   return (
     <svg viewBox="-70 -64 140 128" width={size} height={size} aria-hidden className={className} style={{ overflow: 'visible', ...style }}>
@@ -28,7 +28,7 @@ function Frame({ s, size = 120, style, className = '', flying, myth, children, d
 }
 
 /** her face, or the face she pulls for a mood */
-function Face({ s, y, w = 7, mood, blush, mouth = true }: { s: MothSkin; y: number; w?: number; mood?: LunaMood; blush?: string; mouth?: boolean }) {
+export function Face({ s, y, w = 7, mood, blush, mouth = true }: { s: MothSkin; y: number; w?: number; mood?: LunaMood; blush?: string; mouth?: boolean }) {
   const face = mood && mood !== 'hurry' ? mood : undefined;
   const b = blush ?? s.spot;
   if (!face) return <LunaFace y={y} w={w} eye={s.eye} blush={b} mouth={mouth} />;
@@ -43,7 +43,7 @@ function Face({ s, y, w = 7, mood, blush, mouth = true }: { s: MothSkin; y: numb
 
 /** the marks for a mood that every one of them shares: sweat in the last seconds, a rain cloud when the light is lost,
  *  stars circling when the clock runs out. `miss` is each one's own. */
-function Emote({ mood, y, x = 0, w = 20, miss }: { mood?: LunaMood; y: number; x?: number; w?: number; miss?: ReactNode }) {
+export function Emote({ mood, y, x = 0, w = 20, miss }: { mood?: LunaMood; y: number; x?: number; w?: number; miss?: ReactNode }) {
   if (!mood) return null;
   if (mood === 'hurry') return <g key="hurry"><Sweat x={x - w} y={y + 12} /><Sweat x={x + w} y={y + 8} d={0.45} /></g>;
   if (mood === 'lost') return <g key="lost"><RainCloud x={x} y={y - 12} /></g>;
@@ -52,7 +52,7 @@ function Emote({ mood, y, x = 0, w = 20, miss }: { mood?: LunaMood; y: number; x
 }
 
 /** wind lines rushing down past her while she climbs */
-function Updraft({ c = '#ffffff' }: { c?: string }) {
+export function Updraft({ c = '#ffffff' }: { c?: string }) {
   return (
     <g stroke={c} strokeLinecap="round">
       {[-50, -34, -18, 20, 36, 52].map((lx, k) => (

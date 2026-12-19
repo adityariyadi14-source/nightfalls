@@ -120,7 +120,10 @@ function convertMotion(a: Anim, target: SVGElement, dur: number, begin: number):
   target.style.transformBox = 'view-box'; target.style.transformOrigin = '0 0';
   let anim: Animation;
   try { anim = target.animate(keyframes, { duration: dur * 1000, delay: begin * 1000, iterations: Infinity, fill: 'none' }); } catch { return null; }
-  try { a.setAttribute('begin', 'indefinite'); a.endElement?.(); } catch { /* ignore */ }
+  // A motion path adds its own move on top of every transform, the CSS one included, and Safari keeps it running
+  // after endElement() (or holds it where it was when the drawing is paused): the element then moved twice as far,
+  // round a point off to the side (Nine-Tail's foxfires flew all over the screen). With an empty path it adds nothing.
+  try { a.setAttribute('data-nf-path', d); a.setAttribute('path', 'M0 0'); a.setAttribute('begin', 'indefinite'); a.endElement?.(); } catch { /* ignore */ }
   return anim;
 }
 
