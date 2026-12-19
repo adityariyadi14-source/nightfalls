@@ -43,9 +43,15 @@ function wsUrl() {
 let link: Link | null = null;
 let p2pReady = false;
 
+/** what the Deep Cover lobby shows of me: the Luna I wear and my highest Daily */
+export function profileExtra(): { luna: string | null; best: number | null } {
+  const p = getPrefs();
+  return { luna: p.lunaSkin ?? null, best: p.deepcover?.best ?? null };
+}
+
 function helloMsg(): C2S {
   const p = getPrefs();
-  return { t: 'hello', guestId: p.guestId, secret: p.secret, name: p.name, avatar: p.avatar, photo: p.photo ?? null, frame: helloFrame(p), fid: p.friendId ?? null, v: GAME_VERSION };
+  return { t: 'hello', guestId: p.guestId, secret: p.secret, name: p.name, avatar: p.avatar, photo: p.photo ?? null, frame: helloFrame(p), fid: p.friendId ?? null, ...profileExtra(), v: GAME_VERSION };
 }
 
 // ------------------------------------------------------------------ host migration
@@ -230,7 +236,7 @@ export function connect() {
   sock.onopen = () => {
     retry = 0;
     const p = getPrefs();
-    send({ t: 'hello', guestId: p.guestId, secret: p.secret, name: p.name, avatar: p.avatar, photo: p.photo ?? null, frame: helloFrame(p), fid: p.friendId ?? null, v: GAME_VERSION });
+    send({ t: 'hello', guestId: p.guestId, secret: p.secret, name: p.name, avatar: p.avatar, photo: p.photo ?? null, frame: helloFrame(p), fid: p.friendId ?? null, ...profileExtra(), v: GAME_VERSION });
     if (pingTimer) clearInterval(pingTimer);
     pingTimer = setInterval(() => send({ t: 'ping', ts: Date.now() }), 10_000);
     send({ t: 'ping', ts: Date.now() });

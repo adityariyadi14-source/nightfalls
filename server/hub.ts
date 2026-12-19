@@ -15,12 +15,15 @@ export const cleanPhoto = (p: unknown) => (typeof p === 'string' && p.length <= 
 export function cleanFrame(v: unknown): string | undefined {
   return typeof v === 'string' && /^(?=.)([a-z0-9-]{1,24}(@[1-3])?(#[1-6])?)?(~[a-z0-9-]{1,24}(#[1-6])?)?(\^[a-z0-9-]{1,24}(#[1-6])?)?$/.test(v) ? v : undefined;
 }
+/** a Luna skin id and a Deep Cover height, as a phone reports them */
+export const cleanLuna = (v: unknown) => (typeof v === 'string' && /^[a-z0-9-]{1,32}$/.test(v) ? v : undefined);
+export const cleanBest = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(Math.round(v), 9_999_999) : undefined);
 export const cleanAvatar = (a: unknown) => Math.max(0, Math.min(23, Number(a) || 0));
 export const cleanGuestId = (g: unknown) => (typeof g === 'string' && /^[a-z0-9]{6,24}$/.test(g) ? g : null);
 
 /** A player's connection, from a hello message. */
 export function clientFrom(ws: unknown, guestId: string, msg: Extract<C2S, { t: 'hello' }>): Client {
-  return { ws: ws as WebSocket, guestId, name: cleanName(msg.name), avatar: cleanAvatar(msg.avatar), photo: cleanPhoto(msg.photo), frame: cleanFrame(msg.frame), fid: cleanFid(msg.fid), roomCode: null, alive: true };
+  return { ws: ws as WebSocket, guestId, name: cleanName(msg.name), avatar: cleanAvatar(msg.avatar), photo: cleanPhoto(msg.photo), frame: cleanFrame(msg.frame), fid: cleanFid(msg.fid), luna: cleanLuna(msg.luna), best: cleanBest(msg.best), roomCode: null, alive: true };
 }
 
 /** Everything needed to bring a room back after a reload, a new host or a server restart. */
@@ -48,7 +51,7 @@ export interface SavedRoom {
 }
 
 export function snapshotRoom(r: Room): SavedRoom {
-  return { code: r.code, hostId: r.hostId, status: r.status, settings: r.settings, game: r.game, gameType: r.gameType, ucSettings: r.ucSettings, ucAuto: r.ucAuto, ucScores: r.ucScores, ucScoredGame: r.ucScoredGame, uc: r.uc, ccSettings: r.ccSettings, cc: r.cc, skSettings: r.skSettings, sk: r.sk, dcSettings: r.dcSettings, dc: r.dc, lobbyChat: r.lobbyChat, seats: r.seats.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, fid: s.fid })), savedAt: Date.now() };
+  return { code: r.code, hostId: r.hostId, status: r.status, settings: r.settings, game: r.game, gameType: r.gameType, ucSettings: r.ucSettings, ucAuto: r.ucAuto, ucScores: r.ucScores, ucScoredGame: r.ucScoredGame, uc: r.uc, ccSettings: r.ccSettings, cc: r.cc, skSettings: r.skSettings, sk: r.sk, dcSettings: r.dcSettings, dc: r.dc, lobbyChat: r.lobbyChat, seats: r.seats.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, fid: s.fid, luna: s.luna, best: s.best })), savedAt: Date.now() };
 }
 
 /** Pours a saved room back into a fresh Room; everyone starts as disconnected until they say hello. */
@@ -93,7 +96,9 @@ export function roomAction(room: Room, c: Client, msg: C2S): string | null | und
       c.photo = cleanPhoto(msg.photo);
       c.frame = cleanFrame(msg.frame);
       c.fid = cleanFid(msg.fid) ?? c.fid;
-      room.updateProfile(c.guestId, c.name, c.avatar, c.photo, c.frame, c.fid);
+      c.luna = cleanLuna(msg.luna) ?? c.luna;
+      c.best = cleanBest(msg.best) ?? c.best;
+      room.updateProfile(c.guestId, c.name, c.avatar, c.photo, c.frame, c.fid, { luna: c.luna, best: c.best });
       return null;
     case 'updateSettings': return room.updateSettings(c.guestId, msg.settings ?? {});
     case 'kick': return room.kick(c.guestId, String(msg.playerId));

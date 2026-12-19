@@ -11,7 +11,7 @@ import { fileToSource, renderPhoto } from '../lib/photo';
 import { toast } from '../lib/toast';
 import { rewardGame, wornTag, myFrame } from '../lib/cosmetics';
 import { claimable } from '../lib/progress';
-import { connect, send, useOnline } from '../online/socket';
+import { connect, profileExtra, send, useOnline } from '../online/socket';
 import { ROOMS_AVAILABLE as ONLINE_AVAILABLE, P2P_MODE } from '../lib/env';
 import { currentLang, t } from '../lib/i18n';
 import { sfx } from '../lib/audio';
@@ -50,7 +50,7 @@ export function AgentCard() {
   const fileRef = useRef<HTMLInputElement>(null);
   const sync = () => {
     const p = getPrefs();
-    send({ t: 'updateProfile', name: p.name, avatar: p.avatar, photo: p.photo ?? null, frame: wornTag(), fid: p.friendId ?? null });
+    send({ t: 'updateProfile', name: p.name, avatar: p.avatar, photo: p.photo ?? null, frame: wornTag(), fid: p.friendId ?? null, ...profileExtra() });
   };
   const shift = (d: number) => { sfx.click(); setPrefs({ avatar: (prefs.avatar + d + 24) % 24 }); sync(); };
   const onFile = async (f?: File) => {
