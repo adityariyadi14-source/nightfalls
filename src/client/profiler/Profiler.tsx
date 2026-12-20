@@ -71,6 +71,9 @@ export function ProfilerHub() {
   const [opening, setOpening] = useState<'daily' | 'practice' | null>(null);
   const calm = useCalm();
   const day = profilerToday();
+  const [vw, setVw] = useState(() => window.innerWidth);
+  useEffect(() => { const on = () => setVw(window.innerWidth); window.addEventListener('resize', on); return () => window.removeEventListener('resize', on); }, []);
+  const wide = vw >= 860;
   // rooms: this phone opens one, or joins with a code
   const online = useOnline();
   const [nick, setNick] = useState(getPrefs().name || '');
@@ -101,8 +104,8 @@ export function ProfilerHub() {
           <svg viewBox="0 0 12 20" width="11" height="18" aria-hidden><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>{t('Home')}
         </button>
       </div>
-      <div className="mx-auto w-full max-w-[560px] px-5 pb-40 md:max-w-[1040px] md:pt-6">
-      <div className="flex flex-col items-center md:grid md:grid-cols-2 md:items-start md:gap-14">
+      {/* a phone gets one column; an iPad or a laptop gets the folder on the left and everything else on the right */}
+      <div style={wide ? { display: 'grid', gridTemplateColumns: 'minmax(380px, 460px) minmax(360px, 500px)', columnGap: 56, justifyContent: 'center', alignItems: 'start', padding: '28px 32px 160px' } : { padding: '0 20px 160px' }}>
       <div className="flex flex-col items-center">
         {/* the name, on a typed label, with the magnifying glass resting on it and swaying a little */}
         <motion.div {...land(0.05, -2)} className="relative mt-2 rounded-[3px] px-7 pb-3 pt-4 text-center" style={{ background: `linear-gradient(180deg, ${PAPER}, #e2d3b0)`, color: INK, boxShadow: '0 14px 30px -12px rgba(0,0,0,0.85)' }}>
@@ -115,7 +118,7 @@ export function ProfilerHub() {
         </motion.div>
 
         {/* today's case: the one big thing on the table */}
-        <motion.div {...land(0.22, 1.5, 40)} className="relative mt-10 shrink-0 md:!w-[420px]" style={{ width: 'min(340px, calc(100vw - 48px))', height: 230 }}>
+        <motion.div {...land(0.22, 1.5, 40)} className="relative mt-10 shrink-0" style={{ width: wide ? 420 : 'min(340px, calc(100vw - 48px))', height: wide ? 250 : 230 }}>
           <motion.div role="button" tabIndex={0} id="pf-daily" onClick={() => open('daily')} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') open('daily'); }} aria-label={day?.done ? t('See today’s case') : t('Case #{n} · today', { n })}
             drag={!calm} dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }} dragElastic={0.32} dragSnapToOrigin
             whileHover={{ y: -4, rotate: -0.6 }} whileTap={{ scaleX: 1.04, scaleY: 0.94, y: 4 }} transition={{ type: 'spring', stiffness: 500, damping: 22 }}
@@ -151,10 +154,10 @@ export function ProfilerHub() {
         </motion.div>
 
       </div>
-      <div className="flex flex-col items-center md:items-stretch md:pt-2">
+      <div className="flex flex-col" style={{ alignItems: wide ? 'stretch' : 'center', paddingTop: wide ? 8 : 0 }}>
         {/* practice: a pile of plain folders to the side, quieter than today's case */}
         <motion.button type="button" id="pf-practice" {...land(0.4, -3, -40)} onClick={() => open('practice')} whileTap={{ scaleX: 1.05, scaleY: 0.93 }}
-          className="relative mt-8 flex h-[74px] shrink-0 items-center gap-4 rounded-[6px] px-4 text-left md:mt-0 md:!w-full" style={{ width: 'min(300px, calc(100vw - 64px))', background: 'linear-gradient(180deg, #8a6a3e, #6a4c26)', boxShadow: '6px 6px 0 -1px #5a3e1c, 11px 11px 0 -2px #4a3216, 0 18px 30px -12px rgba(0,0,0,0.9)' }}>
+          className="relative flex h-[74px] shrink-0 items-center gap-4 rounded-[6px] px-4 text-left" style={{ marginTop: wide ? 0 : 32, width: wide ? '100%' : 'min(300px, calc(100vw - 64px))', background: 'linear-gradient(180deg, #8a6a3e, #6a4c26)', boxShadow: '6px 6px 0 -1px #5a3e1c, 11px 11px 0 -2px #4a3216, 0 18px 30px -12px rgba(0,0,0,0.9)' }}>
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full font-mono text-[22px] font-black" style={{ background: 'rgba(255,241,204,0.16)', color: '#fff1cc' }}>∞</span>
           <span>
             <span className="block text-[17px] font-semibold" style={{ color: '#fff1cc' }}>{t('Practice case')}</span>
@@ -163,28 +166,27 @@ export function ProfilerHub() {
         </motion.button>
 
         {/* with friends: the same case for everyone in a room */}
-        <motion.div {...land(0.48, 1, 30)} className="relative mt-8 shrink-0 rounded-[10px] p-4 md:!w-full" style={{ width: 'min(340px, calc(100vw - 48px))', background: 'linear-gradient(180deg, rgba(30,16,6,0.72), rgba(20,10,4,0.82))', boxShadow: '0 0 0 1px rgba(255,241,204,0.14) inset, 0 18px 30px -14px rgba(0,0,0,0.9)' }}>
+        <motion.div {...land(0.48, 1, 30)} className="relative mt-8 shrink-0 rounded-[6px] p-4" style={{ width: wide ? '100%' : 'min(340px, calc(100vw - 48px))', background: `linear-gradient(180deg, ${PAPER}, #e2d3b0)`, color: INK, boxShadow: '0 16px 30px -14px rgba(0,0,0,0.9)' }}>
           <div className="flex items-center gap-2">
-            <span className="text-[20px]">👥</span>
-            <span className="text-[17px] font-semibold" style={{ color: '#fff1cc' }}>{t('Play with friends')}</span>
+                        <span className="font-mono text-[15px] font-black uppercase tracking-[0.1em]">{t('Play with friends')}</span>
           </div>
-          <p className="mt-1 text-[13px]" style={{ color: 'rgba(255,241,204,0.7)' }}>{t('Everyone works the same case at once. 2–8 players.')}</p>
-          {!ROOMS_AVAILABLE ? <p className="mt-3 text-[13px]" style={{ color: 'rgba(255,241,204,0.6)' }}>{t('Rooms are not available in this version.')}</p> : (
+          <p className="mt-1 text-[13px]" style={{ color: 'rgba(42,33,22,0.72)', fontFamily: 'ui-serif, Georgia, serif' }}>{t('Everyone works the same case at once. 2–8 players.')}</p>
+          {!ROOMS_AVAILABLE ? <p className="mt-3 text-[13px]" style={{ color: 'rgba(42,33,22,0.6)' }}>{t('Rooms are not available in this version.')}</p> : (
             <>
-              {!getPrefs().name && <input value={nick} onChange={(e) => setNick(e.target.value)} maxLength={20} placeholder={t('Your name')} className="mt-3 h-11 w-full rounded-[10px] px-3 text-[16px] outline-none" style={{ background: 'rgba(0,0,0,0.3)', color: '#fff1cc', boxShadow: '0 0 0 1px rgba(255,241,204,0.2) inset' }} />}
+              {!getPrefs().name && <input value={nick} onChange={(e) => setNick(e.target.value)} maxLength={20} placeholder={t('Your name')} className="mt-3 h-11 w-full rounded-[10px] px-3 text-[16px] outline-none" style={{ background: 'rgba(255,255,255,0.6)', color: INK, boxShadow: '0 0 0 1px rgba(42,33,22,0.25) inset' }} />}
               <div className="mt-3 flex gap-2">
                 <IosButton id="pf-create" size="medium" tint={AMBER} ink={INK} disabled={!nick.trim() || !!busy} onClick={create}>{busy === 'create' ? t('Opening…') : t('Create room')}</IosButton>
               </div>
               <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); join(); }}>
-                <input id="pf-code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={8} placeholder={t('Room code')} autoCapitalize="characters" className="h-11 min-w-0 flex-1 rounded-[10px] px-3 font-mono text-[16px] uppercase tracking-[0.2em] outline-none" style={{ background: 'rgba(0,0,0,0.3)', color: '#fff1cc', boxShadow: '0 0 0 1px rgba(255,241,204,0.2) inset' }} />
-                <IosButton id="pf-join" size="medium" kind="tinted" tint={AMBER} submit className="!w-auto px-5" disabled={code.trim().length < 4 || !nick.trim() || !!busy}>{t('Join')}</IosButton>
+                <input id="pf-code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={8} placeholder={t('Room code')} autoCapitalize="characters" className="h-11 min-w-0 flex-1 rounded-[10px] px-3 font-mono text-[16px] uppercase tracking-[0.2em] outline-none" style={{ background: 'rgba(255,255,255,0.6)', color: INK, boxShadow: '0 0 0 1px rgba(42,33,22,0.25) inset' }} />
+                <IosButton id="pf-join" size="medium" tint="#5a3a10" submit className="!w-auto px-5" disabled={code.trim().length < 4 || !nick.trim() || !!busy}>{t('Join')}</IosButton>
               </form>
             </>
           )}
         </motion.div>
 
         {/* how to play: three index cards, dealt one after another */}
-        <div className="mt-10 grid w-full grid-cols-1 gap-2.5 sm:grid-cols-3 md:mt-8 md:grid-cols-3">
+        <div className="grid w-full gap-2.5" style={{ marginTop: wide ? 28 : 40, gridTemplateColumns: wide || vw >= 600 ? 'repeat(3, minmax(0, 1fr))' : '1fr' }}>
           {[t('1. Read the first clue and name a suspect that fits.'), t('2. Open the next clue. If your suspect still fits every clue, keep it. If not, name a new one.'), t('3. After the fifth clue, close the case. Fewer suspects, better score.')].map((txt, i) => (
             <motion.div key={i} {...land(0.55 + i * 0.09, [-3, 1.5, -1][i], 0)} className="rounded-[4px] p-2.5 text-left text-[12px] leading-snug" style={{ background: '#fbf6ea', color: INK, boxShadow: '0 10px 20px -10px rgba(0,0,0,0.85)', backgroundImage: 'repeating-linear-gradient(180deg, transparent 0 17px, rgba(90,140,200,0.18) 17px 18px)' }}>
               <div className="mb-1 font-mono text-[20px] font-black" style={{ color: '#8a2a1a' }}>{i + 1}</div>
@@ -193,7 +195,6 @@ export function ProfilerHub() {
           ))}
         </div>
         <p className="mt-5 text-[13px]" style={{ color: 'rgba(255,241,204,0.6)' }}>{currentLang() === 'id' ? t('Answers are Indonesian words.') : t('Answers are English words.')}</p>
-      </div>
       </div>
       </div>
     </div>
