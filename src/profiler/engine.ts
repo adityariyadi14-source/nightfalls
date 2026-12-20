@@ -69,7 +69,8 @@ const CATS: Cat[] = ['food', 'animal', 'object'];
 const ALPHA = 'abcdefghijklmnopqrstuvwxyz';
 
 /** deal a case from a seed: each clue keeps some, not all, of the suspects still standing, and at least one survives */
-export function deal(seed: string, lang: Lang): Case {
+/** `pattern`: which kind of clue each of clues 2 to 5 is (default: tag, letter, tag, either) */
+export function deal(seed: string, lang: Lang, pattern?: ('tag' | 'letter' | 'any')[]): Case {
   const r = rng(hash(seed + '|' + lang));
   const pick = <T,>(xs: T[]) => xs[Math.floor(r() * xs.length)];
   for (let attempt = 0; attempt < 40; attempt++) {
@@ -80,7 +81,8 @@ export function deal(seed: string, lang: Lang): Case {
     let ok = true;
     for (let step = 1; step < CLUES; step++) {
       const last = step === CLUES - 1;
-      const kind: 'tag' | 'letter' = step === 1 || step === 3 ? 'tag' : step === 2 ? 'letter' : r() < 0.5 ? 'tag' : 'letter';
+      const want = pattern?.[step - 1] ?? (step === 1 || step === 3 ? 'tag' : step === 2 ? 'letter' : 'any');
+      const kind: 'tag' | 'letter' = want === 'any' ? (r() < 0.5 ? 'tag' : 'letter') : want;
       const options: Clue[] = kind === 'tag'
         ? tags.filter((tag) => !clues.some((c) => c.k === 'tag' && c.tag === tag)).map((tag) => ({ k: 'tag', tag }))
         : [...[...ALPHA].flatMap((l) => (['start', 'end', 'has', 'not'] as const).map((k) => ({ k, l }) as Clue)),
