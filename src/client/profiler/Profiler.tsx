@@ -2,15 +2,16 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { useCalm } from '../lib/motion';
 import { IOS, IosButton } from '../components/ios';
-import { currentLang, t } from '../lib/i18n';
+import { t } from '../lib/i18n';
 import { toast } from '../lib/toast';
 import { navigate } from '../lib/router';
 import { getPrefs, setPrefs } from '../lib/prefs';
 import { ROOMS_AVAILABLE } from '../lib/env';
 import { connect, send, useOnline } from '../online/socket';
 import { todayKey } from '../../cases/engine';
-import { loadDays, profilerToday, saveDay } from './store';
-import { CLUES, check, deal, fitsAll, known, norm, suspects, type Case, type Clue, type Lang } from '../../profiler/engine';
+import { loadDays, markSeen, profilerToday, saveDay, seenCases } from './store';
+import { ID } from '../lib/i18n-id';
+import { CLUES, caseAt, check, dailyIndex, fitsAll, known, nextCase, norm, suspects, type Case, type Clue } from '../../profiler/engine';
 
 /* Profiler: read the clue, name a suspect. Each new clue narrows the profile, and your suspect has to fit every clue
  * so far or you name another. Five clues and the case is closed. One daily case, and practice cases as often as you like. */
@@ -43,17 +44,19 @@ const TAG: Record<string, string> = {
 const CAT = { food: 'Name something you can eat.', animal: 'Name an animal.', object: 'Name a thing you could find at home or at school.' };
 const BIG_OBJECT = 'It is too big to carry alone.';
 
+/** the cases are Indonesian, so their clues read in Indonesian whatever language the rest of the app is in */
+const tid = (text: string, params?: Record<string, string | number>) => { let s = (ID as Record<string, string>)[text] ?? text; for (const [k, v] of Object.entries(params ?? {})) s = s.split(`{${k}}`).join(String(v)); return s; };
 export function clueText(c: Clue, cat: Case['cat']): string {
   switch (c.k) {
-    case 'cat': return t(CAT[c.cat]);
-    case 'tag': return t(c.tag === 'big' && cat === 'object' ? BIG_OBJECT : TAG[c.tag] ?? c.tag);
-    case 'start': return t('It starts with the letter {l}.', { l: c.l.toUpperCase() });
-    case 'end': return t('It ends with the letter {l}.', { l: c.l.toUpperCase() });
-    case 'has': return t('It contains the letter {l}.', { l: c.l.toUpperCase() });
-    case 'not': return t('It must not contain the letter {l}.', { l: c.l.toUpperCase() });
-    case 'min': return t('It has at least {n} letters.', { n: c.n });
-    case 'max': return t('It has at most {n} letters.', { n: c.n });
-    case 'len': return t('It has exactly {n} letters.', { n: c.n });
+    case 'cat': return tid(CAT[c.cat]);
+    case 'tag': return tid(c.tag === 'big' && cat === 'object' ? BIG_OBJECT : TAG[c.tag] ?? c.tag);
+    case 'start': return tid('It starts with the letter {l}.', { l: c.l.toUpperCase() });
+    case 'end': return tid('It ends with the letter {l}.', { l: c.l.toUpperCase() });
+    case 'has': return tid('It contains the letter {l}.', { l: c.l.toUpperCase() });
+    case 'not': return tid('It must not contain the letter {l}.', { l: c.l.toUpperCase() });
+    case 'min': return tid('It has at least {n} letters.', { n: c.n });
+    case 'max': return tid('It has at most {n} letters.', { n: c.n });
+    case 'len': return tid('It has exactly {n} letters.', { n: c.n });
   }
 }
 
@@ -67,7 +70,8 @@ const land = (delay: number, rot = 0, from = -30) => ({
 });
 
 export function ProfilerHub() {
-  const [run, setRun] = useState<{ key: string; daily: boolean } | null>(null);
+  const [run, setRun] = useState<{ key: string; daily: boolean; idx: number } | null>(null);
+  const practice = () => ({ key: 'p' + Date.now(), daily: false, idx: nextCase(seenCases(), Math.random, [dailyIndex(todayKey())]) });
   const [opening, setOpening] = useState<'daily' | 'practice' | null>(null);
   const calm = useCalm();
   const day = profilerToday();
@@ -93,9 +97,9 @@ export function ProfilerHub() {
   const open = (which: 'daily' | 'practice') => {
     if (opening) return;
     setOpening(which);
-    setTimeout(() => { setRun(which === 'daily' ? { key: todayKey(), daily: true } : { key: 'p' + Date.now(), daily: false }); setOpening(null); }, calm ? 0 : 560);
+    setTimeout(() => { setRun(which === 'daily' ? { key: todayKey(), daily: true, idx: dailyIndex(todayKey()) } : practice()); setOpening(null); }, calm ? 0 : 560);
   };
-  if (run) return <ProfilerRun key={run.key} seed={run.key} daily={run.daily} onExit={() => setRun(null)} onPractice={() => setRun({ key: 'p' + Date.now(), daily: false })} />;
+  if (run) return <ProfilerRun key={run.key} seed={run.key} idx={run.idx} daily={run.daily} onExit={() => setRun(null)} onPractice={() => setRun(practice())} />;
   const stars = day?.done && !day.gaveUp ? Math.max(1, 6 - Math.max(1, day.chain.length)) : 0;
   return (
     <div className="ios fixed inset-0 z-[5] overflow-y-auto" style={{ background: WOOD, fontFamily: IOS.font, color: IOS.label }}>
@@ -194,7 +198,7 @@ export function ProfilerHub() {
             </motion.div>
           ))}
         </div>
-        <p className="mt-5 text-[13px]" style={{ color: 'rgba(255,241,204,0.6)' }}>{currentLang() === 'id' ? t('Answers are Indonesian words.') : t('Answers are English words.')}</p>
+        <p className="mt-5 text-[13px]" style={{ color: 'rgba(255,241,204,0.6)' }}>{t('Answers are Indonesian words.')}</p>
       </div>
       </div>
     </div>
@@ -203,9 +207,10 @@ export function ProfilerHub() {
 
 /* ---------------------------------------------------------------- a case */
 
-function ProfilerRun({ seed, daily, onExit, onPractice }: { seed: string; daily: boolean; onExit: () => void; onPractice: () => void }) {
-  const lang: Lang = currentLang() === 'id' ? 'id' : 'en';
-  const cs = useMemo(() => deal(daily ? 'pf:' + seed : seed, lang), [seed, daily, lang]);
+function ProfilerRun({ seed, idx, daily, onExit, onPractice }: { seed: string; idx: number; daily: boolean; onExit: () => void; onPractice: () => void }) {
+  const cs = useMemo(() => caseAt(idx), [idx]);
+  const lang = cs.lang;
+  useEffect(() => markSeen(idx), [idx]);
   const saved = daily ? loadDays()[seed] : undefined;
   const [step, setStep] = useState(saved?.done ? CLUES - 1 : 0);
   const [chain, setChain] = useState<string[]>(saved?.chain ?? []);

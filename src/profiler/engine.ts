@@ -1,4 +1,5 @@
 import { FILES, type Cat, type Entry } from './words';
+import { CASES } from './cases';
 
 /* Profiler: each case is five clues about one kind of thing. Name a suspect that fits the first clue; every new clue
  * is stricter, and your suspect has to fit all of them so far or you name a new one. Cases are dealt from the files by
@@ -95,4 +96,30 @@ export function deal(seed: string, lang: Lang): Case {
     if (ok) return { cat, clues, lang };
   }
   return { cat: 'food', clues: [{ k: 'cat', cat: 'food' }, { k: 'tag', tag: 'fruit' }, { k: 'tag', tag: 'tree' }, { k: 'tag', tag: 'pit' }, { k: 'tag', tag: 'red' }], lang };
+}
+
+/* ---------------------------------------------------------------- the 150 fixed cases */
+
+export const CASE_COUNT = CASES.length;
+/** a case comes back only after this many others: 90% of the pool (135 of 150) */
+export const REPEAT_GAP = Math.floor(CASE_COUNT * 0.9);
+export const caseAt = (i: number): Case => { const clues = CASES[((i % CASE_COUNT) + CASE_COUNT) % CASE_COUNT]; return { cat: (clues[0] as { k: 'cat'; cat: Cat }).cat, clues, lang: 'id' }; };
+
+/** the daily case, the same for everyone: one fixed shuffle of the 150, a step a day, so a case returns 150 days later */
+const DAILY_ORDER = (() => {
+  const r = rng(hash('pf-daily-order'));
+  const a = Array.from({ length: CASE_COUNT }, (_, i) => i);
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+})();
+export function dailyIndex(dateKey: string): number {
+  const day = Math.round((new Date(dateKey + 'T00:00:00Z').getTime() - Date.UTC(2026, 11, 20)) / 86400000);
+  return DAILY_ORDER[((day % CASE_COUNT) + CASE_COUNT) % CASE_COUNT];
+}
+/** a case for practice or a room: never one of the last REPEAT_GAP played (`recent`, oldest first), and not `avoid` */
+export function nextCase(recent: number[], rand: () => number = Math.random, avoid: number[] = []): number {
+  const blocked = new Set([...recent.slice(-REPEAT_GAP), ...avoid]);
+  const open = Array.from({ length: CASE_COUNT }, (_, i) => i).filter((i) => !blocked.has(i));
+  const pool = open.length ? open : Array.from({ length: CASE_COUNT }, (_, i) => i).filter((i) => !recent.slice(-REPEAT_GAP).includes(i));
+  return (pool.length ? pool : [0])[Math.floor(rand() * Math.max(1, pool.length))];
 }

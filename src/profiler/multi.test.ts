@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { buildPfView, createPfGame, defaultPfSettings, pfName, pfTick } from './multi';
-import { suspects, deal, CLUES } from './engine';
+import { suspects, caseAt, CLUES } from './engine';
 
 const seats = [{ id: 'a', name: 'A', avatar: 0, isHost: true, connected: true }, { id: 'b', name: 'B', avatar: 1, isHost: false, connected: true }];
 describe('Profiler rooms', () => {
   it('opens the next clue when everyone fits, hides words, and ranks at the end', () => {
     const g = createPfGame(seats, defaultPfSettings(), 0);
-    const cs = deal(g.seed, g.settings.lang);
+    const cs = caseAt(g.caseIdx);
     let guard = 0;
     while (g.phase === 'clue' && guard++ < 20) {
       const st = g.step;

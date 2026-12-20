@@ -154,6 +154,8 @@ export class Room {
   dc: DcState | null = null;
   pfSettings: PfSettings = defaultPfSettings();
   pf: PfState | null = null;
+  /** the Profiler cases this room has played, oldest first, so none repeats until 135 others have */
+  pfRecent: number[] = [];
   createdAt = Date.now();
   lastActivity = Date.now();
   private dirty = false;
@@ -508,7 +510,8 @@ export class Room {
       if (err) return err;
       this.seats = players;
       this.game = null; this.uc = null; this.cc = null; this.sk = null; this.dc = null;
-      this.pf = createPfGame(players.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, isHost: s.id === this.hostId, connected: true })), this.pfSettings, Date.now());
+      this.pf = createPfGame(players.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, isHost: s.id === this.hostId, connected: true })), this.pfSettings, Date.now(), this.pfRecent);
+      this.pfRecent = [...this.pfRecent, this.pf.caseIdx].slice(-150);
       this.status = 'playing';
       this.touch();
       return null;

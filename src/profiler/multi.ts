@@ -1,4 +1,4 @@
-import { CLUES, check, deal, fitsAll, known, norm, suspects, type Clue, type Lang } from './engine';
+import { CLUES, caseAt, check, fitsAll, known, nextCase, norm, suspects, type Clue, type Lang } from './engine';
 import type { Cat } from './words';
 
 /* Profiler in a room: everyone works the same case at once. Each player names suspects in private; the next clue
@@ -12,20 +12,20 @@ export const PF_MAX_PLAYERS = 8;
 export const defaultPfSettings = (): PfSettings => ({ seconds: 60, lang: 'id' });
 export function sanitizePfSettings(cur: PfSettings, patch: Partial<PfSettings>): PfSettings {
   const seconds = PF_SECONDS.includes(Number(patch.seconds) as 45) ? Number(patch.seconds) : cur.seconds;
-  const lang: Lang = patch.lang === 'en' || patch.lang === 'id' ? patch.lang : cur.lang;
-  return { seconds, lang };
+  // the cases are Indonesian, so the answers are too
+  return { seconds, lang: 'id' };
 }
 export const validatePf = (n: number): string | null => n < PF_MIN_PLAYERS ? `Profiler needs at least ${PF_MIN_PLAYERS} players.` : n > PF_MAX_PLAYERS ? `Profiler fits at most ${PF_MAX_PLAYERS} players.` : null;
 
 type Seat = { id: string; name: string; avatar: number; photo?: string; frame?: string; isHost: boolean; connected: boolean };
 export type PfPlayer = Seat & { chain: string[]; tries: number; kept: number; miss: { word: string; broke: number } | null };
-export type PfState = { seed: string; settings: PfSettings; step: number; phase: 'clue' | 'gameOver'; endsAt: number; players: PfPlayer[] };
+export type PfState = { caseIdx: number; settings: PfSettings; step: number; phase: 'clue' | 'gameOver'; endsAt: number; players: PfPlayer[] };
 
-export function createPfGame(seats: Seat[], settings: PfSettings, now: number): PfState {
-  const seed = 'room:' + now.toString(36) + Math.random().toString(36).slice(2, 8);
-  return { seed, settings: { ...settings }, step: 0, phase: 'clue', endsAt: now + settings.seconds * 1000, players: seats.map((s) => ({ ...s, chain: [], tries: 0, kept: 0, miss: null })) };
+/** `recent`: the cases this room has played, oldest first; none of the last 135 comes back */
+export function createPfGame(seats: Seat[], settings: PfSettings, now: number, recent: number[] = []): PfState {
+  return { caseIdx: nextCase(recent), settings: { ...settings }, step: 0, phase: 'clue', endsAt: now + settings.seconds * 1000, players: seats.map((s) => ({ ...s, chain: [], tries: 0, kept: 0, miss: null })) };
 }
-const caseOf = (g: PfState) => deal(g.seed, g.settings.lang);
+const caseOf = (g: PfState) => caseAt(g.caseIdx);
 const fitsNow = (g: PfState, p: PfPlayer) => { const w = p.chain[p.chain.length - 1]; return !!w && fitsAll(check(w, caseOf(g), g.step)); };
 
 function advance(g: PfState, now: number) {

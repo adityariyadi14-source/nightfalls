@@ -91,14 +91,10 @@ function PfLobby() {
           })}
         </div>
 
-        <div className="mt-8 grid gap-3 md:grid-cols-2">
+        <div className="mx-auto mt-8 grid max-w-[420px] gap-3">
           <div className="rounded-[12px] p-4" style={{ background: 'rgba(20,10,4,0.45)', boxShadow: '0 0 0 1px rgba(255,241,204,0.12) inset' }}>
             <div className="mb-2 text-[14px]" style={{ color: 'rgba(255,241,204,0.8)' }}>{t('Time per clue')}</div>
             {isHost ? <Segmented id="pf-seconds" value={s.seconds} onChange={(v) => send({ t: 'updatePfSettings', settings: { seconds: v } })} options={PF_SECONDS.map((n) => ({ value: n, label: `${n} ${t('sec')}` }))} /> : <div className="text-[17px]">{s.seconds} {t('sec')}</div>}
-          </div>
-          <div className="rounded-[12px] p-4" style={{ background: 'rgba(20,10,4,0.45)', boxShadow: '0 0 0 1px rgba(255,241,204,0.12) inset' }}>
-            <div className="mb-2 text-[14px]" style={{ color: 'rgba(255,241,204,0.8)' }}>{t('Answer language')}</div>
-            {isHost ? <Segmented id="pf-lang" value={s.lang} onChange={(v) => send({ t: 'updatePfSettings', settings: { lang: v } })} options={[{ value: 'id' as const, label: 'Indonesia' }, { value: 'en' as const, label: 'English' }]} /> : <div className="text-[17px]">{s.lang === 'id' ? 'Indonesia' : 'English'}</div>}
           </div>
         </div>
         <p className="mt-3 text-center text-[13px]" style={{ color: 'rgba(255,241,204,0.6)' }}>{t('Everyone gets the same case. Nobody sees your suspects until it is closed.')}</p>

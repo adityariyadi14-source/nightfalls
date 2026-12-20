@@ -26,3 +26,20 @@ describe('Profiler', () => {
     }
   });
 });
+
+import { CASE_COUNT, REPEAT_GAP, caseAt, dailyIndex, nextCase } from './engine';
+describe('Profiler cases', () => {
+  it('has 150 fixed cases, each with over 100 suspects at the first clue and at least one at the end', () => {
+    expect(CASE_COUNT).toBe(150);
+    for (let i = 0; i < CASE_COUNT; i++) { const c = caseAt(i); expect(suspects(c, 0).length).toBeGreaterThanOrEqual(100); expect(suspects(c).length).toBeGreaterThan(0); }
+  });
+  it('never repeats a case within 135 others', () => {
+    const played: number[] = [];
+    for (let k = 0; k < 600; k++) { const i = nextCase(played); expect(played.slice(-REPEAT_GAP)).not.toContain(i); played.push(i); }
+  });
+  it('gives every day of a 150-day cycle a different daily case', () => {
+    const days = new Set<number>();
+    for (let d = 0; d < 150; d++) days.add(dailyIndex(new Date(Date.UTC(2026, 11, 20 + d)).toISOString().slice(0, 10)));
+    expect(days.size).toBe(150);
+  });
+});
