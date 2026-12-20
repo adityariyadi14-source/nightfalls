@@ -36,6 +36,7 @@ import { validateCc, CC_MIN_PLAYERS } from '../../coldcase/engine';
 import { SketchGame, SkScene, SkSettingsForm } from '../sketch/Sketch';
 import { DeepCoverRoom } from '../deepcover/DeepCoverRoom';
 import { ProfilerRoom } from '../profiler/ProfilerRoom';
+import { MafiaSeats, UcSeats } from '../components/LobbySeats';
 import type { SkActions } from '../sketch/Sketch';
 import { validateSk, SK_MIN_PLAYERS } from '../../sketch/engine';
 
@@ -211,6 +212,20 @@ function Lobby() {
             title={t(`Players · ${room.players.length}/${room.maxPlayers}`)}
             right={<span className="chip"><Icon name={room.isPublic ? 'globe' : 'lock'} size={11} /> {room.isPublic ? t('public') : t('private')}</span>}
           >
+            {(room.gameType === 'mafia' || uc) ? (() => {
+              const Seats = uc ? UcSeats : MafiaSeats;
+              return (
+                <Seats players={room.players} me={me} hostId={room.hostId} empty={Math.max(0, minPlayers - room.players.length)}
+                  onOpen={(p) => { sfx.click(); openProfile({ fid: p.fid, name: p.name, avatar: p.avatar, photo: p.photo, frame: p.frame }); }}
+                  extra={(p) => (
+                    <div className="mt-1.5 flex h-5 items-center gap-2 text-[11px]">
+                      {isHost && p.id !== me && <button type="button" className={`${uc ? 'text-[#ffd9d0]' : 'text-danger'} hover:underline`} onClick={() => send({ t: 'kick', playerId: p.id })}>{t('remove')}</button>}
+                      {p.id !== me && p.fid && !isFriend(p.fid) && !hasSent(p.fid) && <button type="button" data-add-friend={p.fid} className="rounded-full px-1.5 font-bold text-black" style={{ background: '#30d158' }} onClick={() => friendToast(addFriend(p.fid!, { name: p.name, avatar: p.avatar, photo: p.photo, frame: p.frame }))}>+ {t('Friend')}</button>}
+                      {p.fid && isFriend(p.fid) && p.id !== me && <span className="text-muted">★ {t('Friend')}</span>}
+                    </div>
+                  )} />
+              );
+            })() : (
             <PlayerGrid>
               {room.players.map((p) => (
                 <motion.div key={p.id} layout className="relative" initial={{ opacity: 0, y: -40, scale: 0.8 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 22 }}>
@@ -232,6 +247,7 @@ function Lobby() {
                 <div key={i} className="card-player border-dashed opacity-50"><div className="flex h-14 w-14 items-center justify-center rounded-full border border-dashed border-line text-xl text-muted">?</div><span className="text-xs text-muted">{t("waiting")}</span></div>
               ))}
             </PlayerGrid>
+            )}
             <div className="mt-4 flex flex-wrap items-center gap-2">
               {err ? <span className="chip !border-amber-400/50 !text-amber-300">{t(err)}</span> : <span className="chip !border-accent2/50 !text-accent2">{t('Ready: {n} players', { n: connected })}</span>}
               {room.gameType === 'mafia' && <span className="chip">{room.settings.tutorialVideo !== false ? `🎬 ${t('Tutorial video: on')}` : `⏭ ${t('Tutorial video: off')}`}</span>}

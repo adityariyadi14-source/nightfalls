@@ -4770,5 +4770,7 @@ export const ID: Record<string, string> = {
   "Places": "Tempat",
   "Science & space": "Sains & antariksa",
   "Sport & music": "Olahraga & musik",
-  "Practice category": "Kategori latihan"
+  "Practice category": "Kategori latihan",
+  "preview": "pratinjau",
+  "players": "pemain"
 };
