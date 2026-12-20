@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { MiniClue } from '../profiler/ClueSkins';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Avatar } from '../components/Avatar';
 import { Icon } from '../components/Icon';
@@ -243,7 +244,8 @@ function SkinView({ item, avatar, photo, size, still }: { item: FlexItem; avatar
     : slot === 'card' ? <MiniCard def={def} size={size} cons={item.cons} />
     : slot === 'polaroid' ? <MiniPolaroid def={def} size={size} cons={item.cons} />
     : def.moth ? <MiniMoth def={def} size={size} cons={item.cons} />
-    : def.doc ? <MiniDoc def={def} size={size} cons={item.cons} /> : null;
+    : def.doc ? <MiniDoc def={def} size={size} cons={item.cons} />
+    : def.clue ? <MiniClue def={def} size={size} /> : null;
   return still ? <Still>{el}</Still> : el;
 }
 
@@ -417,7 +419,7 @@ function ProfileTab({ accent, display, onPick, onEdit }: { accent: string; displ
   );
 }
 
-const SLOTS: [Slot, string][] = [['frame', 'Profile frame'], ['card', 'Mafia card'], ['polaroid', 'Undercover photo'], ['dossier', 'Cold Case folder'], ['sketchbook', 'Sketch Artist paper'], ['casefile', 'Case of the Day notebook'], ['moth', 'Luna']];
+const SLOTS: [Slot, string][] = [['frame', 'Profile frame'], ['card', 'Mafia card'], ['polaroid', 'Undercover photo'], ['dossier', 'Cold Case folder'], ['sketchbook', 'Sketch Artist paper'], ['casefile', 'Case of the Day notebook'], ['moth', 'Luna'], ['clue', 'Profiler clue card']];
 function CollectionTab({ onFlex, onPick, accent }: { onFlex: () => void; onPick: (id: string) => void; accent: string }) {
   const prefs = usePrefs();
   const owned = wallet().owned;

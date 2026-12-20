@@ -45,6 +45,8 @@ export interface Prefs {
   duskShards?: number;
   inkShards?: number;
   lampShards?: number;
+  /** Shards of Lens: the Profiler banner */
+  lensShards?: number;
   /** worn Cold Case folder, Sketch Artist paper and Case of the Day notebook skins */
   ccSkin?: string;
   /** Luna's skin and Shards of Luna (Deep Cover) */
@@ -52,6 +54,8 @@ export interface Prefs {
   lunaShards?: number;
   skSkin?: string;
   caseSkin?: string;
+  /** the Profiler clue card skin worn */
+  clueSkin?: string;
   bannerPity?: Record<string, { leg: number; myth: number }>;
   /** per limited banner: the featured Mythical the player chose to get when they win the 50/50 */
   mythicTargets?: Record<string, string>;

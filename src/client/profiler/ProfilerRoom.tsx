@@ -6,6 +6,7 @@ import { IOS, IosButton, Segmented } from '../components/ios';
 import { navigate } from '../lib/router';
 import { t } from '../lib/i18n';
 import { toast } from '../lib/toast';
+import { giveFates } from '../lib/cosmetics';
 import { send, useOnline } from '../online/socket';
 import { CLUES } from '../../profiler/engine';
 import { PF_MAX_PLAYERS, PF_MIN_PLAYERS, PF_SECONDS } from '../../profiler/multi';
@@ -194,6 +195,8 @@ function Tag({ p, me }: { p: PfPlayerView; me: boolean }) {
 /* ---------------------------------------------------------------- the files open */
 
 function PfResults({ view, me, isHost }: { view: PfView; me: string; isHost: boolean }) {
+  // one Shard of Lens per room case, once
+  useEffect(() => { giveFates('lens', 1); toast(t('+{n} Shards of Lens', { n: 1 }), 'success'); }, []);
   const stars = (p: PfPlayerView) => p.fits ? Math.max(1, 6 - Math.max(1, p.suspects)) : 0;
   return (
     <div className="mx-auto w-full max-w-[640px] px-4 pb-20">

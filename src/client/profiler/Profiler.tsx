@@ -5,7 +5,9 @@ import { IOS, IosButton } from '../components/ios';
 import { t } from '../lib/i18n';
 import { toast } from '../lib/toast';
 import { navigate } from '../lib/router';
-import { getPrefs, setPrefs } from '../lib/prefs';
+import { giveFates, itemById, type ClueSkin } from '../lib/cosmetics';
+import { ClueEmblem } from './ClueSkins';
+import { getPrefs, setPrefs, usePrefs } from '../lib/prefs';
 import { ROOMS_AVAILABLE } from '../lib/env';
 import { connect, send, useOnline } from '../online/socket';
 import { todayKey } from '../../cases/engine';
@@ -228,6 +230,8 @@ function ProfilerRun({ seed, idx, daily, onExit, onPractice }: { seed: string; i
   const finish = (g: boolean) => {
     setDone(true); setGaveUp(g);
     if (daily) saveDay(seed, { done: true, chain, tries, gaveUp: g });
+    // a closed case pays Shards of Lens for the Case Board banner: two for the daily, one for practice
+    if (!g) { const n = daily ? 2 : 1; giveFates('lens', n); setTimeout(() => toast(t('+{n} Shards of Lens', { n }), 'success'), 1400); }
   };
   const name = () => {
     const w = norm(typed);
@@ -423,17 +427,24 @@ export const MoonPin = () => (
   <svg viewBox="0 0 24 24" width="26" height="26" className="absolute left-1/2 top-[-12px] -translate-x-1/2" aria-hidden><circle cx="12" cy="12" r="9" fill={AMBER} stroke="#6a4612" strokeWidth="1.4" /><path d="M15 6 A7 7 0 1 0 15 18 A5.5 5.5 0 1 1 15 6 Z" fill="#fff8e6" /></svg>
 );
 
+/** the clue card skin the player wears, if any */
+export function useClueSkin(): ClueSkin | undefined { const prefs = usePrefs(); return prefs.clueSkin ? itemById(prefs.clueSkin)?.clue : undefined; }
+
 export function ClueFace({ n, text, live, children }: { n: number; text: string; live: boolean; children: ReactNode }) {
+  const sk = useClueSkin();
+  const head = sk?.accent ?? '#8a2a1a';
   return (
-    <div className="relative flex h-full w-full flex-col rounded-[6px] px-5 pb-5 pt-6" style={{ background: `linear-gradient(180deg, ${PAPER}, #e6d9bb)`, color: INK, boxShadow: live ? '0 22px 44px -12px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.5) inset' : '0 12px 26px -10px rgba(0,0,0,0.8)', filter: live ? undefined : 'brightness(0.8)' }}>
+    <div className="relative flex h-full w-full flex-col rounded-[6px] px-5 pb-5 pt-6" style={{ background: sk?.paper ?? `linear-gradient(180deg, ${PAPER}, #e6d9bb)`, color: sk?.ink ?? INK, boxShadow: live ? '0 22px 44px -12px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.5) inset' : '0 12px 26px -10px rgba(0,0,0,0.8)', filter: live ? undefined : 'brightness(0.8)' }}>
       <MoonPin />
-      <div className="flex items-center justify-between border-b pb-2 font-mono text-[12px] font-bold uppercase tracking-[0.14em]" style={{ borderColor: 'rgba(42,33,22,0.25)', color: '#8a2a1a' }}>
+      {/* the skin's emblem, stuck over the top-right corner like a sticker */}
+      {sk && <div className="pointer-events-none absolute -right-4 -top-5"><ClueEmblem s={sk} size={56} still={!live} /></div>}
+      <div className="flex items-center justify-between border-b pb-2 font-mono text-[12px] font-bold uppercase tracking-[0.14em]" style={{ borderColor: 'currentColor', borderBottomColor: 'rgba(127,110,90,0.35)', color: head }}>
         <span>{t('Clue {n} of {m}', { n, m: CLUES })}</span>
-        <span className="flex gap-1">{Array.from({ length: CLUES }, (_, i) => <span key={i} className="h-2 w-2 rounded-full" style={{ background: i < n ? '#8a2a1a' : 'rgba(42,33,22,0.2)' }} />)}</span>
+        <span className="flex gap-1" style={{ marginRight: sk ? 34 : 0 }}>{Array.from({ length: CLUES }, (_, i) => <span key={i} className="h-2 w-2 rounded-full" style={{ background: i < n ? head : 'rgba(127,110,90,0.3)' }} />)}</span>
       </div>
       <p className="mt-3 text-[19px] font-semibold leading-snug" style={{ fontFamily: 'ui-serif, Georgia, serif' }}>{text}</p>
-      <div className="mt-auto border-t border-dashed pt-3 text-center" style={{ borderColor: 'rgba(42,33,22,0.3)' }}>
-        <div className="font-mono text-[11px] font-bold uppercase tracking-[0.2em]" style={{ color: 'rgba(42,33,22,0.55)' }}>{t('Suspect')}</div>
+      <div className="mt-auto border-t border-dashed pt-3 text-center" style={{ borderColor: 'rgba(127,110,90,0.4)' }}>
+        <div className="font-mono text-[11px] font-bold uppercase tracking-[0.2em]" style={{ opacity: 0.6 }}>{t('Suspect')}</div>
         {children}
       </div>
     </div>
@@ -441,11 +452,12 @@ export function ClueFace({ n, text, live, children }: { n: number; text: string;
 }
 
 export function CardBack({ n }: { n: number }) {
+  const sk = useClueSkin();
   return (
-    <div className="relative flex h-full w-full flex-col items-center justify-center rounded-[6px]" style={{ background: 'linear-gradient(160deg, #c99a4a, #7a5220)', boxShadow: '0 12px 26px -10px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,240,200,0.35) inset' }}>
+    <div className="relative flex h-full w-full flex-col items-center justify-center rounded-[6px]" style={{ background: sk?.back ?? 'linear-gradient(160deg, #c99a4a, #7a5220)', boxShadow: '0 12px 26px -10px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,240,200,0.35) inset' }}>
       <MoonPin />
       <div className="absolute inset-3 rounded-[4px]" style={{ boxShadow: '0 0 0 1.5px rgba(255,240,200,0.35) inset' }} />
-      <svg viewBox="0 0 60 60" width="70" height="70" aria-hidden><circle cx="30" cy="30" r="26" fill="none" stroke="#fff1cc" strokeWidth="2" strokeDasharray="3 4" opacity="0.7" /><path d="M36 14 A17 17 0 1 0 36 46 A13 13 0 1 1 36 14 Z" fill="#fff1cc" opacity="0.85" /></svg>
+      {sk ? <ClueEmblem s={sk} size={110} still /> : <svg viewBox="0 0 60 60" width="70" height="70" aria-hidden><circle cx="30" cy="30" r="26" fill="none" stroke="#fff1cc" strokeWidth="2" strokeDasharray="3 4" opacity="0.7" /><path d="M36 14 A17 17 0 1 0 36 46 A13 13 0 1 1 36 14 Z" fill="#fff1cc" opacity="0.85" /></svg>}
       <div className="mt-3 font-mono text-[14px] font-black uppercase tracking-[0.24em]" style={{ color: '#fff1cc' }}>{t('Clue {n} of {m}', { n, m: CLUES })}</div>
       <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.3em]" style={{ color: 'rgba(255,241,204,0.6)' }}>{t('Sealed')}</div>
     </div>
