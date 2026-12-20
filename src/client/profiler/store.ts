@@ -1,7 +1,12 @@
 import { todayKey } from '../../cases/engine';
 
 /* Profiler's daily results on this device: kept small so the home screen can read them without loading the game. */
-export type Day = { done: boolean; chain: string[]; tries: number; gaveUp?: boolean };
+export type Day = { done: boolean; chain: string[]; tries: number; gaveUp?: boolean; hints?: number };
+/** a case's stars: 5 for one suspect, a star less for each extra one (at least 1), half a star less for each word asked for (at least half) */
+export const HINTS = 2;
+export const starsOf = (chainLen: number, hints = 0, gaveUp = false) => gaveUp ? 0 : Math.max(0.5, Math.max(1, 6 - Math.max(1, chainLen)) - 0.5 * hints);
+/** 4.5 reads 4,5 in Indonesian */
+export const starText = (s: number) => (Number.isInteger(s) ? String(s) : String(s).replace('.', ','));
 const STORE = 'nf-profiler-v1';
 export const loadDays = (): Record<string, Day> => { try { return JSON.parse(localStorage.getItem(STORE) ?? '{}'); } catch { return {}; } };
 export const saveDay = (key: string, d: Day) => { try { localStorage.setItem(STORE, JSON.stringify({ ...loadDays(), [key]: d })); } catch { /* private mode */ } };

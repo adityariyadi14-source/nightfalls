@@ -12,7 +12,7 @@ import { getPrefs, setPrefs, usePrefs } from '../lib/prefs';
 import { ROOMS_AVAILABLE } from '../lib/env';
 import { connect, send, useOnline } from '../online/socket';
 import { todayKey } from '../../cases/engine';
-import { loadDays, markSeen, profilerToday, saveDay, seenCases } from './store';
+import { HINTS, starText, starsOf, loadDays, markSeen, profilerToday, saveDay, seenCases } from './store';
 import { ID } from '../lib/i18n-id';
 import { CATS, CLUES, caseAt, check, dailyIndex, fitsAll, known, nextCase, norm, suspects, type Case, type Clue } from '../../profiler/engine';
 import type { Cat } from '../../profiler/words';
@@ -26,6 +26,8 @@ export const INK = '#2a2116';
 export const OK = '#2f8f4e';
 export const BAD = '#c0392b';
 const FIRST_DAY = new Date(2026, 11, 20).getTime();
+/** ★★★★½☆-style line for a star score in halves */
+const starLine = (s: number) => { const f = Math.floor(s), h = s - f >= 0.5; return '★'.repeat(f) + (h ? '½' : '') + '☆'.repeat(5 - f - (h ? 1 : 0)); };
 const caseNo = (key: string) => Math.max(1, Math.round((new Date(key + 'T00:00:00').getTime() - FIRST_DAY) / 86400000) + 1);
 
 
@@ -137,7 +139,7 @@ export function ProfilerHub() {
     setTimeout(() => { setRun(which === 'daily' ? { key: todayKey(), daily: true, idx: dailyIndex(todayKey()) } : practice()); setOpening(null); }, calm ? 0 : 560);
   };
   if (run) return <ProfilerRun key={run.key} seed={run.key} idx={run.idx} daily={run.daily} onExit={() => setRun(null)} onPractice={() => setRun(practice())} />;
-  const stars = day?.done && !day.gaveUp ? Math.max(1, 6 - Math.max(1, day.chain.length)) : 0;
+  const stars = day?.done ? starsOf(day.chain.length, day.hints, day.gaveUp) : 0;
   return (
     <div className="ios fixed inset-0 z-[5] overflow-y-auto" style={{ background: WOOD, fontFamily: IOS.font, color: IOS.label }}>
       <div className="relative flex h-12 items-center px-3" style={{ marginTop: 'env(safe-area-inset-top)' }}>
@@ -188,8 +190,8 @@ export function ProfilerHub() {
               {/* the stamp: the one bright red thing on the table, so the eye goes to it first */}
               <motion.div initial={calm ? false : { scale: 2.4, opacity: 0, rotate: -30 }} animate={{ scale: 1, opacity: 1, rotate: -12 }} transition={{ delay: 0.85, type: 'spring', stiffness: 520, damping: 14 }}
                 className="absolute right-3 top-0 rounded-[5px] px-3 py-1.5 text-center font-mono font-black uppercase" style={{ zIndex: 4, color: day?.done ? OK : '#c0392b', boxShadow: `0 0 0 3px ${day?.done ? OK : '#c0392b'} inset`, background: 'rgba(255,245,225,0.55)', backdropFilter: 'blur(1px)' }}>
-                <div className="text-[18px] tracking-[0.14em]">{day?.done ? `${stars}/5` : t('New')}</div>
-                {day?.done && !day.gaveUp && <div className="text-[11px] tracking-[0.1em]">{'★'.repeat(stars)}{'☆'.repeat(5 - stars)}</div>}
+                <div className="text-[18px] tracking-[0.14em]">{day?.done ? `${starText(stars)}/5` : t('New')}</div>
+                {day?.done && !day.gaveUp && <div className="text-[11px] tracking-[0.1em]">{starLine(stars)}</div>}
               </motion.div>
           </motion.div>
         </motion.div>
@@ -265,6 +267,7 @@ function ProfilerRun({ seed, idx, daily, onExit, onPractice }: { seed: string; i
   const [step, setStep] = useState(saved?.done ? CLUES - 1 : 0);
   const [chain, setChain] = useState<string[]>(saved?.chain ?? []);
   const [tries, setTries] = useState(saved?.tries ?? 0);
+  const [hints, setHints] = useState(saved?.hints ?? 0);
   const [done, setDone] = useState(!!saved?.done);
   const [gaveUp, setGaveUp] = useState(!!saved?.gaveUp);
   const [typed, setTyped] = useState('');
@@ -278,7 +281,7 @@ function ProfilerRun({ seed, idx, daily, onExit, onPractice }: { seed: string; i
 
   const finish = (g: boolean) => {
     setDone(true); setGaveUp(g);
-    if (daily) saveDay(seed, { done: true, chain, tries, gaveUp: g });
+    if (daily) saveDay(seed, { done: true, chain, tries, gaveUp: g, hints });
     // a closed case pays Shards of Lens for the Case Board banner: two for the daily, one for practice
     if (!g) { const n = daily ? 2 : 1; giveFates('lens', n); setTimeout(() => toast(t('+{n} Shards of Lens', { n }), 'success'), 1400); }
   };
@@ -295,6 +298,16 @@ function ProfilerRun({ seed, idx, daily, onExit, onPractice }: { seed: string; i
       setMiss({ word: w, broke: r.findIndex((x) => !x) + 1 });
     }
   };
+  // ask for a word: one that fits every clue so far (not one already named) goes into the box; half a star each, twice a case
+  const hint = () => {
+    if (hints >= HINTS) return;
+    const pool = suspects(cs, step).filter((w) => !chain.includes(w));
+    const all = pool.length ? pool : suspects(cs, step);
+    if (!all.length) return;
+    setTyped(all[Math.floor(Math.random() * all.length)]);
+    setHints((n) => n + 1);
+    setTimeout(() => input.current?.focus(), 40);
+  };
   const next = () => {
     if (step === CLUES - 1) finish(false);
     else { setStep(step + 1); setMiss(null); setTimeout(() => input.current?.focus(), 60); }
@@ -304,9 +317,9 @@ function ProfilerRun({ seed, idx, daily, onExit, onPractice }: { seed: string; i
   const shownFits = miss ? false : fits;
   // clues cleared: all five once the case is closed, else the ones the last suspect got through
   const solved = gaveUp ? step : CLUES;
-  const stars = gaveUp ? 0 : Math.max(1, 6 - Math.max(1, chain.length));
+  const stars = starsOf(chain.length, hints, gaveUp);
   const share = () => {
-    const txt = `Profiler ${daily ? '#' + caseNo(seed) : t('practice')} · ${stars}/5 ${'★'.repeat(stars) + '☆'.repeat(5 - stars)}\n${t('{n} suspects, {m} tries', { n: chain.length, m: tries })}\nnightfalls.my.id`;
+    const txt = `Profiler ${daily ? '#' + caseNo(seed) : t('practice')} · ${starText(stars)}/5 ${starLine(stars)}${hints ? ` · ${t('{n} words asked for', { n: hints })}` : ''}\n${t('{n} suspects, {m} tries', { n: chain.length, m: tries })}\nnightfalls.my.id`;
     navigator.clipboard.writeText(txt).then(() => toast(t('Copied!'), 'success'), () => toast(txt, 'info'));
   };
 
@@ -363,6 +376,12 @@ function ProfilerRun({ seed, idx, daily, onExit, onPractice }: { seed: string; i
           })}
         </div>
         <div className="mt-1.5 text-center text-[11px]" style={{ color: 'rgba(255,241,204,0.5)' }}>{t('Tap a number to read that clue again')}</div>
+        <div className="mt-2 flex justify-center">
+          <motion.button type="button" id="pf-hint" disabled={hints >= HINTS} onClick={hint} whileTap={{ scale: 0.94 }}
+            className="flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold" style={{ background: hints >= HINTS ? 'rgba(242,232,210,0.08)' : 'rgba(232,180,90,0.22)', color: hints >= HINTS ? 'rgba(255,241,204,0.4)' : '#fff1cc', boxShadow: '0 0 0 1px rgba(232,180,90,0.35) inset' }}>
+            <span aria-hidden>💡</span>{t('Ask for a word')} <span className="font-mono text-[11px] opacity-80">{HINTS - hints}/{HINTS} · −½★</span>
+          </motion.button>
+        </div>
         <button type="button" id="pf-giveup" className="mx-auto mt-2 block text-[13px]" style={{ color: 'rgba(255,241,204,0.6)' }} onClick={() => finish(true)}>{t('Give up and see the answers')}</button>
         <AnimatePresence>{peek !== null && <CluePeek n={peek + 1} text={clueText(cs.clues[peek], cs.cat)} onClose={() => setPeek(null)} />}</AnimatePresence>
           </motion.div>
@@ -370,7 +389,7 @@ function ProfilerRun({ seed, idx, daily, onExit, onPractice }: { seed: string; i
 
         {done && (
           <div className="flex-1 overflow-y-auto px-4 pb-[max(48px,env(safe-area-inset-bottom))] text-center"><div className="mx-auto max-w-[520px]">
-            <motion.div initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 14 }} className="font-mono text-[56px] font-black leading-none" style={{ color: AMBER, textShadow: '0 0 24px rgba(232,180,90,0.45)' }}>{stars}/5</motion.div>
+            <motion.div initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 14 }} className="font-mono text-[56px] font-black leading-none" style={{ color: AMBER, textShadow: '0 0 24px rgba(232,180,90,0.45)' }}>{starText(stars)}/5</motion.div>
             <motion.div initial={{ scale: 2.4, opacity: 0, rotate: -24 }} animate={{ scale: 1, opacity: 1, rotate: -5 }} transition={{ delay: 0.15, type: 'spring', stiffness: 520, damping: 14 }}
               className="mx-auto mt-2 inline-block rounded-[4px] px-3 py-1 font-mono text-[14px] font-black uppercase tracking-[0.18em]" style={{ color: gaveUp ? '#ff7a6a' : '#7be0a0', boxShadow: `0 0 0 2.5px ${gaveUp ? '#ff7a6a' : '#7be0a0'} inset` }}>{gaveUp ? t('Case unsolved') : t('Case closed')}</motion.div>
             <div className="relative mt-3 flex justify-center gap-1.5">
@@ -381,7 +400,8 @@ function ProfilerRun({ seed, idx, daily, onExit, onPractice }: { seed: string; i
               })}
               {Array.from({ length: 5 }, (_, i) => (
                 <motion.svg key={i} viewBox="0 0 24 24" width="34" height="34" initial={{ scale: 0, rotate: -120 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.35 + i * 0.12, type: 'spring', stiffness: 380, damping: 13 }}>
-                  <path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" fill={i < stars ? AMBER : 'rgba(232,180,90,0.16)'} stroke={i < stars ? '#fff1cc' : 'rgba(232,180,90,0.3)'} strokeWidth="1" strokeLinejoin="round" />
+                  {i + 0.5 === stars && <defs><linearGradient id={`pf-half-${i}`}><stop offset="0.5" stopColor={AMBER} /><stop offset="0.5" stopColor="rgba(232,180,90,0.16)" /></linearGradient></defs>}
+                  <path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" fill={i + 1 <= stars ? AMBER : i + 0.5 === stars ? `url(#pf-half-${i})` : 'rgba(232,180,90,0.16)'} stroke={i < stars ? '#fff1cc' : 'rgba(232,180,90,0.3)'} strokeWidth="1" strokeLinejoin="round" />
                 </motion.svg>
               ))}
             </div>

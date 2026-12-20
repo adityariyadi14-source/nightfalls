@@ -4772,5 +4772,7 @@ export const ID: Record<string, string> = {
   "Sport & music": "Olahraga & musik",
   "Practice category": "Kategori latihan",
   "preview": "pratinjau",
-  "players": "pemain"
+  "players": "pemain",
+  "Ask for a word": "Minta kata",
+  "{n} words asked for": "{n} kata diminta"
 };
