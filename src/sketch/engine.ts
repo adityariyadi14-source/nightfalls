@@ -8,6 +8,21 @@
 import { skWordList } from './words';
 
 export type SkPhase = 'choose' | 'draw' | 'reveal' | 'gameOver';
+/** Special modes. fade: lines fade a few seconds after they are drawn (the reveal shows the whole picture).
+ *  relay: two or three players take turns on the same word, 20 seconds each, and all of them score.
+ *  ink: one bar of ink and no eraser, undo or clear; ink left when the word is first guessed is a bonus. */
+export type SkMode = 'classic' | 'fade' | 'relay' | 'ink';
+export const SK_MODES: SkMode[] = ['classic', 'fade', 'relay', 'ink'];
+export const SK_FADE_MS = 4000;
+export const SK_RELAY_MS = 20_000;
+export const SK_INK = 16_000;
+/** how much ink a line costs: its length on the 1024 grid, more for a thick brush */
+export const inkFactor = (w: number) => 0.5 + w / 28;
+export function inkCost(pts: [number, number][], w: number) {
+  let d = 0;
+  for (let i = 1; i < pts.length; i++) d += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  return (d + (pts.length ? 4 : 0)) * inkFactor(w);
+}
 
 export interface SkSettings {
   /** times round the table (everyone draws once per lap) */
@@ -17,6 +32,7 @@ export interface SkSettings {
   lang: 'id' | 'en';
   /** show letter hints as time runs out */
   hints: boolean;
+  mode?: SkMode;
 }
 
 export interface SkLobbyPlayer {
@@ -38,6 +54,9 @@ export interface SkStroke {
   p: string;
   /** strokes drawn in one go share a group, so undo removes the whole line */
   g: number;
+  /** server time it arrived (Fading ink) and the turn it was drawn in (Relay) */
+  at?: number;
+  k?: number;
 }
 
 export interface SkFeed {
@@ -70,6 +89,11 @@ export interface SkState {
   used: string[];
   /** letters revealed so far (so the room knows to send an update when another appears) */
   hint: number;
+  /** Relay: who draws this word, in turn order, and whose turn it is (index, counting up) */
+  artists: string[];
+  turn: number;
+  /** Limited ink: ink used on this word */
+  ink: number;
 }
 
 export const SK_MIN_PLAYERS = 2;
@@ -83,7 +107,7 @@ const REVEAL_MS = 6_000;
 const rid = (n = 8) => Math.random().toString(36).slice(2, 2 + n);
 
 export function defaultSkSettings(lang: 'id' | 'en' = 'id'): SkSettings {
-  return { laps: 2, seconds: 80, lang, hints: true };
+  return { laps: 2, seconds: 80, lang, hints: true, mode: 'classic' };
 }
 
 export function sanitizeSkSettings(base: SkSettings, patch: Partial<SkSettings>): SkSettings {
@@ -92,6 +116,8 @@ export function sanitizeSkSettings(base: SkSettings, patch: Partial<SkSettings>)
   if (patch.seconds !== undefined) s.seconds = [45, 60, 80, 100, 120].includes(Number(patch.seconds)) ? Number(patch.seconds) : 80;
   if (patch.lang === 'id' || patch.lang === 'en') s.lang = patch.lang;
   if (patch.hints !== undefined) s.hints = !!patch.hints;
+  if (patch.mode !== undefined) s.mode = SK_MODES.includes(patch.mode) ? patch.mode : 'classic';
+  if (!s.mode) s.mode = 'classic';
   return s;
 }
 
@@ -145,6 +171,11 @@ function pickChoices(s: SkState): string[] {
 }
 
 export const drawerOf = (s: SkState, round = s.round) => s.order[round % s.order.length];
+export const modeOf = (s: { settings: SkSettings }): SkMode => s.settings.mode ?? 'classic';
+/** everyone who draws this word (one, except in Relay) */
+export const artistsOf = (s: SkState) => (s.artists?.length ? s.artists : [drawerOf(s)]);
+/** whose pencil it is right now */
+export const artistNow = (s: SkState) => { const a = artistsOf(s); return a[(s.turn ?? 0) % a.length]; };
 
 // ------------------------------------------------------------------ flow
 export function createSkGame(lobby: SkLobbyPlayer[], settings: SkSettings, now: number, id = rid(10)): SkState {
@@ -152,7 +183,7 @@ export function createSkGame(lobby: SkLobbyPlayer[], settings: SkSettings, now: 
   const s: SkState = {
     id, players, settings, order: players.map((p) => p.id), round: 0, totalRounds: Math.max(1, settings.laps) * players.length,
     phase: 'choose', phaseEndsAt: null, drawStartedAt: 0, choices: [], word: '', strokes: [], points: 0, guessed: {}, roundPoints: {}, feed: [],
-    scores: Object.fromEntries(players.map((p) => [p.id, 0])), used: [], hint: 0,
+    scores: Object.fromEntries(players.map((p) => [p.id, 0])), used: [], hint: 0, artists: [], turn: 0, ink: 0,
   };
   startRound(s, now);
   return s;
@@ -170,6 +201,9 @@ function startRound(s: SkState, now: number) {
   s.guessed = {};
   s.roundPoints = {};
   s.hint = 0;
+  s.artists = [];
+  s.turn = 0;
+  s.ink = 0;
   s.phaseEndsAt = now + CHOOSE_MS;
 }
 
@@ -182,40 +216,83 @@ export function skChoose(s: SkState, by: string, index: number, now: number): st
   s.phase = 'draw';
   s.drawStartedAt = now;
   s.phaseEndsAt = now + s.settings.seconds * 1000;
+  s.turn = 0;
+  s.ink = 0;
+  if (modeOf(s) === 'relay') {
+    // the lead and the next players round the table, two or three in all, always leaving someone to guess
+    const live = s.order.filter((id) => s.players.find((p) => p.id === id)?.connected !== false);
+    const n = Math.max(1, Math.min(3, live.length - 1));
+    const at = s.order.indexOf(by);
+    const next = [...s.order.slice(at + 1), ...s.order.slice(0, at)].filter((id) => live.includes(id));
+    s.artists = [by, ...next].slice(0, n);
+  } else s.artists = [by];
   s.feed.push({ id: rid(6), from: by, text: '', kind: 'system', at: now });
   return null;
 }
 
-export function skStroke(s: SkState, by: string, stroke: SkStroke): string | null {
+export function skStroke(s: SkState, by: string, stroke: SkStroke, now = Date.now()): string | null {
   if (s.phase !== 'draw') return 'Not drawing now.';
-  if (by !== drawerOf(s)) return 'Only the witness draws.';
-  const p = String(stroke?.p ?? '').replace(/[^0-9a-v]/g, '');
-  const n = Math.floor(p.length / 4);
+  const mode = modeOf(s);
+  if (mode === 'relay') syncTurn(s, now);
+  if (by !== artistNow(s)) return artistsOf(s).includes(by) ? 'Wait for your turn.' : 'Only the witness draws.';
+  let p = String(stroke?.p ?? '').replace(/[^0-9a-v]/g, '');
+  let n = Math.floor(p.length / 4);
   if (!n) return null;
+  const c0 = Number(stroke.c);
+  const c = c0 === SK_ERASER ? SK_ERASER : Math.max(0, Math.min(SK_COLORS.length - 1, Math.round(c0) || 0));
+  const w = Math.max(2, Math.min(80, Math.round(Number(stroke.w) || 8)));
+  if (mode !== 'classic' && c === SK_ERASER && mode !== 'relay') return 'No eraser in this mode.';
+  if (mode === 'ink') {
+    const left = SK_INK - s.ink;
+    if (left <= 0) return 'Out of ink.';
+    // the line runs until the ink does
+    const pts = decodePoints(p.slice(0, n * 4));
+    let k = pts.length;
+    while (k > 1 && inkCost(pts.slice(0, k), w) > left) k--;
+    if (k === 1 && inkCost(pts.slice(0, 1), w) > left) return 'Out of ink.';
+    const used = inkCost(pts.slice(0, k), w);
+    s.ink = k < pts.length ? SK_INK : s.ink + used;
+    p = encodePoints(pts.slice(0, k));
+    n = k;
+  }
+  if (mode === 'fade') {
+    // faded lines make room when the page fills up
+    while (s.points + n > SK_MAX_POINTS && s.strokes.length && (s.strokes[0].at ?? 0) < now - SK_FADE_MS) { s.points -= s.strokes[0].p.length / 4; s.strokes.shift(); }
+  }
   if (s.points + n > SK_MAX_POINTS) return 'The page is full.';
-  const c = Number(stroke.c);
-  s.strokes.push({ c: c === SK_ERASER ? SK_ERASER : Math.max(0, Math.min(SK_COLORS.length - 1, Math.round(c) || 0)), w: Math.max(2, Math.min(80, Math.round(Number(stroke.w) || 8))), p: p.slice(0, n * 4), g: Math.round(Number(stroke.g) || 0) });
+  s.strokes.push({ c, w, p: p.slice(0, n * 4), g: Math.round(Number(stroke.g) || 0), ...(mode === 'fade' ? { at: now } : {}), ...(mode === 'relay' ? { k: s.turn } : {}) });
   s.points += n;
   return null;
 }
 
+/** Relay: whose turn it is follows the clock; true when it moved on */
+function syncTurn(s: SkState, now: number) {
+  const t = Math.max(0, Math.floor((now - s.drawStartedAt) / SK_RELAY_MS));
+  if (t === s.turn) return false;
+  s.turn = t;
+  return true;
+}
+
 export function skUndo(s: SkState, by: string): string | null {
-  if (s.phase !== 'draw' || by !== drawerOf(s)) return 'Only the witness can undo.';
+  if (s.phase !== 'draw' || by !== artistNow(s)) return 'Only the witness can undo.';
+  if (modeOf(s) === 'ink') return 'No undo with limited ink.';
   const last = s.strokes[s.strokes.length - 1];
   if (!last) return null;
+  if (modeOf(s) === 'relay' && last.k !== s.turn) return null;
   s.points -= s.strokes.filter((x) => x.g === last.g).reduce((a, x) => a + x.p.length / 4, 0);
   s.strokes = s.strokes.filter((x) => x.g !== last.g);
   return null;
 }
 
 export function skClear(s: SkState, by: string): string | null {
-  if (s.phase !== 'draw' || by !== drawerOf(s)) return 'Only the witness can clear.';
+  if (s.phase !== 'draw' || by !== artistNow(s)) return 'Only the witness can clear.';
+  if (modeOf(s) !== 'classic') return 'No clearing in this mode.';
   s.strokes = [];
   s.points = 0;
   return null;
 }
 
-const guessers = (s: SkState) => s.players.filter((p) => p.id !== drawerOf(s) && p.connected !== false);
+const guessers = (s: SkState) => s.players.filter((p) => !artistsOf(s).includes(p.id) && p.connected !== false);
 
 export function skGuess(s: SkState, by: string, text: string, now: number): string | null {
   const clean = String(text ?? '').trim().slice(0, 60);
@@ -225,7 +302,7 @@ export function skGuess(s: SkState, by: string, text: string, now: number): stri
     trimFeed(s);
     return null;
   }
-  if (by === drawerOf(s)) return 'The witness cannot guess.';
+  if (artistsOf(s).includes(by)) return 'The witness cannot guess.';
   if (s.guessed[by]) return 'You already got it.';
   const g = normalizeGuess(clean);
   const w = normalizeGuess(s.word);
@@ -237,9 +314,12 @@ export function skGuess(s: SkState, by: string, text: string, now: number): stri
     const pts = Math.max(10, Math.round(10 + 40 * (left / total))) + (order === 1 ? 5 : 0);
     s.roundPoints[by] = pts;
     s.scores[by] = (s.scores[by] ?? 0) + pts;
-    const d = drawerOf(s);
-    s.roundPoints[d] = (s.roundPoints[d] ?? 0) + 10;
-    s.scores[d] = (s.scores[d] ?? 0) + 10;
+    // every artist scores for every right guess; with Limited ink, the ink left pays a bonus on the first one
+    for (const d of artistsOf(s)) {
+      const bonus = modeOf(s) === 'ink' && order === 1 && d === drawerOf(s) ? Math.round(30 * Math.max(0, SK_INK - s.ink) / SK_INK) : 0;
+      s.roundPoints[d] = (s.roundPoints[d] ?? 0) + 10 + bonus;
+      s.scores[d] = (s.scores[d] ?? 0) + 10 + bonus;
+    }
     s.feed.push({ id: rid(6), from: by, text: '', kind: 'correct', at: now });
     if (guessers(s).every((p) => s.guessed[p.id])) endRound(s, now);
   } else {
@@ -270,6 +350,7 @@ export function skNext(s: SkState, now: number) {
 }
 
 export function skTick(s: SkState, now: number): boolean {
+  if (s.phase === 'draw' && modeOf(s) === 'relay' && (!s.phaseEndsAt || now < s.phaseEndsAt) && syncTurn(s, now)) return true;
   if (s.phase === 'draw') {
     const h = hintCount(s, now);
     if (h !== s.hint && (!s.phaseEndsAt || now < s.phaseEndsAt)) { s.hint = h; return true; }
@@ -285,6 +366,7 @@ export function skRemovePlayer(s: SkState, id: string, now: number) {
   const p = s.players.find((x) => x.id === id);
   if (p) p.connected = false;
   if (s.phase === 'gameOver') return;
+  if (s.phase === 'draw' && drawerOf(s) !== id && s.artists?.includes(id)) s.artists = s.artists.filter((x) => x !== id);
   if (drawerOf(s) === id && (s.phase === 'choose' || s.phase === 'draw')) endRound(s, now);
   else if (s.phase === 'draw' && guessers(s).length && guessers(s).every((x) => s.guessed[x.id])) endRound(s, now);
 }
@@ -319,6 +401,13 @@ export interface SkView {
   phase: SkPhase;
   phaseEndsAt: number | null;
   drawer: string;
+  mode: SkMode;
+  /** Relay: the artists for this word, whose turn it is and when it passes on */
+  artists: string[];
+  artist: string;
+  turnEndsAt: number | null;
+  /** Limited ink: the share of ink left, 0..1 */
+  ink: number;
   /** only for the witness while choosing */
   choices: string[];
   /** the word for the witness, for whoever has guessed it, and for everyone at the reveal */
@@ -334,10 +423,14 @@ export interface SkView {
 
 export function buildSkView(s: SkState, forId: string): SkView {
   const d = drawerOf(s);
-  const knows = forId === d || !!s.guessed[forId] || s.phase === 'reveal' || s.phase === 'gameOver';
+  const knows = forId === d || (s.phase === 'draw' && artistsOf(s).includes(forId)) || !!s.guessed[forId] || s.phase === 'reveal' || s.phase === 'gameOver';
+  const mode = modeOf(s);
+  const turnEnd = mode === 'relay' && s.phase === 'draw' ? Math.min(s.phaseEndsAt ?? Infinity, s.drawStartedAt + ((s.turn ?? 0) + 1) * SK_RELAY_MS) : null;
   return {
     id: s.id, players: s.players, settings: s.settings, order: s.order, round: s.round, totalRounds: s.totalRounds, phase: s.phase, phaseEndsAt: s.phaseEndsAt,
     drawer: d,
+    mode, artists: s.phase === 'draw' || s.phase === 'reveal' ? artistsOf(s) : [d], artist: s.phase === 'draw' ? artistNow(s) : d,
+    turnEndsAt: turnEnd === Infinity ? null : turnEnd, ink: mode === 'ink' ? Math.max(0, 1 - (s.ink ?? 0) / SK_INK) : 1,
     choices: forId === d && s.phase === 'choose' ? s.choices : [],
     word: knows ? s.word || null : null,
     mask: s.word ? wordMask(s.word, s.phase === "draw" ? s.hint : 0) : "",

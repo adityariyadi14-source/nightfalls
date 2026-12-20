@@ -1,3 +1,4 @@
+import { CodeCard } from './LobbyCode';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import type { LobbyPlayerInfo } from '../../shared/protocol';
@@ -166,14 +167,17 @@ export function LobbyDemo() {
   const players: P[] = DEMO_NAMES.slice(0, n).map((name, i) => ({ id: `d${i}`, name, avatar: i * 3, isHost: i === 0, connected: i !== 4, frame: uc ? (DEMO_POLS[i] ? `~${DEMO_POLS[i]}#${i % 3}` : undefined) : (DEMO_CARDS[i] ? `^${DEMO_CARDS[i]}#${i % 4}` : undefined) } as P));
   const Seats = uc ? UcSeats : MafiaSeats;
   return (
-    <div className={`fixed inset-0 z-[9000] overflow-y-auto ${uc ? 'uc' : ''}`} style={{ background: uc ? 'radial-gradient(120% 80% at 50% 0%, #b8865a, #7a5532 60%, #4a3018)' : 'radial-gradient(120% 80% at 50% 0%, #1a1014, #060607)' }}>
+    <div className={`fixed inset-0 z-[9000] overflow-y-auto ${uc ? 'uc' : 'mf-lobby'}`} style={{ background: uc ? 'radial-gradient(120% 80% at 50% 0%, #b8865a, #7a5532 60%, #4a3018)' : 'radial-gradient(120% 80% at 50% 0%, #1a1014, #060607)' }}>
       <div className="mx-auto max-w-[760px] px-4 pb-24 pt-6">
         <div className="mb-4 flex items-center gap-2">
           <button type="button" className="rounded-full bg-black/50 px-3 py-1.5 text-[13px] text-white" onClick={() => { location.hash = ''; }}>‹ {t('Back')}</button>
           <span className="flex-1 text-center text-[15px] font-bold text-white">{uc ? 'Lobby Undercover' : 'Lobby Mafia'} · {t('preview')}</span>
           <button type="button" className="rounded-full bg-black/50 px-3 py-1.5 text-[13px] text-white" onClick={() => setN(n >= 8 ? 2 : n + 1)}>{n} {t('players')}</button>
         </div>
+        <CodeCard demo kind={uc ? 'uc' : 'mafia'} code="K7Q2" onCopyCode={() => undefined} onCopyLink={() => undefined} onInvite={() => undefined} />
+        <section className="glass p-4"><header className="mb-3 border-b border-line/50 pb-2"><h3 className="label">{t('Players')}</h3></header>
         <Seats players={players} me="d0" hostId="d0" empty={Math.max(0, (uc ? 3 : 4) - n)} onOpen={() => undefined} extra={(p) => p.id !== 'd0' ? <div className="mt-1.5 text-[11px] text-danger">{t('remove')}</div> : null} />
+        </section>
       </div>
     </div>
   );

@@ -17,7 +17,7 @@ import { DocFx } from '../components/DocSkins';
 import type { SkAction } from '../../shared/protocol';
 import {
   buildSkView, createSkGame, decodePoints, defaultSkSettings, drawerOf, encodePoints, sanitizeSkSettings, skChoose, skClear, skGuess, skNext, skStroke, skTick, skUndo,
-  SK_COLORS, SK_ERASER, SK_MAX_PLAYERS, SK_MIN_PLAYERS
+  SK_COLORS, SK_ERASER, SK_MAX_PLAYERS, SK_MIN_PLAYERS, SK_FADE_MS, SK_INK, SK_MODES, inkFactor, type SkMode
 } from '../../sketch/engine';
 import type { SkSettings, SkState, SkStroke, SkView } from '../../sketch/engine';
 
@@ -70,7 +70,7 @@ function Timer({ endsAt, offset = 0, total }: { endsAt: number | null; offset?: 
 }
 
 // ------------------------------------------------------------------ canvas
-function paint(ctx: CanvasRenderingContext2D, strokes: SkStroke[], extra?: { c: number; w: number; pts: [number, number][] }) {
+function paint(ctx: CanvasRenderingContext2D, strokes: SkStroke[], extra?: { c: number; w: number; pts: [number, number][] }, alphaOf?: (s: SkStroke) => number) {
   // the canvas is transparent: the paper (or the worn paper skin) sits behind it, and the eraser cuts through
   ctx.globalCompositeOperation = 'source-over';
   ctx.clearRect(0, 0, W, H);
@@ -91,22 +91,34 @@ function paint(ctx: CanvasRenderingContext2D, strokes: SkStroke[], extra?: { c: 
     ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
     ctx.stroke();
   };
-  for (const s of strokes) line(s.c, s.w, decodePoints(s.p));
+  for (const s of strokes) { const a = alphaOf ? alphaOf(s) : 1; if (a <= 0.01) continue; ctx.globalAlpha = a; line(s.c, s.w, decodePoints(s.p)); }
+  ctx.globalAlpha = 1;
   if (extra) line(extra.c, extra.w, extra.pts);
 }
 
 /** The sheet. The witness draws on it; segments are sent every ~150 ms so everyone watches it appear. */
-function SketchCanvas({ strokes, canDraw, color, size, onSegment }: { strokes: SkStroke[]; canDraw: boolean; color: number; size: number; onSegment?: (s: SkStroke) => void }) {
+function SketchCanvas({ strokes, canDraw, color, size, onSegment, fade = 'none', inkLeft }: { strokes: SkStroke[]; canDraw: boolean; color: number; size: number; onSegment?: (s: SkStroke) => void; fade?: 'none' | 'guess' | 'artist'; inkLeft?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const cur = useRef<{ g: number; pts: [number, number][]; sent: number } | null>(null);
+  const cur = useRef<{ g: number; pts: [number, number][]; sent: number; spent: number; budget: number } | null>(null);
+  // Fading ink: each line is timed from the moment this screen first saw it (no clock to agree on)
+  const seen = useRef(new Map<string, number>());
+  const alphaOf = fade === 'none' ? undefined : (st: SkStroke) => {
+    const key = `${st.g}:${st.p.slice(0, 12)}`;
+    let at = seen.current.get(key);
+    if (at === undefined) { at = Date.now(); seen.current.set(key, at); }
+    const age = Date.now() - at, hold = SK_FADE_MS * 0.6;
+    const floor = fade === 'artist' ? 0.18 : 0;
+    return age < hold ? 1 : Math.max(floor, 1 - (age - hold) / (SK_FADE_MS - hold));
+  };
   const flushT = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastScratch = useRef(0);
   // the pointer that is drawing right now; the stroke itself stays shown a moment after it is lifted
   const activePointer = useRef<number | null>(null);
   usePrefs();
   const skin = docSkin('sketchbook');
-  const redraw = () => { const ctx = ref.current?.getContext('2d'); if (ctx) paint(ctx, strokes, cur.current ? { c: color, w: size, pts: cur.current.pts } : undefined); };
-  useEffect(redraw, [strokes]);
+  const redraw = () => { const ctx = ref.current?.getContext('2d'); if (ctx) paint(ctx, strokes, cur.current ? { c: color, w: size, pts: cur.current.pts } : undefined, alphaOf); };
+  useEffect(redraw, [strokes, fade]);
+  useEffect(() => { if (fade === 'none') return; const iv = setInterval(() => { if (!cur.current) redraw(); }, 120); return () => clearInterval(iv); });
   const flush = () => {
     const c = cur.current;
     if (!c || !onSegment) return;
@@ -123,7 +135,8 @@ function SketchCanvas({ strokes, canDraw, color, size, onSegment }: { strokes: S
     if (!canDraw || activePointer.current !== null) return; // a second finger does not start a new line
     activePointer.current = e.pointerId;
     (e.target as Element).setPointerCapture(e.pointerId);
-    cur.current = { g: Math.floor(Math.random() * 1e9), pts: [toLocal(e)], sent: 0 };
+    if (inkLeft !== undefined && inkLeft <= 0) return;
+    cur.current = { g: Math.floor(Math.random() * 1e9), pts: [toLocal(e)], sent: 0, spent: 4 * inkFactor(size), budget: inkLeft ?? Infinity };
     flushT.current = setInterval(flush, 150);
     redraw();
   };
@@ -135,6 +148,10 @@ function SketchCanvas({ strokes, canDraw, color, size, onSegment }: { strokes: S
     const p = toLocal(e);
     const last = c.pts[c.pts.length - 1];
     if (Math.hypot(p[0] - last[0], p[1] - last[1]) < 3) return;
+    // Limited ink: the pencil runs dry mid-line
+    const cost = Math.hypot(p[0] - last[0], p[1] - last[1]) * inkFactor(size);
+    if (c.spent + cost > c.budget) { up(e); return; }
+    c.spent += cost;
     c.pts.push(p);
     // the pencil scratches as it moves (not on every point)
     if (Date.now() - lastScratch.current > 170) { lastScratch.current = Date.now(); sfx.pencil(); }
@@ -182,18 +199,18 @@ function SketchCanvas({ strokes, canDraw, color, size, onSegment }: { strokes: S
   );
 }
 
-function Tools({ color, size, setColor, setSize, onUndo, onClear }: { color: number; size: number; setColor: (c: number) => void; setSize: (n: number) => void; onUndo: () => void; onClear: () => void }) {
+function Tools({ color, size, setColor, setSize, onUndo, onClear, mode = 'classic' }: { color: number; size: number; setColor: (c: number) => void; setSize: (n: number) => void; onUndo: () => void; onClear: () => void; mode?: SkMode }) {
   const [sure, setSure] = useState(false);
   return (
     <div className="mx-auto max-w-[640px] space-y-2">
       <div className="flex flex-wrap items-center justify-center gap-1.5">
         {SK_COLORS.map((c, i) => <button key={c} type="button" aria-label={`colour ${i + 1}`} onClick={() => { sfx.select(); setColor(i); }} className="h-8 w-8 rounded-full" style={{ background: c, boxShadow: color === i ? `0 0 0 3px ${ACCENT}` : 'inset 0 0 0 1px rgba(0,0,0,0.4)' }} />)}
-        <button type="button" onClick={() => { sfx.select(); setColor(SK_ERASER); }} className="flex h-8 items-center rounded-full px-3 text-[13px]" style={{ background: color === SK_ERASER ? ACCENT : 'rgba(255,255,255,0.1)', color: color === SK_ERASER ? '#2a1205' : INK }}>🧽 {t('Eraser')}</button>
+        {(mode === 'classic' || mode === 'relay') && <button type="button" onClick={() => { sfx.select(); setColor(SK_ERASER); }} className="flex h-8 items-center rounded-full px-3 text-[13px]" style={{ background: color === SK_ERASER ? ACCENT : 'rgba(255,255,255,0.1)', color: color === SK_ERASER ? '#2a1205' : INK }}>🧽 {t('Eraser')}</button>}
       </div>
       <div className="flex items-center justify-center gap-2">
         {[6, 14, 30].map((n) => <button key={n} type="button" onClick={() => { sfx.pop(); setSize(n); }} className="flex h-9 w-9 items-center justify-center rounded-full" style={{ background: size === n ? ACCENT : 'rgba(255,255,255,0.1)' }}><span className="rounded-full bg-current" style={{ width: n / 2.2 + 3, height: n / 2.2 + 3, color: size === n ? '#2a1205' : INK }} /></button>)}
-        <button type="button" onClick={() => { sfx.paper(); onUndo(); }} className="h-9 rounded-full bg-white/10 px-3 text-[13px]">↶ {t('Undo')}</button>
-        {sure ? <button type="button" onClick={() => { sfx.paper(); sfx.whoosh(); onClear(); setSure(false); }} className="h-9 rounded-full bg-[#d0342c] px-3 text-[13px]">{t('Clear all?')}</button> : <button type="button" onClick={() => setSure(true)} className="h-9 rounded-full bg-white/10 px-3 text-[13px]">🗑 {t('Clear')}</button>}
+        {mode !== 'ink' && <button type="button" onClick={() => { sfx.paper(); onUndo(); }} className="h-9 rounded-full bg-white/10 px-3 text-[13px]">↶ {t('Undo')}</button>}
+        {mode === 'classic' && (sure ? <button type="button" onClick={() => { sfx.paper(); sfx.whoosh(); onClear(); setSure(false); }} className="h-9 rounded-full bg-[#d0342c] px-3 text-[13px]">{t('Clear all?')}</button> : <button type="button" onClick={() => setSure(true)} className="h-9 rounded-full bg-white/10 px-3 text-[13px]">🗑 {t('Clear')}</button>)}
       </div>
     </div>
   );
@@ -204,7 +221,7 @@ function Lineup({ v }: { v: SkView }) {
     <div className="flex gap-2 overflow-x-auto pb-1">
       {v.order.map((id) => {
         const p = v.players.find((x) => x.id === id)!;
-        const drawing = v.drawer === id;
+        const drawing = (v.phase === 'draw' ? v.artist : v.drawer) === id;
         const got = !!v.guessed[id];
         return (
           <div key={id} className="relative flex min-w-[62px] flex-col items-center rounded-[10px] px-1.5 py-1.5" style={{ background: drawing ? `${ACCENT}26` : got ? 'rgba(63,174,90,0.2)' : 'rgba(0,0,0,0.3)', boxShadow: drawing ? `inset 0 0 0 1.5px ${ACCENT}` : got ? 'inset 0 0 0 1.5px #3fae5a' : undefined, opacity: p.connected === false ? 0.4 : 1 }}>
@@ -249,7 +266,7 @@ function WordLine({ v }: { v: SkView }) {
   const shown = v.word ?? v.mask;
   return (
     <div className="text-center">
-      <div className="text-[11px] uppercase tracking-[0.25em]" style={{ color: DIM }}>{v.word ? (v.drawer === v.me ? t('Draw this') : t('You got it')) : t('Guess the word')}</div>
+      <div className="text-[11px] uppercase tracking-[0.25em]" style={{ color: DIM }}>{v.word ? ((v.artists ?? [v.drawer]).includes(v.me) && v.phase === 'draw' ? t('Draw this') : v.drawer === v.me ? t('Draw this') : t('You got it')) : t('Guess the word')}</div>
       <div className="font-['Anton'] text-[clamp(1.6rem,7vw,2.4rem)] uppercase leading-tight" style={{ letterSpacing: v.word ? '0.06em' : '0.3em', color: v.word ? ACCENT : INK }}>{shown}</div>
       {!v.word && <div className="text-[11px]" style={{ color: DIM }}>{t('{n} letters', { n: [...v.mask].filter((c) => c === '_' || /[a-z0-9]/i.test(c)).length })}</div>}
     </div>
@@ -313,9 +330,50 @@ export interface SkActions {
   clockOffset?: number;
 }
 
+/** Relay: who holds the pencil, who is next and how long the turn has left */
+function RelayLine({ v, offset = 0, name }: { v: SkView; offset?: number; name: (id: string) => string }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const iv = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(iv); }, []);
+  const list = v.artists ?? [v.drawer];
+  const i = list.indexOf(v.artist);
+  const next = list[(i + 1) % list.length];
+  const left = v.turnEndsAt ? Math.max(0, Math.ceil((v.turnEndsAt - (now + offset)) / 1000)) : 0;
+  return (
+    <div className="mx-auto flex max-w-[640px] items-center justify-center gap-2 rounded-full bg-black/40 px-3 py-1.5 text-[13px]">
+      {list.map((id) => <span key={id} className="rounded-full px-2 py-0.5" style={id === v.artist ? { background: ACCENT, color: '#2a1205', fontWeight: 700 } : { color: DIM }}>✏️ {name(id)}</span>)}
+      {list.length > 1 && <span className="font-['Anton'] tabular-nums" style={{ color: left <= 5 ? '#ff8a7a' : INK }}>{t('{name} next in {n}s', { name: name(next), n: left })}</span>}
+    </div>
+  );
+}
+
+/** Limited ink: what is left in the pencil */
+function InkBar({ left }: { left: number }) {
+  return (
+    <div className="mx-auto flex max-w-[640px] items-center gap-2 text-[12px]" style={{ color: DIM }}>
+      <span>🖋 {t('Ink')}</span>
+      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-black/40"><motion.div className="h-full rounded-full" animate={{ width: `${Math.round(left * 100)}%` }} style={{ background: left < 0.2 ? '#ff5a4a' : ACCENT }} /></div>
+      <span className="w-9 text-right font-['Anton']">{Math.round(left * 100)}%</span>
+    </div>
+  );
+}
+
+export const SK_MODE_NAME: Record<SkMode, string> = { classic: 'Classic', fade: 'Fading Ink', relay: 'Relay', ink: 'Limited Ink' };
+const SK_MODE_BLURB: Record<SkMode, string> = {
+  classic: 'One artist draws, everyone else guesses.',
+  fade: 'Lines fade about 4 seconds after they are drawn. The reveal shows the whole picture.',
+  relay: 'Two or three artists take turns on the same word, 20 seconds each, without talking. They all score.',
+  ink: 'One bar of ink, no eraser, undo or clear. Ink left when the word is first guessed is a bonus.'
+};
+
 export function SketchGame({ view: v, actions, roomCode }: { view: SkView; actions: SkActions; roomCode?: string }) {
   const me = v.me;
   const drawing = v.drawer === me;
+  const mode: SkMode = v.mode ?? 'classic';
+  const artists = v.artists ?? [v.drawer];
+  const myPencil = v.phase === 'draw' && (v.artist ?? v.drawer) === me;
+  const isArtist = v.phase === 'draw' ? artists.includes(me) : drawing;
+  const turnRef = useRef(v.artist);
+  useEffect(() => { if (mode === 'relay' && v.phase === 'draw' && v.artist !== turnRef.current && v.artist === me) { sfx.wishStep(1); toast(t('Your turn to draw!'), 'success'); } turnRef.current = v.artist; }, [v.artist, v.phase]);
   const [color, setColor] = useState(0);
   const [size, setSize] = useState(14);
   const [guess, setGuess] = useState('');
@@ -337,7 +395,7 @@ export function SketchGame({ view: v, actions, roomCode }: { view: SkView; actio
           <button type="button" data-edge="left" onClick={actions.leave} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/40" aria-label={t('Leave')}><Icon name="back" size={18} /></button>
           <div className="text-center">
             <div className="font-['Permanent_Marker'] text-[22px] leading-none">Sketch Artist</div>
-            <div className="text-[11px] tracking-[0.2em]" style={{ color: DIM }}>{t('Round {n}/{m}', { n: Math.min(v.round + 1, v.totalRounds), m: v.totalRounds })}{roomCode ? ` · ${roomCode}` : ''}</div>
+            <div className="text-[11px] tracking-[0.2em]" style={{ color: DIM }}>{t('Round {n}/{m}', { n: Math.min(v.round + 1, v.totalRounds), m: v.totalRounds })}{mode !== 'classic' ? ` · ${t(SK_MODE_NAME[mode])}` : ''}{roomCode ? ` · ${roomCode}` : ''}</div>
           </div>
           {v.phase === 'draw' || v.phase === 'choose' ? <Timer endsAt={v.phaseEndsAt} offset={actions.clockOffset} total={v.phase === 'draw' ? v.settings.seconds : 15} /> : <span className="w-12" />}
         </div>
@@ -349,15 +407,18 @@ export function SketchGame({ view: v, actions, roomCode }: { view: SkView; actio
           {(v.phase === 'draw' || v.phase === 'reveal') && (
             <>
               <WordLine v={v} />
-              <SketchCanvas strokes={v.strokes} canDraw={drawing && v.phase === 'draw'} color={color} size={size} onSegment={(stroke) => actions.act({ a: 'stroke', stroke })} />
-              {drawing && v.phase === 'draw' && <Tools color={color} size={size} setColor={setColor} setSize={setSize} onUndo={() => actions.act({ a: 'undo' })} onClear={() => actions.act({ a: 'clear' })} />}
+              {mode === 'relay' && v.phase === 'draw' && <RelayLine v={v} offset={actions.clockOffset} name={name} />}
+              <SketchCanvas strokes={v.strokes} canDraw={myPencil} color={mode === 'fade' || mode === 'ink' ? (color === SK_ERASER ? 0 : color) : color} size={size} onSegment={(stroke) => actions.act({ a: 'stroke', stroke })}
+                fade={mode === 'fade' && v.phase === 'draw' ? (isArtist ? 'artist' : 'guess') : 'none'} inkLeft={mode === 'ink' ? (v.ink ?? 1) * SK_INK : undefined} />
+              {mode === 'ink' && v.phase === 'draw' && <InkBar left={v.ink ?? 1} />}
+              {myPencil && <Tools mode={mode} color={color} size={size} setColor={setColor} setSize={setSize} onUndo={() => actions.act({ a: 'undo' })} onClear={() => actions.act({ a: 'clear' })} />}
             </>
           )}
           {v.phase === 'reveal' && <Reveal v={v} />}
           {v.phase !== 'gameOver' && (
             <div className="space-y-2">
               <Feed v={v} />
-              {!drawing && (
+              {!isArtist && (
                 <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (!guess.trim()) return; actions.act({ a: 'guess', text: guess }); setGuess(''); }}>
                   <input className={field} maxLength={60} placeholder={v.guessed[me] ? t('Chat (you got it!)') : t('Type your guess…')} value={guess} onChange={(e) => setGuess(e.target.value)} autoComplete="off" />
                   <Btn submit className="shrink-0 !px-4">{t('Send')}</Btn>
@@ -382,8 +443,10 @@ export function SketchGame({ view: v, actions, roomCode }: { view: SkView; actio
 // ================================================================ settings
 export function SkSettingsForm({ settings: s, readOnly, onChange }: { settings: SkSettings; readOnly?: boolean; onChange: (p: Partial<SkSettings>) => void }) {
   const pill = (on: boolean) => (on ? { background: ACCENT, color: '#2a1205' } : { background: 'rgba(255,255,255,0.08)', color: INK });
+  const mode: SkMode = s.mode ?? 'classic';
   return (
     <div className="space-y-4" style={{ fontFamily: "'Special Elite', 'Courier New', monospace" }}>
+      <div><div className="mb-1 text-[12px] uppercase tracking-[0.15em]" style={{ color: DIM }}>{t('Mode')}</div><div className="flex flex-wrap gap-1.5">{SK_MODES.map((m) => <button key={m} id={`sk-mode-${m}`} type="button" disabled={readOnly} onClick={() => onChange({ mode: m })} className="rounded-[6px] px-3 py-1.5" style={pill(mode === m)}>{t(SK_MODE_NAME[m])}</button>)}</div><p className="mt-1.5 text-[12px] leading-snug" style={{ color: DIM }}>{t(SK_MODE_BLURB[mode])}</p></div>
       <div><div className="mb-1 text-[12px] uppercase tracking-[0.15em]" style={{ color: DIM }}>{t('Rounds (everyone draws once per round)')}</div><div className="flex gap-1.5">{[1, 2, 3].map((n) => <button key={n} type="button" disabled={readOnly} onClick={() => onChange({ laps: n })} className="rounded-[6px] px-3 py-1.5" style={pill(s.laps === n)}>{n}×</button>)}</div></div>
       <div><div className="mb-1 text-[12px] uppercase tracking-[0.15em]" style={{ color: DIM }}>{t('Seconds to draw')}</div><div className="flex flex-wrap gap-1.5">{[45, 60, 80, 100, 120].map((n) => <button key={n} type="button" disabled={readOnly} onClick={() => onChange({ seconds: n })} className="rounded-[6px] px-3 py-1.5" style={pill(s.seconds === n)}>{n}s</button>)}</div></div>
       <div><div className="mb-1 text-[12px] uppercase tracking-[0.15em]" style={{ color: DIM }}>{t('Words in')}</div><div className="flex gap-1.5">{(['id', 'en'] as const).map((l) => <button key={l} type="button" disabled={readOnly} onClick={() => onChange({ lang: l })} className="rounded-[6px] px-3 py-1.5" style={pill(s.lang === l)}>{l === 'id' ? 'Indonesia' : 'English'}</button>)}</div></div>

@@ -1,5 +1,5 @@
 /** Bump on every release: host and guests must run the same game rules. */
-export const GAME_VERSION = 259;
+export const GAME_VERSION = 260;
 /** How the version is shown to players: 151 reads as 15.1. */
 export const VERSION_LABEL = `${Math.floor(GAME_VERSION / 10)}.${GAME_VERSION % 10}`;
 
@@ -12,7 +12,8 @@ import type { DcSettings, DcView } from '../deepcover/multi';
 import type { PfSettings, PfView } from '../profiler/multi';
 
 export type GameType = 'mafia' | 'undercover' | 'coldcase' | 'sketch' | 'deepcover' | 'profiler';
-export type PfAction = { a: 'name'; text: string };
+import type { PfAction } from '../profiler/multi';
+export type { PfAction };
 export type DcAction = { a: 'guess'; text: string; ai?: { name: string; tier: number } | null } | { a: 'checking'; off?: boolean } | { a: 'emote'; e: string } | { a: 'skin'; skin: string } | { a: 'next' };
 export type SkAction = { a: 'choose'; index: number } | { a: 'stroke'; stroke: SkStroke } | { a: 'undo' } | { a: 'clear' } | { a: 'guess'; text: string };
 export type CcAction = { a: 'set'; kind: CcKind; secret: string; hint?: string } | { a: 'ask'; text: string } | { a: 'answer'; answer: CcAnswer } | { a: 'guess'; text: string } | { a: 'accept' } | { a: 'giveup' } | { a: 'next' } | { a: 'pass' };

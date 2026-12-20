@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { InviteSheet } from '../screens/Friends';
+import { useFriends } from '../lib/friends';
 import { FileCheck } from './FileCheck';
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'framer-motion';
 import type { MotionValue } from 'framer-motion';
@@ -123,6 +125,8 @@ function DcLobby() {
   const copy = async () => { try { await navigator.clipboard.writeText(link); toast(t('Invite link copied'), 'success'); } catch { toast(link, 'info', 6000); } };
   const tooMany = connected > DC_MAX_PLAYERS;
   const canStart = isHost && connected >= DC_MIN_PLAYERS && !tooMany;
+  const [inviting, setInviting] = useState(false);
+  useFriends();
   return (
     <div className="relative min-h-full overflow-hidden" style={{ background: skyFor(0, 0) }}>
       <Stars n={30} />
@@ -133,7 +137,9 @@ function DcLobby() {
           <div className="text-[13px] font-semibold uppercase tracking-[0.06em]" style={{ color: IOS.label2 }}>{t('Room code')}</div>
           <div data-room-code className="mt-1 text-[48px] font-bold leading-[56px] tracking-[0.18em]" style={{ fontFamily: IOS.rounded }}>{room.code}</div>
           <div className="mt-3 flex justify-center gap-2">
-            <IosButton size="medium" kind="tinted" tint={TINT} onClick={copy}>{t('Copy invite link')}</IosButton>
+            <IosButton size="medium" kind="tinted" tint={TINT} onClick={copy}>🔗 {t('Copy invite link')}</IosButton>
+            <span data-invite-friends className="inline-flex"><IosButton size="medium" tint={TINT} onClick={() => setInviting(true)}>👥 {t('Invite friends')}</IosButton></span>
+            <InviteSheet open={inviting} onClose={() => setInviting(false)} roomCode={room.code} />
           </div>
           <div className="absolute right-0 top-0"><GamePickerRow tint={TINT} square /></div>
         </motion.div>
