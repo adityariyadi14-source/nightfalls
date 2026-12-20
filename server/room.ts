@@ -35,7 +35,7 @@ import { buildSkView, createSkGame, defaultSkSettings, sanitizeSkSettings, skCho
 import type { SkSettings, SkState } from '../src/sketch/engine';
 import { buildDcView, createDcGame, dcChecking, dcEmote, dcGuess, dcNext, dcRemovePlayer, dcSkin, dcTick, DC_MAX_PLAYERS, defaultDcSettings, sanitizeDcSettings, validateDc } from '../src/deepcover/multi';
 import type { DcSettings, DcState } from '../src/deepcover/multi';
-import { buildPfView, createPfGame, defaultPfSettings, pfName, pfRemovePlayer, pfSetConnected, pfTick, PF_MAX_PLAYERS, sanitizePfSettings, validatePf } from '../src/profiler/multi';
+import { buildPfView, createPfGame, defaultPfSettings, pfAct, pfRemovePlayer, pfSetConnected, pfTick, PF_MAX_PLAYERS, sanitizePfSettings, validatePf } from '../src/profiler/multi';
 import type { PfSettings, PfState } from '../src/profiler/multi';
 import { buildUcView, createUcGame, defaultUcSettings, suggestedCounts, ucPoints, sanitizeUcSettings, ucAck, ucAdvance, ucChat, ucClue, ucGuess, ucRemovePlayer, ucTick, ucVote, validateUc } from '../src/undercover/engine';
 import type { UcSettings, UcState } from '../src/undercover/engine';
@@ -347,7 +347,7 @@ export class Room {
   pfAction(id: string, action: PfAction): string | null {
     const g = this.pf;
     if (!g || this.status !== 'playing') return 'No game.';
-    const err = action?.a === 'name' ? pfName(g, id, String(action.text ?? ''), Date.now()) : 'Unknown action.';
+    const err = pfAct(g, id, action, Date.now());
     if (g.phase === 'gameOver') this.status = 'ended';
     this.touch();
     return err;
@@ -509,7 +509,7 @@ export class Room {
     if (this.status === 'playing') return 'Game already running.';
     const players = this.seats.filter((s) => s.connected);
     if (this.gameType === 'profiler') {
-      const err = validatePf(players.length);
+      const err = validatePf(players.length, this.pfSettings.mode);
       if (err) return err;
       this.seats = players;
       this.game = null; this.uc = null; this.cc = null; this.sk = null; this.dc = null;
