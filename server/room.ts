@@ -378,7 +378,7 @@ export class Room {
     let err: string | null = null;
     switch (action?.a) {
       case 'choose': err = skChoose(g, id, Number(action.index), now); break;
-      case 'stroke': err = skStroke(g, id, action.stroke); break;
+      case 'stroke': err = skStroke(g, id, action.stroke, now); break;
       case 'undo': err = skUndo(g, id); break;
       case 'clear': err = skClear(g, id); break;
       case 'guess': err = skGuess(g, id, String(action.text ?? ''), now); break;

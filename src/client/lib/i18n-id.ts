@@ -4805,5 +4805,18 @@ export const ID: Record<string, string> = {
   "Crescent Lantern Gate": "Gerbang Lentera Sabit",
   "Accuse and Next clue buttons in this skin": "Tombol Tuduh dan Clue berikutnya ikut skin ini",
   "The table becomes this skin’s desk": "Meja kayu berubah jadi meja skin ini",
-  "A Case closed stamp in this skin": "Cap Kasus ditutup ala skin ini"
+  "A Case closed stamp in this skin": "Cap Kasus ditutup ala skin ini",
+  "Fading Ink": "Tinta Memudar",
+  "Relay": "Estafet",
+  "Limited Ink": "Tinta Terbatas",
+  "One artist draws, everyone else guesses.": "Satu orang menggambar, yang lain menebak.",
+  "Lines fade about 4 seconds after they are drawn. The reveal shows the whole picture.": "Coretan memudar sekitar 4 detik setelah digambar. Gambar utuhnya baru kelihatan di akhir ronde.",
+  "Two or three artists take turns on the same word, 20 seconds each, without talking. They all score.": "Dua atau tiga orang bergantian menggambar kata yang sama, 20 detik per orang, tanpa ngobrol. Semuanya dapat poin.",
+  "One bar of ink, no eraser, undo or clear. Ink left when the word is first guessed is a bonus.": "Cuma satu bar tinta, tanpa penghapus, undo, atau hapus semua. Sisa tinta saat kata pertama kali ketebak jadi bonus.",
+  "{name} next in {n}s": "{name} lanjut {n} dtk lagi",
+  "Your turn to draw!": "Giliranmu menggambar!",
+  "No eraser in this mode.": "Mode ini tanpa penghapus.",
+  "No undo with limited ink.": "Tinta Terbatas tidak bisa undo.",
+  "No clearing in this mode.": "Mode ini tidak bisa hapus semua.",
+  "Out of ink.": "Tintanya habis."
 };
