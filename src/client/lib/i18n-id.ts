@@ -2379,7 +2379,7 @@ export const ID: Record<string, string> = {
   "Limited WISH": "WISH Terbatas",
   "Ends in {n} days": "Berakhir dalam {n} hari",
   "The Christmas WISH banner: a Mythical wreath frame and a Legendary Christmas skin for every game.": "Banner WISH Natal: frame karangan Mythical dan skin Natal Legendary untuk setiap game.",
-  "The Christmas set: a Mythical wreath frame and a Legendary skin for every game, from the Mafia card to Luna. Every Mythical is a 50/50.": "Set Natal: frame karangan Mythical dan skin Legendary untuk setiap game, dari kartu Mafia sampai Luna. Setiap Mythical adalah 50/50.",
+  "The Christmas set: a Mythical wreath frame and a Legendary skin for every game, from the Mafia card to Luna and the Profiler clue card. Every Mythical is a 50/50.": "Set Natal: frame karangan Mythical dan skin Legendary untuk setiap game, dari kartu Mafia sampai Luna dan kartu clue Profiler. Setiap Mythical adalah 50/50.",
   "A Christmas skin from the Silent Night banner. In its game: +10% Stardust, +50% gingerbread, and Christmas all around, more with every constellation.": "Skin Natal dari banner Silent Night. Di game-nya: +10% Stardust, +50% gingerbread, dan suasana Natal di sekelilingmu, makin meriah tiap konstelasi.",
   "Silent Night: +10% Stardust, +50% gingerbread": "Silent Night: +10% Stardust, +50% gingerbread",
   "Naughty or nice": "Nakal atau baik",
@@ -4146,7 +4146,7 @@ export const ID: Record<string, string> = {
   "Ink and plum": "Tinta dan meihua",
   "Fortune ledger": "Buku rezeki",
   "Lantern Luna": "Luna Lampion",
-  "The Lantern Festival set: two Mythical frames (Golden Dragon, Sky Lanterns) and a Legendary skin for every game, from the Mafia card to Luna. Pick the Mythical you want; win the 50/50 and it is yours.": "Set Festival Lampion: dua bingkai Mythical (Naga Emas, Lampion Langit) dan satu skin Legendary untuk setiap game, dari kartu Mafia sampai Luna. Pilih Mythical yang kamu mau; menangkan 50/50 dan jadi milikmu.",
+  "The Lantern Festival set: two Mythical frames (Golden Dragon, Sky Lanterns) and a Legendary skin for every game, from the Mafia card to Luna and the Profiler clue card. Pick the Mythical you want; win the 50/50 and it is yours.": "Set Festival Lampion: dua bingkai Mythical (Naga Emas, Lampion Langit) dan satu skin Legendary untuk setiap game, dari kartu Mafia sampai Luna dan kartu clue Profiler. Pilih Mythical yang kamu mau; menangkan 50/50 dan jadi milikmu.",
   // ---- Milestones and Weekly Challenge
   "Weekly": "Mingguan",
   "Milestones": "Milestone",
@@ -4522,7 +4522,7 @@ export const ID: Record<string, string> = {
   "The Hari Raya lamp is waiting": "Pelita Hari Raya nunggu dinyalakan",
   "The Ramadan WISH banner: two Mythical frames and a Legendary skin for every game. Pick the Mythical you want.": "Banner WISH Ramadan: dua bingkai Mythical dan satu skin Legendary buat tiap game. Pilih Mythical yang kamu mau.",
   "The Ramadan event is over. See you next year!": "Event Ramadan sudah selesai. Sampai jumpa tahun depan!",
-  "The Ramadan set: two Mythical frames (Hilal, Golden Maghrib) and a Legendary skin for every game, from the Mafia card to Luna. Pick the Mythical you want; win the 50/50 and it is yours.": "Set Ramadan: dua bingkai Mythical (Hilal, Maghrib Keemasan) dan satu skin Legendary buat tiap game, dari kartu Mafia sampai Luna. Pilih Mythical yang kamu mau; menangkan 50/50 dan itu milikmu.",
+  "The Ramadan set: two Mythical frames (Hilal, Golden Maghrib) and a Legendary skin for every game, from the Mafia card to Luna and the Profiler clue card. Pick the Mythical you want; win the 50/50 and it is yours.": "Set Ramadan: dua bingkai Mythical (Hilal, Maghrib Keemasan) dan satu skin Legendary buat tiap game, dari kartu Mafia sampai Luna dan kartu clue Profiler. Pilih Mythical yang kamu mau; menangkan 50/50 dan itu milikmu.",
   "The Ramadan shop is closed.": "Toko Ramadan sudah tutup.",
   "The hilal": "Hilal",
   "The more of me you share, the more you seem to have.": "Makin banyak aku dibagi, makin terasa banyak yang kamu punya.",
@@ -4800,5 +4800,7 @@ export const ID: Record<string, string> = {
   "Your false clue, clue {n}:": "Clue palsumu, clue {n}:",
   "false": "palsu",
   "pays ×{x}": "dibayar ×{x}",
-  "{n} pts": "{n} poin"
+  "{n} pts": "{n} poin",
+  "Red Lantern Pavilion": "Paviliun Lampion Merah",
+  "Crescent Lantern Gate": "Gerbang Lentera Sabit"
 };

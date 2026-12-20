@@ -5,14 +5,16 @@ import { useCalm } from '../lib/motion';
  * Every frame is drawn for a 270×320 card at (0,0); `PAD` says how far it spills past each edge so the
  * card can be fitted with room for it. `back` layers sit behind the card, `front` layers over its border. */
 
-export type FrameKind = 'ginger' | 'board' | 'phantom' | 'moon' | 'arcade';
+export type FrameKind = 'ginger' | 'board' | 'phantom' | 'moon' | 'arcade' | 'pavilion' | 'arch';
 export const CARD = { w: 270, h: 320 };
 export const PAD: Record<FrameKind, { t: number; p: number; b: number }> = {
   ginger: { t: 104, p: 26, b: 22 },
   board: { t: 44, p: 30, b: 30 },
   phantom: { t: 70, p: 38, b: 36 },
   moon: { t: 104, p: 48, b: 48 },
-  arcade: { t: 90, p: 52, b: 82 }
+  arcade: { t: 90, p: 52, b: 82 },
+  pavilion: { t: 110, p: 58, b: 26 },
+  arch: { t: 112, p: 44, b: 28 }
 };
 
 type L = (on: boolean) => ReactNode;
@@ -251,7 +253,145 @@ const arcade: { back: L; front: L } = {
   )
 };
 
-const FRAMES: Record<FrameKind, { back: L; front: L }> = { ginger, board, phantom, moon, arcade };
+/* ---------------------------------------------------------------- Lantern Night: red lantern pavilion */
+/** a round red lantern hanging on a cord from (x, y), swaying; k scales the lantern (about 68 tall at k = 1) */
+export const redLantern = (on: boolean, x: number, y: number, len: number, k: number, dur: string) => (
+  <g transform={`translate(${x} ${y})`}><g>{T(on, 'rotate', '-7;7;-7', dur)}
+    <path d={`M0 0 V${len}`} stroke="#3a1a0a" strokeWidth="1.5" />
+    <g transform={`translate(0 ${len}) scale(${k})`}>
+      <circle cy="22" r="30" fill="#ffb03a" opacity="0.22">{V(on, 'opacity', '0.12;0.32;0.12', '1.6s')}</circle>
+      <rect x="-8" y="0" width="16" height="5" rx="1.5" fill="#e8b84a" />
+      <ellipse cy="22" rx="19" ry="18" fill="#d4142c" stroke="#8a0a18" strokeWidth="1.2" />
+      <ellipse cy="22" rx="13" ry="12" fill="#ff8a3a" opacity="0.35">{V(on, 'opacity', '0.25;0.55;0.3;0.5;0.25', '1.1s')}</ellipse>
+      <ellipse cy="22" rx="11" ry="18" fill="none" stroke="#ffcf5a" strokeWidth="1" opacity="0.85" />
+      <ellipse cy="22" rx="4" ry="18" fill="none" stroke="#ffcf5a" strokeWidth="1" opacity="0.85" />
+      <rect x="-8" y="38" width="16" height="5" rx="1.5" fill="#e8b84a" />
+      <g>{T(on, 'rotate', '-12 0 44;12 0 44;-12 0 44', '1.3s')}<path d="M-3 46 L-4 66 M0 46 V68 M3 46 L4 66" stroke="#d4142c" strokeWidth="1.6" strokeLinecap="round" /><circle cy="46" r="2.6" fill="#ffcf5a" /></g>
+    </g>
+  </g></g>
+);
+/** a paper sky lantern drifting up and fading */
+const skyLantern = (on: boolean, x: number, y: number, k: number, rise: number, dur: string, begin: string) => (
+  <g transform={`translate(${x} ${y}) scale(${k})`}><g opacity={on ? 0 : 0.8}>{V(on, 'opacity', '0;1;1;0', dur, begin)}{T(on, 'translate', `0 0;${rise / 8} ${-rise}`, dur, begin)}
+    <circle r="12" fill="#ffb84a" opacity="0.25" /><path d="M-6 -8 H6 L8 8 H-8 Z" fill="#ffb84a" /><path d="M-4 -6 H4 L5 6 H-5 Z" fill="#ffe2a0" opacity="0.7" /><path d="M-8 8 H8" stroke="#a8601a" strokeWidth="1.4" />
+  </g></g>
+);
+const blossom = (x: number, y: number, r: number) => (
+  <g transform={`translate(${x} ${y})`}>{[0, 72, 144, 216, 288].map((a) => <circle key={a} cx="0" cy={-r} r={r * 0.75} fill="#ffb3c6" stroke="#e0708e" strokeWidth="0.6" transform={`rotate(${a})`} />)}<circle r={r * 0.45} fill="#ffd25a" /></g>
+);
+const pavilion: { back: L; front: L } = {
+  back: () => (
+    <g>
+      {/* red lacquered posts and sill round the card */}
+      <path fillRule="evenodd" d="M-24 -6 H294 V338 H-24 Z M0 0 H270 V320 H0 Z" fill="#a3121f" stroke="#5a0810" strokeWidth="2.5" />
+      <rect x="-7" y="-7" width="284" height="334" rx="2" fill="none" stroke="#e8b84a" strokeWidth="1.5" opacity="0.8" />
+      {Array.from({ length: 12 }, (_, i) => <circle key={i} cx={i % 2 ? 283 : -13} cy={24 + Math.floor(i / 2) * 54} r="2.2" fill="#e8b84a" />)}
+    </g>
+  ),
+  front: (on) => {
+    const lerp = (a: number[], b: number[], f: number) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+    return (
+      <g>
+        {/* gold fretwork in the four corners of the window */}
+        {[[0, 0, 0], [270, 0, 90], [270, 320, 180], [0, 320, 270]].map(([x, y, r], i) => <g key={i} transform={`translate(${x} ${y}) rotate(${r})`}><path d="M-2 28 V-2 H28 M6 20 V6 H20 V13 H13" fill="none" stroke="#e8b84a" strokeWidth="2.2" strokeLinecap="square" /></g>)}
+        {/* sky lanterns drifting up behind the roof */}
+        {skyLantern(on, 30, -48, 1, 60, '6s', '0s')}{skyLantern(on, 240, -44, 0.85, 56, '7s', '2.4s')}{skyLantern(on, 176, -72, 0.7, 40, '5.5s', '4s')}
+        {/* the beam under the roof, with little lights along it */}
+        <rect x="-26" y="-22" width="322" height="16" rx="2" fill="#b0182a" stroke="#5a0810" strokeWidth="2" />
+        {Array.from({ length: 9 }, (_, i) => <circle key={i} cx={-6 + i * 35} cy="-14" r="3.2" fill="#ffcf5a">{V(on, 'opacity', '1;0.35;1', `${1.2 + (i % 3) * 0.4}s`, `${i * 0.2}s`)}</circle>)}
+        {/* the jade-tiled roof with upturned eaves */}
+        <path d="M-44 -16 Q-26 -14 -12 -30 L135 -70 L282 -30 Q296 -14 314 -16 Q304 -34 286 -40 L135 -84 L-16 -40 Q-34 -34 -44 -16 Z" fill="#1f5c4c" stroke="#0e2e26" strokeWidth="2" strokeLinejoin="round" />
+        {[0.34, 0.67].map((f) => { const l = lerp([-12, -30], [-16, -40], f), a = lerp([135, -70], [135, -84], f), r = lerp([282, -30], [286, -40], f); return <path key={f} d={`M${l[0]} ${l[1]} L${a[0]} ${a[1]} L${r[0]} ${r[1]}`} fill="none" stroke="#3a8a70" strokeWidth="1.6" />; })}
+        {Array.from({ length: 13 }, (_, i) => { const f = (i + 1) / 14; const b = f < 0.5 ? lerp([-12, -30], [135, -70], f * 2) : lerp([135, -70], [282, -30], f * 2 - 1); const t = f < 0.5 ? lerp([-16, -40], [135, -84], f * 2) : lerp([135, -84], [286, -40], f * 2 - 1); return <path key={i} d={`M${b[0]} ${b[1]} L${t[0]} ${t[1]}`} stroke="#164638" strokeWidth="1.2" />; })}
+        <path d="M-44 -16 Q-26 -14 -12 -30 L135 -70 L282 -30 Q296 -14 314 -16" fill="none" stroke="#e8b84a" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M-16 -40 L135 -84 L286 -40" fill="none" stroke="#e8b84a" strokeWidth="2.5" strokeLinecap="round" />
+        {/* curled ridge ends and the flaming pearl on top */}
+        {[[-16, -40, 1], [286, -40, -1]].map(([x, y, d], i) => <path key={i} d={`M${x} ${y} q${-10 * d} -3 ${-12 * d} -16 q${6 * d} 7 ${13 * d} 5 Z`} fill="#e8b84a" stroke="#8a6420" strokeWidth="1" />)}
+        <circle cx="135" cy="-92" r="12" fill="#ffb03a" opacity="0.3">{V(on, 'r', '9;15;9', '2s')}</circle>
+        <path d="M135 -106 q7 8 4 14 q-4 -3 -4 -1 q0 -2 -4 1 q-3 -6 4 -14 Z" fill="#ff7a2a">{V(on, 'opacity', '0.7;1;0.8;1;0.7', '0.9s')}</path>
+        <circle cx="135" cy="-90" r="5.5" fill="#ffe08a" stroke="#c99a3e" strokeWidth="1.2" />
+        {/* red lanterns hanging from the eave tips */}
+        {redLantern(on, -40, -18, 8, 0.85, '3s')}{redLantern(on, 310, -18, 8, 0.85, '3.4s')}
+        {/* a sill to stand on, a lucky coin and a plum branch in bloom */}
+        <rect x="-32" y="334" width="334" height="10" rx="2" fill="#5a0810" stroke="#e8b84a" strokeWidth="1.2" />
+        <g transform="translate(-14 330)"><g>{T(on, 'scale', '1 1;0.2 1;1 1', '3.6s')}<circle r="11" fill="#e8b84a" stroke="#8a6420" strokeWidth="1.5" /><circle r="7.5" fill="none" stroke="#8a6420" strokeWidth="1" /><rect x="-3" y="-3" width="6" height="6" fill="#5a0810" /></g></g>
+        <path d="M302 336 Q270 330 252 314 M276 330 q-6 -10 -2 -20 M262 322 q-12 -2 -20 4" fill="none" stroke="#4a2a14" strokeWidth="3" strokeLinecap="round" />
+        {blossom(252, 312, 4)}{blossom(274, 308, 3.4)}{blossom(240, 326, 3.6)}{blossom(290, 326, 3)}
+        {on && [0, 1, 2].map((i) => <path key={i} d="M0 0 q3 -3 6 0 q-3 3 -6 0" fill="#ffb3c6" opacity="0">{V(on, 'opacity', '0;1;1;0', `${3.4 + i * 0.5}s`, `${i * 1.2}s`)}{T(on, 'translate', `${256 - i * 8} 314;${210 - i * 20} 350`, `${3.4 + i * 0.5}s`, `${i * 1.2}s`)}</path>)}
+      </g>
+    );
+  }
+};
+
+/* ---------------------------------------------------------------- Ramadan Nights: crescent lantern gate */
+/** a fanous: a domed lantern with coloured glass, hanging on a chain from (x, y); about 74 tall at k = 1 */
+export const fanous = (on: boolean, x: number, y: number, len: number, k: number, dur: string) => (
+  <g transform={`translate(${x} ${y})`}><g>{T(on, 'rotate', '-6;6;-6', dur)}
+    <path d={`M0 0 V${len}`} stroke="#d9b25a" strokeWidth="1.4" strokeDasharray="3 2" />
+    <g transform={`translate(0 ${len}) scale(${k})`}>
+      <circle cy="38" r="30" fill="#ffd98a" opacity="0.2">{V(on, 'opacity', '0.12;0.3;0.12', '1.8s')}</circle>
+      <circle cy="2.5" r="2.8" fill="none" stroke="#d9b25a" strokeWidth="1.5" />
+      <path d="M0 5 V10" stroke="#d9b25a" strokeWidth="2" />
+      <path d="M-12 23 Q-12 10 0 10 Q12 10 12 23 Z" fill="#c99a3e" stroke="#8a6420" strokeWidth="1" />
+      <path d="M-6 21 Q-6 14 0 13" fill="none" stroke="#ffe9a8" strokeWidth="1.2" opacity="0.7" />
+      <rect x="-15" y="23" width="30" height="4" rx="1" fill="#d9b25a" />
+      <path d="M-13 27 H13 L11 52 H-11 Z" fill="#2a1a0a" />
+      <path d="M-11.5 29 H-4.5 L-5 50 H-9.6 Z" fill="#e0584a" />
+      <path d="M-3 29 H3 V50 H-3 Z" fill="#ffe08a" />
+      <path d="M4.5 29 H11.5 L9.6 50 H5 Z" fill="#3ab89a" />
+      <rect x="-11" y="29" width="22" height="21" fill="#fff4c4" opacity="0.2">{V(on, 'opacity', '0.08;0.4;0.15;0.32;0.08', '0.9s')}</rect>
+      <path d="M-12 52 H12 L0 68 Z" fill="#c99a3e" stroke="#8a6420" strokeWidth="1" />
+      <path d="M0 68 V73" stroke="#d9b25a" strokeWidth="1.5" /><circle cy="74.5" r="1.8" fill="#d9b25a" />
+    </g>
+  </g></g>
+);
+/** a crescent of radius r with its hollow facing right, centred on (x, y) */
+export const crescent = (x: number, y: number, r: number, fill: string) => <path d={`M${x + r * 0.5} ${y - r * 0.866} A${r} ${r} 0 1 0 ${x + r * 0.5} ${y + r * 0.866} A${r * 0.92} ${r * 0.92} 0 0 1 ${x + r * 0.5} ${y - r * 0.866} Z`} fill={fill} />;
+const star8 = (x: number, y: number, r: number, fill: string) => <g transform={`translate(${x} ${y})`}><rect x={-r} y={-r} width={2 * r} height={2 * r} fill={fill} /><rect x={-r} y={-r} width={2 * r} height={2 * r} fill={fill} transform="rotate(45)" /></g>;
+const ketupat = (on: boolean, x: number, y: number, k: number, dur: string) => (
+  <g transform={`translate(${x} ${y}) scale(${k})`}><g>{T(on, 'rotate', '-8 0 -14;8 0 -14;-8 0 -14', dur)}
+    <path d="M-2 -10 q-6 -8 -4 -16 M2 -10 q6 -8 4 -16" fill="none" stroke="#6a9a2a" strokeWidth="2" strokeLinecap="round" />
+    <path d="M0 -12 L12 0 L0 12 L-12 0 Z" fill="#a8cf5a" stroke="#4a7a1a" strokeWidth="1.4" />
+    <path d="M-6 -6 L6 6 M6 -6 L-6 6 M-3 -9 L9 3 M3 -9 L-9 3 M-9 -3 L3 9 M9 -3 L-3 9" stroke="#5a8a22" strokeWidth="1" />
+  </g></g>
+);
+const arch: { back: L; front: L } = {
+  back: (on) => (
+    <g>
+      {/* the green gate round the card, with a pointed arch over it */}
+      <path fillRule="evenodd" d="M-28 338 V-2 Q-28 -62 135 -106 Q298 -62 298 -2 V338 Z M0 0 H270 V320 H0 Z" fill="#0e3b33" stroke="#d9b25a" strokeWidth="2.5" />
+      {/* night sky inside the arch */}
+      <path d="M4 0 Q4 -46 135 -86 Q266 -46 266 0 Z" fill="#0a1d36" />
+      {[[52, -18, 1.6], [92, -48, 1.2], [182, -56, 1.5], [222, -24, 1.2], [158, -16, 1], [70, -6, 1], [204, -8, 1.3], [118, -70, 1]].map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill="#fff6dc">{V(on, 'opacity', '1;0.2;1', `${1.4 + (i % 4) * 0.4}s`, `${i * 0.3}s`)}</circle>)}
+    </g>
+  ),
+  front: (on) => (
+    <g>
+      {/* gold arch lines, a dotted inlay and a border round the card */}
+      <path d="M-21 338 V-2 Q-21 -57 135 -99 Q291 -57 291 -2 V338" fill="none" stroke="#d9b25a" strokeWidth="1.8" />
+      <path d="M-10 0 Q-10 -52 135 -94 Q280 -52 280 0" fill="none" stroke="#f4d68a" strokeWidth="2" strokeDasharray="1.5 6" strokeLinecap="round" />
+      <path d="M2 2 Q2 -46 135 -88 Q268 -46 268 2" fill="none" stroke="#d9b25a" strokeWidth="3.5" strokeLinejoin="round" />
+      <rect x="-2" y="-2" width="274" height="324" rx="3" fill="none" stroke="#d9b25a" strokeWidth="3" />
+      {[-12, 282].map((x) => Array.from({ length: 14 }, (_, i) => { const y = 14 + i * 23; return <path key={`${x}-${i}`} d={`M${x} ${y - 5} L${x + 4} ${y} L${x} ${y + 5} L${x - 4} ${y} Z`} fill="#d9b25a" opacity="0.8" />; }))}
+      {/* the star on the apex, turning slowly */}
+      <g transform="translate(135 -104)"><circle r="14" fill="#ffd98a" opacity="0.25">{V(on, 'r', '10;16;10', '3s')}</circle><g>{T(on, 'rotate', '0;90', '8s')}{star8(0, 0, 7, '#d9b25a')}</g><circle r="3" fill="#0e3b33" /></g>
+      {/* the crescent moon in the arch, glowing */}
+      <g><g>{T(on, 'translate', '0 0;0 -4;0 0', '4s')}
+        <circle cx="128" cy="-46" r="26" fill="#ffe9a8" opacity="0.18">{V(on, 'r', '22;30;22', '3.5s')}</circle>
+        {crescent(128, -46, 18, '#ffe9a8')}
+        <path d="M150 -58 l1.6 4 l4 1.6 l-4 1.6 l-1.6 4 l-1.6 -4 l-4 -1.6 l4 -1.6 Z" fill="#fff6dc">{V(on, 'opacity', '1;0.3;1', '1.6s')}</path>
+      </g></g>
+      {/* lanterns hanging from the shoulders of the arch */}
+      {fanous(on, -12, -18, 6, 0.95, '3.2s')}{fanous(on, 282, -18, 6, 0.95, '3.6s')}
+      {/* a step at the foot of the gate, with ketupat hung at the corners */}
+      <rect x="-34" y="336" width="338" height="10" rx="2" fill="#0a2a24" stroke="#d9b25a" strokeWidth="1.2" />
+      {star8(-21, 341, 3, '#d9b25a')}{star8(291, 341, 3, '#d9b25a')}
+      {ketupat(on, 6, 326, 0.9, '2.8s')}{ketupat(on, 264, 326, 0.9, '3.2s')}
+    </g>
+  )
+};
+
+const FRAMES: Record<FrameKind, { back: L; front: L }> = { ginger, board, phantom, moon, arcade, pavilion, arch };
 
 /** one layer of a frame, laid over a card whose box is `scale`× the 270×320 card */
 export function ClueFrameLayer({ kind, layer, still, scale = 1 }: { kind: FrameKind; layer: 'back' | 'front'; still?: boolean; scale?: number }) {
@@ -272,6 +412,41 @@ export function ClueFrameLayer({ kind, layer, still, scale = 1 }: { kind: FrameK
 
 type S = (w: number, h: number, on: boolean) => ReactNode;
 const SEAT: Record<FrameKind, { back: S; front: S }> = {
+  pavilion: {
+    back: (w, h) => <path fillRule="evenodd" d={`M-9 -4 H${w + 9} V${h + 8} H-9 Z M0 0 H${w} V${h} H0 Z`} fill="#a3121f" stroke="#5a0810" strokeWidth="2" />,
+    front: (w, h, on) => (
+      <g>
+        <rect x="-2" y="-2" width={w + 4} height={h + 4} rx="4" fill="none" stroke="#e8b84a" strokeWidth="2" />
+        {skyLantern(on, w * 0.25, -30, 0.6, 26, '6s', '0s')}{skyLantern(on, w * 0.75, -34, 0.5, 22, '7s', '3s')}
+        <path d={`M-20 -2 Q-10 -3 -6 -12 L${w * 0.18} -24 H${w * 0.82} L${w + 6} -12 Q${w + 10} -3 ${w + 20} -2 Q${w + 12} -18 ${w * 0.82} -31 H${w * 0.18} Q-12 -18 -20 -2 Z`} fill="#1f5c4c" stroke="#0e2e26" strokeWidth="1.5" strokeLinejoin="round" />
+        {Array.from({ length: Math.max(5, Math.round(w / 14)) }, (_, i) => { const n = Math.max(5, Math.round(w / 14)), x = w * 0.18 + (w * 0.64 * (i + 0.5)) / n; return <path key={i} d={`M${x} -25 V-30`} stroke="#164638" strokeWidth="1.2" />; })}
+        <path d={`M-20 -2 Q-10 -3 -6 -12 L${w * 0.18} -24 H${w * 0.82} L${w + 6} -12 Q${w + 10} -3 ${w + 20} -2`} fill="none" stroke="#e8b84a" strokeWidth="2" strokeLinecap="round" />
+        <path d={`M${w * 0.18} -31 H${w * 0.82}`} stroke="#e8b84a" strokeWidth="2" strokeLinecap="round" />
+        <circle cx={w / 2} cy="-36" r="7" fill="#ffb03a" opacity="0.3">{V(on, 'r', '5;9;5', '2s')}</circle>
+        <circle cx={w / 2} cy="-35" r="3.5" fill="#ffe08a" stroke="#c99a3e" strokeWidth="1" />
+        {redLantern(on, -13, -3, 4, 0.48, '3s')}{redLantern(on, w + 13, -3, 4, 0.48, '3.4s')}
+        {blossom(w - 6, h + 4, 2.6)}{blossom(w - 18, h + 6, 2.2)}
+      </g>
+    )
+  },
+  arch: {
+    back: (w, h, on) => (
+      <g>
+        <path fillRule="evenodd" d={`M-9 ${h + 7} V0 Q-9 -26 ${w / 2} -42 Q${w + 9} -26 ${w + 9} 0 V${h + 7} Z M0 0 H${w} V${h} H0 Z`} fill="#0e3b33" stroke="#d9b25a" strokeWidth="1.5" />
+        <path d={`M2 0 Q2 -19 ${w / 2} -33 Q${w - 2} -19 ${w - 2} 0 Z`} fill="#0a1d36" />
+        {[[0.22, -8], [0.36, -20], [0.7, -22], [0.82, -8], [0.6, -6]].map(([f, y], i) => <circle key={i} cx={w * f} cy={y} r="1.1" fill="#fff6dc">{V(on, 'opacity', '1;0.2;1', `${1.4 + (i % 3) * 0.4}s`, `${i * 0.3}s`)}</circle>)}
+      </g>
+    ),
+    front: (w, h, on) => (
+      <g>
+        <path d={`M1 1 Q1 -18 ${w / 2} -32 Q${w - 1} -18 ${w - 1} 1`} fill="none" stroke="#d9b25a" strokeWidth="2.2" />
+        <rect x="-2" y="-2" width={w + 4} height={h + 4} rx="3" fill="none" stroke="#d9b25a" strokeWidth="2" />
+        <g transform={`translate(${w / 2} -44)`}><g>{T(on, 'rotate', '0;90', '8s')}{star8(0, 0, 4, '#d9b25a')}</g></g>
+        <g><g>{T(on, 'translate', '0 0;0 -2;0 0', '4s')}<circle cx={w / 2 - 2} cy="-16" r="11" fill="#ffe9a8" opacity="0.2" />{crescent(w / 2 - 2, -16, 7.5, '#ffe9a8')}</g></g>
+        {fanous(on, -6, -4, 3, 0.42, '3.2s')}{fanous(on, w + 6, -4, 3, 0.42, '3.6s')}
+      </g>
+    )
+  },
   moon: {
     back: (w, _h, on) => (
       <g>
@@ -385,7 +560,7 @@ const SEAT: Record<FrameKind, { back: S; front: S }> = {
   }
 };
 /** how far a seat's dressing reaches past the card, so the grid can leave room */
-export const SEAT_PAD: Record<FrameKind, { t: number; p: number; b: number }> = { ginger: { t: 50, p: 20, b: 16 }, board: { t: 36, p: 36, b: 26 }, phantom: { t: 42, p: 26, b: 24 }, moon: { t: 70, p: 34, b: 22 }, arcade: { t: 40, p: 22, b: 34 } };
+export const SEAT_PAD: Record<FrameKind, { t: number; p: number; b: number }> = { ginger: { t: 50, p: 20, b: 16 }, board: { t: 36, p: 36, b: 26 }, phantom: { t: 42, p: 26, b: 24 }, moon: { t: 70, p: 34, b: 22 }, arcade: { t: 40, p: 22, b: 34 }, pavilion: { t: 46, p: 28, b: 14 }, arch: { t: 50, p: 20, b: 12 } };
 
 export function SeatFrameLayer({ kind, layer, w, h }: { kind: FrameKind; layer: 'back' | 'front'; w: number; h: number }) {
   const calm = useCalm();

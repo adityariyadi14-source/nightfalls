@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { ClueSkin, FrameDef } from '../lib/cosmetics';
 import { useCalm } from '../lib/motion';
-import { CARD, ClueFrameLayer, PAD } from './ClueFrames';
+import { CARD, ClueFrameLayer, PAD, crescent, fanous, redLantern } from './ClueFrames';
 
 /* Profiler clue card skins. Each skin has its own emblem, drawn in a 100×100 box and animated: on the clue card it sits
  * small in the bottom-left corner, clear of the text; on the sealed back and in the closet it is the centrepiece.
@@ -56,6 +56,17 @@ const EMBLEM: Record<string, E> = {
     {[[30, 60], [62, 60]].map(([x, y], i) => <g key={x}><rect x={x} y={y} width="10" height="10" fill="#ffcf6a"><A on={on} attributeName="opacity" values="0.75;1;0.8;1" dur={`${1 + i * 0.3}s`} /></rect><path d={`M${x + 5} ${y} V${y + 10} M${x} ${y + 5} H${x + 10}`} stroke="#d0142c" strokeWidth="1.5" /></g>)}
     {[[28, 84, '#d0142c'], [40, 84, '#1f9a4a'], [60, 84, '#f2c14e'], [72, 84, '#d0142c']].map(([x, y, c]) => <circle key={String(x)} cx={x as number} cy={y as number} r="3" fill={c as string} />)}
     <path d="M24 88 H76" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+  </g>,
+  // ---------------------------------------------------------------- Lantern Night: a red lantern with sky lanterns rising behind it
+  pavilion: (s, on) => <g>
+    {[[18, 0, 0.9], [84, 1.6, 0.7], [30, 3, 0.6]].map(([x, b, k], i) => <g key={i} transform={`translate(${x} 78) scale(${k})`}><g opacity={on ? 0 : 0.7}><A on={on} attributeName="opacity" values="0;1;1;0" dur="4.5s" begin={`${b}s`} /><A on={on} attributeName="transform" type="translate" values="0 0;6 -80" dur="4.5s" begin={`${b}s`} /><circle r="11" fill="#ffb84a" opacity="0.25" /><path d="M-6 -8 H6 L8 8 H-8 Z" fill="#ffb84a" /><path d="M-8 8 H8" stroke="#a8601a" strokeWidth="1.4" /></g></g>)}
+    {redLantern(on, 50, 0, 8, 1.15, '2.8s')}
+  </g>,
+  // ---------------------------------------------------------------- Ramadan Nights: a fanous under the crescent
+  arch: (s, on) => <g>
+    <g><A on={on} attributeName="transform" type="translate" values="0 0;0 -3;0 0" dur="4s" /><circle cx="26" cy="24" r="18" fill="#ffe9a8" opacity="0.2" />{crescent(26, 24, 13, '#e8c86a')}</g>
+    {[[12, 58], [88, 20], [86, 70], [44, 8]].map(([x, y], i) => <path key={i} d={`M${x} ${y - 4} l1.2 2.8 l2.8 1.2 l-2.8 1.2 l-1.2 2.8 l-1.2 -2.8 l-2.8 -1.2 l2.8 -1.2 Z`} fill={s.accent}><A on={on} attributeName="opacity" values="1;0.25;1" dur={`${1.4 + i * 0.3}s`} /></path>)}
+    {fanous(on, 62, 0, 6, 1.12, '3s')}
   </g>
 };
 
