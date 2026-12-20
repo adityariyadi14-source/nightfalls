@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Avatar } from '../components/Avatar';
 import { GamePickerRow } from '../components/GamePicker';
 import { IOS, IosButton } from '../components/ios';
@@ -12,7 +12,7 @@ import { CLUES } from '../../profiler/engine';
 import { SeatFrameLayer, type FrameKind } from './ClueFrames';
 import { PF_MAX_PLAYERS, PF_MIN_PLAYERS, PF_SECONDS } from '../../profiler/multi';
 import type { PfPlayerView, PfView } from '../../profiler/multi';
-import { AMBER, BAD, CardBack, ClueFace, INK, OK, PAPER, Ring, WOOD, clueText } from './Profiler';
+import { AMBER, BAD, CardBack, ClueFace, CluePeek, INK, OK, PAPER, Ring, WOOD, clueText } from './Profiler';
 
 /* Profiler with friends: the same case for everyone, suspects named in private, the next clue opening when everyone
  * fits (or the clock runs out), and the files opened for all at the end. */
@@ -152,6 +152,7 @@ function Clock({ until, seconds, offset }: { until: number; seconds: number; off
 function PfPlay({ view, me, offset }: { view: PfView; me: string; offset: number }) {
   const mine = view.players.find((p) => p.id === me);
   const [typed, setTyped] = useState('');
+  const [peek, setPeek] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const suspect = mine?.chain?.[mine.chain.length - 1];
@@ -184,7 +185,7 @@ function PfPlay({ view, me, offset }: { view: PfView; me: string; offset: number
                     {fits ? t('Fits') : t('No fit')}
                   </motion.div>
                 )}
-                <div className="mt-2 text-[13px]" style={{ color: 'rgba(42,33,22,0.7)' }}>
+                <div className="mt-2 text-[13px]" style={{ color: 'currentColor', opacity: 0.72 }}>
                   {!shown ? t('Name something that fits this clue.') : fits ? t('Waiting for the others…') : miss ? t('It breaks clue {n}. Name another suspect.', { n: miss.broke }) : t('It no longer fits. Name a new suspect.')}
                 </div>
               </>
@@ -198,7 +199,12 @@ function PfPlay({ view, me, offset }: { view: PfView; me: string; offset: number
             className="min-w-0 flex-1 rounded-[12px] px-4 text-[17px] outline-none" style={{ background: 'rgba(20,10,4,0.5)', boxShadow: '0 0 0 1px rgba(255,241,204,0.25) inset', color: IOS.label, height: 50 }} />
           <IosButton id="pf-name" submit tint={AMBER} ink={INK} className="!w-auto px-5" disabled={!typed.trim()}>{t('Accuse')}</IosButton>
         </form>
+        {/* every opened clue can be read again from its number */}
+        <div className="mt-3 flex items-center justify-center gap-1.5">
+          {Array.from({ length: CLUES }, (_, i) => <button type="button" key={i} id={`pf-peek-${i + 1}`} disabled={i > view.step} onClick={() => setPeek(i)} aria-label={t('See clue {n}', { n: i + 1 })} className="flex h-7 min-w-[44px] items-center justify-center rounded-full px-2 font-mono text-[12px] font-bold" style={{ background: i > view.step ? 'rgba(0,0,0,0.25)' : i === view.step ? 'rgba(232,180,90,0.85)' : 'rgba(242,232,210,0.18)', color: i === view.step ? INK : '#fff8e6', boxShadow: i <= view.step ? '0 0 0 1px rgba(255,248,230,0.35) inset' : undefined }}>#{i + 1}</button>)}
+        </div>
         <p className="mt-2 text-center text-[12px]" style={{ color: 'rgba(255,241,204,0.6)' }}>{t('The next clue opens when everyone fits, or when time runs out.')}</p>
+        <AnimatePresence>{peek !== null && <CluePeek n={peek + 1} text={clueText(view.clues[peek], view.cat)} onClose={() => setPeek(null)} />}</AnimatePresence>
       </motion.div>
     </>
   );
