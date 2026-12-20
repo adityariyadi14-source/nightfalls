@@ -921,3 +921,14 @@ html.calm .sov-text, html.calm .sov-spin, html.calm .sov-spin-fast, html.calm .s
 .xg-sleigh { animation: xg-sleigh 21s ease-in-out infinite; will-change: transform; }
 @keyframes xg-sleigh { 0% { transform: translate(-30vw, 0); } 11% { transform: translate(18vw, -24px); } 22% { transform: translate(66vw, 6px); } 33.3%, 100% { transform: translate(115vw, -10px); } }
 html.calm .xg-swing, html.calm .xg-aurora, html.calm .xg-spark, html.calm .xg-sleigh { animation: none; }
+
+/* Mafia lobby: a private room at the club. Black velvet panels trimmed in gold, a red wax seal for the main button. */
+.mf-lobby .glass { background: radial-gradient(90% 60% at 50% 0%, rgb(212 175 55 / 0.07), transparent 70%), linear-gradient(180deg, rgb(26 10 14 / 0.94), rgb(10 5 7 / 0.96)); border: 1px solid rgb(212 175 55 / 0.45); box-shadow: 0 0 0 4px rgb(10 5 7 / 0.9), 0 0 0 5px rgb(212 175 55 / 0.22), 0 22px 40px -18px rgb(0 0 0 / 0.9); border-radius: 8px; }
+.mf-lobby .glass::before { content: none; }
+.mf-lobby .glass header { border-color: rgb(212 175 55 / 0.25); }
+.mf-lobby .label { color: #d4af37; letter-spacing: 0.24em; }
+.mf-lobby .label::before { content: '♦ '; color: #b0182a; }
+.mf-lobby .chip { border-color: rgb(212 175 55 / 0.35); color: #f6e7c1; background: rgb(212 175 55 / 0.06); }
+.mf-lobby .btn-primary { background: radial-gradient(120% 140% at 30% 20%, #e0303c, #8a0a18 70%); color: #ffe9d6; border-radius: 999px; box-shadow: 0 5px 0 #4a0408, 0 12px 22px -10px rgb(208 31 50 / 0.7); }
+.mf-lobby .btn-primary:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #4a0408; }
+.mf-lobby .btn-ghost { border-radius: 999px; border-color: rgb(212 175 55 / 0.55); color: #f6e7c1; }

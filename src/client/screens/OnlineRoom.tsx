@@ -37,6 +37,7 @@ import { SketchGame, SkScene, SkSettingsForm } from '../sketch/Sketch';
 import { DeepCoverRoom } from '../deepcover/DeepCoverRoom';
 import { ProfilerRoom } from '../profiler/ProfilerRoom';
 import { MafiaSeats, UcSeats } from '../components/LobbySeats';
+import { CodeCard } from '../components/LobbyCode';
 import type { SkActions } from '../sketch/Sketch';
 import { validateSk, SK_MIN_PLAYERS } from '../../sketch/engine';
 
@@ -159,14 +160,14 @@ function Lobby() {
   const copy = async (text: string, what: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      toast(`${what} copied`, 'success');
+      toast(t('{what} copied', { what }), 'success');
     } catch {
       toast(text, 'info', 6000);
     }
   };
 
   return (
-    <div className={uc ? 'uc' : ''}>
+    <div className={uc ? 'uc' : room.gameType === 'mafia' ? 'mf-lobby' : ''}>
     <BoardWrap on={uc} cc={cc} sk={sk}>
     <Page wide>
       <InviteSheet open={inviting} onClose={() => setInviting(false)} roomCode={room.code} />
@@ -174,13 +175,6 @@ function Lobby() {
       <TopBar
         title={<span>{t("Lobby")} <span className="text-muted">·</span> <span className="font-mono tracking-[0.3em] text-accent">{room.code}</span></span>}
         onBack={() => setConfirmLeave(true)}
-        right={
-          <div className="flex gap-2">
-            <Button size="sm" variant="ghost" onClick={() => copy(room.code, 'Room code')}>{t("Copy code")}</Button>
-            <Button size="sm" variant="ghost" onClick={() => copy(inviteLink, 'Invite link')}>{t("Copy link")}</Button>
-            <span data-invite-friends className="inline-flex"><Button size="sm" onClick={() => setInviting(true)}>👥 {t('Invite friends')}</Button></span>
-          </div>
-        }
       />
       {P2P_MODE && (
         <div className={`mb-4 flex items-start gap-3 border p-3 text-[12px] leading-relaxed ${hostingRoom() ? 'border-amber-400/60 bg-amber-400/5 text-amber-100' : 'border-accent2/50 bg-accent2/5 text-fg/85'}`}>
@@ -194,18 +188,7 @@ function Lobby() {
           </span>
         </div>
       )}
-      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {(['mafia', 'undercover', 'coldcase', 'sketch', 'deepcover'] as const).map((g) => {
-          const on = room.gameType === g;
-          return (
-            <button key={g} type="button" disabled={!isHost} onClick={() => send({ t: 'setGameType', gameType: g })} className={`p-3 text-left transition ${uc ? `paper ${on ? '!bg-[#e4472f] !text-[#fff6e8]' : ''}` : `border-2 ${on ? 'border-accent bg-accent/10' : 'border-line/60 bg-ink/40'}`} ${isHost ? '' : 'cursor-default'}`}>
-              <div className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-wider"><Icon name={g === 'mafia' ? 'mafia' : g === 'coldcase' ? 'key' : g === 'sketch' ? 'photo' : 'eye'} size={15} /> {g === 'coldcase' ? 'Cold Case' : g === 'sketch' ? 'Sketch Artist' : g === 'deepcover' ? 'Deep Cover' : t(g === 'mafia' ? 'Mafia' : 'Undercover')}{on && <Icon name="check" size={13} className="ml-auto text-accent" />}</div>
-              <div className={`mt-0.5 text-[11px] leading-snug ${uc && on ? 'text-[#fff6e8]/85' : 'text-muted'}`}>{t(g === 'mafia' ? 'Secret roles, nights and votes. 4+ players.' : g === 'coldcase' ? 'Ask anything, they answer yes or no. 2+ players.' : g === 'sketch' ? 'One draws, the rest race to guess. 2+ players.' : g === 'deepcover' ? 'Rare answers fly highest. 2–6 players.' : 'Secret words: find who has a different one. 3+ players.')}</div>
-            </button>
-          );
-        })}
-      </div>
-      {!isHost && <p className="-mt-2 mb-3 text-[11px] text-muted">{t('The host chooses the game.')}</p>}
+      <CodeCard kind={uc ? 'uc' : cc ? 'cc' : sk ? 'sk' : 'mafia'} code={room.code} onCopyCode={() => copy(room.code, t('Room code'))} onCopyLink={() => copy(inviteLink, t('Invite link'))} onInvite={() => setInviting(true)} />
       <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
         <div className="space-y-4">
           <Panel
@@ -373,3 +356,4 @@ function GuestTutorial({ settings }: { settings: GameSettings }) {
   const [skipped, setSkipped] = useState(false);
   return skipped ? <TutorialWait skipped /> : <TutorialVideo guest settings={settings} onDone={() => setSkipped(true)} />;
 }
+

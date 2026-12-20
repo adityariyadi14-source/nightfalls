@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Avatar } from '../components/Avatar';
 import { GamePickerRow } from '../components/GamePicker';
+import { InviteSheet } from '../screens/Friends';
+import { useFriends } from '../lib/friends';
 import { IOS, IosButton } from '../components/ios';
 import { navigate } from '../lib/router';
 import { t } from '../lib/i18n';
@@ -63,6 +65,8 @@ function PfLobby() {
   const link = `${location.origin}${location.pathname}#join-${room.code}`;
   const copy = async () => { try { await navigator.clipboard.writeText(link); toast(t('Invite link copied'), 'success'); } catch { toast(link, 'info', 6000); } };
   const mode = s.mode ?? 'classic';
+  const [inviting, setInviting] = useState(false);
+  useFriends();
   const canStart = isHost && connected >= (mode === 'witness' ? PF_WITNESS_MIN : PF_MIN_PLAYERS) && connected <= PF_MAX_PLAYERS;
   return (
     <div className="flex-1 overflow-y-auto px-4 pb-16">
@@ -72,7 +76,11 @@ function PfLobby() {
             className="rounded-[4px] px-8 pb-4 pt-3 text-center" style={{ background: `linear-gradient(180deg, ${PAPER}, #e2d3b0)`, color: INK, boxShadow: '0 16px 30px -12px rgba(0,0,0,0.85)' }}>
             <div className="font-mono text-[11px] font-bold uppercase tracking-[0.2em]" style={{ color: '#8a2a1a' }}>{t('Room code')}</div>
             <div data-room-code className="font-mono text-[42px] font-black leading-none tracking-[0.18em]">{room.code}</div>
-            <button type="button" onClick={copy} className="mt-2 text-[13px] font-semibold underline decoration-dotted underline-offset-4" style={{ color: '#5a3a10' }}>{t('Copy invite link')}</button>
+            <div className="mt-2 flex items-center justify-center gap-3">
+              <button type="button" onClick={copy} className="text-[13px] font-semibold underline decoration-dotted underline-offset-4" style={{ color: '#5a3a10' }}>🔗 {t('Copy invite link')}</button>
+              <span data-invite-friends className="inline-flex"><button type="button" onClick={() => setInviting(true)} className="rounded-full px-2.5 py-1 text-[13px] font-semibold" style={{ background: '#5a3a10', color: PAPER }}>👥 {t('Invite friends')}</button></span>
+            </div>
+            <InviteSheet open={inviting} onClose={() => setInviting(false)} roomCode={room.code} />
           </motion.div>
           <div className="absolute right-0 top-0"><GamePickerRow tint={AMBER} square /></div>
         </div>
