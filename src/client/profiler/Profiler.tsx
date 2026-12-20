@@ -6,6 +6,7 @@ import { t } from '../lib/i18n';
 import { toast } from '../lib/toast';
 import { navigate } from '../lib/router';
 import { giveFates, itemById, type ClueSkin } from '../lib/cosmetics';
+import { ClueFrameLayer, PAD } from './ClueFrames';
 import { ClueEmblem } from './ClueSkins';
 import { getPrefs, setPrefs, usePrefs } from '../lib/prefs';
 import { ROOMS_AVAILABLE } from '../lib/env';
@@ -385,16 +386,18 @@ export function Ring({ step, onReady, children }: { step: number; onReady: () =>
   }, [near, !!size]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (step) setTurns((n) => n + 1); }, [step]);
   const W = size?.w ?? 360, H = size?.h ?? 420;
+  // a frame skin spills past the card's edges, so fit the card with room for it and nudge it down by the roof
+  const fk = useClueSkin()?.frame, fp = fk ? PAD[fk] : { t: 0, p: 0, b: 0 };
   const far = Math.min(W, H) / (2 * REACH);
-  const zi = Math.min(1, (H - 24) / CH, (W - 24) / CW);
-  const at = (z: number, centred: boolean) => ({ scale: z, y: H / 2 + (centred ? 0 : R * z) });
+  const zi = Math.min(1, (H - 24) / (CH + fp.t + fp.b), (W - 24) / (CW + 2 * fp.p));
+  const at = (z: number, centred: boolean) => ({ scale: z, y: H / 2 + (centred ? 0 : (R + (fp.t - fp.b) / 2) * z) });
   const breathe = !!turns && near && !calm;
   return (
     <div ref={box} className="relative min-h-0 flex-1 overflow-hidden">
       {size && (
         <motion.div className="absolute left-1/2 top-0" style={{ transformOrigin: '0 0' }} key={turns}
           initial={calm || turns ? false : { scale: Math.max(1.3, far * 3.2), y: H / 2 }}
-          animate={breathe ? { scale: [zi, zi * 0.72, zi], y: [at(zi, false).y, H / 2 + R * zi * 0.72, at(zi, false).y] } : near ? at(zi, false) : at(far, true)}
+          animate={breathe ? { scale: [zi, zi * 0.72, zi], y: [at(zi, false).y, H / 2 + (R + (fp.t - fp.b) / 2) * zi * 0.72, at(zi, false).y] } : near ? at(zi, false) : at(far, true)}
           transition={breathe ? { duration: 1, times: [0, 0.45, 1], ease: [0.45, 0, 0.2, 1] } : near ? { type: 'spring', stiffness: 55, damping: 15 } : { duration: 1.9, ease: [0.16, 1, 0.3, 1] }}>
           <motion.div style={{ transformOrigin: '0 0' }} initial={calm ? false : { rotate: turns ? -(step - 1) * STEP : 240 }} animate={{ rotate: -step * STEP }}
             transition={turns ? { type: 'spring', stiffness: 55, damping: 12, mass: 0.9 } : { duration: 1.9, ease: [0.16, 1, 0.3, 1] }}>
@@ -433,14 +436,17 @@ export function useClueSkin(): ClueSkin | undefined { const prefs = usePrefs(); 
 export function ClueFace({ n, text, live, children }: { n: number; text: string; live: boolean; children: ReactNode }) {
   const sk = useClueSkin();
   const head = sk?.accent ?? '#8a2a1a';
+  const fk = sk?.frame;
   return (
-    <div className="relative flex h-full w-full flex-col rounded-[6px] px-5 pb-5 pt-6" style={{ background: sk?.paper ?? `linear-gradient(180deg, ${PAPER}, #e6d9bb)`, color: sk?.ink ?? INK, boxShadow: live ? '0 22px 44px -12px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.5) inset' : '0 12px 26px -10px rgba(0,0,0,0.8)', filter: live ? undefined : 'brightness(0.8)' }}>
-      <MoonPin />
-      {/* the skin's emblem, stuck over the top-right corner like a sticker */}
-      {sk && <div className="pointer-events-none absolute -right-4 -top-5"><ClueEmblem s={sk} size={56} still={!live} /></div>}
+    <div className="relative h-full w-full" style={{ filter: fk && !live ? 'brightness(0.8)' : undefined }}>
+    {fk && <ClueFrameLayer kind={fk} layer="back" still={!live} />}
+    <div className="relative z-[1] flex h-full w-full flex-col rounded-[6px] px-5 pb-5 pt-6" style={{ background: sk?.paper ?? `linear-gradient(180deg, ${PAPER}, #e6d9bb)`, color: sk?.ink ?? INK, boxShadow: live ? '0 22px 44px -12px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.5) inset' : '0 12px 26px -10px rgba(0,0,0,0.8)', filter: live || fk ? undefined : 'brightness(0.8)' }}>
+      {!fk && <MoonPin />}
+      {/* the skin's emblem, stuck over the top-right corner like a sticker (a frame skin is its own decoration) */}
+      {sk && !fk && <div className="pointer-events-none absolute -right-4 -top-5"><ClueEmblem s={sk} size={56} still={!live} /></div>}
       <div className="flex items-center justify-between border-b pb-2 font-mono text-[12px] font-bold uppercase tracking-[0.14em]" style={{ borderColor: 'currentColor', borderBottomColor: 'rgba(127,110,90,0.35)', color: head }}>
         <span>{t('Clue {n} of {m}', { n, m: CLUES })}</span>
-        <span className="flex gap-1" style={{ marginRight: sk ? 34 : 0 }}>{Array.from({ length: CLUES }, (_, i) => <span key={i} className="h-2 w-2 rounded-full" style={{ background: i < n ? head : 'rgba(127,110,90,0.3)' }} />)}</span>
+        <span className="flex gap-1" style={{ marginRight: sk && !fk ? 34 : 0 }}>{Array.from({ length: CLUES }, (_, i) => <span key={i} className="h-2 w-2 rounded-full" style={{ background: i < n ? head : 'rgba(127,110,90,0.3)' }} />)}</span>
       </div>
       <p className="mt-3 text-[19px] font-semibold leading-snug" style={{ fontFamily: 'ui-serif, Georgia, serif' }}>{text}</p>
       <div className="mt-auto border-t border-dashed pt-3 text-center" style={{ borderColor: 'rgba(127,110,90,0.4)' }}>
@@ -448,18 +454,25 @@ export function ClueFace({ n, text, live, children }: { n: number; text: string;
         {children}
       </div>
     </div>
+    {fk && <ClueFrameLayer kind={fk} layer="front" still={!live} />}
+    </div>
   );
 }
 
 export function CardBack({ n }: { n: number }) {
   const sk = useClueSkin();
+  const fk = sk?.frame;
   return (
-    <div className="relative flex h-full w-full flex-col items-center justify-center rounded-[6px]" style={{ background: sk?.back ?? 'linear-gradient(160deg, #c99a4a, #7a5220)', boxShadow: '0 12px 26px -10px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,240,200,0.35) inset' }}>
-      <MoonPin />
+    <div className="relative h-full w-full">
+    {fk && <ClueFrameLayer kind={fk} layer="back" still />}
+    <div className="relative z-[1] flex h-full w-full flex-col items-center justify-center rounded-[6px]" style={{ background: sk?.back ?? 'linear-gradient(160deg, #c99a4a, #7a5220)', boxShadow: '0 12px 26px -10px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,240,200,0.35) inset' }}>
+      {!fk && <MoonPin />}
       <div className="absolute inset-3 rounded-[4px]" style={{ boxShadow: '0 0 0 1.5px rgba(255,240,200,0.35) inset' }} />
       {sk ? <ClueEmblem s={sk} size={110} still /> : <svg viewBox="0 0 60 60" width="70" height="70" aria-hidden><circle cx="30" cy="30" r="26" fill="none" stroke="#fff1cc" strokeWidth="2" strokeDasharray="3 4" opacity="0.7" /><path d="M36 14 A17 17 0 1 0 36 46 A13 13 0 1 1 36 14 Z" fill="#fff1cc" opacity="0.85" /></svg>}
       <div className="mt-3 font-mono text-[14px] font-black uppercase tracking-[0.24em]" style={{ color: '#fff1cc' }}>{t('Clue {n} of {m}', { n, m: CLUES })}</div>
       <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.3em]" style={{ color: 'rgba(255,241,204,0.6)' }}>{t('Sealed')}</div>
+    </div>
+    {fk && <ClueFrameLayer kind={fk} layer="front" still />}
     </div>
   );
 }

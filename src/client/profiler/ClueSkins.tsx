@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { ClueSkin, FrameDef } from '../lib/cosmetics';
 import { useCalm } from '../lib/motion';
+import { CARD, ClueFrameLayer, PAD } from './ClueFrames';
 
 /* Profiler clue card skins. Each skin has its own emblem, drawn in a 100×100 box and animated: on the clue card it sits
  * small in the bottom-left corner, clear of the text; on the sealed back and in the closet it is the centrepiece.
@@ -66,6 +67,23 @@ export function ClueEmblem({ s, size, still }: { s: ClueSkin; size: number; stil
 /** a small clue card for the closet and the wish screen: the paper with its header and the emblem */
 export function MiniClue({ def, size }: { def: FrameDef; size: number }) {
   const s = def.clue!;
+  if (s.frame) {
+    // the whole framed card, shrunk to fit the tile
+    const p = PAD[s.frame], k = Math.min(size * 0.98 / (CARD.h + p.t + p.b), size * 0.98 / (CARD.w + 2 * p.p));
+    const w = CARD.w * k, h = CARD.h * k;
+    return (
+      <div data-skin={size} className="relative" style={{ width: (CARD.w + 2 * p.p) * k, height: (CARD.h + p.t + p.b) * k }}>
+        <div className="absolute" style={{ left: p.p * k, top: p.t * k, width: w, height: h }}>
+          <ClueFrameLayer kind={s.frame} layer="back" scale={k} />
+          <div className="relative z-[1] flex h-full w-full items-center justify-center rounded-[3px]" style={{ background: s.paper }}>
+            <div className="absolute inset-x-[10%] top-[7%] h-[2px] rounded-full" style={{ background: s.accent, opacity: 0.85 }} />
+            <ClueEmblem s={s} size={Math.round(w * 0.7)} />
+          </div>
+          <ClueFrameLayer kind={s.frame} layer="front" scale={k} />
+        </div>
+      </div>
+    );
+  }
   const w = Math.round(size * 0.78), h = Math.round(size * 0.92);
   return (
     <div data-skin={size} className="relative flex flex-col items-center justify-center overflow-hidden rounded-[4px]" style={{ width: w, height: h, background: s.paper, color: s.ink, transform: 'rotate(-3deg)', boxShadow: '0 6px 14px -6px rgba(0,0,0,0.7)' }}>
