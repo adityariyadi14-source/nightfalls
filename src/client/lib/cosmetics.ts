@@ -288,6 +288,12 @@ export const WISH_GAMES: { id: WishGame; name: string; icon: string; banners: Ba
   { id: 'dc', name: 'Deep Cover', icon: '🦋', banners: ['luna', 'ocean', 'bloodmoon', 'sky', 'dandelion', 'dream', 'vigil', 'lantern', 'ramadan', 'xmas'] }
 ];
 export const bannerOpen = (b: Banner, now = Date.now()) => (!b.startsAt || now >= b.startsAt) && (!b.endsAt || now < b.endsAt);
+/** The banners a WISH tab shows right now. When five or more profile-frame banners are open at once, the Standard
+ *  banner steps aside so the list stays short. */
+export function wishBanners(game: WishGame, now = Date.now()): BannerId[] {
+  const open = WISH_GAMES.find((g) => g.id === game)!.banners.filter((id) => bannerOpen(BANNERS.find((b) => b.id === id)!, now));
+  return game === 'profile' && open.length >= 5 ? open.filter((id) => id !== 'standard') : open;
+}
 /** On a 2-week banner the Mythical is one of its three at random; elsewhere the player may pick theirs. */
 export const canPick = (b: Banner) => b.track !== 'fortnight';
 /** When a skin comes out: the first opening of a scheduled banner that shows it. A skin that no scheduled banner shows

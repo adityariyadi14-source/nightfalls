@@ -17,7 +17,7 @@ import { sfx } from '../lib/audio';
 import { t } from '../lib/i18n';
 import { toast } from '../lib/toast';
 import {
-  BANNERS, WISH_GAMES, colourways, toneBase, isEventTier, bannerOpen, canPick, bannerExtras, pityRule, wishHistory, WISH_LOG_MAX, buyFates, fateFor, fateName, fatesOf, MAX_CONS, STD_FATE_NAME, claimDaily, MYTHIC_GRADIENT, RARITY_GRADIENT, MYTHIC_PITY, MYTHIC_SOFT, RARITY_ORDER, equip, exchangeShards, FATE_NAME, FATE_PRICE, FIRST_TEN_PRICE, FRAMES, frameById, itemById, slotOf, SLOTS, wornIn, MAX_LEVEL, pull, PITY,
+  BANNERS, WISH_GAMES, colourways, toneBase, isEventTier, bannerOpen, wishBanners, canPick, bannerExtras, pityRule, wishHistory, WISH_LOG_MAX, buyFates, fateFor, fateName, fatesOf, MAX_CONS, STD_FATE_NAME, claimDaily, MYTHIC_GRADIENT, RARITY_GRADIENT, MYTHIC_PITY, MYTHIC_SOFT, RARITY_ORDER, equip, exchangeShards, FATE_NAME, FATE_PRICE, FIRST_TEN_PRICE, FRAMES, frameById, itemById, slotOf, SLOTS, wornIn, MAX_LEVEL, pull, PITY,
   RARITY, SHARDS_PER_FATE, TEN_FATE_PRICE, upgradeCost, upgradeFrame, wallet, constellate, consOf,
   bannerMythicals,
   setMythicTarget,
@@ -1557,7 +1557,8 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
   const [game, setGame] = useState<WishGame>('profile');
   const [bannerId, setBannerId] = useState<BannerId>(() => wishStart() ?? (bannerOpen(BANNERS.find((x) => x.id === 'aurora')!) ? 'aurora' : bannerOpen(BANNERS.find((x) => x.id === 'charm')!) ? 'charm' : 'standard'));
   useEffect(() => { const id = setTimeout(clearWishStart, 500); return () => clearTimeout(id); }, []);
-  const pickGame = (g: WishGame) => { setGame(g); const first = WISH_GAMES.find((x) => x.id === g)!.banners.find((b) => bannerOpen(BANNERS.find((x) => x.id === b)!)); if (first) setBannerId(first); };
+  const pickGame = (g: WishGame) => { setGame(g); const first = wishBanners(g)[0]; if (first) setBannerId(first); };
+  useEffect(() => { const shown = wishBanners(game); if (WISH_GAMES.find((x) => x.id === game)!.banners.includes(bannerId) && !shown.includes(bannerId) && shown[0]) setBannerId(shown[0]); }, [game, bannerId]);
   const cur = BANNERS.find((b) => b.id === bannerId)!;
   const ownPity = !cur.endsAt && cur.slot !== 'frame' ? w.bpity[bannerId] ?? { leg: 0, myth: 0 } : null;
   const gameKinds = [...new Set(WISH_GAMES.find((x) => x.id === game)!.banners.filter((b) => bannerOpen(BANNERS.find((x) => x.id === b)!)).map(fateFor))];
@@ -1971,7 +1972,7 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
       </div>
       {/* ...then its Standard or Limited banner */}
       <div className="mt-1 grid grid-cols-2 gap-2">
-        {WISH_GAMES.find((g) => g.id === game)!.banners.map((id) => BANNERS.find((b) => b.id === id)!).filter((b) => bannerOpen(b)).map((b) => {
+        {wishBanners(game).map((id) => BANNERS.find((b) => b.id === id)!).map((b) => {
           const on = b.id === bannerId;
           const f = itemById(b.featured[0]);
           return (
@@ -2344,7 +2345,8 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
   const [game, setGame] = useState<WishGame>('profile');
   const [bannerId, setBannerId] = useState<BannerId>(() => wishStart() ?? (bannerOpen(BANNERS.find((x) => x.id === 'aurora')!) ? 'aurora' : bannerOpen(BANNERS.find((x) => x.id === 'charm')!) ? 'charm' : 'standard'));
   useEffect(() => { const id = setTimeout(clearWishStart, 500); return () => clearTimeout(id); }, []);
-  const pickGame = (g: WishGame) => { setGame(g); const first = WISH_GAMES.find((x) => x.id === g)!.banners.find((b) => bannerOpen(BANNERS.find((x) => x.id === b)!)); if (first) setBannerId(first); };
+  const pickGame = (g: WishGame) => { setGame(g); const first = wishBanners(g)[0]; if (first) setBannerId(first); };
+  useEffect(() => { const shown = wishBanners(game); if (WISH_GAMES.find((x) => x.id === game)!.banners.includes(bannerId) && !shown.includes(bannerId) && shown[0]) setBannerId(shown[0]); }, [game, bannerId]);
   const cur = BANNERS.find((b) => b.id === bannerId)!;
   const ownPity = !cur.endsAt && cur.slot !== 'frame' ? w.bpity[bannerId] ?? { leg: 0, myth: 0 } : null;
   const gameKinds = [...new Set(WISH_GAMES.find((x) => x.id === game)!.banners.filter((b) => bannerOpen(BANNERS.find((x) => x.id === b)!)).map(fateFor))];
@@ -2509,7 +2511,7 @@ function WishTabClassic({ game, setGame, bannerId, setBannerId, pity, mpity, gua
       </div>
       {/* ...then its Standard or Limited banner */}
       <div className="mt-1 grid grid-cols-2 gap-2">
-        {WISH_GAMES.find((g) => g.id === game)!.banners.map((id) => BANNERS.find((b) => b.id === id)!).filter((b) => bannerOpen(b)).map((b) => {
+        {wishBanners(game).map((id) => BANNERS.find((b) => b.id === id)!).map((b) => {
           const on = b.id === bannerId;
           const f = itemById(b.featured[0]);
           return (
