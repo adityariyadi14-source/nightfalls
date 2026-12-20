@@ -65,6 +65,7 @@ import { IntroScreen } from './screens/IntroScreen';
 import { CorkBoard } from './undercover/kit';
 import { bootCloud } from './lib/cloud';
 import { ROOMS_AVAILABLE } from './lib/env';
+import { LobbyDemo } from './components/LobbySeats';
 
 export default function App() {
   // friends can see you online, add you by your code and invite you, whenever the app is open
@@ -143,6 +144,7 @@ export default function App() {
     <MotionConfig reducedMotion={calm ? 'always' : 'never'}>
       {!inGame && route.name !== 'landing' && route.name !== 'deepcover' && route.name !== 'profiler' && route.name !== 'local-setup' && route.name !== 'gacha' && route.name !== 'closet' && route.name !== 'profile' && route.name !== 'admin' && route.name !== 'join' && route.name !== 'undercover-join' && route.name !== 'shop' && route.name !== 'account' && route.name !== 'rewards' && route.name !== 'christmas' && route.name !== 'newyear' && route.name !== 'friends' && <Background uc={ucRoute} rain={route.name === 'menu'} />}
       <Toasts />
+      {(window as unknown as { __nfPreview?: boolean }).__nfPreview && <LobbyDemo />}
       <XmasLayer route={route.name} inGame={inGame || route.name === 'profiler'} />
       <FpsMeter />
       <NewYearLayer inGame={inGame} />

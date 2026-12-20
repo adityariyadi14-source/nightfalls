@@ -28,17 +28,20 @@ export function createPfGame(seats: Seat[], settings: PfSettings, now: number, r
 const caseOf = (g: PfState) => caseAt(g.caseIdx);
 const fitsNow = (g: PfState, p: PfPlayer) => { const w = p.chain[p.chain.length - 1]; return !!w && fitsAll(check(w, caseOf(g), g.step)); };
 
+/** how long a new clue stays up when every suspect already fits it, so it can be read before the card moves on */
+export const PF_AUTO_MS = 2500;
+const allFit = (g: PfState) => { const here = g.players.filter((p) => p.connected); return here.length > 0 && here.every((p) => fitsNow(g, p)); };
 function advance(g: PfState, now: number) {
   for (const p of g.players) if (fitsNow(g, p)) p.kept++;
   for (const p of g.players) p.miss = null;
   if (g.step >= CLUES - 1) { g.phase = 'gameOver'; return; }
   g.step++;
-  g.endsAt = now + g.settings.seconds * 1000;
+  // if everyone's suspect still fits the new clue, nobody has to type it again: the card moves on by itself shortly
+  g.endsAt = now + (allFit(g) ? PF_AUTO_MS : g.settings.seconds * 1000);
 }
 /** the next clue opens as soon as every player still here has a suspect that fits every clue so far */
 function maybeAdvance(g: PfState, now: number) {
-  const here = g.players.filter((p) => p.connected);
-  if (here.length && here.every((p) => fitsNow(g, p))) advance(g, now);
+  if (allFit(g)) advance(g, now);
 }
 
 export function pfName(g: PfState, id: string, text: string, now: number): string | null {

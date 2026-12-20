@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPfView, createPfGame, defaultPfSettings, pfName, pfTick } from './multi';
+import { PF_AUTO_MS, buildPfView, createPfGame, defaultPfSettings, pfName, pfTick } from './multi';
 import { suspects, caseAt, CLUES } from './engine';
 
 const seats = [{ id: 'a', name: 'A', avatar: 0, isHost: true, connected: true }, { id: 'b', name: 'B', avatar: 1, isHost: false, connected: true }];
@@ -23,6 +23,15 @@ describe('Profiler rooms', () => {
     const g = createPfGame(seats, defaultPfSettings(), 0);
     expect(pfTick(g, 61_000)).toBe(true);
     expect(g.step).toBe(1);
+  });
+  it('moves on by itself when everyone\'s suspect already fits the new clue', () => {
+    const g = createPfGame(seats, defaultPfSettings(), 0);
+    const last = suspects(caseAt(g.caseIdx), CLUES - 1)[0];
+    pfName(g, 'a', last, 1); pfName(g, 'b', last, 1);
+    expect(g.step).toBe(1);
+    expect(g.endsAt).toBe(1 + PF_AUTO_MS);
+    expect(pfTick(g, 1 + PF_AUTO_MS)).toBe(true);
+    expect(g.step).toBe(2);
   });
   it('refuses words outside the files', () => {
     const g = createPfGame(seats, defaultPfSettings(), 0);
