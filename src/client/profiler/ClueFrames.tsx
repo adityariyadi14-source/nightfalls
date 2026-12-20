@@ -195,9 +195,14 @@ const moon: { back: L; front: L } = {
       </g>
       {/* the tide lapping at the foot of the card, kept inside the frame's width */}
       <clipPath id="pf-moon-tide"><rect x="-46" y="290" width="362" height="80" /></clipPath>
-      <g clipPath="url(#pf-moon-tide)">
-      <g>{T(on, 'translate', '0 0;-40 0', '4s')}<path d={`${wave(-40, 360, 326, 7, 40)} V364 H-40 Z`} fill="#1c3a7a" opacity="0.9" /></g>
-      <g>{T(on, 'translate', '-40 0;0 0', '3s')}<path d={`${wave(-40, 360, 334, 6, 40)} V364 H-40 Z`} fill="#2a5aa8" /><path d={wave(-40, 360, 334, 6, 40)} fill="none" stroke="#cfe8ff" strokeWidth="1.5" opacity="0.8" /></g>
+      {/* the water fades out below and at both ends, so it never ends on a hard edge */}
+      <linearGradient id="pf-tide-a" gradientUnits="userSpaceOnUse" x1="0" y1="318" x2="0" y2="366"><stop offset="0" stopColor="#1c3a7a" stopOpacity="0.9" /><stop offset="1" stopColor="#1c3a7a" stopOpacity="0" /></linearGradient>
+      <linearGradient id="pf-tide-b" gradientUnits="userSpaceOnUse" x1="0" y1="326" x2="0" y2="366"><stop offset="0" stopColor="#2a5aa8" /><stop offset="1" stopColor="#2a5aa8" stopOpacity="0" /></linearGradient>
+      <linearGradient id="pf-tide-x" gradientUnits="userSpaceOnUse" x1="-46" y1="0" x2="316" y2="0"><stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset="0.12" stopColor="#fff" /><stop offset="0.88" stopColor="#fff" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
+      <mask id="pf-tide-m"><rect x="-46" y="290" width="362" height="80" fill="url(#pf-tide-x)" /></mask>
+      <g clipPath="url(#pf-moon-tide)" mask="url(#pf-tide-m)">
+      <g>{T(on, 'translate', '0 0;-40 0', '4s')}<path d={`${wave(-40, 360, 326, 7, 40)} V366 H-40 Z`} fill="url(#pf-tide-a)" /></g>
+      <g>{T(on, 'translate', '-40 0;0 0', '3s')}<path d={`${wave(-40, 360, 334, 6, 40)} V366 H-40 Z`} fill="url(#pf-tide-b)" /><path d={wave(-40, 360, 334, 6, 40)} fill="none" stroke="#cfe8ff" strokeWidth="1.5" opacity="0.8" /></g>
       </g>
       {/* Luna moths circling the card in the moonlight */}
       {on && [0, 1, 2].map((i) => <g key={i}><animateMotion dur={`${9 + i * 2}s`} begin={`${-i * 3}s`} repeatCount="indefinite" rotate="auto" path="M-26 300 C-60 160 -40 -20 60 -40 C180 -60 330 -10 300 140 C280 260 230 350 135 350 C40 350 -10 330 -26 300 Z" /><g transform="rotate(90)">{MOTH(i)}</g></g>)}
@@ -285,7 +290,7 @@ const SEAT: Record<FrameKind, { back: S; front: S }> = {
           {[[-18, -28], [0, -34], [18, -28]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2.6" fill={['#9fd8ff', '#ff8aa8', '#9fd8ff'][i]} />)}
         </g></g>
         <clipPath id={`pf-seat-tide-${w}`}><rect x="-30" y={h - 10} width={w + 60} height="34" /></clipPath>
-        <g clipPath={`url(#pf-seat-tide-${w})`}><g>{T(on, 'translate', '0 0;-24 0', '3.5s')}<path d={`${wave(-24, w + 48, h + 6, 4, 24)} V${h + 20} H-24 Z`} fill="#2a5aa8" /><path d={wave(-24, w + 48, h + 6, 4, 24)} fill="none" stroke="#cfe8ff" strokeWidth="1.2" opacity="0.8" /></g></g>
+        <g clipPath={`url(#pf-seat-tide-${w})`}><g>{T(on, 'translate', '0 0;-24 0', '3.5s')}<linearGradient id={`pf-seat-tide-g-${w}`} gradientUnits="userSpaceOnUse" x1="0" y1={h + 2} x2="0" y2={h + 22}><stop offset="0" stopColor="#2a5aa8" /><stop offset="1" stopColor="#2a5aa8" stopOpacity="0" /></linearGradient><path d={`${wave(-24, w + 48, h + 6, 4, 24)} V${h + 22} H-24 Z`} fill={`url(#pf-seat-tide-g-${w})`} /><path d={wave(-24, w + 48, h + 6, 4, 24)} fill="none" stroke="#cfe8ff" strokeWidth="1.2" opacity="0.8" /></g></g>
         {on ? [0, 1].map((i) => <g key={i}><animateMotion dur={`${8 + i * 2}s`} begin={`${-i * 4}s`} repeatCount="indefinite" rotate="auto" path={`M-16 ${h - 20} C-30 ${h * 0.3} 0 -20 ${w * 0.3} -22 C${w * 0.8} -26 ${w + 30} ${h * 0.4} ${w + 14} ${h - 10} C${w * 0.6} ${h + 24} ${w * 0.2} ${h + 20} -16 ${h - 20} Z`} /><g transform="rotate(90) scale(0.7)">{MOTH(i)}</g></g>) : <g transform={`translate(-14 ${h * 0.4}) scale(0.7)`}>{MOTH(0)}</g>}
       </g>
     )

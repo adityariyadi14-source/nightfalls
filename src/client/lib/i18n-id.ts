@@ -4697,5 +4697,8 @@ export const ID: Record<string, string> = {
   "Phantom calling card": "Kartu nama sang pencuri",
   "Gingerbread Cottage": "Pondok kue jahe",
   "Full Moon Dossier": "Berkas Bulan Purnama",
-  "Arcade Case": "Kasus Arkade"
+  "Arcade Case": "Kasus Arkade",
+  "See clue {n}": "Lihat clue {n}",
+  "Tap a number to read that clue again": "Ketuk nomornya buat baca clue itu lagi",
+  "Tap anywhere to close": "Ketuk di mana aja buat menutup"
 };

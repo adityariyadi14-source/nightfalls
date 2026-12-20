@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useCalm } from '../lib/motion';
 import { IOS, IosButton } from '../components/ios';
 import { t } from '../lib/i18n';
@@ -221,6 +221,7 @@ function ProfilerRun({ seed, idx, daily, onExit, onPractice }: { seed: string; i
   const [done, setDone] = useState(!!saved?.done);
   const [gaveUp, setGaveUp] = useState(!!saved?.gaveUp);
   const [typed, setTyped] = useState('');
+  const [peek, setPeek] = useState<number | null>(null);
   const [ready, setReady] = useState(!!saved?.done);
   const [miss, setMiss] = useState<{ word: string; broke: number } | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -284,7 +285,7 @@ function ProfilerRun({ seed, idx, daily, onExit, onPractice }: { seed: string; i
                         {shownFits ? t('Fits') : t('No fit')}
                       </motion.div>
                     )}
-                    <div className="mt-2 text-[13px]" style={{ color: 'rgba(42,33,22,0.7)' }}>
+                    <div className="mt-2 text-[13px]" style={{ color: 'currentColor', opacity: 0.72 }}>
                       {!shown ? t('Name something that fits this clue.') : shownFits ? t('Fits every clue so far.') : miss ? t('It breaks clue {n}. Name another suspect.', { n: miss.broke }) : t('It no longer fits. Name a new suspect.')}
                     </div>
                   </>
@@ -310,10 +311,13 @@ function ProfilerRun({ seed, idx, daily, onExit, onPractice }: { seed: string; i
           {cs.clues.map((_, i) => {
             const r = miss ? check(miss.word, cs, step) : marks;
             const on = i <= step && !!shown;
-            return <span key={i} className="flex h-7 min-w-[44px] items-center justify-center rounded-full px-2 font-mono text-[12px] font-bold" style={{ background: i > step ? 'rgba(0,0,0,0.25)' : on ? (r?.[i] ? 'rgba(47,143,78,0.85)' : 'rgba(192,57,43,0.85)') : 'rgba(242,232,210,0.18)', color: '#fff8e6' }}>#{i + 1}{on ? (r?.[i] ? ' ✓' : ' ✗') : ''}</span>;
+            // an opened clue's chip opens that clue again, so earlier clues can be read back
+            return <button type="button" key={i} id={`pf-peek-${i + 1}`} disabled={i > step} onClick={() => setPeek(i)} aria-label={t('See clue {n}', { n: i + 1 })} className="flex h-7 min-w-[44px] items-center justify-center rounded-full px-2 font-mono text-[12px] font-bold" style={{ background: i > step ? 'rgba(0,0,0,0.25)' : on ? (r?.[i] ? 'rgba(47,143,78,0.85)' : 'rgba(192,57,43,0.85)') : 'rgba(242,232,210,0.18)', color: '#fff8e6', boxShadow: i <= step ? '0 0 0 1px rgba(255,248,230,0.35) inset' : undefined }}>#{i + 1}{on ? (r?.[i] ? ' ✓' : ' ✗') : ''}</button>;
           })}
         </div>
-        <button type="button" id="pf-giveup" className="mx-auto mt-3 block text-[13px]" style={{ color: 'rgba(255,241,204,0.6)' }} onClick={() => finish(true)}>{t('Give up and see the answers')}</button>
+        <div className="mt-1.5 text-center text-[11px]" style={{ color: 'rgba(255,241,204,0.5)' }}>{t('Tap a number to read that clue again')}</div>
+        <button type="button" id="pf-giveup" className="mx-auto mt-2 block text-[13px]" style={{ color: 'rgba(255,241,204,0.6)' }} onClick={() => finish(true)}>{t('Give up and see the answers')}</button>
+        <AnimatePresence>{peek !== null && <CluePeek n={peek + 1} text={clueText(cs.clues[peek], cs.cat)} onClose={() => setPeek(null)} />}</AnimatePresence>
           </motion.div>
         )}
 
@@ -363,6 +367,7 @@ function ProfilerRun({ seed, idx, daily, onExit, onPractice }: { seed: string; i
 /* ---------------------------------------------------------------- the ring of clue cards */
 
 const R = 470, CW = 270, CH = 320, STEP = 360 / CLUES;
+const STAGE_FADE = 'linear-gradient(to bottom, transparent 0, #000 22px, #000 calc(100% - 38px), transparent 100%)';
 const REACH = R + Math.hypot(CW, CH) / 2 + 16;
 
 /** five cards on a wheel that fills the table. On arrival the camera starts close in at the wheel's middle and pulls
@@ -389,11 +394,12 @@ export function Ring({ step, onReady, children }: { step: number; onReady: () =>
   // a frame skin spills past the card's edges, so fit the card with room for it and nudge it down by the roof
   const fk = useClueSkin()?.frame, fp = fk ? PAD[fk] : { t: 0, p: 0, b: 0 };
   const far = Math.min(W, H) / (2 * REACH);
-  const zi = Math.min(1, (H - 24) / (CH + fp.t + fp.b), (W - 24) / (CW + 2 * fp.p));
+  const zi = Math.min(1, (H - 56) / (CH + fp.t + fp.b), (W - 24) / (CW + 2 * fp.p));
   const at = (z: number, centred: boolean) => ({ scale: z, y: H / 2 + (centred ? 0 : (R + (fp.t - fp.b) / 2) * z) });
   const breathe = !!turns && near && !calm;
   return (
-    <div ref={box} className="relative min-h-0 flex-1 overflow-hidden">
+    // the stage fades out at its top and bottom edges instead of cutting the side cards and skins off on a hard line
+    <div ref={box} className="relative min-h-0 flex-1 overflow-hidden" style={{ WebkitMaskImage: STAGE_FADE, maskImage: STAGE_FADE }}>
       {size && (
         <motion.div className="absolute left-1/2 top-0" style={{ transformOrigin: '0 0' }} key={turns}
           initial={calm || turns ? false : { scale: Math.max(1.3, far * 3.2), y: H / 2 }}
@@ -496,5 +502,22 @@ function Fan({ solved }: { solved: number }) {
         );
       })}
     </div>
+  );
+}
+
+/** an earlier clue, opened again from its number under the input; tap anywhere to put it back */
+export function CluePeek({ n, text, onClose }: { n: number; text: string; onClose: () => void }) {
+  const sk = useClueSkin();
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
+  return (
+    <motion.div className="fixed inset-0 z-50 flex items-center justify-center px-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} role="dialog" aria-label={t('Clue {n} of {m}', { n, m: CLUES })}
+      style={{ background: 'rgba(10,5,2,0.55)' }}>
+      <motion.div initial={{ y: 60, rotate: -6, scale: 0.9 }} animate={{ y: 0, rotate: -1.5, scale: 1 }} exit={{ y: 40, rotate: 4, opacity: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 22 }}
+        className="relative w-full max-w-[320px] rounded-[6px] px-5 pb-5 pt-5" style={{ background: sk?.paper ?? `linear-gradient(180deg, ${PAPER}, #e6d9bb)`, color: sk?.ink ?? INK, boxShadow: '0 24px 48px -14px rgba(0,0,0,0.9)' }}>
+        <div className="border-b pb-2 font-mono text-[12px] font-bold uppercase tracking-[0.14em]" style={{ color: sk?.accent ?? '#8a2a1a', borderBottomColor: 'rgba(127,110,90,0.35)' }}>{t('Clue {n} of {m}', { n, m: CLUES })}</div>
+        <p className="mt-3 text-[20px] font-semibold leading-snug" style={{ fontFamily: 'ui-serif, Georgia, serif' }}>{text}</p>
+        <div className="mt-4 text-center text-[12px]" style={{ opacity: 0.6 }}>{t('Tap anywhere to close')}</div>
+      </motion.div>
+    </motion.div>
   );
 }
