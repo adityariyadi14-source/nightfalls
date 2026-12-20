@@ -2181,6 +2181,13 @@ function ConstellationModal({ id, onClose }: { id: string; onClose: () => void }
             </motion.div>
           ))}
         </div>
+        {f.clue && (
+          <div className="relative mt-3 space-y-1 text-left text-[12px] leading-snug">
+            {([[2, 'Accuse and Next clue buttons in this skin'], [4, 'The table becomes this skin\u2019s desk'], [6, 'A Case closed stamp in this skin']] as const).map(([n, s]) => (
+              <div key={n} className={lit >= n ? 'text-white' : 'text-white/45'}><span className="font-['Anton'] tracking-wide" style={lit >= n ? { color: col } : undefined}>C{n}</span> · {t(s)}</div>
+            ))}
+          </div>
+        )}
         {lit < MAX_CONS && (
           <motion.button type="button" disabled={pending < 1} whileTap={{ scale: 0.95 }} onClick={light} className="relative mt-4 flex w-full items-center justify-center gap-2 overflow-hidden rounded-[12px] py-3 font-['Anton'] text-[18px] uppercase tracking-wide disabled:opacity-40" style={{ background: pending ? `linear-gradient(180deg, ${col}, #3a1a5a)` : 'rgba(255,255,255,0.08)', boxShadow: pending ? `0 0 20px ${col}88` : undefined }}>
             {pending > 0 && <motion.span className="pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 bg-white/30" initial={{ x: '-150%' }} animate={{ x: '400%' }} transition={{ repeat: Infinity, duration: 2.4, repeatDelay: 0.8 }} />}

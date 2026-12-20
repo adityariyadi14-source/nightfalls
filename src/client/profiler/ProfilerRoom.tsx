@@ -10,6 +10,7 @@ import { giveFates, itemById } from '../lib/cosmetics';
 import { send, useOnline } from '../online/socket';
 import { CLUES } from '../../profiler/engine';
 import { SeatFrameLayer, type FrameKind } from './ClueFrames';
+import { CaseButton, ClosedStamp, DeskLayer } from './ClueCons';
 import { PF_BETS, PF_MAX_PLAYERS, PF_MIN_PLAYERS, PF_MODES, PF_ODDS, PF_SECONDS, PF_WITNESS_MIN, type PfMode } from '../../profiler/multi';
 import type { PfPlayerView, PfView } from '../../profiler/multi';
 import { AMBER, BAD, CardBack, ClueFace, CluePeek, INK, OK, PAPER, Ring, WOOD, clueText } from './Profiler';
@@ -38,6 +39,7 @@ export function ProfilerRoom() {
 function Table({ title, back, onBack, children, scroll }: { title: string; back: string; onBack: () => void; children: React.ReactNode; scroll?: boolean }) {
   return (
     <div className={`ios fixed inset-0 z-[5] flex flex-col ${scroll ? 'overflow-y-auto' : ''}`} style={{ background: WOOD, fontFamily: IOS.font, color: IOS.label }}>
+      <DeskLayer />
       <div className="relative flex h-12 shrink-0 items-center justify-center px-3" style={{ marginTop: 'env(safe-area-inset-top)' }}>
         <button type="button" onClick={onBack} className="absolute left-2 flex items-center gap-1 px-2 py-2 text-[17px]" style={{ color: AMBER }}>
           <svg viewBox="0 0 12 20" width="11" height="18" aria-hidden><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>{back}
@@ -224,7 +226,7 @@ function PfPlay({ view, me, offset }: { view: PfView; me: string; offset: number
         <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); name(); }}>
           <input ref={input} id="pf-input" value={typed} onChange={(e) => setTyped(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder={t('Type a suspect…')} maxLength={24}
             className="min-w-0 flex-1 rounded-[12px] px-4 text-[17px] outline-none" style={{ background: 'rgba(20,10,4,0.5)', boxShadow: '0 0 0 1px rgba(255,241,204,0.25) inset', color: IOS.label, height: 50 }} />
-          <IosButton id="pf-name" submit tint={AMBER} ink={INK} className="!w-auto px-5" disabled={!typed.trim()}>{t('Accuse')}</IosButton>
+          <CaseButton id="pf-name" kind="accuse" submit tint={AMBER} ink={INK} disabled={!typed.trim()}>{t('Accuse')}</CaseButton>
         </form>
         )}
         {view.mode === 'bet' && view.phase === 'clue' && mine?.bet != null && <p className="mt-2 text-center text-[12px]" style={{ color: CREAM }}>🪙 {t('Your bet on this clue: {n}, pays ×{x}', { n: mine.bet, x: String(PF_ODDS[view.step]).replace('.', ',') })}</p>}
@@ -335,6 +337,7 @@ function PfResults({ view, me, isHost }: { view: PfView; me: string; isHost: boo
   const who = wit ? view.players.find((p) => p.id === wit.who) : undefined;
   return (
     <div className="mx-auto w-full max-w-[640px] px-4 pb-20">
+      {view.players.find((p) => p.id === me)?.fits && <ClosedStamp />}
       {wit && (
         <motion.div initial={{ scale: 0.8, opacity: 0, rotate: -4 }} animate={{ scale: 1, opacity: 1, rotate: -1 }} transition={{ type: 'spring', stiffness: 260, damping: 16 }}
           className="mx-auto mt-2 max-w-[460px] rounded-[6px] px-4 py-3 text-center" style={{ background: 'linear-gradient(180deg, #2a1a2e, #140a18)', color: CREAM, boxShadow: '0 0 0 1.5px #d4af37, 0 14px 26px -12px rgba(0,0,0,0.85)' }}>

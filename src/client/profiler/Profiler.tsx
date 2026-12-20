@@ -8,6 +8,7 @@ import { navigate } from '../lib/router';
 import { giveFates, itemById, type ClueSkin } from '../lib/cosmetics';
 import { ClueFrameLayer, PAD } from './ClueFrames';
 import { ClueEmblem } from './ClueSkins';
+import { CaseButton, ClosedStamp, DeskLayer, useClueCons, PF_CONS } from './ClueCons';
 import { getPrefs, setPrefs, usePrefs } from '../lib/prefs';
 import { ROOMS_AVAILABLE } from '../lib/env';
 import { connect, send, useOnline } from '../online/socket';
@@ -142,6 +143,7 @@ export function ProfilerHub() {
   const stars = day?.done ? starsOf(day.chain.length, day.hints, day.gaveUp) : 0;
   return (
     <div className="ios fixed inset-0 z-[5] overflow-y-auto" style={{ background: WOOD, fontFamily: IOS.font, color: IOS.label }}>
+      <DeskLayer />
       <div className="relative flex h-12 items-center px-3" style={{ marginTop: 'env(safe-area-inset-top)' }}>
         <button type="button" onClick={() => navigate('/')} className="flex items-center gap-1 px-2 py-2 text-[17px]" style={{ color: AMBER }}>
           <svg viewBox="0 0 12 20" width="11" height="18" aria-hidden><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>{t('Home')}
@@ -323,8 +325,10 @@ function ProfilerRun({ seed, idx, daily, onExit, onPractice }: { seed: string; i
     navigator.clipboard.writeText(txt).then(() => toast(t('Copied!'), 'success'), () => toast(txt, 'info'));
   };
 
+  const cons = useClueCons();
   return (
     <div className="ios fixed inset-0 z-[5] flex flex-col" style={{ background: WOOD, fontFamily: IOS.font, color: IOS.label }}>
+      <DeskLayer />
       <div className="relative flex h-12 shrink-0 items-center justify-center px-3" style={{ marginTop: 'env(safe-area-inset-top)' }}>
         <button type="button" onClick={onExit} className="absolute left-2 flex items-center gap-1 px-2 py-2 text-[17px]" style={{ color: AMBER }}>
           <svg viewBox="0 0 12 20" width="11" height="18" aria-hidden><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>Profiler
@@ -361,9 +365,9 @@ function ProfilerRun({ seed, idx, daily, onExit, onPractice }: { seed: string; i
             <input ref={input} id="pf-input" value={typed} onChange={(e) => setTyped(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder={t('Type a suspect…')} maxLength={24}
               className="min-w-0 flex-1 rounded-[12px] px-4 text-[17px] outline-none" style={{ background: 'rgba(242,232,210,0.1)', boxShadow: '0 0 0 1px rgba(242,232,210,0.2) inset', color: IOS.label, height: 50 }} />
             {typed.trim() || !fits ? (
-              <IosButton id="pf-name" submit tint={AMBER} ink={INK} className="!w-auto px-5" disabled={!typed.trim()}>{t('Accuse')}</IosButton>
+              <CaseButton id="pf-name" kind="accuse" submit tint={AMBER} ink={INK} disabled={!typed.trim()}>{t('Accuse')}</CaseButton>
             ) : (
-              <IosButton id="pf-next" tint={OK} className="!w-auto px-5" onClick={next}>{step === CLUES - 1 ? t('Close case') : t('Next clue')}</IosButton>
+              <CaseButton id="pf-next" kind="next" tint={OK} onClick={next}>{step === CLUES - 1 ? t('Close case') : t('Next clue')}</CaseButton>
             )}
           </form>
         {/* the trail: how the suspect stands against each clue so far */}
@@ -390,8 +394,8 @@ function ProfilerRun({ seed, idx, daily, onExit, onPractice }: { seed: string; i
         {done && (
           <div className="flex-1 overflow-y-auto px-4 pb-[max(48px,env(safe-area-inset-bottom))] text-center"><div className="mx-auto max-w-[520px]">
             <motion.div initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 14 }} className="font-mono text-[56px] font-black leading-none" style={{ color: AMBER, textShadow: '0 0 24px rgba(232,180,90,0.45)' }}>{starText(stars)}/5</motion.div>
-            <motion.div initial={{ scale: 2.4, opacity: 0, rotate: -24 }} animate={{ scale: 1, opacity: 1, rotate: -5 }} transition={{ delay: 0.15, type: 'spring', stiffness: 520, damping: 14 }}
-              className="mx-auto mt-2 inline-block rounded-[4px] px-3 py-1 font-mono text-[14px] font-black uppercase tracking-[0.18em]" style={{ color: gaveUp ? '#ff7a6a' : '#7be0a0', boxShadow: `0 0 0 2.5px ${gaveUp ? '#ff7a6a' : '#7be0a0'} inset` }}>{gaveUp ? t('Case unsolved') : t('Case closed')}</motion.div>
+            {!gaveUp && cons.sk && cons.c >= PF_CONS.stamp ? <ClosedStamp /> : <motion.div initial={{ scale: 2.4, opacity: 0, rotate: -24 }} animate={{ scale: 1, opacity: 1, rotate: -5 }} transition={{ delay: 0.15, type: 'spring', stiffness: 520, damping: 14 }}
+              className="mx-auto mt-2 inline-block rounded-[4px] px-3 py-1 font-mono text-[14px] font-black uppercase tracking-[0.18em]" style={{ color: gaveUp ? '#ff7a6a' : '#7be0a0', boxShadow: `0 0 0 2.5px ${gaveUp ? '#ff7a6a' : '#7be0a0'} inset` }}>{gaveUp ? t('Case unsolved') : t('Case closed')}</motion.div>}
             <div className="relative mt-3 flex justify-center gap-1.5">
               {stars === 5 && Array.from({ length: 14 }, (_, i) => {
                 const a = (i / 14) * Math.PI * 2, d = 90 + (i % 3) * 30;

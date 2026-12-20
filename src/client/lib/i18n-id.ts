@@ -4802,5 +4802,8 @@ export const ID: Record<string, string> = {
   "pays ×{x}": "dibayar ×{x}",
   "{n} pts": "{n} poin",
   "Red Lantern Pavilion": "Paviliun Lampion Merah",
-  "Crescent Lantern Gate": "Gerbang Lentera Sabit"
+  "Crescent Lantern Gate": "Gerbang Lentera Sabit",
+  "Accuse and Next clue buttons in this skin": "Tombol Tuduh dan Clue berikutnya ikut skin ini",
+  "The table becomes this skin’s desk": "Meja kayu berubah jadi meja skin ini",
+  "A Case closed stamp in this skin": "Cap Kasus ditutup ala skin ini"
 };
