@@ -35,6 +35,7 @@ import type { CcActions } from '../coldcase/ColdCase';
 import { validateCc, CC_MIN_PLAYERS } from '../../coldcase/engine';
 import { SketchGame, SkScene, SkSettingsForm } from '../sketch/Sketch';
 import { DeepCoverRoom } from '../deepcover/DeepCoverRoom';
+import { ProfilerRoom } from '../profiler/ProfilerRoom';
 import type { SkActions } from '../sketch/Sketch';
 import { validateSk, SK_MIN_PLAYERS } from '../../sketch/engine';
 
@@ -73,7 +74,7 @@ export function OnlineRoom() {
       playAgain: () => send({ t: 'playAgain' }),
       leave: () => {
         send({ t: 'leaveRoom' });
-        navigate(room?.gameType === 'undercover' ? '/undercover' : room?.gameType === 'coldcase' ? '/coldcase' : room?.gameType === 'sketch' ? '/sketch' : room?.gameType === 'deepcover' ? '/deepcover' : '/menu');
+        navigate(room?.gameType === 'undercover' ? '/undercover' : room?.gameType === 'coldcase' ? '/coldcase' : room?.gameType === 'sketch' ? '/sketch' : room?.gameType === 'deepcover' ? '/deepcover' : room?.gameType === 'profiler' ? '/profiler' : '/menu');
       }
     }),
     [room?.hostId, online.guestId, online.clockOffset, room?.gameType]
@@ -92,6 +93,7 @@ export function OnlineRoom() {
   }
 
   if (room.gameType === 'deepcover') return <DeepCoverRoom />;
+  if (room.gameType === 'profiler') return <ProfilerRoom />;
   if (room.sk && room.status !== 'lobby') {
     const skActions: SkActions = {
       act: (action) => send({ t: 'sk', action }),

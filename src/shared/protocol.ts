@@ -9,8 +9,10 @@ import type { UcSettings, UcView } from '../undercover/engine';
 import type { CcAnswer, CcKind, CcSettings, CcView } from '../coldcase/engine';
 import type { SkSettings, SkStroke, SkView } from '../sketch/engine';
 import type { DcSettings, DcView } from '../deepcover/multi';
+import type { PfSettings, PfView } from '../profiler/multi';
 
-export type GameType = 'mafia' | 'undercover' | 'coldcase' | 'sketch' | 'deepcover';
+export type GameType = 'mafia' | 'undercover' | 'coldcase' | 'sketch' | 'deepcover' | 'profiler';
+export type PfAction = { a: 'name'; text: string };
 export type DcAction = { a: 'guess'; text: string; ai?: { name: string; tier: number } | null } | { a: 'checking'; off?: boolean } | { a: 'emote'; e: string } | { a: 'skin'; skin: string } | { a: 'next' };
 export type SkAction = { a: 'choose'; index: number } | { a: 'stroke'; stroke: SkStroke } | { a: 'undo' } | { a: 'clear' } | { a: 'guess'; text: string };
 export type CcAction = { a: 'set'; kind: CcKind; secret: string; hint?: string } | { a: 'ask'; text: string } | { a: 'answer'; answer: CcAnswer } | { a: 'guess'; text: string } | { a: 'accept' } | { a: 'giveup' } | { a: 'next' } | { a: 'pass' };
@@ -59,6 +61,8 @@ export interface RoomView {
   sk: SkView | null;
   dcSettings: DcSettings;
   dc: DcView | null;
+  pfSettings: PfSettings;
+  pf: PfView | null;
   /** Lobby chat (before a game exists). */
   chat: ChatMessage[];
   serverNow: number;
@@ -109,6 +113,8 @@ export type C2S =
   | { t: 'sk'; action: SkAction }
   | { t: 'updateDcSettings'; settings: Partial<DcSettings> }
   | { t: 'dc'; action: DcAction }
+  | { t: 'updatePfSettings'; settings: Partial<PfSettings> }
+  | { t: 'pf'; action: PfAction }
   | { t: 'updateProfile'; name: string; avatar: number; photo?: string | null; frame?: string | null; fid?: string | null; luna?: string | null; best?: number | null }
   | { t: 'kick'; playerId: string }
   | { t: 'startGame' }

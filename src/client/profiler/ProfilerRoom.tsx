@@ -1,0 +1,236 @@
+import { useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { Avatar } from '../components/Avatar';
+import { GamePickerRow } from '../components/GamePicker';
+import { IOS, IosButton, Segmented } from '../components/ios';
+import { navigate } from '../lib/router';
+import { t } from '../lib/i18n';
+import { toast } from '../lib/toast';
+import { send, useOnline } from '../online/socket';
+import { CLUES } from '../../profiler/engine';
+import { PF_MAX_PLAYERS, PF_MIN_PLAYERS, PF_SECONDS } from '../../profiler/multi';
+import type { PfPlayerView, PfView } from '../../profiler/multi';
+import { AMBER, BAD, CardBack, ClueFace, INK, OK, PAPER, Ring, WOOD, clueText } from './Profiler';
+
+/* Profiler with friends: the same case for everyone, suspects named in private, the next clue opening when everyone
+ * fits (or the clock runs out), and the files opened for all at the end. */
+
+const leave = () => { send({ t: 'leaveRoom' }); navigate('/profiler'); };
+const CREAM = '#fff1cc';
+
+export function ProfilerRoom() {
+  const online = useOnline();
+  const room = online.room!;
+  const me = online.guestId ?? '';
+  if (room.status === 'lobby' || !room.pf) return <Table title="Profiler" onBack={leave} back={t('Leave')}><PfLobby /></Table>;
+  if (room.pf.phase === 'gameOver') return <Table title={t('Case closed')} onBack={leave} back={t('Leave')} scroll><PfResults view={room.pf} me={me} isHost={room.hostId === me} /></Table>;
+  return <Table title={t('Clue {n} of {m}', { n: room.pf.step + 1, m: CLUES })} onBack={leave} back={t('Leave')}><PfPlay view={room.pf} me={me} offset={online.clockOffset} /></Table>;
+}
+
+function Table({ title, back, onBack, children, scroll }: { title: string; back: string; onBack: () => void; children: React.ReactNode; scroll?: boolean }) {
+  return (
+    <div className={`ios fixed inset-0 z-[5] flex flex-col ${scroll ? 'overflow-y-auto' : ''}`} style={{ background: WOOD, fontFamily: IOS.font, color: IOS.label }}>
+      <div className="relative flex h-12 shrink-0 items-center justify-center px-3" style={{ marginTop: 'env(safe-area-inset-top)' }}>
+        <button type="button" onClick={onBack} className="absolute left-2 flex items-center gap-1 px-2 py-2 text-[17px]" style={{ color: AMBER }}>
+          <svg viewBox="0 0 12 20" width="11" height="18" aria-hidden><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>{back}
+        </button>
+        <span className="text-[17px] font-semibold" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.6)' }}>{title}</span>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- lobby: name tags pinned to the table */
+
+function PfLobby() {
+  const online = useOnline();
+  const room = online.room!;
+  const me = online.guestId;
+  const isHost = room.hostId === me;
+  const connected = room.players.filter((p) => p.connected).length;
+  const s = room.pfSettings;
+  const link = `${location.origin}${location.pathname}#join-${room.code}`;
+  const copy = async () => { try { await navigator.clipboard.writeText(link); toast(t('Invite link copied'), 'success'); } catch { toast(link, 'info', 6000); } };
+  const canStart = isHost && connected >= PF_MIN_PLAYERS && connected <= PF_MAX_PLAYERS;
+  return (
+    <div className="flex-1 overflow-y-auto px-4 pb-16">
+      <div className="mx-auto max-w-[900px]">
+        <div className="relative mt-3 flex justify-center">
+          <motion.div initial={{ y: -40, rotate: -8, opacity: 0 }} animate={{ y: 0, rotate: -2, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 16 }}
+            className="rounded-[4px] px-8 pb-4 pt-3 text-center" style={{ background: `linear-gradient(180deg, ${PAPER}, #e2d3b0)`, color: INK, boxShadow: '0 16px 30px -12px rgba(0,0,0,0.85)' }}>
+            <div className="font-mono text-[11px] font-bold uppercase tracking-[0.2em]" style={{ color: '#8a2a1a' }}>{t('Room code')}</div>
+            <div data-room-code className="font-mono text-[42px] font-black leading-none tracking-[0.18em]">{room.code}</div>
+            <button type="button" onClick={copy} className="mt-2 text-[13px] font-semibold underline decoration-dotted underline-offset-4" style={{ color: '#5a3a10' }}>{t('Copy invite link')}</button>
+          </motion.div>
+          <div className="absolute right-0 top-0"><GamePickerRow tint={AMBER} square /></div>
+        </div>
+
+        <div className="mt-8 flex items-baseline justify-between px-1">
+          <div className="text-[13px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'rgba(255,241,204,0.75)' }}>{t('Players · {n}/{max}', { n: room.players.length, max: PF_MAX_PLAYERS })}</div>
+          {connected < PF_MIN_PLAYERS && <div className="text-[13px]" style={{ color: 'rgba(255,241,204,0.65)' }}>{t('Waiting for at least one more player.')}</div>}
+        </div>
+        {/* each player is a case card; empty ones wait for friends. Two across on a phone, four on an iPad or laptop */}
+        <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+          {Array.from({ length: Math.max(4, room.players.length) }, (_, k) => {
+            const p = room.players[k];
+            return (
+              <motion.div key={p ? p.id : `e${k}`} initial={{ y: -60, opacity: 0, rotate: k % 2 ? 6 : -6 }} animate={{ y: 0, opacity: p ? (p.connected ? 1 : 0.5) : 0.55, rotate: [-1.5, 1, -0.5, 1.5][k % 4] }} transition={{ delay: k * 0.06, type: 'spring', stiffness: 280, damping: 18 }}
+                className="relative flex h-[150px] flex-col items-center justify-center rounded-[5px] px-2" style={p ? { background: `linear-gradient(180deg, ${PAPER}, #e6d9bb)`, color: INK, boxShadow: '0 12px 24px -10px rgba(0,0,0,0.85)' } : { boxShadow: '0 0 0 2px rgba(255,241,204,0.25) inset', background: 'rgba(0,0,0,0.12)' }}>
+                {p ? (
+                  <>
+                    {p.isHost && <span className="absolute left-2 top-2 rounded-[3px] px-1.5 py-0.5 font-mono text-[9px] font-black uppercase tracking-[0.1em]" style={{ color: '#8a2a1a', boxShadow: '0 0 0 1.5px #8a2a1a inset' }}>{t('Host')}</span>}
+                    <Avatar index={p.avatar} photo={p.photo} frame={p.frame} size={52} ring={false} />
+                    <div className="mt-2 w-full truncate text-center font-mono text-[14px] font-bold uppercase">{p.name}{p.id === me ? ' ·' : ''}</div>
+                    {p.id === me && <div className="text-[11px]" style={{ color: 'rgba(42,33,22,0.6)' }}>{t('you')}</div>}
+                    {isHost && p.id !== me && <button type="button" className="mt-1 text-[12px] font-semibold" style={{ color: BAD }} onClick={() => send({ t: 'kick', playerId: p.id })}>{t('Remove')}</button>}
+                  </>
+                ) : <span className="font-mono text-[28px] font-black" style={{ color: 'rgba(255,241,204,0.35)' }}>?</span>}
+              </motion.div>
+            );
+          })}
+        </div>
+
+        <div className="mt-8 grid gap-3 md:grid-cols-2">
+          <div className="rounded-[12px] p-4" style={{ background: 'rgba(20,10,4,0.45)', boxShadow: '0 0 0 1px rgba(255,241,204,0.12) inset' }}>
+            <div className="mb-2 text-[14px]" style={{ color: 'rgba(255,241,204,0.8)' }}>{t('Time per clue')}</div>
+            {isHost ? <Segmented id="pf-seconds" value={s.seconds} onChange={(v) => send({ t: 'updatePfSettings', settings: { seconds: v } })} options={PF_SECONDS.map((n) => ({ value: n, label: `${n} ${t('sec')}` }))} /> : <div className="text-[17px]">{s.seconds} {t('sec')}</div>}
+          </div>
+          <div className="rounded-[12px] p-4" style={{ background: 'rgba(20,10,4,0.45)', boxShadow: '0 0 0 1px rgba(255,241,204,0.12) inset' }}>
+            <div className="mb-2 text-[14px]" style={{ color: 'rgba(255,241,204,0.8)' }}>{t('Answer language')}</div>
+            {isHost ? <Segmented id="pf-lang" value={s.lang} onChange={(v) => send({ t: 'updatePfSettings', settings: { lang: v } })} options={[{ value: 'id' as const, label: 'Indonesia' }, { value: 'en' as const, label: 'English' }]} /> : <div className="text-[17px]">{s.lang === 'id' ? 'Indonesia' : 'English'}</div>}
+          </div>
+        </div>
+        <p className="mt-3 text-center text-[13px]" style={{ color: 'rgba(255,241,204,0.6)' }}>{t('Everyone gets the same case. Nobody sees your suspects until it is closed.')}</p>
+        <div className="mt-6 flex justify-center">
+          {isHost ? (
+            <IosButton id="pf-start" className="w-full max-w-[420px]" tint={AMBER} ink={INK} disabled={!canStart} onClick={() => send({ t: 'startGame' })}>{t('Start · {n} players', { n: connected })}</IosButton>
+          ) : (
+            <div className="flex h-[50px] w-full max-w-[420px] items-center justify-center gap-2 rounded-[14px] text-[16px]" style={{ background: 'rgba(20,10,4,0.45)', color: 'rgba(255,241,204,0.8)' }}><span className="h-2 w-2 animate-pulse rounded-full" style={{ background: AMBER }} />{t('Waiting for the host to start…')}</div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- playing together */
+
+function Clock({ until, seconds, offset }: { until: number; seconds: number; offset: number }) {
+  const [now, setNow] = useState(Date.now() + offset);
+  useEffect(() => { const id = setInterval(() => setNow(Date.now() + offset), 250); return () => clearInterval(id); }, [offset]);
+  const left = Math.max(0, Math.ceil((until - now) / 1000));
+  return (
+    <div className="mx-auto flex w-full max-w-[16rem] items-center gap-2">
+      <div className="h-1.5 flex-1 overflow-hidden rounded-full" style={{ background: 'rgba(0,0,0,0.35)' }}>
+        <div className="h-full rounded-full" style={{ width: `${Math.min(100, (left / seconds) * 100)}%`, background: left <= 10 ? '#ff6b5b' : AMBER, transition: 'width 0.25s linear' }} />
+      </div>
+      <span className="w-7 text-right font-mono text-[13px] font-bold tabular-nums" style={{ color: left <= 10 ? '#ff8a7a' : CREAM }}>{left}</span>
+    </div>
+  );
+}
+
+function PfPlay({ view, me, offset }: { view: PfView; me: string; offset: number }) {
+  const mine = view.players.find((p) => p.id === me);
+  const [typed, setTyped] = useState('');
+  const [ready, setReady] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const suspect = mine?.chain?.[mine.chain.length - 1];
+  const miss = mine?.miss;
+  const shown = miss?.word ?? suspect;
+  const fits = !miss && !!mine?.fits;
+  const name = () => {
+    const w = typed.trim();
+    if (!w) return;
+    send({ t: 'pf', action: { a: 'name', text: w } });
+    setTyped('');
+  };
+  useEffect(() => { if (ready) input.current?.focus(); }, [view.step, ready]);
+  return (
+    <>
+      {/* who has a fitting suspect already: a tick on their tag, never their word */}
+      <div className="flex shrink-0 flex-wrap justify-center gap-1.5 px-3">
+        {view.players.map((p) => <Tag key={p.id} p={p} me={p.id === me} />)}
+      </div>
+      <div className="mt-2 shrink-0 px-4"><Clock until={view.endsAt} seconds={view.seconds} offset={offset} /></div>
+      <Ring step={view.step} onReady={() => setReady(true)}>
+        {(i) => i > view.step ? <CardBack n={i + 1} /> : (
+          <ClueFace n={i + 1} text={clueText(view.clues[i], view.cat)} live={i === view.step}>
+            {i === view.step ? (
+              <>
+                <div className="mt-1 min-h-[38px] font-mono text-[30px] font-bold uppercase tracking-[0.06em]">{shown ?? '?'}</div>
+                {shown && (
+                  <motion.div key={shown + view.step} initial={{ scale: 1.9, opacity: 0, rotate: -16 }} animate={fits ? { scale: 1, opacity: 1, rotate: -6 } : { scale: 1, opacity: 1, rotate: -6, x: [0, -9, 8, -6, 4, 0] }} transition={{ type: 'spring', stiffness: 420, damping: 16 }}
+                    className="mx-auto mt-1 inline-block rounded-[4px] px-3 py-1 font-mono text-[15px] font-black uppercase tracking-[0.16em]" style={{ color: fits ? OK : BAD, boxShadow: `0 0 0 2.5px ${fits ? OK : BAD} inset` }}>
+                    {fits ? t('Fits') : t('No fit')}
+                  </motion.div>
+                )}
+                <div className="mt-2 text-[13px]" style={{ color: 'rgba(42,33,22,0.7)' }}>
+                  {!shown ? t('Name something that fits this clue.') : fits ? t('Waiting for the others…') : miss ? t('It breaks clue {n}. Name another suspect.', { n: miss.broke }) : t('It no longer fits. Name a new suspect.')}
+                </div>
+              </>
+            ) : <div className="mt-2 font-mono text-[22px] font-bold uppercase opacity-70">✓</div>}
+          </ClueFace>
+        )}
+      </Ring>
+      <motion.div className="mx-auto w-full max-w-[520px] shrink-0 px-4 pb-[max(20px,env(safe-area-inset-bottom))]" initial={false} animate={ready ? { opacity: 1, y: 0 } : { opacity: 0, y: 40 }} transition={{ type: 'spring', stiffness: 200, damping: 22 }} style={{ pointerEvents: ready ? 'auto' : 'none' }}>
+        <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); name(); }}>
+          <input ref={input} id="pf-input" value={typed} onChange={(e) => setTyped(e.target.value)} autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder={t('Type a suspect…')} maxLength={24}
+            className="min-w-0 flex-1 rounded-[12px] px-4 text-[17px] outline-none" style={{ background: 'rgba(20,10,4,0.5)', boxShadow: '0 0 0 1px rgba(255,241,204,0.25) inset', color: IOS.label, height: 50 }} />
+          <IosButton id="pf-name" submit tint={AMBER} ink={INK} className="!w-auto px-5" disabled={!typed.trim()}>{t('Accuse')}</IosButton>
+        </form>
+        <p className="mt-2 text-center text-[12px]" style={{ color: 'rgba(255,241,204,0.6)' }}>{t('The next clue opens when everyone fits, or when time runs out.')}</p>
+      </motion.div>
+    </>
+  );
+}
+
+function Tag({ p, me }: { p: PfPlayerView; me: boolean }) {
+  return (
+    <motion.span layout className="flex items-center gap-1.5 rounded-full py-1 pl-1 pr-2.5 text-[12px] font-semibold" style={{ background: p.fits ? 'rgba(47,143,78,0.85)' : 'rgba(20,10,4,0.55)', color: CREAM, opacity: p.connected ? 1 : 0.45, boxShadow: me ? `0 0 0 1.5px ${AMBER}` : undefined }}>
+      <Avatar index={p.avatar} photo={p.photo} frame={undefined} size={20} ring={false} />
+      <span className="max-w-[80px] truncate">{p.name}</span>
+      <motion.span key={String(p.fits)} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 14 }}>{p.fits ? '✓' : '…'}</motion.span>
+    </motion.span>
+  );
+}
+
+/* ---------------------------------------------------------------- the files open */
+
+function PfResults({ view, me, isHost }: { view: PfView; me: string; isHost: boolean }) {
+  const stars = (p: PfPlayerView) => p.fits ? Math.max(1, 6 - Math.max(1, p.suspects)) : 0;
+  return (
+    <div className="mx-auto w-full max-w-[640px] px-4 pb-20">
+      <div className="mt-2 space-y-2.5">
+        {view.players.map((p, i) => (
+          <motion.div key={p.id} initial={{ x: i % 2 ? 60 : -60, opacity: 0, rotate: i % 2 ? 4 : -4 }} animate={{ x: 0, opacity: 1, rotate: [-0.8, 0.6, -0.4][i % 3] }} transition={{ delay: 0.15 + i * 0.1, type: 'spring', stiffness: 220, damping: 18 }}
+            className="relative flex items-center gap-3 rounded-[6px] px-3 py-3" style={{ background: `linear-gradient(180deg, ${PAPER}, #e6d9bb)`, color: INK, boxShadow: i === 0 ? `0 0 0 2.5px ${AMBER}, 0 14px 28px -12px rgba(0,0,0,0.85)` : '0 10px 22px -10px rgba(0,0,0,0.85)' }}>
+            <span className="w-7 shrink-0 text-center font-mono text-[22px] font-black" style={{ color: i === 0 ? '#b07a10' : 'rgba(42,33,22,0.5)' }}>{p.rank}</span>
+            <Avatar index={p.avatar} photo={p.photo} frame={p.frame} size={40} ring={false} />
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-mono text-[15px] font-black uppercase">{p.name}{p.id === me ? ` · ${t('you')}` : ''}</div>
+              <div className="truncate font-mono text-[12px] uppercase" style={{ color: 'rgba(42,33,22,0.7)' }}>{p.chain?.length ? p.chain.join(' → ') : t('No suspect')}</div>
+            </div>
+            <div className="shrink-0 text-right">
+              <div className="text-[14px] tracking-[0.05em]" style={{ color: '#b07a10' }}>{'★'.repeat(stars(p))}<span style={{ opacity: 0.25 }}>{'★'.repeat(5 - stars(p))}</span></div>
+              <div className="text-[11px]" style={{ color: 'rgba(42,33,22,0.6)' }}>{t('{n} suspects, {m} tries', { n: p.suspects, m: p.tries })}</div>
+            </div>
+          </motion.div>
+        ))}
+      </div>
+      <div className="mt-6 text-center text-[12px] font-semibold uppercase tracking-[0.12em]" style={{ color: 'rgba(255,241,204,0.65)' }}>{t('Every suspect that fits all five clues')}</div>
+      <div className="mt-1 text-center font-mono text-[15px] font-bold uppercase" style={{ color: CREAM }}>{view.answers?.join(' · ')}</div>
+      <div className="mx-auto mt-4 flex max-w-[420px] flex-col gap-1.5">
+        {view.clues.map((c, i) => (
+          <div key={i} className="flex items-center gap-3 rounded-[8px] px-3 py-2 text-[13px]" style={{ background: 'rgba(242,232,210,0.92)', color: INK }}>
+            <span className="w-7 shrink-0 font-mono text-[12px] font-bold" style={{ color: '#8a2a1a' }}>#{i + 1}</span>
+            <span className="flex-1" style={{ fontFamily: 'ui-serif, Georgia, serif' }}>{clueText(c, view.cat)}</span>
+          </div>
+        ))}
+      </div>
+      <div className="mx-auto mt-6 max-w-[420px]">
+        {isHost ? <IosButton id="pf-again" tint={AMBER} ink={INK} onClick={() => send({ t: 'playAgain' })}>{t('Play again')}</IosButton> : <div className="text-center text-[15px]" style={{ color: 'rgba(255,241,204,0.75)' }}>{t('The host can start another game.')}</div>}
+      </div>
+    </div>
+  );
+}

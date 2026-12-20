@@ -4660,5 +4660,15 @@ export const ID: Record<string, string> = {
   "{n} suspects, {m} tries": "{n} tersangka, {m} percobaan",
   "Tap to open the file": "Ketuk untuk buka berkasnya",
   "Opening…": "Membuka…",
-  "A new case every time": "Kasus baru tiap kali main"
+  "A new case every time": "Kasus baru tiap kali main",
+  "Answer language": "Bahasa jawaban",
+  "Everyone gets the same case. Nobody sees your suspects until it is closed.": "Semua dapat kasus yang sama. Tersangkamu baru kelihatan setelah kasus ditutup.",
+  "Everyone works the same case at once. 2–8 players.": "Semua mengerjakan kasus yang sama bersamaan. 2–8 pemain.",
+  "Five clues, one suspect, everyone at once. 2–8 players.": "Lima clue, satu tersangka, semua sekaligus. 2–8 pemain.",
+  "No suspect": "Belum ada tersangka",
+  "Play with friends": "Main bareng teman",
+  "Rooms are not available in this version.": "Room belum tersedia di versi ini.",
+  "The next clue opens when everyone fits, or when time runs out.": "Clue berikutnya terbuka saat semua cocok, atau saat waktu habis.",
+  "Time per clue": "Waktu per clue",
+  "Waiting for the others…": "Menunggu yang lain…"
 };
