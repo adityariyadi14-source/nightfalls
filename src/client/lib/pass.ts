@@ -38,7 +38,7 @@ export const SEASONS: PassSeason[] = [
     id: 'moon1', name: 'Moon’s Battle Pass I', theme: 'Moon Heist', starts: WIB(2026, 12, 17), ends: WIB(2027, 1, 26),
     items: {
       free: { 20: 'bp1-crescent', 40: 'pol-bp1' },
-      premium: { 1: 'bp1-tide', 10: 'moth-bp1', 20: 'card-bp1', 25: 'cc-bp1', 30: 'bp1-crown', 35: 'cf-bp1', 40: 'card-bp1b', 45: 'sk-bp1', 50: 'moth-bp1b', 60: 'bp1-crown2' }
+      premium: { 1: 'bp1-tide', 10: 'moth-bp1', 20: 'card-bp1', 25: 'cc-bp1', 30: 'bp1-crown', 35: 'cf-bp1', 40: 'clue-bp1', 45: 'sk-bp1', 50: 'moth-bp1b', 60: 'bp1-crown2' }
     },
     vault: 'bp1-tide', hero: 'bp1-crown', show: ['bp1-tide', 'bp1-crown', 'moth-bp1b', 'bp1-crown2'],
     words: { got: 'Loot secured', finale: 'The heist is done', finaleSub: 'the vault is open' }
@@ -49,7 +49,7 @@ export const SEASONS: PassSeason[] = [
     id: 'moon2', name: 'Moon’s Battle Pass II', theme: 'Arcade 1987', starts: WIB(2027, 1, 26), ends: WIB(2027, 3, 7),
     items: {
       free: { 20: 'bp2-coin', 40: 'pol-bp2' },
-      premium: { 1: 'bp2-player', 10: 'moth-bp2', 20: 'card-bp2', 25: 'cc-bp2', 30: 'bp2-cab', 35: 'cf-bp2', 40: 'card-bp2b', 45: 'sk-bp2', 50: 'moth-bp2b', 60: 'bp2-cab2' }
+      premium: { 1: 'bp2-player', 10: 'moth-bp2', 20: 'card-bp2', 25: 'cc-bp2', 30: 'bp2-cab', 35: 'cf-bp2', 40: 'clue-bp2', 45: 'sk-bp2', 50: 'moth-bp2b', 60: 'bp2-cab2' }
     },
     vault: 'bp2-player', hero: 'bp2-cab', show: ['bp2-player', 'bp2-cab', 'moth-bp2b', 'bp2-cab2'],
     words: { got: 'Prize won', finale: 'New high score', finaleSub: 'you beat the game' }
@@ -240,8 +240,18 @@ const levelOf = (xp: number) => Math.min(Math.floor(xp / LEVEL_XP) + 1, PASS_LEV
  * reached level on the free track, and on the premium one if they bought it, plus bonus levels), then start the new
  * season fresh. Called before anything changes the pass, so nothing earned is ever lost to the season changing.
  */
+/** Level 40 of each pass used to give a Mafia card (Full Moon Job, Claw Crane) and now gives a Profiler clue card skin.
+ * A player who already claimed the card keeps it and gets the new skin too, once. */
+const SWAPPED: [string, string][] = [['card-bp1b', 'clue-bp1'], ['card-bp2b', 'clue-bp2']];
+function grantSwapped() {
+  const owned = getPrefs().owned ?? [];
+  const add = SWAPPED.filter(([was, now]) => owned.includes(was) && !owned.includes(now)).map(([, now]) => now);
+  if (add.length) setPrefs({ owned: [...owned, ...add] });
+}
+
 export function settle(now = Date.now()): PassCarry | null {
   syncSeason(now);
+  grantSwapped();
   const s = getPrefs().bpass;
   if (!s || s.id === PASS_ID) return null;
   const old = seasonById(s.id);

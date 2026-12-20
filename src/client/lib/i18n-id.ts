@@ -4695,5 +4695,7 @@ export const ID: Record<string, string> = {
   "Lantern alley": "Gang lentera",
   "Star case board": "Papan kasus bintang",
   "Phantom calling card": "Kartu nama sang pencuri",
-  "Gingerbread Cottage": "Pondok kue jahe"
+  "Gingerbread Cottage": "Pondok kue jahe",
+  "Full Moon Dossier": "Berkas Bulan Purnama",
+  "Arcade Case": "Kasus Arkade"
 };

@@ -75,7 +75,7 @@ function PfLobby() {
         {/* each player is a case card; empty ones wait for friends. Two across on a phone, four on an iPad or laptop */}
         {/* each player is a case card; empty ones wait for friends. Two across on a phone, four on an iPad or laptop.
             A player wearing a framed clue skin gets their seat dressed in it, so the rows leave room above and between */}
-        <div className="mt-12 grid grid-cols-2 gap-x-12 gap-y-[72px] px-5 md:grid-cols-4">
+        <div className="mt-12 grid grid-cols-2 gap-x-12 gap-y-[80px] px-5 md:grid-cols-4">
           {Array.from({ length: Math.max(4, room.players.length) }, (_, k) => {
             const p = room.players[k];
             const sk = p?.clue ? itemById(p.clue)?.clue : undefined;
