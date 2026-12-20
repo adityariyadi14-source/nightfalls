@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Avatar } from '../components/Avatar';
 import { GamePickerRow } from '../components/GamePicker';
-import { IOS, IosButton, Segmented } from '../components/ios';
+import { IOS, IosButton } from '../components/ios';
 import { navigate } from '../lib/router';
 import { t } from '../lib/i18n';
 import { toast } from '../lib/toast';
-import { giveFates } from '../lib/cosmetics';
+import { giveFates, itemById } from '../lib/cosmetics';
 import { send, useOnline } from '../online/socket';
 import { CLUES } from '../../profiler/engine';
+import { SeatFrameLayer, type FrameKind } from './ClueFrames';
 import { PF_MAX_PLAYERS, PF_MIN_PLAYERS, PF_SECONDS } from '../../profiler/multi';
 import type { PfPlayerView, PfView } from '../../profiler/multi';
 import { AMBER, BAD, CardBack, ClueFace, INK, OK, PAPER, Ring, WOOD, clueText } from './Profiler';
@@ -72,30 +73,51 @@ function PfLobby() {
           {connected < PF_MIN_PLAYERS && <div className="text-[13px]" style={{ color: 'rgba(255,241,204,0.65)' }}>{t('Waiting for at least one more player.')}</div>}
         </div>
         {/* each player is a case card; empty ones wait for friends. Two across on a phone, four on an iPad or laptop */}
-        <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+        {/* each player is a case card; empty ones wait for friends. Two across on a phone, four on an iPad or laptop.
+            A player wearing a framed clue skin gets their seat dressed in it, so the rows leave room above and between */}
+        <div className="mt-12 grid grid-cols-2 gap-x-12 gap-y-[72px] px-5 md:grid-cols-4">
           {Array.from({ length: Math.max(4, room.players.length) }, (_, k) => {
             const p = room.players[k];
+            const sk = p?.clue ? itemById(p.clue)?.clue : undefined;
+            const fk = sk?.frame;
+            const ink = fk ? sk!.ink : INK;
             return (
               <motion.div key={p ? p.id : `e${k}`} initial={{ y: -60, opacity: 0, rotate: k % 2 ? 6 : -6 }} animate={{ y: 0, opacity: p ? (p.connected ? 1 : 0.5) : 0.55, rotate: [-1.5, 1, -0.5, 1.5][k % 4] }} transition={{ delay: k * 0.06, type: 'spring', stiffness: 280, damping: 18 }}
-                className="relative flex h-[150px] flex-col items-center justify-center rounded-[5px] px-2" style={p ? { background: `linear-gradient(180deg, ${PAPER}, #e6d9bb)`, color: INK, boxShadow: '0 12px 24px -10px rgba(0,0,0,0.85)' } : { boxShadow: '0 0 0 2px rgba(255,241,204,0.25) inset', background: 'rgba(0,0,0,0.12)' }}>
+                className="relative h-[150px]">
+                {fk && <SeatDress kind={fk} />}
+                <div className="relative z-[1] flex h-full flex-col items-center justify-center rounded-[5px] px-2" style={p ? { background: fk ? sk!.paper : `linear-gradient(180deg, ${PAPER}, #e6d9bb)`, color: ink, boxShadow: '0 12px 24px -10px rgba(0,0,0,0.85)' } : { boxShadow: '0 0 0 2px rgba(255,241,204,0.25) inset', background: 'rgba(0,0,0,0.12)' }}>
                 {p ? (
                   <>
-                    {p.isHost && <span className="absolute left-2 top-2 rounded-[3px] px-1.5 py-0.5 font-mono text-[9px] font-black uppercase tracking-[0.1em]" style={{ color: '#8a2a1a', boxShadow: '0 0 0 1.5px #8a2a1a inset' }}>{t('Host')}</span>}
+                    {p.isHost && <span className="absolute left-2 top-2 rounded-[3px] px-1.5 py-0.5 font-mono text-[9px] font-black uppercase tracking-[0.1em]" style={{ color: fk ? sk!.accent : '#8a2a1a', boxShadow: `0 0 0 1.5px ${fk ? sk!.accent : '#8a2a1a'} inset` }}>{t('Host')}</span>}
                     <Avatar index={p.avatar} photo={p.photo} frame={p.frame} size={52} ring={false} />
                     <div className="mt-2 w-full truncate text-center font-mono text-[14px] font-bold uppercase">{p.name}{p.id === me ? ' ·' : ''}</div>
-                    {p.id === me && <div className="text-[11px]" style={{ color: 'rgba(42,33,22,0.6)' }}>{t('you')}</div>}
+                    {p.id === me && <div className="text-[11px]" style={{ color: ink, opacity: 0.6 }}>{t('you')}</div>}
                     {isHost && p.id !== me && <button type="button" className="mt-1 text-[12px] font-semibold" style={{ color: BAD }} onClick={() => send({ t: 'kick', playerId: p.id })}>{t('Remove')}</button>}
                   </>
                 ) : <span className="font-mono text-[28px] font-black" style={{ color: 'rgba(255,241,204,0.35)' }}>?</span>}
+                </div>
+                {fk && <SeatDress kind={fk} front />}
               </motion.div>
             );
           })}
         </div>
 
         <div className="mx-auto mt-8 grid max-w-[420px] gap-3">
-          <div className="rounded-[12px] p-4" style={{ background: 'rgba(20,10,4,0.45)', boxShadow: '0 0 0 1px rgba(255,241,204,0.12) inset' }}>
-            <div className="mb-2 text-[14px]" style={{ color: 'rgba(255,241,204,0.8)' }}>{t('Time per clue')}</div>
-            {isHost ? <Segmented id="pf-seconds" value={s.seconds} onChange={(v) => send({ t: 'updatePfSettings', settings: { seconds: v } })} options={PF_SECONDS.map((n) => ({ value: n, label: `${n} ${t('sec')}` }))} /> : <div className="text-[17px]">{s.seconds} {t('sec')}</div>}
+          {/* the timer as a paper tag with a stamp for each choice, to sit with the cards on the table */}
+          <div className="relative rounded-[4px] px-4 pb-4 pt-3" style={{ background: `linear-gradient(180deg, ${PAPER}, #e2d3b0)`, color: INK, boxShadow: '0 14px 26px -12px rgba(0,0,0,0.85)', transform: 'rotate(-0.8deg)' }}>
+            <div className="font-mono text-[11px] font-bold uppercase tracking-[0.2em]" style={{ color: '#8a2a1a' }}>{t('Time per clue')}</div>
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              {PF_SECONDS.map((n) => {
+                const on = s.seconds === n;
+                return (
+                  <motion.button key={n} type="button" id={`pf-seconds-${n}`} disabled={!isHost} whileTap={isHost ? { scale: 0.94 } : undefined} onClick={() => isHost && send({ t: 'updatePfSettings', settings: { seconds: n } })}
+                    className="relative h-[46px] rounded-[6px] font-mono text-[16px] font-black" aria-pressed={on}
+                    style={{ color: on ? '#8a2a1a' : 'rgba(42,33,22,0.55)', boxShadow: on ? '0 0 0 2.5px #8a2a1a inset' : '0 0 0 1.5px rgba(127,110,90,0.35) inset', background: on ? 'rgba(138,42,26,0.08)' : 'transparent', transform: on ? 'rotate(-3deg)' : undefined, cursor: isHost ? 'pointer' : 'default' }}>
+                    {n} {t('sec')}
+                  </motion.button>
+                );
+              })}
+            </div>
           </div>
         </div>
         <p className="mt-3 text-center text-[13px]" style={{ color: 'rgba(255,241,204,0.6)' }}>{t('Everyone gets the same case. Nobody sees your suspects until it is closed.')}</p>
@@ -232,4 +254,18 @@ function PfResults({ view, me, isHost }: { view: PfView; me: string; isHost: boo
       </div>
     </div>
   );
+}
+
+/** the clue skin's dressing round a lobby seat, drawn to the seat's measured size */
+function SeatDress({ kind, front }: { kind: FrameKind; front?: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const el = box.current; if (!el) return;
+    const read = () => setSize({ w: el.offsetWidth, h: el.offsetHeight });
+    read();
+    const ro = new ResizeObserver(read); ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return <div ref={box} className="pointer-events-none absolute inset-0" style={{ zIndex: front ? 2 : 0 }}>{size && size.w > 0 && <SeatFrameLayer kind={kind} layer={front ? 'front' : 'back'} w={size.w} h={size.h} />}</div>;
 }

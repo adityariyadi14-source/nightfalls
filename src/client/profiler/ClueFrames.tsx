@@ -167,3 +167,101 @@ export function ClueFrameLayer({ kind, layer, still, scale = 1 }: { kind: FrameK
     </svg>
   );
 }
+
+/* ---------------------------------------------------------------- lobby seats
+ * The same three skins dress a player's seat card in the room lobby. A seat's width follows the grid, so every
+ * piece is drawn from the measured width and height, never stretched: corners and edges stay put and sharp. */
+
+type S = (w: number, h: number, on: boolean) => ReactNode;
+const SEAT: Record<FrameKind, { back: S; front: S }> = {
+  ginger: {
+    back: (w, h) => <path fillRule="evenodd" d={`M-9 -2 H${w + 9} V${h + 8} H-9 Z M0 0 H${w} V${h} H0 Z`} fill="#a8652e" stroke="#6b3a14" strokeWidth="2" />,
+    front: (w, h, on) => {
+      const m = w / 2, eave = -2, peak = -44;
+      const drips = Math.max(6, Math.round((w + 28) / 16));
+      const step = (w + 28) / drips;
+      return (
+        <g>
+          <rect x="-2" y="-2" width={w + 4} height={h + 4} rx="5" fill="none" stroke="#fffaf0" strokeWidth="3" strokeDasharray="1.5 6" strokeLinecap="round" />
+          <g><rect x={w * 0.7} y={peak + 4} width="14" height="26" fill="#a8652e" stroke="#6b3a14" strokeWidth="2" /><path d={`M${w * 0.7 - 2} ${peak + 4} q9 -5 18 0 v4 h-18 Z`} fill="#fffaf0" />
+            {[0, 1].map((i) => <circle key={i} cx={w * 0.7 + 7} cy={peak} r="4" fill="#f4efe8" opacity={on ? 0 : 0.6}>{V(on, 'opacity', '0;0.8;0', '3s', `${i * 1.5}s`)}{T(on, 'translate', `0 0;${6 + i * 3} -22`, '3s', `${i * 1.5}s`)}</circle>)}
+          </g>
+          <path d={`M-14 ${eave} L${m} ${peak} L${w + 14} ${eave} Z`} fill="#8a4a1c" stroke="#5a2c0c" strokeWidth="2" strokeLinejoin="round" />
+          <path d={`M${m} ${peak} L-14 ${eave} M${m} ${peak} L${w + 14} ${eave}`} stroke="#fffaf0" strokeWidth="5" strokeLinecap="round" />
+          <path d={scallop(m - (w + 28) * 0.28, m + (w + 28) * 0.28, peak + 22, 4)} fill="none" stroke="#fffaf0" strokeWidth="1.8" />
+          <path d={`M-14 ${eave} ${Array.from({ length: drips }, (_, i) => `q${step / 2} ${i % 3 === 0 ? 9 : 5} ${step} 0`).join(' ')}`} fill="#fffaf0" />
+          <path d={`M${m - 12} ${peak + 6} q12 -14 24 0 q-6 3 -12 1 q-6 2 -12 -1 Z`} fill="#fff" />
+          <circle cx={m} cy={peak + 24} r="6.5" fill="#ffd56a" stroke="#fffaf0" strokeWidth="2.5">{V(on, 'fill', '#ffd56a;#ffe9a8;#ffc94a;#ffd56a', '2.4s')}</circle>
+          {[0.08, 0.3, 0.7, 0.92].map((f, i) => { const x = -14 + f * (w + 28); const y = eave + (peak - eave) * (1 - Math.abs(x - m) / (m + 14)); return <path key={i} d={`M${x - 5} ${y + 3} q5 -11 10 0 Z`} fill={GUM[i]} stroke="#fff" strokeWidth="0.8" />; })}
+          {[-15, w + 15].map((x, i) => <g key={i}><path d={`M${x} ${h + 8} V${h - 42} a5 5 0 0 ${i ? 0 : 1} ${i ? -10 : 10} 0`} fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" /><path d={`M${x} ${h + 8} V${h - 42} a5 5 0 0 ${i ? 0 : 1} ${i ? -10 : 10} 0`} fill="none" stroke="#e0283c" strokeWidth="5" strokeLinecap="round" strokeDasharray="4 5" /></g>)}
+          <path d={`M-14 ${h + 6} ${Array.from({ length: 4 }, () => `q${(w + 28) / 8} -8 ${(w + 28) / 4} 0`).join(' ')} v7 H-14 Z`} fill="#fff" />
+        </g>
+      );
+    }
+  },
+  board: {
+    back: (w, h, on) => (
+      <g>
+        <ellipse cx="0" cy="0" rx="46" ry="40" fill="url(#pf-seat-neb)" />
+        <ellipse cx={w} cy={h} rx="52" ry="44" fill="url(#pf-seat-neb2)" />
+        <g transform={`rotate(-12 ${w / 2} ${h / 2})`}>
+          <ellipse cx={w / 2} cy={h / 2} rx={w / 2 + 22} ry={h / 2 * 0.45} fill="none" stroke="#c9b8ff" strokeWidth="1.2" strokeDasharray="3 5" opacity="0.6" />
+          <g>{on ? <animateMotion dur="9s" repeatCount="indefinite" path={`M${w + 22} ${h / 2} A${w / 2 + 22} ${h * 0.225} 0 1 1 -22 ${h / 2} A${w / 2 + 22} ${h * 0.225} 0 1 1 ${w + 22} ${h / 2}`} /> : null}
+            <g transform={on ? undefined : `translate(-22 ${h / 2})`}><circle r="7" fill="#ffb86a" /><ellipse rx="12" ry="3" fill="none" stroke="#ffe0b0" strokeWidth="1.5" transform="rotate(-20)" /></g>
+          </g>
+        </g>
+      </g>
+    ),
+    front: (w, h, on) => {
+      const pts: [number, number, number][] = [[-10, -12, 6], [w * 0.3, -18, 4], [w * 0.7, -16, 5], [w + 10, -8, 6], [w + 12, h * 0.55, 4], [w + 8, h + 10, 6], [w * 0.5, h + 14, 4], [-10, h + 8, 5], [-13, h * 0.45, 4]];
+      return (
+        <g>
+          <rect x="-1.5" y="-1.5" width={w + 3} height={h + 3} rx="6" fill="none" stroke="#c9b8ff" strokeWidth="1.5" opacity="0.7" />
+          {pts.map(([x, y], i) => { const [x2, y2] = pts[(i + 1) % pts.length]; const len = Math.hypot(x2 - x, y2 - y) + 2; return <path key={i} d={`M${x} ${y} L${x2} ${y2}`} stroke="#ff5a6a" strokeWidth="1.5" strokeDasharray={len} strokeDashoffset="0">{V(on, 'stroke-dashoffset', `${len};0;0;${-len}`, '6s', `${i * 0.4}s`)}</path>; })}
+          {pts.map(([x, y, r], i) => <g key={i}><circle cx={x} cy={y} r={r * 1.6} fill="#fff6c4" opacity="0.25">{V(on, 'r', `${r};${r * 2.2};${r}`, '2.2s', `${i * 0.2}s`)}</circle><path d={star(x, y, r)} fill="#fff6c4" /></g>)}
+          <g transform={`translate(${w / 2} -20)`}><g>{T(on, 'rotate', '-10;10;-10', '4s')}<circle r="13" fill="#fff6c4" opacity="0.2" /><path d="M6 -11 A11 11 0 1 0 6 11 A8.5 8.5 0 1 1 6 -11 Z" fill="#fff1b0" stroke="#c9a640" strokeWidth="1" /></g></g>
+          <g opacity="0">{V(on, 'opacity', '0;1;0;0', '5s', '1s')}{T(on, 'translate', `${w + 40} -40;-40 10;-40 10;-40 10`, '5s', '1s')}<path d="M0 0 L36 -8" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.8" /><path d={star(0, 0, 4)} fill="#fff" /></g>
+        </g>
+      );
+    }
+  },
+  phantom: {
+    back: (w, h, on) => {
+      const cape = (k: number) => `M${w * 0.15} -6 C${-14 - k} ${h * 0.3} ${-22 - k} ${h * 0.7} ${-20 + k} ${h + 16} Q${w * 0.12} ${h + 6 + k} ${w * 0.25} ${h + 18} L${w * 0.75} ${h + 18} Q${w * 0.88} ${h + 6 + k} ${w + 20 - k} ${h + 16} C${w + 22 + k} ${h * 0.7} ${w + 14 + k} ${h * 0.3} ${w * 0.85} -6 Z`;
+      return <path d={cape(0)} fill="#5a0c1c" stroke="#2a040c" strokeWidth="1.5">{V(on, 'd', `${cape(0)};${cape(5)};${cape(0)}`, '3.4s')}</path>;
+    },
+    front: (w, h, on) => (
+      <g>
+        {[[0, 0, 0], [w, 0, 90], [w, h, 180], [0, h, 270]].map(([x, y, r], i) => <g key={i} transform={`translate(${x} ${y}) rotate(${r})`}><path d="M-4 20 V-4 H20 M-4 -4 q11 3 14 14 q-8 0 -14 -14" fill="none" stroke="#d4af37" strokeWidth="2" strokeLinecap="round" /><circle cx="-4" cy="-4" r="2.5" fill="#f4d46a" /></g>)}
+        {/* the top hat on the top-right corner, doffed now and then (top-left is the Host tag's) */}
+        <g transform={`translate(${w - 26} -4)`}><g>{T(on, 'rotate', '14;14;30;14;14', '5s')}
+          <ellipse cx="0" cy="0" rx="30" ry="6" fill="#14101a" stroke="#d4af37" strokeWidth="1.2" />
+          <path d="M-18 0 L-15 -30 Q0 -35 15 -30 L18 0 Z" fill="#14101a" stroke="#2a2232" strokeWidth="1.5" />
+          <path d="M-17 -8 Q0 -4 17 -8 L17.5 -2 Q0 2 -17.5 -2 Z" fill="#8a1a30" />
+        </g></g>
+        {/* a rose laid on the bottom-left corner, shedding petals */}
+        <g transform={`translate(0 ${h})`}>
+          <path d="M28 10 Q10 2 -10 -16" stroke="#2f6a2a" strokeWidth="3" fill="none" strokeLinecap="round" />
+          <path d="M12 4 q-2 -12 -12 -10 q2 10 12 10 Z" fill="#3f8a38" />
+          <g>{T(on, 'rotate', '-6 -10 -16;6 -10 -16;-6 -10 -16', '3s')}<circle cx="-10" cy="-16" r="10" fill="#c0143c" /><path d="M-16 -18 q6 -8 12 0 q-2 6 -6 6 q-5 0 -6 -6 Z" fill="#8a0c28" stroke="#e0204a" strokeWidth="1" /></g>
+          {on && [0, 1].map((i) => <path key={i} d="M0 0 q3 -3 6 0 q-3 3 -6 0" fill="#e0204a" opacity="0">{V(on, 'opacity', '0;1;1;0', `${3.2 + i * 0.6}s`, `${i * 1.3}s`)}{T(on, 'translate', `-10 -10;${8 + i * 14} 26`, `${3.2 + i * 0.6}s`, `${i * 1.3}s`)}</path>)}
+        </g>
+      </g>
+    )
+  }
+};
+/** how far a seat's dressing reaches past the card, so the grid can leave room */
+export const SEAT_PAD: Record<FrameKind, { t: number; p: number; b: number }> = { ginger: { t: 50, p: 20, b: 16 }, board: { t: 36, p: 36, b: 26 }, phantom: { t: 42, p: 26, b: 24 } };
+
+export function SeatFrameLayer({ kind, layer, w, h }: { kind: FrameKind; layer: 'back' | 'front'; w: number; h: number }) {
+  const calm = useCalm();
+  const p = SEAT_PAD[kind];
+  const vw = w + 2 * p.p, vh = h + p.t + p.b;
+  return (
+    <svg aria-hidden className="pointer-events-none absolute" viewBox={`${-p.p} ${-p.t} ${vw} ${vh}`}
+      style={{ left: -p.p, top: -p.t, width: vw, height: vh, overflow: 'visible', zIndex: layer === 'front' ? 2 : 0 }}>
+      {kind === 'board' && layer === 'back' && <defs><radialGradient id="pf-seat-neb"><stop offset="0" stopColor="#8a5cff" stopOpacity="0.7" /><stop offset="1" stopColor="#8a5cff" stopOpacity="0" /></radialGradient><radialGradient id="pf-seat-neb2"><stop offset="0" stopColor="#3ad6c8" stopOpacity="0.55" /><stop offset="1" stopColor="#3ad6c8" stopOpacity="0" /></radialGradient></defs>}
+      {SEAT[kind][layer](w, h, !calm)}
+    </svg>
+  );
+}

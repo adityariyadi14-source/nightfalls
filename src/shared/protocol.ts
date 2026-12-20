@@ -30,6 +30,8 @@ export interface LobbyPlayerInfo {
   fid?: string;
   /** the Luna skin they wear and their highest Deep Cover Daily (shown in the Deep Cover lobby) */
   luna?: string;
+  /** the Profiler clue card skin they wear, so the Profiler lobby can dress their seat */
+  clue?: string;
   best?: number;
 }
 
@@ -97,7 +99,7 @@ export interface MatchRecord {
 }
 
 export type C2S =
-  | { t: 'hello'; guestId: string | null; secret: string | null; name: string; avatar: number; photo?: string | null; frame?: string | null; fid?: string | null; luna?: string | null; best?: number | null; v?: number }
+  | { t: 'hello'; guestId: string | null; secret: string | null; name: string; avatar: number; photo?: string | null; frame?: string | null; fid?: string | null; luna?: string | null; clue?: string | null; best?: number | null; v?: number }
   | { t: 'createRoom'; isPublic: boolean; settings?: Partial<GameSettings> }
   | { t: 'joinRoom'; code: string }
   | { t: 'quickJoin' }
@@ -115,7 +117,7 @@ export type C2S =
   | { t: 'dc'; action: DcAction }
   | { t: 'updatePfSettings'; settings: Partial<PfSettings> }
   | { t: 'pf'; action: PfAction }
-  | { t: 'updateProfile'; name: string; avatar: number; photo?: string | null; frame?: string | null; fid?: string | null; luna?: string | null; best?: number | null }
+  | { t: 'updateProfile'; name: string; avatar: number; photo?: string | null; frame?: string | null; fid?: string | null; luna?: string | null; clue?: string | null; best?: number | null }
   | { t: 'kick'; playerId: string }
   | { t: 'startGame' }
   | { t: 'tutorial'; on: boolean }
