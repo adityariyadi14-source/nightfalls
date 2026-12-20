@@ -65,16 +65,16 @@ function rng(seed: number) {
   return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
-const CATS: Cat[] = ['food', 'animal', 'object'];
+export const CATS: Cat[] = ['food', 'animal', 'object', 'place', 'science', 'play'];
 const ALPHA = 'abcdefghijklmnopqrstuvwxyz';
 
 /** deal a case from a seed: each clue keeps some, not all, of the suspects still standing, and at least one survives */
 /** `pattern`: which kind of clue each of clues 2 to 5 is (default: tag, letter, tag, either) */
-export function deal(seed: string, lang: Lang, pattern?: ('tag' | 'letter' | 'any')[]): Case {
+export function deal(seed: string, lang: Lang, pattern?: ('tag' | 'letter' | 'any')[], only?: Cat): Case {
   const r = rng(hash(seed + '|' + lang));
   const pick = <T,>(xs: T[]) => xs[Math.floor(r() * xs.length)];
   for (let attempt = 0; attempt < 40; attempt++) {
-    const cat = CATS[Math.floor(r() * CATS.length)];
+    const cat = only ?? CATS[Math.floor(r() * CATS.length)];
     let pool = [...new Map(FILES.filter((e) => e.cat === cat).map((e) => [word(e, lang) + e.cat, e])).values()];
     const clues: Clue[] = [{ k: 'cat', cat }];
     const tags = [...new Set(pool.flatMap((e) => [...e.tags]))];
@@ -100,28 +100,45 @@ export function deal(seed: string, lang: Lang, pattern?: ('tag' | 'letter' | 'an
   return { cat: 'food', clues: [{ k: 'cat', cat: 'food' }, { k: 'tag', tag: 'fruit' }, { k: 'tag', tag: 'tree' }, { k: 'tag', tag: 'pit' }, { k: 'tag', tag: 'red' }], lang };
 }
 
-/* ---------------------------------------------------------------- the 150 fixed cases */
+/* ---------------------------------------------------------------- the fixed cases (150, then 90 more in 25.8) */
 
 export const CASE_COUNT = CASES.length;
-/** a case comes back only after this many others: 90% of the pool (135 of 150) */
+/** a case comes back only after this many others: 90% of the pool (216 of 240) */
 export const REPEAT_GAP = Math.floor(CASE_COUNT * 0.9);
 export const caseAt = (i: number): Case => { const clues = CASES[((i % CASE_COUNT) + CASE_COUNT) % CASE_COUNT]; return { cat: (clues[0] as { k: 'cat'; cat: Cat }).cat, clues, lang: 'id' }; };
 
-/** the daily case, the same for everyone: one fixed shuffle of the 150, a step a day, so a case returns 150 days later */
-const DAILY_ORDER = (() => {
-  const r = rng(hash('pf-daily-order'));
-  const a = Array.from({ length: CASE_COUNT }, (_, i) => i);
+/** the daily case, the same for everyone, a step a day through every case, so a case returns CASE_COUNT days later.
+ * The first 150 keep the shuffle they launched with (so day one stays day one); the newer cases are shuffled on their
+ * own and spread evenly between them. */
+const shuffled = (from: number, to: number, seed: string) => {
+  const r = rng(hash(seed));
+  const a = Array.from({ length: to - from }, (_, i) => from + i);
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
+};
+const FIRST_BATCH = 150;
+const DAILY_ORDER = (() => {
+  const old = shuffled(0, FIRST_BATCH, 'pf-daily-order');
+  const fresh = shuffled(FIRST_BATCH, CASE_COUNT, 'pf-daily-order-2');
+  const rest = old.slice(1).map((i, k) => ({ i, at: (k + 1) / old.length }));
+  const add = fresh.map((i, k) => ({ i, at: (k + 0.5) / fresh.length }));
+  return [old[0], ...[...rest, ...add].sort((a, b) => a.at - b.at).map((x) => x.i)];
 })();
 export function dailyIndex(dateKey: string): number {
   const day = Math.round((new Date(dateKey + 'T00:00:00Z').getTime() - Date.UTC(2026, 11, 20)) / 86400000);
   return DAILY_ORDER[((day % CASE_COUNT) + CASE_COUNT) % CASE_COUNT];
 }
-/** a case for practice or a room: never one of the last REPEAT_GAP played (`recent`, oldest first), and not `avoid` */
-export function nextCase(recent: number[], rand: () => number = Math.random, avoid: number[] = []): number {
-  const blocked = new Set([...recent.slice(-REPEAT_GAP), ...avoid]);
-  const open = Array.from({ length: CASE_COUNT }, (_, i) => i).filter((i) => !blocked.has(i));
-  const pool = open.length ? open : Array.from({ length: CASE_COUNT }, (_, i) => i).filter((i) => !recent.slice(-REPEAT_GAP).includes(i));
-  return (pool.length ? pool : [0])[Math.floor(rand() * Math.max(1, pool.length))];
+/** the case numbers of one category */
+export const casesOf = (cat: Cat) => Array.from({ length: CASE_COUNT }, (_, i) => i).filter((i) => caseAt(i).cat === cat);
+/** a case for practice or a room: never one of the last 90% played (`recent`, oldest first), and not `avoid`.
+ * With `cat`, only that category's cases, and the 90% counts within it. */
+export function nextCase(recent: number[], rand: () => number = Math.random, avoid: number[] = [], cat?: Cat): number {
+  const all = cat ? casesOf(cat) : Array.from({ length: CASE_COUNT }, (_, i) => i);
+  const inAll = new Set(all);
+  const gap = cat ? Math.floor(all.length * 0.9) : REPEAT_GAP;
+  const mine = recent.filter((i) => inAll.has(i)).slice(-gap);
+  const blocked = new Set([...mine, ...avoid]);
+  const open = all.filter((i) => !blocked.has(i));
+  const pool = open.length ? open : all.filter((i) => !mine.includes(i));
+  return (pool.length ? pool : all.length ? all : [0])[Math.floor(rand() * Math.max(1, pool.length))];
 }

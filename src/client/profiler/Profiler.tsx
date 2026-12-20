@@ -14,7 +14,8 @@ import { connect, send, useOnline } from '../online/socket';
 import { todayKey } from '../../cases/engine';
 import { loadDays, markSeen, profilerToday, saveDay, seenCases } from './store';
 import { ID } from '../lib/i18n-id';
-import { CLUES, caseAt, check, dailyIndex, fitsAll, known, nextCase, norm, suspects, type Case, type Clue } from '../../profiler/engine';
+import { CATS, CLUES, caseAt, check, dailyIndex, fitsAll, known, nextCase, norm, suspects, type Case, type Clue } from '../../profiler/engine';
+import type { Cat } from '../../profiler/words';
 
 /* Profiler: read the clue, name a suspect. Each new clue narrows the profile, and your suspect has to fit every clue
  * so far or you name another. Five clues and the case is closed. One daily case, and practice cases as often as you like. */
@@ -42,17 +43,47 @@ const TAG: Record<string, string> = {
   kitchen: 'You find it in the kitchen.', school: 'You use it at school.', elec: 'It needs electricity or batteries.',
   wood: 'It can be made of wood.', metal: 'It can be made of metal.', glass: 'It can be made of glass.', plastic: 'It can be made of plastic.',
   soft: 'It is soft.', sharp: 'It is sharp.', pocket: 'It fits in your pocket.', bedroom: 'You find it in a bedroom.',
-  bathroom: 'You find it in the bathroom.', write: 'You write or draw with it.'
+  bathroom: 'You find it in the bathroom.', write: 'You write or draw with it.',
+  // places
+  country: 'It is a country.', city: 'It is a city.', island: 'It is an island, or a country made of islands.', capital: 'It is a capital city.',
+  asia: 'It is in Asia.', europe: 'It is in Europe.', africa: 'It is in Africa.', america: 'It is in the Americas.', oceania: 'It is in Oceania.',
+  english: 'People there speak English.', desert: 'It has a desert.',
+  // science and space
+  space: 'It is found in outer space.', planet: 'It is a planet.', sky: 'You can see it in the sky.', light: 'It gives off light.',
+  element: 'It is a chemical element.', gas: 'It is a gas at room temperature.', liquid: 'It is a liquid.', solid: 'It is a solid.',
+  body: 'It is part of the human body.', organ: 'It is an organ inside the body.', tool: 'Scientists or doctors use it as a tool.',
+  nature: 'It happens or is found in nature.', tiny: 'It is too small to see without a microscope.', hot: 'It is very hot.', cold: 'It is very cold.',
+  // sport, games and music
+  sport: 'It is a sport.', ball: 'It is played with a ball.', team: 'It is played in teams.', racket: 'It is played with a racket, bat or stick.',
+  fight: 'It is a fighting sport.', outdoor: 'It is played outdoors.', indoor: 'It is played indoors.', wheels: 'It uses wheels.',
+  instrument: 'It is a musical instrument.', strings: 'It has strings.', wind: 'You blow into it to play it.', hit: 'You hit or shake it to play it.',
+  keys: 'It has keys.', bamboo: 'It is made of bamboo.', genre: 'It is a kind of music.', board: 'It is a board or table game.'
 };
-const CAT = { food: 'Name something you can eat.', animal: 'Name an animal.', object: 'Name a thing you could find at home or at school.' };
-const BIG_OBJECT = 'It is too big to carry alone.';
+/** where a tag means something else in a category */
+const TAG_IN: Partial<Record<Cat, Record<string, string>>> = {
+  object: { big: 'It is too big to carry alone.' },
+  place: {
+    red: 'Its flag has red.', white: 'Its flag has white.', blue: 'Its flag has blue.', green: 'Its flag has green.', yellow: 'Its flag has yellow.',
+    black: 'Its flag has black.', orange: 'Its flag has orange.', sea: 'It is by the sea.', hot: 'It is warm all year round.',
+    snow: 'It snows there in winter.', big: 'It is a very big country.', indo: 'It is in Indonesia.'
+  },
+  science: { metal: 'It is a metal, or made of metal.', big: 'It is huge.', water: 'It has to do with water.', round: 'It is round.' },
+  play: { water: 'It happens in or on water.', snow: 'It is played on snow or ice.', indo: 'It comes from Indonesia.', big: 'It is too big to carry alone.', small: 'It fits in your hand.' }
+};
+const CAT: Record<Cat, string> = {
+  food: 'Name something you can eat.', animal: 'Name an animal.', object: 'Name a thing you could find at home or at school.',
+  place: 'Name a place in the world: a country, a city or an island.', science: 'Name something from science or outer space.',
+  play: 'Name a sport, a game, a musical instrument or a kind of music.'
+};
+/** the categories as the practice picker shows them */
+export const CAT_NAME: Record<Cat, string> = { food: 'Food', animal: 'Animals', object: 'Things', place: 'Places', science: 'Science & space', play: 'Sport & music' };
 
 /** the cases are Indonesian, so their clues read in Indonesian whatever language the rest of the app is in */
 const tid = (text: string, params?: Record<string, string | number>) => { let s = (ID as Record<string, string>)[text] ?? text; for (const [k, v] of Object.entries(params ?? {})) s = s.split(`{${k}}`).join(String(v)); return s; };
 export function clueText(c: Clue, cat: Case['cat']): string {
   switch (c.k) {
     case 'cat': return tid(CAT[c.cat]);
-    case 'tag': return tid(c.tag === 'big' && cat === 'object' ? BIG_OBJECT : TAG[c.tag] ?? c.tag);
+    case 'tag': return tid(TAG_IN[cat]?.[c.tag] ?? TAG[c.tag] ?? c.tag);
     case 'start': return tid('It starts with the letter {l}.', { l: c.l.toUpperCase() });
     case 'end': return tid('It ends with the letter {l}.', { l: c.l.toUpperCase() });
     case 'has': return tid('It contains the letter {l}.', { l: c.l.toUpperCase() });
@@ -74,7 +105,10 @@ const land = (delay: number, rot = 0, from = -30) => ({
 
 export function ProfilerHub() {
   const [run, setRun] = useState<{ key: string; daily: boolean; idx: number } | null>(null);
-  const practice = () => ({ key: 'p' + Date.now(), daily: false, idx: nextCase(seenCases(), Math.random, [dailyIndex(todayKey())]) });
+  // practice can stick to one category; the choice is remembered on this device
+  const [pcat, setPcat] = useState<Cat | 'all'>(() => { try { const v = localStorage.getItem('nf-profiler-cat'); return v && (CATS as string[]).includes(v) ? (v as Cat) : 'all'; } catch { return 'all'; } });
+  const pickCat = (c: Cat | 'all') => { setPcat(c); try { localStorage.setItem('nf-profiler-cat', c); } catch { /* private mode */ } };
+  const practice = () => ({ key: 'p' + Date.now(), daily: false, idx: nextCase(seenCases(), Math.random, [dailyIndex(todayKey())], pcat === 'all' ? undefined : pcat) });
   const [opening, setOpening] = useState<'daily' | 'practice' | null>(null);
   const calm = useCalm();
   const day = profilerToday();
@@ -168,9 +202,22 @@ export function ProfilerHub() {
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full font-mono text-[22px] font-black" style={{ background: 'rgba(255,241,204,0.16)', color: '#fff1cc' }}>∞</span>
           <span>
             <span className="block text-[17px] font-semibold" style={{ color: '#fff1cc' }}>{t('Practice case')}</span>
-            <span className="block text-[13px]" style={{ color: 'rgba(255,241,204,0.7)' }}>{opening === 'practice' ? t('Opening…') : t('A new case every time')}</span>
+            <span className="block text-[13px]" style={{ color: 'rgba(255,241,204,0.7)' }}>{opening === 'practice' ? t('Opening…') : pcat === 'all' ? t('A new case every time') : t(CAT_NAME[pcat])}</span>
           </span>
         </motion.button>
+        {/* which files the practice pile deals from: index tabs, the chosen one pulled up */}
+        <motion.div {...land(0.48, 0, -20)} className="mt-4 flex flex-wrap justify-center gap-1.5" style={{ width: wide ? '100%' : 'min(320px, calc(100vw - 48px))' }} role="radiogroup" aria-label={t('Practice category')}>
+          {(['all', ...CATS] as const).map((c) => {
+            const on = pcat === c;
+            return (
+              <motion.button key={c} type="button" id={`pf-cat-${c}`} role="radio" aria-checked={on} onClick={() => pickCat(c)} whileTap={{ scale: 0.93 }} animate={{ y: on ? -3 : 0 }}
+                className="h-8 rounded-[5px] px-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.06em]"
+                style={{ background: on ? PAPER : 'rgba(255,241,204,0.12)', color: on ? '#8a2a1a' : 'rgba(255,241,204,0.8)', boxShadow: on ? '0 6px 12px -6px rgba(0,0,0,0.8)' : '0 0 0 1px rgba(255,241,204,0.2) inset' }}>
+                {c === 'all' ? t('All') : t(CAT_NAME[c])}
+              </motion.button>
+            );
+          })}
+        </motion.div>
 
         {/* with friends: the same case for everyone in a room */}
         <motion.div {...land(0.48, 1, 30)} className="relative mt-8 shrink-0 rounded-[6px] p-4" style={{ width: wide ? '100%' : 'min(340px, calc(100vw - 48px))', background: `linear-gradient(180deg, ${PAPER}, #e2d3b0)`, color: INK, boxShadow: '0 16px 30px -14px rgba(0,0,0,0.9)' }}>
