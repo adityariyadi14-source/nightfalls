@@ -5,12 +5,14 @@ import { useCalm } from '../lib/motion';
  * Every frame is drawn for a 270×320 card at (0,0); `PAD` says how far it spills past each edge so the
  * card can be fitted with room for it. `back` layers sit behind the card, `front` layers over its border. */
 
-export type FrameKind = 'ginger' | 'board' | 'phantom';
+export type FrameKind = 'ginger' | 'board' | 'phantom' | 'moon' | 'arcade';
 export const CARD = { w: 270, h: 320 };
 export const PAD: Record<FrameKind, { t: number; p: number; b: number }> = {
   ginger: { t: 104, p: 26, b: 22 },
   board: { t: 44, p: 30, b: 30 },
-  phantom: { t: 70, p: 38, b: 36 }
+  phantom: { t: 70, p: 38, b: 36 },
+  moon: { t: 104, p: 48, b: 48 },
+  arcade: { t: 90, p: 52, b: 82 }
 };
 
 type L = (on: boolean) => ReactNode;
@@ -153,7 +155,98 @@ const phantom: { back: L; front: L } = {
   )
 };
 
-const FRAMES: Record<FrameKind, { back: L; front: L }> = { ginger, board, phantom };
+
+/* ---------------------------------------------------------------- Moon's Battle Pass I: Full Moon Dossier
+ * A full moon rising behind the card, the heist's crown floating over it, the tide lapping at its foot and
+ * Luna moths circling in the moonlight. */
+const MOTH = (k: number) => (
+  <g>
+    <path d="M0 0 C-8 -10 -16 -6 -14 2 C-12 8 -4 6 0 2 Z M0 0 C8 -10 16 -6 14 2 C12 8 4 6 0 2 Z" fill="#cff5dc" stroke="#7ac8a0" strokeWidth="0.8">
+      <animateTransform attributeName="transform" type="scale" values="1 1;1 0.35;1 1" dur={`${0.32 + k * 0.05}s`} repeatCount="indefinite" />
+    </path>
+    <path d="M-4 2 q-2 8 -6 12 M4 2 q2 8 6 12" stroke="#cff5dc" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+    <ellipse cx="0" cy="2" rx="1.6" ry="5" fill="#fff6dc" />
+  </g>
+);
+const wave = (x0: number, x1: number, y: number, a: number, len: number) => { let d = `M${x0} ${y}`; for (let x = x0; x < x1; x += len) d += ` q${len / 4} ${-a} ${len / 2} 0 t${len / 2} 0`; return d; };
+const moon: { back: L; front: L } = {
+  back: (on) => (
+    <g>
+      <defs><radialGradient id="pf-moon-halo"><stop offset="0.55" stopColor="#fff6dc" stopOpacity="0.45" /><stop offset="1" stopColor="#fff6dc" stopOpacity="0" /></radialGradient>
+        <radialGradient id="pf-moon-face" cx="0.4" cy="0.35"><stop offset="0" stopColor="#fffdf2" /><stop offset="0.7" stopColor="#f1e2b6" /><stop offset="1" stopColor="#d8c38c" /></radialGradient></defs>
+      <circle cx="230" cy="-14" r="132" fill="url(#pf-moon-halo)">{V(on, 'r', '120;140;120', '5s')}</circle>
+      <circle cx="230" cy="-14" r="84" fill="url(#pf-moon-face)" />
+      {[[204, -40, 12], [256, -24, 8], [236, 20, 14], [198, 6, 6], [266, -60, 7]].map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill="#d6c08a" opacity="0.55" />)}
+      {[[-30, 40], [-36, 170], [304, 120], [310, 220], [40, -50], [-20, -30]].map(([x, y], i) => <path key={i} d={star(x, y, 4)} fill="#fff6dc">{V(on, 'opacity', '0.2;1;0.2', `${1.6 + (i % 3) * 0.5}s`, `${i * 0.3}s`)}</path>)}
+    </g>
+  ),
+  front: (on) => (
+    <g>
+      <rect x="-3" y="-3" width="276" height="326" rx="8" fill="none" stroke="#e8c27a" strokeWidth="2.5" />
+      <rect x="-9" y="-9" width="288" height="338" rx="12" fill="none" stroke="#e8c27a" strokeWidth="1" opacity="0.5" strokeDasharray="2 6" />
+      {/* the heist crown floating over the card */}
+      <g>{T(on, 'translate', '0 0;0 -6;0 0', '3s')}
+        <ellipse cx="80" cy="-22" rx="40" ry="6" fill="#e8c27a" opacity="0.25" />
+        <path d="M50 -28 L54 -62 L66 -44 L80 -70 L94 -44 L106 -62 L110 -28 Z" fill="#e8c27a" stroke="#8a6420" strokeWidth="2" strokeLinejoin="round" />
+        <rect x="50" y="-32" width="60" height="9" rx="2" fill="#c99a3e" stroke="#8a6420" strokeWidth="1.5" />
+        {[[54, -62], [80, -70], [106, -62]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="4" fill={['#9fd8ff', '#ff8aa8', '#9fd8ff'][i]} stroke="#fff6dc" strokeWidth="1" />)}
+        <circle cx="80" cy="-27" r="3" fill="#ff5a6a" />
+        <path d="M60 -50 l2 -6" stroke="#fff" strokeWidth="2" opacity="0.7" strokeLinecap="round">{V(on, 'opacity', '0;0.9;0', '2.4s')}</path>
+      </g>
+      {/* the tide lapping at the foot of the card, kept inside the frame's width */}
+      <clipPath id="pf-moon-tide"><rect x="-46" y="290" width="362" height="80" /></clipPath>
+      <g clipPath="url(#pf-moon-tide)">
+      <g>{T(on, 'translate', '0 0;-40 0', '4s')}<path d={`${wave(-40, 360, 326, 7, 40)} V364 H-40 Z`} fill="#1c3a7a" opacity="0.9" /></g>
+      <g>{T(on, 'translate', '-40 0;0 0', '3s')}<path d={`${wave(-40, 360, 334, 6, 40)} V364 H-40 Z`} fill="#2a5aa8" /><path d={wave(-40, 360, 334, 6, 40)} fill="none" stroke="#cfe8ff" strokeWidth="1.5" opacity="0.8" /></g>
+      </g>
+      {/* Luna moths circling the card in the moonlight */}
+      {on && [0, 1, 2].map((i) => <g key={i}><animateMotion dur={`${9 + i * 2}s`} begin={`${-i * 3}s`} repeatCount="indefinite" rotate="auto" path="M-26 300 C-60 160 -40 -20 60 -40 C180 -60 330 -10 300 140 C280 260 230 350 135 350 C40 350 -10 330 -26 300 Z" /><g transform="rotate(90)">{MOTH(i)}</g></g>)}
+      {!on && [[-22, 120], [298, 200]].map(([x, y], i) => <g key={i} transform={`translate(${x} ${y})`}>{MOTH(i)}</g>)}
+    </g>
+  )
+};
+
+/* ---------------------------------------------------------------- Moon's Battle Pass II: Arcade Case
+ * The card becomes the screen of an arcade cabinet: a marquee with chasing lights on top, a neon bezel, and the
+ * control panel below with a joystick that wiggles, buttons that blink and a coin slot asking for a coin. */
+const PIX = (cells: string, x: number, y: number, s: number, fill: string) => <g fill={fill}>{cells.split('/').flatMap((row, r) => row.split('').map((c, k) => (c === '#' ? <rect key={`${r}-${k}`} x={x + k * s} y={y + r * s} width={s} height={s} /> : null)))}</g>;
+const LENS = '.###./#...#/#...#/#...#/.###.#/......#';
+const arcade: { back: L; front: L } = {
+  back: () => (
+    <g>
+      <path d="M-30 -86 H300 V-14 L308 -8 V328 L318 340 V400 H-48 V340 L-38 328 V-8 L-30 -14 Z" fill="#1a0a3a" stroke="#ff5ea8" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M-30 -14 H300 M-38 328 H308" stroke="#5ef2ff" strokeWidth="2" opacity="0.8" />
+      {[0, 1, 2, 3, 4, 5].map((i) => <path key={i} d={`M-34 ${30 + i * 50} l-8 18`} stroke="#ff5ea8" strokeWidth="3" opacity="0.6" />)}
+      {[0, 1, 2, 3, 4, 5].map((i) => <path key={i} d={`M304 ${30 + i * 50} l8 18`} stroke="#5ef2ff" strokeWidth="3" opacity="0.6" />)}
+    </g>
+  ),
+  front: (on) => (
+    <g>
+      {/* neon bezel round the screen */}
+      <rect x="-6" y="-6" width="282" height="332" rx="10" fill="none" stroke="#5ef2ff" strokeWidth="3">{V(on, 'stroke-opacity', '0.6;1;0.6', '1.6s')}</rect>
+      {/* the marquee */}
+      <rect x="-18" y="-78" width="306" height="56" rx="6" fill="#2a0a4a" stroke="#ffd84a" strokeWidth="2" />
+      <text x="135" y="-42" textAnchor="middle" fontFamily="ui-monospace,monospace" fontWeight="900" fontSize="24" letterSpacing="4" fill="#ffe9fb" stroke="#ff5ea8" strokeWidth="1">CASE FILE</text>
+      {Array.from({ length: 14 }, (_, i) => <circle key={`t${i}`} cx={-8 + i * 22} cy="-72" r="3" fill="#ffd84a">{V(on, 'opacity', '1;0.15;0.15;1', '1.4s', `${(i % 4) * 0.35}s`)}</circle>)}
+      {Array.from({ length: 14 }, (_, i) => <circle key={`b${i}`} cx={-8 + i * 22} cy="-28" r="3" fill="#ffd84a">{V(on, 'opacity', '0.15;1;0.15;0.15', '1.4s', `${(i % 4) * 0.35}s`)}</circle>)}
+      {/* a pixel magnifier sprite scooting along the ledge under the screen */}
+      <g transform={on ? undefined : 'translate(12 320)'}>{T(on, 'translate', '-10 320;250 320;-10 320', '7s')}{PIX(LENS, 0, 0, 2.6, '#5ef2ff')}</g>
+      {/* the control panel */}
+      <path d="M-40 340 H310 L300 392 H-30 Z" fill="#2a0a4a" stroke="#ff5ea8" strokeWidth="2" />
+      <g>
+        <ellipse cx="40" cy="374" rx="16" ry="5" fill="#0a0418" />
+        <g>{T(on, 'rotate', '-18 40 374;18 40 374;0 40 374;-18 40 374', '1.8s')}<path d="M40 374 V350" stroke="#c8c8d8" strokeWidth="4" strokeLinecap="round" /><circle cx="40" cy="348" r="8" fill="#ff3a5a" stroke="#fff" strokeWidth="1" /></g>
+      </g>
+      {[['#5ef2ff', 110], ['#ffd84a', 140], ['#ff5ea8', 170]].map(([c, x], i) => <g key={i}><circle cx={x as number} cy="370" r="9" fill={c as string} stroke="#fff" strokeWidth="1.2">{V(on, 'opacity', '1;0.4;1', '1.2s', `${i * 0.4}s`)}</circle></g>)}
+      <rect x="216" y="352" width="44" height="30" rx="3" fill="#0a0418" stroke="#ffd84a" strokeWidth="1.5" />
+      <rect x="236" y="358" width="4" height="12" fill="#ffd84a" />
+      <text x="238" y="379" textAnchor="middle" fontFamily="ui-monospace,monospace" fontWeight="900" fontSize="6.5" fill="#ff5ea8">INSERT COIN{V(on, 'opacity', '1;0;1', '1s')}</text>
+      {on && <circle r="5" fill="#ffd84a" stroke="#c99a3e" strokeWidth="1.5" opacity="0"><animate attributeName="opacity" values="0;1;1;0" dur="3s" repeatCount="indefinite" /><animateTransform attributeName="transform" type="translate" values="238 320;238 360;238 360;238 360" dur="3s" repeatCount="indefinite" /></circle>}
+    </g>
+  )
+};
+
+const FRAMES: Record<FrameKind, { back: L; front: L }> = { ginger, board, phantom, moon, arcade };
 
 /** one layer of a frame, laid over a card whose box is `scale`× the 270×320 card */
 export function ClueFrameLayer({ kind, layer, still, scale = 1 }: { kind: FrameKind; layer: 'back' | 'front'; still?: boolean; scale?: number }) {
@@ -174,6 +267,42 @@ export function ClueFrameLayer({ kind, layer, still, scale = 1 }: { kind: FrameK
 
 type S = (w: number, h: number, on: boolean) => ReactNode;
 const SEAT: Record<FrameKind, { back: S; front: S }> = {
+  moon: {
+    back: (w, _h, on) => (
+      <g>
+        <defs><radialGradient id="pf-seat-halo"><stop offset="0.55" stopColor="#fff6dc" stopOpacity="0.45" /><stop offset="1" stopColor="#fff6dc" stopOpacity="0" /></radialGradient></defs>
+        <circle cx={w - 4} cy="-8" r="56" fill="url(#pf-seat-halo)">{V(on, 'r', '50;60;50', '5s')}</circle>
+        <circle cx={w - 4} cy="-8" r="34" fill="#f6ebc8" />
+        {[[w - 14, -18, 6], [w + 6, -4, 4], [w - 6, 10, 7]].map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill="#d6c08a" opacity="0.55" />)}
+      </g>
+    ),
+    front: (w, h, on) => (
+      <g>
+        <rect x="-2" y="-2" width={w + 4} height={h + 4} rx="7" fill="none" stroke="#e8c27a" strokeWidth="2" />
+        <g transform={`translate(${w / 2} 0)`}><g>{T(on, 'translate', '0 0;0 -4;0 0', '3s')}
+          <path d="M-20 -6 L-18 -28 L-10 -16 L0 -34 L10 -16 L18 -28 L20 -6 Z" fill="#e8c27a" stroke="#8a6420" strokeWidth="1.5" strokeLinejoin="round" />
+          <rect x="-20" y="-9" width="40" height="6" rx="1.5" fill="#c99a3e" stroke="#8a6420" strokeWidth="1" />
+          {[[-18, -28], [0, -34], [18, -28]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2.6" fill={['#9fd8ff', '#ff8aa8', '#9fd8ff'][i]} />)}
+        </g></g>
+        <clipPath id={`pf-seat-tide-${w}`}><rect x="-30" y={h - 10} width={w + 60} height="34" /></clipPath>
+        <g clipPath={`url(#pf-seat-tide-${w})`}><g>{T(on, 'translate', '0 0;-24 0', '3.5s')}<path d={`${wave(-24, w + 48, h + 6, 4, 24)} V${h + 20} H-24 Z`} fill="#2a5aa8" /><path d={wave(-24, w + 48, h + 6, 4, 24)} fill="none" stroke="#cfe8ff" strokeWidth="1.2" opacity="0.8" /></g></g>
+        {on ? [0, 1].map((i) => <g key={i}><animateMotion dur={`${8 + i * 2}s`} begin={`${-i * 4}s`} repeatCount="indefinite" rotate="auto" path={`M-16 ${h - 20} C-30 ${h * 0.3} 0 -20 ${w * 0.3} -22 C${w * 0.8} -26 ${w + 30} ${h * 0.4} ${w + 14} ${h - 10} C${w * 0.6} ${h + 24} ${w * 0.2} ${h + 20} -16 ${h - 20} Z`} /><g transform="rotate(90) scale(0.7)">{MOTH(i)}</g></g>) : <g transform={`translate(-14 ${h * 0.4}) scale(0.7)`}>{MOTH(0)}</g>}
+      </g>
+    )
+  },
+  arcade: {
+    back: (w, h) => <path d={`M-12 -38 H${w + 12} V-6 L${w + 16} -2 V${h + 2} L${w + 20} ${h + 8} V${h + 32} H-20 V${h + 8} L-16 ${h + 2} V-2 L-12 -6 Z`} fill="#1a0a3a" stroke="#ff5ea8" strokeWidth="2" strokeLinejoin="round" />,
+    front: (w, h, on) => (
+      <g>
+        <rect x="-4" y="-4" width={w + 8} height={h + 8} rx="7" fill="none" stroke="#5ef2ff" strokeWidth="2.5">{V(on, 'stroke-opacity', '0.6;1;0.6', '1.6s')}</rect>
+        <rect x="-8" y="-34" width={w + 16} height="26" rx="4" fill="#2a0a4a" stroke="#ffd84a" strokeWidth="1.5" />
+        <text x={w / 2} y="-16" textAnchor="middle" fontFamily="ui-monospace,monospace" fontWeight="900" fontSize="12" letterSpacing="3" fill="#ffe9fb" stroke="#ff5ea8" strokeWidth="0.6">PLAYER</text>
+        {Array.from({ length: Math.max(4, Math.floor((w + 8) / 16)) }, (_, i) => <circle key={i} cx={-2 + i * 16} cy="-31" r="2" fill="#ffd84a">{V(on, 'opacity', '1;0.15;0.15;1', '1.4s', `${(i % 4) * 0.35}s`)}</circle>)}
+        <g>{T(on, 'rotate', `-18 ${w * 0.2} ${h + 22};18 ${w * 0.2} ${h + 22};-18 ${w * 0.2} ${h + 22}`, '1.8s')}<path d={`M${w * 0.2} ${h + 22} V${h + 10}`} stroke="#c8c8d8" strokeWidth="3" strokeLinecap="round" /><circle cx={w * 0.2} cy={h + 9} r="5" fill="#ff3a5a" /></g>
+        {['#5ef2ff', '#ffd84a', '#ff5ea8'].map((c, i) => <circle key={i} cx={w * 0.55 + i * 14} cy={h + 20} r="5" fill={c}>{V(on, 'opacity', '1;0.4;1', '1.2s', `${i * 0.4}s`)}</circle>)}
+      </g>
+    )
+  },
   ginger: {
     back: (w, h) => <path fillRule="evenodd" d={`M-9 -2 H${w + 9} V${h + 8} H-9 Z M0 0 H${w} V${h} H0 Z`} fill="#a8652e" stroke="#6b3a14" strokeWidth="2" />,
     front: (w, h, on) => {
@@ -251,7 +380,7 @@ const SEAT: Record<FrameKind, { back: S; front: S }> = {
   }
 };
 /** how far a seat's dressing reaches past the card, so the grid can leave room */
-export const SEAT_PAD: Record<FrameKind, { t: number; p: number; b: number }> = { ginger: { t: 50, p: 20, b: 16 }, board: { t: 36, p: 36, b: 26 }, phantom: { t: 42, p: 26, b: 24 } };
+export const SEAT_PAD: Record<FrameKind, { t: number; p: number; b: number }> = { ginger: { t: 50, p: 20, b: 16 }, board: { t: 36, p: 36, b: 26 }, phantom: { t: 42, p: 26, b: 24 }, moon: { t: 70, p: 34, b: 22 }, arcade: { t: 40, p: 22, b: 34 } };
 
 export function SeatFrameLayer({ kind, layer, w, h }: { kind: FrameKind; layer: 'back' | 'front'; w: number; h: number }) {
   const calm = useCalm();
