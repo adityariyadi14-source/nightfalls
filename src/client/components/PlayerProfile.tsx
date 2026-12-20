@@ -1,4 +1,5 @@
 import { useRoute } from '../lib/router';
+import { MiniClue } from '../profiler/ClueSkins';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Avatar } from './Avatar';
@@ -49,7 +50,8 @@ export function FlexThumb({ item, avatar, photo, size = 64 }: { item: FlexItem; 
             : slot === 'card' ? <MiniCard def={def} size={size} cons={item.cons} />
             : slot === 'polaroid' ? <MiniPolaroid def={def} size={size} cons={item.cons} />
             : def.moth ? <MiniMoth def={def} size={size} cons={item.cons} />
-            : def.doc ? <MiniDoc def={def} size={size} cons={item.cons} /> : null}
+            : def.doc ? <MiniDoc def={def} size={size} cons={item.cons} />
+    : def.clue ? <MiniClue def={def} size={size} /> : null}
         </Still>
       </div>
       <div className="line-clamp-2 w-full max-w-[8.5rem] break-words text-[12px] font-semibold leading-tight">{t(def.name)}</div>

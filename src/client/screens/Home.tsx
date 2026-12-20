@@ -27,6 +27,7 @@ import { streakState } from '../lib/progress';
 import { useIntroDone } from '../lib/introBus';
 import { useEffect, useState } from 'react';
 import { todayKey } from '../../cases/engine';
+import { profilerToday } from '../profiler/store';
 import { DAILY_MS, msClaimedToday, weekPackDay, weekPackReady, WEEK_PACK_DAYS } from '../lib/shop';
 
 /* ============================================================ Nightfalls · home
@@ -43,11 +44,12 @@ const G = {
   coldcase: <svg viewBox="0 0 32 32" className="h-full w-full"><rect {...stroke} x="5" y="6" width="22" height="16" rx="5" /><path {...stroke} d="M11 22v5l5-5" /><path {...stroke} d="M13.5 12a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5M16 18.6v.1" /></svg>,
   sketch: <svg viewBox="0 0 32 32" className="h-full w-full"><path {...stroke} d="M21 5.5 26.5 11 12 25.5 5 27l1.5-7L21 5.5Z" /><path {...stroke} d="m18 8.5 5.5 5.5" /></svg>,
   cases: <svg viewBox="0 0 32 32" className="h-full w-full"><path {...stroke} d="M4 9.5C4 8 5 7 6.5 7H12l2.5 3h11c1.4 0 2.5 1.1 2.5 2.5v11c0 1.4-1.1 2.5-2.5 2.5h-19C5 26 4 25 4 23.5v-14Z" /><path {...stroke} d="m12 18 3 3 5.5-6" /></svg>,
+  profiler: <svg viewBox="0 0 32 32" className="h-full w-full"><path {...stroke} d="M6 5h13l5 5v8" /><path {...stroke} d="M6 5v22h9" /><path {...stroke} d="M10 12h8M10 16h5" /><circle {...stroke} cx="21" cy="22" r="4.5" /><path {...stroke} d="m24.5 25.5 3.5 3.5" /></svg>,
   deepcover: <svg viewBox="0 0 32 32" className="h-full w-full"><path {...stroke} d="M22 4.5A11.5 11.5 0 1 0 27.5 22 9 9 0 0 1 22 4.5Z" /><path {...stroke} strokeWidth={1.8} d="M13 19c-2.5-2.5-5.5-2-6 0s3 3 6 0Zm0 0c2.5-2.5 5.5-2 6 0s-3 3-6 0Zm0 0v3" /></svg>,
 };
 
 /** which shelf each game sits on */
-const SHELF: Record<string, 'party' | 'solo'> = { mafia: 'party', undercover: 'party', coldcase: 'party', sketch: 'party', deepcover: 'solo', cases: 'solo' };
+const SHELF: Record<string, 'party' | 'solo'> = { mafia: 'party', undercover: 'party', coldcase: 'party', sketch: 'party', deepcover: 'solo', cases: 'solo', profiler: 'solo' };
 /** the six icons, for the intro */
 export const GAME_ICONS = [['#ff453a', 'mafia'], ['#ff9f0a', 'undercover'], ['#8fb8ff', 'deepcover'], ['#64d2ff', 'coldcase'], ['#ff9f5a', 'sketch'], ['#30d158', 'cases']] as const;
 export const GLYPHS = G;
@@ -56,7 +58,8 @@ function games(): GameCard[] {
   return [
     { modes: t('Online · one phone · bots'), id: 'mafia', to: '/menu', name: 'Mafia', kicker: t('Party · 4–15 players'), pitch: t('Secret roles. Every night someone dies, every day the town votes. Lie well and survive until morning.'), from: '#3a0b12', to2: '#120507', tint: '#ff453a', glyph: G.mafia },
     { modes: t('Online · one phone'), id: 'undercover', to: '/undercover', name: 'Undercover', kicker: t('Party · 3+ players'), pitch: t('Everyone gets a secret word. One of you got a different one. Give clues, spot the odd one out, vote them away.'), from: '#3b2a12', to2: '#140f08', tint: '#ff9f0a', glyph: G.undercover },
-    { modes: t('Daily · Ascent · Rooms'), id: 'deepcover', to: '/deepcover', name: 'Deep Cover', kicker: t('Daily · solo or up to 6'), pitch: t('Help Luna the moth fly to the red moon. Rare answers send her soaring. Now with rooms: fly together.'), from: '#1b2a55', to2: '#070a1a', tint: '#8fb8ff', glyph: G.deepcover, isNew: true },
+    { modes: t('Daily · Ascent · Rooms'), id: 'deepcover', to: '/deepcover', name: 'Deep Cover', kicker: t('Daily · solo or up to 6'), pitch: t('Help Luna the moth fly to the red moon. Rare answers send her soaring. Now with rooms: fly together.'), from: '#1b2a55', to2: '#070a1a', tint: '#8fb8ff', glyph: G.deepcover },
+    { modes: t('Daily · practice'), id: 'profiler', to: '/profiler', name: 'Profiler', kicker: t('Solo · words'), pitch: t('Five clues, one suspect. Every clue narrows the profile; name a word that fits them all.'), from: '#3a2810', to2: '#120c05', tint: '#e8b45a', glyph: G.profiler, isNew: true },
     { modes: t('Online · one phone'), id: 'coldcase', to: '/coldcase', name: 'Cold Case', kicker: t('Party · 2+ players'), pitch: t('Someone hides a word. Ask anything; they can only answer yes, no, maybe or don’t know.'), from: '#16324a', to2: '#081019', tint: '#64d2ff', glyph: G.coldcase },
     { modes: t('Online · one phone'), id: 'sketch', to: '/sketch', name: 'Sketch Artist', kicker: t('Party · 2+ players'), pitch: t('One player draws the word, live. Everyone else races to name it. Faster guesses, more points.'), from: '#44230f', to2: '#140a05', tint: '#ff9f5a', glyph: G.sketch },
     { modes: t('Story · daily case'), id: 'cases', to: '/cases', name: 'Case of the Day', kicker: t('Solo · logic'), pitch: t('A detective story in six cases, then a new logic case every day. Read the clues, fill the grid, name the culprit.'), from: '#173a26', to2: '#07120b', tint: '#30d158', glyph: G.cases },
@@ -186,6 +189,7 @@ export function Home() {
   const coins = wallet().coins;
   const dkey = todayKey();
   const dcDay = prefs.deepcover?.daily?.[dkey];
+  const pfDay = profilerToday();
   type TodayItem = { id: string; kicker: string; title: string; sub: string; art: string; bg: string; go: () => void };
   // the Lantern Festival always comes first in the rail while it runs; Ramadan comes right after it
   const today_items: TodayItem[] = [
@@ -198,6 +202,7 @@ export function Home() {
     ...(!msClaimedToday() ? [{ id: 'ms', kicker: t('Daily Moonstone'), title: t('+{n} Moonstone', { n: DAILY_MS }), sub: t('Free every day · claim it in the Shop'), art: '🌙', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(207,227,255,0.42), transparent 60%), linear-gradient(150deg, #1e2a52, #070b1c)', go: () => { openShopOn('moon'); navigate('/shop'); } }] : []),
     ...(waiting ? [{ id: 'bonus', kicker: t('Daily bonus'), title: t('Catch the fireflies'), sub: t('Day {n} of 7 · extra Stardust', { n: streakState().next }), art: '✨', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(255,214,10,0.45), transparent 60%), linear-gradient(150deg, #3a2a06, #120c02)', go: () => setCatching(true) }] : []),
     { id: 'dc', kicker: 'Deep Cover · ' + t('Daily'), title: dcDay ? `${dcDay.depth.toLocaleString('id-ID')} m` : t('Seven new cases'), sub: dcDay ? (dcDay.placed?.rank ? t('#{rank} of {total} today', { rank: dcDay.placed.rank, total: dcDay.placed.total }) : t('See today’s board')) : t('Fly Luna to the red moon'), art: '🌙', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(143,184,255,0.45), transparent 60%), linear-gradient(150deg, #1b2a55, #070a1a)', go: () => navigate(dcDay ? '/deepcover-board' : '/deepcover-daily') },
+    { id: 'pf', kicker: 'Profiler · ' + t('Daily'), title: pfDay?.done ? (pfDay.gaveUp ? t('Case unsolved') : t('{n} suspects', { n: pfDay.chain.length })) : t('Five clues, one suspect'), sub: pfDay?.done ? t('Come back tomorrow for a new case') : t('Name the word that fits every clue'), art: '🔎', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(232,180,90,0.42), transparent 60%), linear-gradient(150deg, #3a2810, #120c05)', go: () => navigate('/profiler') },
     { id: 'cases', kicker: 'Case of the Day', title: t('Today’s case'), sub: t('Read the clues, name the culprit'), art: '🗂️', bg: 'radial-gradient(90% 90% at 90% 0%, rgba(48,209,88,0.38), transparent 60%), linear-gradient(150deg, #173a26, #07120b)', go: () => navigate('/cases') },
     ...events.map((b) => { const ms = (b.endsAt ?? 0) - Date.now(); const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000); return { id: 'ev-' + b.id, kicker: t('Event'), title: t(b.name), sub: t('Limited banner · ends in {d}d {h}h', { d, h }), art: b.id === 'xmas' ? '🎄' : b.id === 'lantern' ? '🏮' : b.id === 'ramadan' ? '🌙' : '🌠', bg: b.id === 'ramadan' ? 'radial-gradient(90% 90% at 90% 0%, rgba(255,233,168,0.4), transparent 60%), linear-gradient(150deg, #24306a, #2a1440)' : b.id === 'lantern' ? 'radial-gradient(90% 90% at 90% 0%, rgba(255,210,90,0.4), transparent 60%), linear-gradient(150deg, #7a0a14, #1a0204)' : b.id === 'xmas' ? 'radial-gradient(90% 90% at 90% 0%, rgba(255,224,138,0.4), transparent 60%), radial-gradient(70% 70% at 10% 100%, rgba(224,27,56,0.4), transparent 65%), linear-gradient(150deg, #0f3d24, #06140c)' : 'radial-gradient(90% 90% at 90% 0%, rgba(191,90,242,0.45), transparent 60%), linear-gradient(150deg, #2a1240, #0c0614)', go: () => { openWishOn(b.id); navigate('/wish'); } }; })
   ];

@@ -47,7 +47,13 @@ export interface FrameDef {
   doc?: DocSkin;
   /** Luna the moth (Deep Cover) */
   moth?: MothSkin;
+  /** the Profiler clue card */
+  clue?: ClueSkin;
 }
+
+/** A Profiler clue card: the paper, its ink, the header and stamp colour, the sealed back, and a drawing of its own. */
+/** frame: the card itself turns into something (a house, a star board, a calling card), drawn round its edges */
+export interface ClueSkin { paper: string; ink: string; accent: string; back: string; art: string; frame?: 'ginger' | 'board' | 'phantom' }
 
 /** Luna's colours: fore and hind wing gradient, wing edge, eye spots, body, eyes, the glow round her. */
 export interface MothSkin {
@@ -62,11 +68,11 @@ export interface MothSkin {
   moon?: [number, number, number];
 }
 
-export type Slot = 'frame' | 'card' | 'polaroid' | 'dossier' | 'sketchbook' | 'casefile' | 'moth';
-export const SLOTS: Slot[] = ['frame', 'card', 'polaroid', 'dossier', 'sketchbook', 'casefile', 'moth'];
+export type Slot = 'frame' | 'card' | 'polaroid' | 'dossier' | 'sketchbook' | 'casefile' | 'moth' | 'clue';
+export const SLOTS: Slot[] = ['frame', 'card', 'polaroid', 'dossier', 'sketchbook', 'casefile', 'moth', 'clue'];
 export const slotOf = (f: FrameDef): Slot => f.slot ?? 'frame';
 /** Where each slot's worn item is kept. */
-export const SLOT_FIELD = { frame: 'frame', card: 'cardSkin', polaroid: 'polaroid', dossier: 'ccSkin', sketchbook: 'skSkin', casefile: 'caseSkin', moth: 'lunaSkin' } as const;
+export const SLOT_FIELD = { frame: 'frame', card: 'cardSkin', polaroid: 'polaroid', dossier: 'ccSkin', sketchbook: 'skSkin', casefile: 'caseSkin', moth: 'lunaSkin', clue: 'clueSkin' } as const;
 
 /** A paper skin: the Cold Case folder, the Sketch Artist sheet, the Case of the Day notebook. */
 export type DocFx = 'sheen' | 'snow' | 'pulse' | 'stars' | 'radar' | 'cipher' | 'swirl' | 'gold' | 'web' | 'rain' | 'xmas' | 'lantern' | 'ramadan' | 'blueprint' | 'loot' | 'wanted' | 'cartridge' | 'tickets' | 'sprite';
@@ -133,7 +139,7 @@ export const RARITY_GRADIENT: Partial<Record<Rarity, string>> = { mythical: MYTH
 export const RARITY_ORDER: Rarity[] = ['common', 'rare', 'special', 'epic', 'eternal', 'legendary', 'celestial', 'mythical', 'sovereign'];
 
 // ------------------------------------------------------------------ banners
-export type BannerId = 'standard' | 'limited' | 'observatory' | 'abyss' | 'swan' | 'carnival' | 'masquerade' | 'lantern' | 'moon' | 'lup' | 'xmas' | 'charm' | 'dusk' | 'ink' | 'lamp' | 'luna' | 'vigil' | 'oath' | 'dream' | 'sweet' | 'sticker' | 'aurora' | 'sunkiss' | 'aether' | 'ocean' | 'bloodmoon' | 'love' | 'express' | 'witching' | 'rainy' | 'charm2' | 'galaxy2' | 'ramadan' | 'sky' | 'dandelion';
+export type BannerId = 'standard' | 'limited' | 'observatory' | 'abyss' | 'swan' | 'carnival' | 'masquerade' | 'lantern' | 'moon' | 'lup' | 'xmas' | 'charm' | 'dusk' | 'ink' | 'lamp' | 'luna' | 'vigil' | 'oath' | 'dream' | 'sweet' | 'sticker' | 'aurora' | 'sunkiss' | 'aether' | 'ocean' | 'bloodmoon' | 'love' | 'express' | 'witching' | 'rainy' | 'charm2' | 'galaxy2' | 'ramadan' | 'sky' | 'dandelion' | 'lens';
 export interface Banner {
   id: BannerId;
   /** what it drops: avatar frames, Mafia role cards, or Undercover polaroids */
@@ -231,7 +237,7 @@ export const LANTERN_BANNER_ENDS = WIB(2027, 2, 22);
 export const RAMADAN_BANNER_STARTS = WIB(2027, 2, 8);
 export const RAMADAN_BANNER_ENDS = WIB(2027, 3, 18);
 export const BANNERS: Banner[] = [
-  { id: 'xmas', slot: 'frame', name: 'Silent Night', mythical: 0.2, endsAt: XMAS_ENDS, slots: ['frame', 'card', 'polaroid', 'dossier', 'sketchbook', 'casefile', 'moth'], featured: ['xmas-wreath', 'card-xmas', 'pol-xmas', 'cc-xmas', 'sk-xmas', 'cf-xmas', 'moth-xmas'], blurb: 'The Christmas set: a Mythical wreath frame and a Legendary skin for every game, from the Mafia card to Luna. Every Mythical is a 50/50.' },
+  { id: 'xmas', slot: 'frame', name: 'Silent Night', mythical: 0.2, endsAt: XMAS_ENDS, slots: ['frame', 'card', 'polaroid', 'dossier', 'sketchbook', 'casefile', 'moth', 'clue'], featured: ['xmas-wreath', 'card-xmas', 'pol-xmas', 'cc-xmas', 'sk-xmas', 'cf-xmas', 'moth-xmas', 'clue-xmas'], blurb: 'The Christmas set: a Mythical wreath frame and a Legendary skin for every game, from the Mafia card to Luna and the Profiler clue card. Every Mythical is a 50/50.' },
   { id: 'lantern', slot: 'frame', name: 'Lantern Night', mythical: 0.2, startsAt: LANTERN_BANNER_STARTS, endsAt: LANTERN_BANNER_ENDS, slots: ['frame', 'card', 'polaroid', 'dossier', 'sketchbook', 'casefile', 'moth'], featured: ['lny-dragon', 'lny-sky', 'card-lny', 'pol-lny', 'cc-lny', 'sk-lny', 'cf-lny', 'moth-lny'], blurb: 'The Lantern Festival set: two Mythical frames (Golden Dragon, Sky Lanterns) and a Legendary skin for every game, from the Mafia card to Luna. Pick the Mythical you want; win the 50/50 and it is yours.' },
   { id: 'ramadan', slot: 'frame', name: 'Ramadan Nights', mythical: 0.2, startsAt: RAMADAN_BANNER_STARTS, endsAt: RAMADAN_BANNER_ENDS, slots: ['frame', 'card', 'polaroid', 'dossier', 'sketchbook', 'casefile', 'moth'], featured: ['rmd-hilal', 'rmd-maghrib', 'card-rmd', 'pol-rmd', 'cc-rmd', 'sk-rmd', 'cf-rmd', 'moth-rmd'], blurb: 'The Ramadan set: two Mythical frames (Hilal, Golden Maghrib) and a Legendary skin for every game, from the Mafia card to Luna. Pick the Mythical you want; win the 50/50 and it is yours.' },
   { id: 'charm', slot: 'frame', name: 'Ribbon & Lace', mythical: 0.2, endsAt: CHARM_ENDS, featured: ['charm-kitten', 'charm-lace', 'charm-bunny', 'charm-gingham', 'charm-clover', 'charm-berry', 'charm-bakery', 'charm-citrus'], blurb: 'Cute frames with a round photo: two Mythicals (Sunny kitten, Black lace) and six Legendaries. Every Mythical is a 50/50.' },
@@ -255,6 +261,7 @@ export const BANNERS: Banner[] = [
   { id: 'ink', slot: 'sketchbook', name: 'Ink & Paper', mythical: 0.2, featured: ['sk-starry', 'sk-atelier', 'sk-parchment'] },
   { id: 'lamp', slot: 'casefile', name: 'Lamplight Archive', mythical: 0.2, featured: ['cf-web', 'cf-rain', 'cf-yard'] },
   { id: 'luna', slot: 'moth', name: 'Moonward Wings', mythical: 0.2, featured: ['moth-deathshead', 'moth-phoenix', 'moth-aurora', 'moth-gold'] },
+  { id: 'lens', slot: 'clue', name: 'Case Board', mythical: 0.2, featured: ['clue-board', 'clue-phantom', 'clue-moonlit', 'clue-lens', 'clue-safe', 'clue-lantern'] },
   { id: 'sunkiss', slot: 'card', name: 'Sunkiss', mythical: 0.2, startsAt: SUNKISS_STARTS, endsAt: SUNKISS_ENDS, featured: ['card-sunkiss', 'card-poolside', 'card-aviator', 'card-palms', 'card-orangeslice'], blurb: 'Limited Mafia cards for a summer on the Riviera: the Mythical Sunkissed Riviera, where the sun sinks into a glittering sea; the Legendary Poolside Don and Gold Aviators; the Epic Palm shade and Orange slice. Paid with Shards of Moon. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
   { id: 'aether', slot: 'card', name: 'Aether and The Wind', mythical: 0.2, startsAt: AETHER_STARTS, endsAt: AETHER_ENDS, featured: ['card-aether', 'card-chimes', 'card-feather', 'card-gust', 'card-lining'], blurb: 'Limited Mafia cards of the open sky: the Mythical Aether, where the wind writes its sigil across the clouds; the Legendary Wind Chimes and Skyward Feather; the Epic Gust and Silver lining. Paid with Shards of Moon. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
   { id: 'ocean', slot: 'moth', name: 'Ocean Friends', mythical: 0.2, startsAt: OCEAN_STARTS, endsAt: OCEAN_ENDS, featured: ['moth-whale', 'moth-seahorse', 'moth-shrimp', 'moth-coral', 'moth-tide', 'moth-seafoam', 'moth-lagoon', 'moth-sandbar'], blurb: 'Limited Luna skins from under the sea: two Mythicals with a shape of their own (Little Whale and Seahorse), the Legendary Sweet Shrimp and Jellyfish, and four Epics full of bubbles. Paid with Shards of Luna. Every Mythical is a 50/50; the featured Legendaries and Epics are a 50% rate-up.' },
@@ -269,7 +276,7 @@ export const BANNERS: Banner[] = [
 ];
 
 /** The WISH screen groups banners by game: pick a game, then its Standard or Limited banner. */
-export type WishGame = 'profile' | 'mafia' | 'uc' | 'cc' | 'sk' | 'cases' | 'dc';
+export type WishGame = 'profile' | 'mafia' | 'uc' | 'cc' | 'sk' | 'cases' | 'dc' | 'pf';
 export const WISH_GAMES: { id: WishGame; name: string; icon: string; banners: BannerId[] }[] = [
   { id: 'profile', name: 'Profile frames', icon: '🪞', banners: ['standard', 'observatory', 'swan', 'carnival', 'express', 'witching', 'charm2', 'masquerade', 'love', 'rainy', 'galaxy2', 'lantern', 'ramadan', 'abyss', 'aurora', 'charm', 'xmas', 'limited'] },
   { id: 'mafia', name: 'Mafia', icon: '🔪', banners: ['moon', 'sunkiss', 'aether', 'oath', 'sweet', 'lantern', 'ramadan', 'xmas'] },
@@ -277,6 +284,7 @@ export const WISH_GAMES: { id: WishGame; name: string; icon: string; banners: Ba
   { id: 'cc', name: 'Cold Case', icon: '🗂️', banners: ['dusk', 'lantern', 'ramadan', 'xmas'] },
   { id: 'sk', name: 'Sketch Artist', icon: '✏️', banners: ['ink', 'lantern', 'ramadan', 'xmas'] },
   { id: 'cases', name: 'Case of the Day', icon: '🔍', banners: ['lamp', 'lantern', 'ramadan', 'xmas'] },
+  { id: 'pf', name: 'Profiler', icon: '🔎', banners: ['lens', 'xmas'] },
   { id: 'dc', name: 'Deep Cover', icon: '🦋', banners: ['luna', 'ocean', 'bloodmoon', 'sky', 'dandelion', 'dream', 'vigil', 'lantern', 'ramadan', 'xmas'] }
 ];
 export const bannerOpen = (b: Banner, now = Date.now()) => (!b.startsAt || now >= b.startsAt) && (!b.endsAt || now < b.endsAt);
@@ -327,17 +335,17 @@ export function clearWishStart() { try { sessionStorage.removeItem(WISH_START); 
 /** Two kinds of Fate: Standard for the standard banner, Enhanced for the limited one. */
 /** Shards of Moon pay for the Mafia card banner, Shards of Lup for the Undercover photo banner.
     Both come from playing (Mafia / Undercover games) or from coins, and never turn back into coins. */
-export type FateKind = 'standard' | 'enhanced' | 'moon' | 'lup' | 'dusk' | 'ink' | 'lamp' | 'luna';
+export type FateKind = 'standard' | 'enhanced' | 'moon' | 'lup' | 'dusk' | 'ink' | 'lamp' | 'luna' | 'lens';
 export const FATE_NAME = 'Enhanced Night’s Fate';
 export const STD_FATE_NAME = 'Standard Night’s Fate';
 export const MOON_NAME = 'Shards of Moon';
 export const LUP_NAME = 'Shards of Lup';
 /** Shards of Dusk (Cold Case), Ink (Sketch Artist) and Lamp (Case of the Day) work the same way for their games. */
-export const fateName = (k: FateKind) => (k === 'enhanced' ? FATE_NAME : k === 'moon' ? MOON_NAME : k === 'lup' ? LUP_NAME : k === 'dusk' ? 'Shards of Dusk' : k === 'ink' ? 'Shards of Ink' : k === 'lamp' ? 'Shards of Lamp' : k === 'luna' ? 'Shards of Luna' : STD_FATE_NAME);
-export const fateFor = (bannerId: BannerId): FateKind => (bannerId === 'limited' || bannerId === 'observatory' || bannerId === 'abyss' || bannerId === 'swan' || bannerId === 'carnival' || bannerId === 'masquerade' || bannerId === 'lantern' || bannerId === 'ramadan' || bannerId === 'xmas' || bannerId === 'charm' || bannerId === 'aurora' || bannerId === 'love' || bannerId === 'express' || bannerId === 'witching' || bannerId === 'rainy' || bannerId === 'charm2' || bannerId === 'galaxy2' ? 'enhanced' : bannerId === 'moon' || bannerId === 'lup' || bannerId === 'dusk' || bannerId === 'ink' || bannerId === 'lamp' || bannerId === 'luna' ? bannerId : bannerId === 'vigil' || bannerId === 'dream' || bannerId === 'ocean' || bannerId === 'bloodmoon' || bannerId === 'sky' || bannerId === 'dandelion' ? 'luna' : bannerId === 'oath' || bannerId === 'sweet' || bannerId === 'sunkiss' || bannerId === 'aether' ? 'moon' : bannerId === 'sticker' ? 'lup' : 'standard');
+export const fateName = (k: FateKind) => (k === 'enhanced' ? FATE_NAME : k === 'moon' ? MOON_NAME : k === 'lup' ? LUP_NAME : k === 'dusk' ? 'Shards of Dusk' : k === 'ink' ? 'Shards of Ink' : k === 'lamp' ? 'Shards of Lamp' : k === 'luna' ? 'Shards of Luna' : k === 'lens' ? 'Shards of Lens' : STD_FATE_NAME);
+export const fateFor = (bannerId: BannerId): FateKind => (bannerId === 'limited' || bannerId === 'observatory' || bannerId === 'abyss' || bannerId === 'swan' || bannerId === 'carnival' || bannerId === 'masquerade' || bannerId === 'lantern' || bannerId === 'ramadan' || bannerId === 'xmas' || bannerId === 'charm' || bannerId === 'aurora' || bannerId === 'love' || bannerId === 'express' || bannerId === 'witching' || bannerId === 'rainy' || bannerId === 'charm2' || bannerId === 'galaxy2' ? 'enhanced' : bannerId === 'moon' || bannerId === 'lup' || bannerId === 'dusk' || bannerId === 'ink' || bannerId === 'lamp' || bannerId === 'luna' || bannerId === 'lens' ? bannerId : bannerId === 'vigil' || bannerId === 'dream' || bannerId === 'ocean' || bannerId === 'bloodmoon' || bannerId === 'sky' || bannerId === 'dandelion' ? 'luna' : bannerId === 'oath' || bannerId === 'sweet' || bannerId === 'sunkiss' || bannerId === 'aether' ? 'moon' : bannerId === 'sticker' ? 'lup' : 'standard');
 /** the shard kinds that come from playing one game */
-export const GAME_KINDS: FateKind[] = ['moon', 'lup', 'dusk', 'ink', 'lamp', 'luna'];
-const FATE_FIELD: Record<FateKind, 'fates' | 'stdFates' | 'moonShards' | 'lupShards' | 'duskShards' | 'inkShards' | 'lampShards' | 'lunaShards'> = { enhanced: 'fates', standard: 'stdFates', moon: 'moonShards', lup: 'lupShards', dusk: 'duskShards', ink: 'inkShards', lamp: 'lampShards', luna: 'lunaShards' };
+export const GAME_KINDS: FateKind[] = ['moon', 'lup', 'dusk', 'ink', 'lamp', 'luna', 'lens'];
+const FATE_FIELD: Record<FateKind, 'fates' | 'stdFates' | 'moonShards' | 'lupShards' | 'duskShards' | 'inkShards' | 'lampShards' | 'lunaShards' | 'lensShards'> = { enhanced: 'fates', standard: 'stdFates', moon: 'moonShards', lup: 'lupShards', dusk: 'duskShards', ink: 'inkShards', lamp: 'lampShards', luna: 'lunaShards', lens: 'lensShards' };
 /** Constellations: each duplicate Legendary or Mythical lights one more star, up to C6. */
 export const MAX_CONS = 6;
 export const FATE_PRICE = 160;
@@ -423,6 +431,7 @@ export const FRAMES: FrameDef[] = [
   { id: 'cf-xmas', slot: 'casefile', name: 'North Pole ledger', rarity: 'legendary', pool: 'limited', ring: {}, doc: { bg: 'radial-gradient(70% 50% at 50% 0%, rgba(255,214,120,0.25), transparent 70%), linear-gradient(180deg, #14502c, #072a16)', ink: '#fff3d6', accent: '#ffd27a', line: 'rgba(255,214,120,0.18)', fx: 'xmas' } },
   // a strawberry dragon in place of the butterfly (it was Snow-dusted Luna until 24.9; the id stays, so owned copies keep it)
   { id: 'moth-xmas', slot: 'moth', name: 'Strawberry Drake', rarity: 'legendary', pool: 'limited', ring: {}, moth: { w1: '#ff7a88', w2: '#e0243c', edge: '#6a0818', spot: '#fff2b0', body: '#fff1e0', eye: '#2a0a10', glow: '#ffd98a', fx: 'xmas', shape: 'drake', moon: [255, 232, 176] } },
+  { id: 'clue-xmas', slot: 'clue', name: 'Gingerbread Cottage', rarity: 'legendary', pool: 'limited', ring: {}, clue: { paper: 'radial-gradient(80% 50% at 50% 0%, rgba(255,214,120,0.45), transparent 70%), radial-gradient(2px 2px at 18% 70%, rgba(224,40,60,0.35) 99%, transparent), radial-gradient(2px 2px at 82% 40%, rgba(47,168,79,0.35) 99%, transparent), linear-gradient(180deg, #fff6e2, #f3dfb8)', ink: '#4a2a10', accent: '#c0283c', back: 'linear-gradient(160deg, #8a1020, #3a0608)', art: 'ginger', frame: 'ginger' } },
   // Sunburn (its banner has ended; owned copies stay in the Closet)
   { id: 'summer-sun', name: 'Midsummer sun', rarity: 'mythical', ring: {}, art: 'sun', pool: 'limited', round: true },
   { id: 'card-summer', slot: 'card', name: 'Golden hour', rarity: 'legendary', pool: 'limited', ring: {}, card: { back: 'radial-gradient(circle at 50% 60%, #fff0b0 0 30px, rgba(255,210,110,0.55) 31px 44px, transparent 45px), linear-gradient(180deg, #ffb35c 0%, #ff6a7e 40%, #8a3aa8 60%, #1f5a96 60.5%, #0c2c5a 100%)', edge: '#ffd27a', ink: '#fff3d6', stamp: '#ff5e7a', emblem: 'sun', fx: 'waves' } },
@@ -711,6 +720,31 @@ export const FRAMES: FrameDef[] = [
   { id: 'cf-noir', slot: 'casefile', name: 'Noir pad', rarity: 'epic', ring: {}, doc: { bg: 'linear-gradient(180deg, #232126, #141317)', ink: '#ece6da', accent: '#e8c66a', line: 'rgba(255,255,255,0.12)', fx: 'pulse' } },
   { id: 'cf-lab', slot: 'casefile', name: 'Forensic lab', rarity: 'epic', ring: {}, doc: { bg: 'linear-gradient(rgba(30,120,200,0.10) 1px, transparent 1px) 0 0/10px 10px, linear-gradient(180deg, #eaf5fb, #d3e8f3)', ink: '#0d2a40', accent: '#1f8ad0', line: 'rgba(30,120,200,0.3)', fx: 'sheen' } },
   { id: 'cf-yard', slot: 'casefile', name: 'Scotland Yard', rarity: 'legendary', ring: {}, doc: { bg: 'radial-gradient(90% 70% at 50% 30%, rgba(255,255,255,0.08), transparent 70%), repeating-linear-gradient(45deg, rgba(0,0,0,0.08) 0 2px, transparent 2px 6px), linear-gradient(160deg, #6a1414, #3a0808)', ink: '#f6e3b0', accent: '#f2c96b', line: 'rgba(242,201,107,0.22)', fx: 'sheen' } },
+  // Profiler clue cards (Case Board banner): every one has its own emblem and motion
+  { id: 'clue-manila', slot: 'clue', name: 'Manila', rarity: 'common', ring: {}, clue: { paper: 'linear-gradient(180deg, #f3e2b8, #e2cb94)', ink: '#3a2a10', accent: '#8a5a10', back: 'linear-gradient(160deg, #d9b26a, #a97a32)', art: 'clip' } },
+  { id: 'clue-graph', slot: 'clue', name: 'Graph paper', rarity: 'common', ring: {}, clue: { paper: 'linear-gradient(rgba(90,140,200,0.18) 1px, transparent 1px) 0 0/14px 14px, linear-gradient(90deg, rgba(90,140,200,0.18) 1px, transparent 1px) 0 0/14px 14px, #fbfaf4', ink: '#1f2a3a', accent: '#2a6ab0', back: 'linear-gradient(160deg, #3a6ab0, #1f3a6a)', art: 'pencil' } },
+  { id: 'clue-index', slot: 'clue', name: 'Index card', rarity: 'common', ring: {}, clue: { paper: 'repeating-linear-gradient(180deg, transparent 0 21px, rgba(90,140,200,0.35) 21px 22px), linear-gradient(180deg, #fffdf6, #f4efe2)', ink: '#222', accent: '#c0392b', back: 'linear-gradient(160deg, #e8e2d2, #c8bfa8)', art: 'holes' } },
+  { id: 'clue-carbon', slot: 'clue', name: 'Carbon copy', rarity: 'common', ring: {}, clue: { paper: 'linear-gradient(180deg, #f2f4fa, #dde3f0)', ink: '#1f2f6a', accent: '#2a4ab0', back: 'linear-gradient(160deg, #2a3f8a, #13204a)', art: 'carbon' } },
+  { id: 'clue-news', slot: 'clue', name: 'Newsprint', rarity: 'common', ring: {}, clue: { paper: 'repeating-linear-gradient(90deg, transparent 0 46px, rgba(0,0,0,0.06) 46px 47px), linear-gradient(180deg, #efe9dc, #ddd4c2)', ink: '#1a1a1a', accent: '#444', back: 'linear-gradient(160deg, #6a6a6a, #2a2a2a)', art: 'news' } },
+  { id: 'clue-kraft', slot: 'clue', name: 'Kraft', rarity: 'common', ring: {}, clue: { paper: 'linear-gradient(180deg, #d2a670, #b98a52)', ink: '#2a1a08', accent: '#5a3410', back: 'linear-gradient(160deg, #a87a42, #6a4a22)', art: 'twine' } },
+  { id: 'clue-typed', slot: 'clue', name: 'Typewriter', rarity: 'common', ring: {}, clue: { paper: 'linear-gradient(180deg, #fbf7ec, #ece4cf)', ink: '#1a1a1a', accent: '#b3161b', back: 'linear-gradient(160deg, #3a3a3a, #141414)', art: 'ribbon' } },
+  { id: 'clue-coffee', slot: 'clue', name: 'Coffee break', rarity: 'rare', ring: {}, clue: { paper: 'linear-gradient(180deg, #f4e6cc, #e4cfa8)', ink: '#3a2410', accent: '#8a5a2a', back: 'linear-gradient(160deg, #8a5a2a, #4a2e12)', art: 'coffee' } },
+  { id: 'clue-tape', slot: 'clue', name: 'Taped evidence', rarity: 'rare', ring: {}, clue: { paper: 'linear-gradient(180deg, #fbf8f0, #eae3d2)', ink: '#2a2a2a', accent: '#d08a1a', back: 'linear-gradient(160deg, #f2c14e, #b07a10)', art: 'tape' } },
+  { id: 'clue-print', slot: 'clue', name: 'Fingerprint', rarity: 'rare', ring: {}, clue: { paper: 'linear-gradient(180deg, #eef4f8, #d6e2ea)', ink: '#14304a', accent: '#1f6aa0', back: 'linear-gradient(160deg, #1f4a6a, #0a1a2a)', art: 'print' } },
+  { id: 'clue-string', slot: 'clue', name: 'Red string', rarity: 'rare', ring: {}, clue: { paper: 'radial-gradient(1.5px 1.5px at 30% 40%, rgba(90,50,20,0.3) 99%, transparent), linear-gradient(180deg, #d9b98a, #c29a66)', ink: '#2a1608', accent: '#c0392b', back: 'linear-gradient(160deg, #8a5a2a, #4a2a10)', art: 'string' } },
+  { id: 'clue-height', slot: 'clue', name: 'Lineup', rarity: 'rare', ring: {}, clue: { paper: 'repeating-linear-gradient(180deg, transparent 0 27px, rgba(0,0,0,0.12) 27px 28px), linear-gradient(180deg, #e8e8e8, #cfcfcf)', ink: '#111', accent: '#333', back: 'linear-gradient(160deg, #555, #222)', art: 'height' } },
+  { id: 'clue-secret', slot: 'clue', name: 'Top secret', rarity: 'rare', ring: {}, clue: { paper: 'linear-gradient(180deg, #f6efe0, #e8dcc2)', ink: '#2a1a10', accent: '#c0392b', back: 'linear-gradient(160deg, #6a1a14, #2a0806)', art: 'secret' } },
+  { id: 'clue-ticket', slot: 'clue', name: 'Night train', rarity: 'rare', ring: {}, clue: { paper: 'linear-gradient(180deg, #f7e6c0, #e8cf98)', ink: '#3a2410', accent: '#a8783a', back: 'linear-gradient(160deg, #2a3a5a, #121a2a)', art: 'ticket' } },
+  { id: 'clue-noir', slot: 'clue', name: 'Noir rain', rarity: 'epic', ring: {}, clue: { paper: 'linear-gradient(180deg, #2a2d36, #15171d)', ink: '#e8e2d4', accent: '#e8b45a', back: 'linear-gradient(160deg, #1a1d24, #08090c)', art: 'rain' } },
+  { id: 'clue-uv', slot: 'clue', name: 'Blacklight', rarity: 'epic', ring: {}, clue: { paper: 'radial-gradient(80% 60% at 50% 40%, rgba(150,80,255,0.25), transparent 70%), linear-gradient(180deg, #1a1030, #0c0618)', ink: '#e6d8ff', accent: '#b78aff', back: 'linear-gradient(160deg, #2a1650, #0a0418)', art: 'uv' } },
+  { id: 'clue-cipher', slot: 'clue', name: 'Cipher wheel', rarity: 'epic', ring: {}, clue: { paper: 'linear-gradient(180deg, #efe6cf, #ddcfa8)', ink: '#2a1a08', accent: '#8a2a1a', back: 'linear-gradient(160deg, #5a3a1a, #2a1808)', art: 'cipher' } },
+  { id: 'clue-morse', slot: 'clue', name: 'Telegraph', rarity: 'epic', ring: {}, clue: { paper: 'linear-gradient(180deg, #f2ead8, #e0d2b2)', ink: '#2a1a08', accent: '#c07a1a', back: 'linear-gradient(160deg, #6a4a22, #2a1c0c)', art: 'morse' } },
+  { id: 'clue-moonlit', slot: 'clue', name: 'Moonlit dossier', rarity: 'legendary', ring: {}, clue: { paper: 'radial-gradient(60% 40% at 80% 10%, rgba(207,227,255,0.35), transparent 70%), linear-gradient(180deg, #1c2550, #0b0f26)', ink: '#e8eeff', accent: '#cfe3ff', back: 'linear-gradient(160deg, #24306a, #0a0e24)', art: 'moon' } },
+  { id: 'clue-lens', slot: 'clue', name: 'Detective’s lens', rarity: 'legendary', ring: {}, clue: { paper: 'linear-gradient(180deg, #f6ead0, #e6d2a6)', ink: '#2a1a08', accent: '#b07a10', back: 'linear-gradient(160deg, #a8783a, #4a2e10)', art: 'lens' } },
+  { id: 'clue-safe', slot: 'clue', name: 'Vault', rarity: 'legendary', ring: {}, clue: { paper: 'linear-gradient(180deg, #4a505a, #2a2e35)', ink: '#eef2f6', accent: '#e8b45a', back: 'linear-gradient(160deg, #3a3f48, #16181c)', art: 'safe' } },
+  { id: 'clue-lantern', slot: 'clue', name: 'Lantern alley', rarity: 'legendary', ring: {}, clue: { paper: 'radial-gradient(60% 50% at 50% 30%, rgba(255,207,106,0.35), transparent 70%), linear-gradient(180deg, #3a2a1a, #1a120a)', ink: '#fff1cc', accent: '#ffcf6a', back: 'linear-gradient(160deg, #2a1e14, #0e0a06)', art: 'lantern' } },
+  { id: 'clue-board', slot: 'clue', name: 'Star case board', rarity: 'mythical', pool: 'standard', ring: {}, clue: { paper: 'radial-gradient(1px 1px at 20% 30%, #fff 99%, transparent), radial-gradient(1px 1px at 70% 60%, #fff 99%, transparent), radial-gradient(1px 1px at 40% 80%, #fff 99%, transparent), linear-gradient(180deg, #1a1440, #07061a)', ink: '#f2ecff', accent: '#ff6a6a', back: 'linear-gradient(160deg, #241a5a, #07061a)', art: 'board', frame: 'board' } },
+  { id: 'clue-phantom', slot: 'clue', name: 'Phantom calling card', rarity: 'mythical', pool: 'standard', ring: {}, clue: { paper: 'radial-gradient(70% 50% at 50% 30%, rgba(212,175,55,0.22), transparent 70%), linear-gradient(180deg, #1a1220, #0a070e)', ink: '#f6efe0', accent: '#d4af37', back: 'linear-gradient(160deg, #2a1a2e, #0a070e)', art: 'phantom', frame: 'phantom' } },
   { id: 'cf-web', slot: 'casefile', name: 'Moriarty\u2019s Web', rarity: 'mythical', ring: {}, doc: { bg: 'radial-gradient(2px 2px at 20% 30%, rgba(90,50,10,0.35) 99%, transparent), radial-gradient(2px 2px at 60% 70%, rgba(90,50,10,0.35) 99%, transparent), radial-gradient(2px 2px at 85% 20%, rgba(90,50,10,0.35) 99%, transparent), linear-gradient(180deg, #d6b07a, #b98d55)', ink: '#2a1606', accent: '#d0142c', line: 'rgba(60,30,0,0.2)', fx: 'web' } },
   // ---- Luna the moth (Deep Cover, Shards of Luna)
   { id: 'moth-ash', slot: 'moth', name: 'Ash moth', rarity: 'common', ring: {}, moth: { w1: '#c9c6c1', w2: '#7d7a76', edge: '#4a4845', spot: '#3a3835', body: '#d8d4ce', eye: '#141414', glow: '#d8d4ce' } },
@@ -920,7 +954,7 @@ function stellasLeft(st: Record<string, number>, cons: Record<string, number>): 
 }
 export function wallet() {
   const p = getPrefs();
-  return { stellas: stellasLeft(p.stellas ?? {}, p.cons ?? {}), moon: p.moonShards ?? 0, lup: p.lupShards ?? 0, dusk: p.duskShards ?? 0, ink: p.inkShards ?? 0, lamp: p.lampShards ?? 0, bpity: p.bannerPity ?? {}, coins: p.coins ?? START_COINS, moonstones: p.moonstones ?? 0, owned: p.owned ?? [], frame: p.frame, pity: p.pity ?? 0, pulls: p.pulls ?? 0, fates: p.fates ?? 0, shards: p.shards ?? 0, levels: p.levels ?? {}, stdFates: p.stdFates ?? 0, cons: p.cons ?? {}, firstTenUsed: !!p.firstTenUsed, mythicPity: p.mythicPity ?? 0, mythicPityStd: p.mythicPityStd ?? 0, guaranteed: !!p.mythicGuaranteed };
+  return { stellas: stellasLeft(p.stellas ?? {}, p.cons ?? {}), moon: p.moonShards ?? 0, lup: p.lupShards ?? 0, dusk: p.duskShards ?? 0, ink: p.inkShards ?? 0, lamp: p.lampShards ?? 0, lens: p.lensShards ?? 0, bpity: p.bannerPity ?? {}, coins: p.coins ?? START_COINS, moonstones: p.moonstones ?? 0, owned: p.owned ?? [], frame: p.frame, pity: p.pity ?? 0, pulls: p.pulls ?? 0, fates: p.fates ?? 0, shards: p.shards ?? 0, levels: p.levels ?? {}, stdFates: p.stdFates ?? 0, cons: p.cons ?? {}, firstTenUsed: !!p.firstTenUsed, mythicPity: p.mythicPity ?? 0, mythicPityStd: p.mythicPityStd ?? 0, guaranteed: !!p.mythicGuaranteed };
 }
 
 /** The worn frame with its level, as it is sent to other players. */

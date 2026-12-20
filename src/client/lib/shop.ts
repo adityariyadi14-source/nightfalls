@@ -157,7 +157,7 @@ export function grantPrize(p: Prize) {
 
 // ---------------------------------------------------------------- Deals!
 export interface Deal { id: string; name: string; prize: Prize; was: number; price: number; icon: 'enhanced' | 'standard' | 'games' | 'cards' | 'shards' | 'luna' | 'mix' }
-const each = (n: number) => Object.fromEntries(['moon', 'lup', 'dusk', 'ink', 'lamp', 'luna'].map((k) => [k, n])) as Partial<Record<FateKind, number>>;
+const each = (n: number) => Object.fromEntries(['moon', 'lup', 'dusk', 'ink', 'lamp', 'luna', 'lens'].map((k) => [k, n])) as Partial<Record<FateKind, number>>;
 export const DEALS: Deal[] = [
   { id: 'enh5', name: '5 Enhanced Fates', prize: { fates: { enhanced: 5 } }, was: 800, price: 560, icon: 'enhanced' },
   { id: 'std10', name: '10 Standard Fates + XP card', prize: { fates: { standard: 10 }, xpCard: 1 }, was: 1850, price: 1200, icon: 'standard' },

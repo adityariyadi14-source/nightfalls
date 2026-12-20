@@ -16,6 +16,7 @@ export type Route =
   | { name: 'undercover' }
   | { name: 'coldcase' }
   | { name: 'cases' }
+  | { name: 'profiler' }
   | { name: 'deepcover'; mode?: 'daily' | 'ascent' | 'board'; n?: number }
   | { name: 'case'; id: string }
   | { name: 'sketch' }
@@ -67,6 +68,7 @@ export function parseHash(h: string): Route {
     case 'undercover': return { name: 'undercover' };
     case 'coldcase': return { name: 'coldcase' };
     case 'cases': return { name: 'cases' };
+    case 'profiler': return { name: 'profiler' };
     case 'sketch': return { name: 'sketch' };
     case 'sketch-local': return { name: 'sketch-local' };
     case 'coldcase-local': return { name: 'coldcase-local' };

@@ -28,13 +28,15 @@ import type { ChatMessage } from '../src/engine';
 import type { Verdict } from '../src/engine';
 import type { GameSettings, GameState } from '../src/engine';
 import type { NightActionKind } from '../src/engine/game';
-import type { CcAction, DcAction, SkAction, GameType, LobbyPlayerInfo, MatchRecord, RoomStatus, RoomView, S2C, UcAction } from '../src/shared/protocol';
+import type { CcAction, DcAction, PfAction, SkAction, GameType, LobbyPlayerInfo, MatchRecord, RoomStatus, RoomView, S2C, UcAction } from '../src/shared/protocol';
 import { buildCcView, ccAccept, ccAnswer, ccAsk, ccGiveUp, ccGuess, ccNext, ccPass, ccRemovePlayer, ccSet, ccTick, createCcGame, defaultCcSettings, sanitizeCcSettings, validateCc } from '../src/coldcase/engine';
 import type { CcSettings, CcState } from '../src/coldcase/engine';
 import { buildSkView, createSkGame, defaultSkSettings, sanitizeSkSettings, skChoose, skClear, skGuess, skRemovePlayer, skStroke, skTick, skUndo, validateSk } from '../src/sketch/engine';
 import type { SkSettings, SkState } from '../src/sketch/engine';
 import { buildDcView, createDcGame, dcChecking, dcEmote, dcGuess, dcNext, dcRemovePlayer, dcSkin, dcTick, DC_MAX_PLAYERS, defaultDcSettings, sanitizeDcSettings, validateDc } from '../src/deepcover/multi';
 import type { DcSettings, DcState } from '../src/deepcover/multi';
+import { buildPfView, createPfGame, defaultPfSettings, pfName, pfRemovePlayer, pfSetConnected, pfTick, PF_MAX_PLAYERS, sanitizePfSettings, validatePf } from '../src/profiler/multi';
+import type { PfSettings, PfState } from '../src/profiler/multi';
 import { buildUcView, createUcGame, defaultUcSettings, suggestedCounts, ucPoints, sanitizeUcSettings, ucAck, ucAdvance, ucChat, ucClue, ucGuess, ucRemovePlayer, ucTick, ucVote, validateUc } from '../src/undercover/engine';
 import type { UcSettings, UcState } from '../src/undercover/engine';
 
@@ -150,6 +152,10 @@ export class Room {
   sk: SkState | null = null;
   dcSettings: DcSettings = defaultDcSettings();
   dc: DcState | null = null;
+  pfSettings: PfSettings = defaultPfSettings();
+  pf: PfState | null = null;
+  /** the Profiler cases this room has played, oldest first, so none repeats until 135 others have */
+  pfRecent: number[] = [];
   createdAt = Date.now();
   lastActivity = Date.now();
   private dirty = false;
@@ -191,6 +197,7 @@ export class Room {
     }
     if (this.seats.length >= MAX_ONLINE_PLAYERS) return 'This room is full.';
     if (this.gameType === 'deepcover' && this.seats.length >= DC_MAX_PLAYERS ) return 'This room is full.';
+    if (this.gameType === 'profiler' && this.seats.length >= PF_MAX_PLAYERS) return 'This room is full.';
     this.seats.push({ id: c.guestId, name: c.name, avatar: c.avatar, photo: c.photo, frame: c.frame, fid: c.fid, luna: c.luna, best: c.best, connected: true, socket: c.ws, disconnectedAt: null });
     this.touch();
     this.systemToast(`${c.name} joined the room.`, 'info', c.guestId);
@@ -217,6 +224,7 @@ export class Room {
     if (up) up.connected = true;
     const dp = this.dc?.players.find((p) => p.id === c.guestId);
     if (dp) dp.connected = true;
+    if (this.pf) pfSetConnected(this.pf, c.guestId, true, Date.now());
     this.touch();
     return null;
   }
@@ -235,6 +243,7 @@ export class Room {
     if (up) up.connected = false;
     const dp = this.dc?.players.find((p) => p.id === guestId);
     if (dp) dp.connected = false;
+    if (this.pf && this.status === 'playing') { pfSetConnected(this.pf, guestId, false, Date.now()); if (this.pf.phase === 'gameOver') this.status = 'ended'; }
     this.touch();
   }
 
@@ -259,6 +268,10 @@ export class Room {
       dcRemovePlayer(this.dc, guestId, Date.now());
       if (this.dc.phase === 'gameOver') this.status = 'ended';
     }
+    if (this.pf && this.status === 'playing') {
+      pfRemovePlayer(this.pf, guestId, Date.now());
+      if (this.pf.phase === 'gameOver') this.status = 'ended';
+    }
     if (this.cc && this.status === 'playing') {
       ccRemovePlayer(this.cc, guestId, Date.now());
       if (this.cc.phase === 'gameOver') this.status = 'ended';
@@ -270,6 +283,7 @@ export class Room {
       if (this.cc) this.cc.players.forEach((p) => (p.isHost = p.id === this.hostId));
       if (this.sk) this.sk.players.forEach((p) => (p.isHost = p.id === this.hostId));
       if (this.dc) this.dc.players.forEach((p) => (p.isHost = p.id === this.hostId));
+      if (this.pf) this.pf.players.forEach((p) => (p.isHost = p.id === this.hostId));
     }
     this.systemToast(`${s.name} ${reason === 'kicked' ? 'was removed from' : 'left'} the room.`, 'warn');
     this.touch();
@@ -287,7 +301,8 @@ export class Room {
   setGameType(by: string, type: GameType): string | null {
     if (by !== this.hostId) return 'Only the host can choose the game.';
     if (this.status === 'playing') return 'Cannot switch games mid-game.';
-    if (type !== 'mafia' && type !== 'undercover' && type !== 'coldcase' && type !== 'sketch' && type !== 'deepcover') return 'Unknown game.';
+    if (type !== 'mafia' && type !== 'undercover' && type !== 'coldcase' && type !== 'sketch' && type !== 'deepcover' && type !== 'profiler') return 'Unknown game.';
+    if (type === 'profiler' && this.seats.length > PF_MAX_PLAYERS) return `Profiler fits at most ${PF_MAX_PLAYERS} players.`;
     if (type === 'deepcover' && this.seats.length > DC_MAX_PLAYERS) return `Deep Cover fits at most ${DC_MAX_PLAYERS} players.`;
     this.gameType = type;
     this.touch();
@@ -317,6 +332,23 @@ export class Room {
     this.dcSettings = sanitizeDcSettings(this.dcSettings, patch ?? {});
     this.touch();
     return null;
+  }
+
+  updatePfSettings(by: string, patch: Partial<PfSettings>): string | null {
+    if (by !== this.hostId) return 'Only the host can change settings.';
+    if (this.status === 'playing') return 'Cannot change settings mid-game.';
+    this.pfSettings = sanitizePfSettings(this.pfSettings, patch ?? {});
+    this.touch();
+    return null;
+  }
+
+  pfAction(id: string, action: PfAction): string | null {
+    const g = this.pf;
+    if (!g || this.status !== 'playing') return 'No game.';
+    const err = action?.a === 'name' ? pfName(g, id, String(action.text ?? ''), Date.now()) : 'Unknown action.';
+    if (g.phase === 'gameOver') this.status = 'ended';
+    this.touch();
+    return err;
   }
 
   dcAction(id: string, action: DcAction): string | null {
@@ -473,6 +505,17 @@ export class Room {
     this.tutorial = false;
     if (this.status === 'playing') return 'Game already running.';
     const players = this.seats.filter((s) => s.connected);
+    if (this.gameType === 'profiler') {
+      const err = validatePf(players.length);
+      if (err) return err;
+      this.seats = players;
+      this.game = null; this.uc = null; this.cc = null; this.sk = null; this.dc = null;
+      this.pf = createPfGame(players.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, isHost: s.id === this.hostId, connected: true })), this.pfSettings, Date.now(), this.pfRecent);
+      this.pfRecent = [...this.pfRecent, this.pf.caseIdx].slice(-150);
+      this.status = 'playing';
+      this.touch();
+      return null;
+    }
     if (this.gameType === 'deepcover') {
       const err = validateDc(players.length);
       if (err) return err;
@@ -551,6 +594,7 @@ export class Room {
     this.cc = null;
     this.sk = null;
     this.dc = null;
+    this.pf = null;
     this.status = 'lobby';
     this.lobbyChat = [];
     this.seats = this.seats.filter((s) => s.connected);
@@ -664,6 +708,10 @@ export class Room {
       if (dcTick(this.dc, now)) this.touch();
       if (this.dc.phase === 'gameOver') this.status = 'ended';
     }
+    if (this.pf && this.status === 'playing') {
+      if (pfTick(this.pf, now)) this.touch();
+      if (this.pf.phase === 'gameOver') this.status = 'ended';
+    }
     if (this.cc && this.status === 'playing') {
       if (ccTick(this.cc, now)) this.touch();
       if (this.cc.phase === 'gameOver') this.status = 'ended';
@@ -738,6 +786,8 @@ export class Room {
       sk: this.sk ? buildSkView(this.sk, forId) : null,
       dcSettings: this.dcSettings,
       dc: this.dc ? buildDcView(this.dc, forId) : null,
+      pfSettings: this.pfSettings,
+      pf: this.pf ? buildPfView(this.pf, forId) : null,
       chat: this.lobbyChat,
       code: this.code,
       isPublic: this.isPublic,
@@ -748,7 +798,7 @@ export class Room {
       settings: this.settings,
       game,
       serverNow: Date.now(),
-      maxPlayers: this.gameType === 'deepcover' ? DC_MAX_PLAYERS : MAX_ONLINE_PLAYERS
+      maxPlayers: this.gameType === 'deepcover' ? DC_MAX_PLAYERS : this.gameType === 'profiler' ? PF_MAX_PLAYERS : MAX_ONLINE_PLAYERS
     };
   }
 

@@ -1,0 +1,94 @@
+import type { ReactNode } from 'react';
+import type { ClueSkin, FrameDef } from '../lib/cosmetics';
+import { useCalm } from '../lib/motion';
+import { CARD, ClueFrameLayer, PAD } from './ClueFrames';
+
+/* Profiler clue card skins. Each skin has its own emblem, drawn in a 100×100 box and animated: on the clue card it sits
+ * small in the bottom-left corner, clear of the text; on the sealed back and in the closet it is the centrepiece.
+ * The paper, ink and back come from the skin itself. */
+
+const A = ({ on, type, ...p }: { on: boolean; attributeName: string; values: string; dur: string; begin?: string; type?: 'rotate' | 'translate' | 'scale' }) => (on ? (type ? <animateTransform repeatCount="indefinite" type={type} values={p.values} dur={p.dur} begin={p.begin} attributeName="transform" /> : <animate repeatCount="indefinite" {...p} />) : null);
+
+type E = (s: ClueSkin, on: boolean) => ReactNode;
+const EMBLEM: Record<string, E> = {
+  // ---------------------------------------------------------------- common
+  clip: (s, on) => <g><path d="M38 18 V70 a12 12 0 0 0 24 0 V28 a8 8 0 0 0 -16 0 V66" fill="none" stroke="#8a929c" strokeWidth="5" strokeLinecap="round"><A on={on} attributeName="transform" type="rotate" values="-6 50 50;6 50 50;-6 50 50" dur="3s" /></path></g>,
+  pencil: (s, on) => <g><g><A on={on} attributeName="transform" type="translate" values="0 0;10 -6;0 0" dur="2.4s" /><rect x="22" y="44" width="52" height="12" rx="2" fill="#f2c14e" transform="rotate(-30 50 50)" /><path d="M70 30 L84 22 L78 36 Z" fill="#e9c9a0" /><path d="M82 23 L84 22 L83 25 Z" fill="#333" /></g><path d="M16 80 q10 -8 20 0 t20 0" fill="none" stroke={s.accent} strokeWidth="2.5" strokeLinecap="round" strokeDasharray="60" strokeDashoffset="0"><A on={on} attributeName="stroke-dashoffset" values="60;0;0" dur="2.4s" /></path></g>,
+  holes: (s, on) => <g>{[22, 50, 78].map((y, i) => <circle key={y} cx="20" cy={y} r="7" fill="#d9cdb0" stroke="#a99b7c"><A on={on} attributeName="r" values="7;8;7" dur="2.2s" begin={`${i * 0.3}s`} /></circle>)}<path d="M36 30 H88 M36 50 H80 M36 70 H86" stroke="#7aa8d8" strokeWidth="2.5" /></g>,
+  carbon: (s, on) => <g><rect x="18" y="20" width="60" height="64" rx="3" fill="#1f3a8a" opacity="0.85" transform="rotate(-8 48 52)" /><rect x="24" y="16" width="60" height="64" rx="3" fill="#f6f4ee"><A on={on} attributeName="transform" type="translate" values="0 0;4 -3;0 0" dur="2.8s" /></rect><path d="M32 34 H72 M32 46 H66 M32 58 H70" stroke="#2a4ab0" strokeWidth="2.5" opacity="0.7" /></g>,
+  news: (s, on) => <g><rect x="14" y="18" width="72" height="66" fill="#efe9dc" stroke="#9a9082" /><rect x="20" y="24" width="60" height="10" fill="#222" /><path d="M20 42 H48 M20 50 H48 M20 58 H48 M20 66 H48 M54 42 H80 M54 50 H80" stroke="#666" strokeWidth="2.5" /><rect x="54" y="56" width="26" height="22" fill="#bbb"><A on={on} attributeName="opacity" values="1;0.5;1" dur="2s" /></rect></g>,
+  twine: (s, on) => <g><rect x="14" y="26" width="72" height="54" rx="3" fill="#b88a55" /><path d="M14 52 H86 M50 26 V80" stroke="#f2e6c8" strokeWidth="3" /><g><A on={on} attributeName="transform" type="rotate" values="-8 50 52;8 50 52;-8 50 52" dur="2.6s" /><path d="M50 52 q-14 -14 -18 -2 q4 10 18 2 q14 -14 18 -2 q-4 10 -18 2" fill="none" stroke="#f2e6c8" strokeWidth="3" /></g></g>,
+  ribbon: (s, on) => <g><rect x="12" y="38" width="76" height="30" rx="4" fill="#2a2a2a" /><circle cx="26" cy="53" r="9" fill="#555"><A on={on} attributeName="transform" type="rotate" values="0 26 53;360 26 53" dur="2s" /></circle><circle cx="74" cy="53" r="9" fill="#555"><A on={on} attributeName="transform" type="rotate" values="0 74 53;360 74 53" dur="2s" /></circle><path d="M26 44 H74" stroke="#b3161b" strokeWidth="4" /><text x="50" y="30" textAnchor="middle" fontFamily="ui-monospace,monospace" fontWeight="900" fontSize="14" fill={s.accent}>A_<A on={on} attributeName="opacity" values="1;0;1" dur="1s" /></text></g>,
+  // ---------------------------------------------------------------- rare
+  coffee: (s, on) => <g><circle cx="50" cy="60" r="26" fill="none" stroke="#8a5a2a" strokeWidth="5" opacity="0.55" /><circle cx="50" cy="60" r="20" fill="#6a3e18" opacity="0.35" />{[40, 52, 62].map((x, i) => <path key={x} d={`M${x} 34 q-6 -8 0 -16 q6 -8 0 -16`} fill="none" stroke="#c8b49a" strokeWidth="2.5" strokeLinecap="round"><A on={on} attributeName="opacity" values="0;0.9;0" dur="2.4s" begin={`${i * 0.6}s`} /><A on={on} attributeName="transform" type="translate" values="0 6;0 -6" dur="2.4s" begin={`${i * 0.6}s`} /></path>)}</g>,
+  tape: (s, on) => <g><rect x="22" y="22" width="56" height="60" fill="#fff" stroke="#ccc" /><rect x="28" y="28" width="44" height="36" fill={s.accent} opacity="0.4" /><rect x="34" y="12" width="32" height="16" fill="rgba(255,230,150,0.75)" transform="rotate(-6 50 20)"><A on={on} attributeName="opacity" values="0.75;0.95;0.75" dur="2s" /></rect><rect x="34" y="76" width="32" height="14" fill="rgba(255,230,150,0.75)" transform="rotate(5 50 83)" /></g>,
+  print: (s, on) => <g>{[30, 24, 18, 12, 6].map((r, i) => <ellipse key={r} cx="50" cy="52" rx={r + 4} ry={r * 1.3 + 4} fill="none" stroke={s.accent} strokeWidth="2.2" strokeDasharray={i % 2 ? '10 5' : '30 6'} />)}<rect x="14" y="20" width="72" height="4" fill="#5fd3ff" opacity="0.8"><A on={on} attributeName="y" values="16;88;16" dur="2.6s" /></rect></g>,
+  string: (s, on) => <g>{[[20, 24], [80, 30], [30, 78], [76, 80]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="5" fill="#d0142c" stroke="#5a0a10" />)}<path d="M20 24 Q50 40 80 30 Q56 58 30 78 Q54 70 76 80" fill="none" stroke="#c0392b" strokeWidth="2.5"><A on={on} attributeName="d" values="M20 24 Q50 40 80 30 Q56 58 30 78 Q54 70 76 80;M20 24 Q50 46 80 30 Q50 54 30 78 Q54 86 76 80;M20 24 Q50 40 80 30 Q56 58 30 78 Q54 70 76 80" dur="3s" /></path></g>,
+  height: (s, on) => <g>{[20, 34, 48, 62, 76].map((y) => <path key={y} d={`M12 ${y} H88`} stroke="#555" strokeWidth={y % 28 === 20 ? 2.5 : 1.2} />)}<g><A on={on} attributeName="transform" type="translate" values="0 2;0 -2;0 2" dur="2s" /><circle cx="50" cy="40" r="11" fill="#2a2a2a" /><path d="M32 88 q0 -26 18 -26 q18 0 18 26 Z" fill="#2a2a2a" /></g></g>,
+  secret: (s, on) => <g><rect x="10" y="34" width="80" height="34" rx="4" fill="none" stroke="#c0392b" strokeWidth="4" transform="rotate(-12 50 51)"><A on={on} attributeName="opacity" values="1;0.55;1" dur="1.8s" /></rect><text x="50" y="57" textAnchor="middle" fontFamily="ui-monospace,monospace" fontWeight="900" fontSize="15" fill="#c0392b" transform="rotate(-12 50 51)" letterSpacing="1">SECRET</text></g>,
+  ticket: (s, on) => <g><path d="M12 30 H88 V44 a8 8 0 0 0 0 16 V74 H12 V60 a8 8 0 0 0 0 -16 Z" fill="#f2d7a0" stroke="#a8783a" /><path d="M36 30 V74" stroke="#a8783a" strokeDasharray="4 4" /><circle cx="62" cy="52" r="6" fill="#3a2a10"><A on={on} attributeName="r" values="0;6;6;0" dur="2.8s" /></circle><text x="24" y="56" textAnchor="middle" fontFamily="ui-monospace,monospace" fontWeight="900" fontSize="10" fill="#7a4a12" transform="rotate(-90 24 52)">No.7</text></g>,
+  // ---------------------------------------------------------------- epic
+  rain: (s, on) => <g><path d="M30 30 h40 l-6 -14 h-28 Z" fill="#3a3f4c" stroke="#7a8194" strokeWidth="2" /><path d="M20 32 H80" stroke="#7a8194" strokeWidth="3" strokeLinecap="round" /><path d="M36 42 q14 10 28 0" fill="none" stroke="#e8b45a" strokeWidth="2" opacity="0.6" />{Array.from({ length: 8 }, (_, i) => <path key={i} d={`M${14 + i * 10} 10 l-6 18`} stroke="#9ec6ff" strokeWidth="1.6" opacity="0.7"><A on={on} attributeName="transform" type="translate" values={`0 ${-20 - i * 4};-8 90`} dur={`${0.9 + (i % 3) * 0.2}s`} /></path>)}</g>,
+  uv: (s, on) => <g><circle cx="50" cy="50" r="34" fill="#7a3aff" opacity="0.25"><A on={on} attributeName="opacity" values="0.15;0.45;0.15" dur="2.2s" /></circle><text x="50" y="58" textAnchor="middle" fontFamily="ui-monospace,monospace" fontWeight="900" fontSize="22" fill="#d6b8ff">?!<A on={on} attributeName="opacity" values="0.2;1;0.2" dur="2.2s" /></text><path d="M22 84 L40 66" stroke="#b78aff" strokeWidth="6" strokeLinecap="round" /></g>,
+  cipher: (s, on) => <g><circle cx="50" cy="50" r="38" fill="none" stroke={s.accent} strokeWidth="3" /><g><A on={on} attributeName="transform" type="rotate" values="0 50 50;360 50 50" dur="12s" />{'ABCDEFGHIJKL'.split('').map((c, i) => <text key={c} x="50" y="20" textAnchor="middle" fontFamily="ui-monospace,monospace" fontWeight="800" fontSize="9" fill={s.ink} transform={`rotate(${i * 30} 50 50)`}>{c}</text>)}</g><circle cx="50" cy="50" r="22" fill="none" stroke={s.accent} strokeWidth="2" /><g><A on={on} attributeName="transform" type="rotate" values="360 50 50;0 50 50" dur="9s" />{'MNOPQRST'.split('').map((c, i) => <text key={c} x="50" y="36" textAnchor="middle" fontFamily="ui-monospace,monospace" fontWeight="800" fontSize="8" fill={s.accent} transform={`rotate(${i * 45} 50 50)`}>{c}</text>)}</g></g>,
+  morse: (s, on) => <g><rect x="22" y="60" width="56" height="18" rx="4" fill="#5a3a1a" /><g><A on={on} attributeName="transform" type="rotate" values="0 30 58;-10 30 58;0 30 58;0 30 58" dur="1.2s" /><rect x="28" y="50" width="44" height="8" rx="3" fill="#c8a060" /><circle cx="70" cy="48" r="6" fill="#222" /></g>{[[18, 0], [30, 1], [42, 2], [56, 3], [68, 4]].map(([x, i]) => <rect key={x} x={x} y="26" width={i % 2 ? 6 : 14} height="6" rx="3" fill={s.accent}><A on={on} attributeName="opacity" values="0;1;0" dur="2s" begin={`${i * 0.3}s`} /></rect>)}</g>,
+  // ---------------------------------------------------------------- legendary
+  moon: (s, on) => <g><circle cx="50" cy="50" r="40" fill="#cfe3ff" opacity="0.2"><A on={on} attributeName="r" values="36;42;36" dur="3s" /></circle><g><A on={on} attributeName="transform" type="translate" values="0 6;0 -4;0 6" dur="4s" /><path d="M62 20 A30 30 0 1 0 62 80 A24 24 0 1 1 62 20 Z" fill="#fff4d6" /></g><path d="M12 86 H32 V70 H40 V86 H58 V64 H70 V86 H88" fill="#1a1a2a" />{[[22, 16], [80, 30], [86, 62]].map(([x, y], i) => <circle key={x} cx={x} cy={y} r="2" fill="#fff"><A on={on} attributeName="opacity" values="1;0.2;1" dur="1.6s" begin={`${i * 0.5}s`} /></circle>)}</g>,
+  lens: (s, on) => <g><circle cx="44" cy="44" r="26" fill="rgba(207,227,255,0.35)" stroke="#5a3a1a" strokeWidth="6" /><path d="M63 63 L86 86" stroke="#5a3a1a" strokeWidth="10" strokeLinecap="round" /><path d="M24 34 L40 22" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity="0.9"><A on={on} attributeName="transform" type="translate" values="-10 10;26 14;-10 10" dur="2.6s" /><A on={on} attributeName="opacity" values="0;0.9;0" dur="2.6s" /></path></g>,
+  safe: (s, on) => <g><rect x="14" y="14" width="72" height="72" rx="8" fill="#3a3f48" stroke="#1a1d22" strokeWidth="3" /><circle cx="50" cy="50" r="22" fill="#9aa3ad" stroke="#4a5058" strokeWidth="3" /><g><A on={on} attributeName="transform" type="rotate" values="0 50 50;120 50 50;60 50 50;200 50 50;0 50 50" dur="4s" />{Array.from({ length: 12 }, (_, i) => <path key={i} d="M50 30 V34" stroke="#2a2d33" strokeWidth="2" transform={`rotate(${i * 30} 50 50)`} />)}<path d="M50 34 V44" stroke="#c0392b" strokeWidth="3" /></g><circle cx="50" cy="50" r="5" fill="#2a2d33" /></g>,
+  lantern: (s, on) => <g><g><A on={on} attributeName="transform" type="rotate" values="-10 50 10;10 50 10;-10 50 10" dur="2.8s" /><path d="M50 4 V18" stroke="#3a2a1a" strokeWidth="2" /><circle cx="50" cy="58" r="30" fill="#ffd27a" opacity="0.25"><A on={on} attributeName="opacity" values="0.15;0.35;0.15" dur="1.4s" /></circle><path d="M38 22 H62 L66 30 V78 L62 84 H38 L34 78 V30 Z" fill="#2a1e14" /><rect x="40" y="32" width="20" height="44" rx="3" fill="#ffcf6a"><A on={on} attributeName="opacity" values="0.8;1;0.85;1" dur="0.9s" /></rect><path d="M50 62 q-4 -8 0 -14 q4 6 0 14" fill="#fff4c4" /></g></g>,
+  // ---------------------------------------------------------------- mythical
+  board: (s, on) => {
+    const pts = [[18, 22], [52, 14], [84, 28], [30, 56], [70, 58], [50, 86], [16, 84]];
+    const ln = [[0, 1], [1, 2], [0, 3], [3, 4], [2, 4], [4, 5], [3, 6], [6, 5]];
+    return <g>{ln.map(([a, b], i) => <path key={i} d={`M${pts[a][0]} ${pts[a][1]} L${pts[b][0]} ${pts[b][1]}`} stroke="#ff5a5a" strokeWidth="1.8" strokeDasharray="60" strokeDashoffset="0"><A on={on} attributeName="stroke-dashoffset" values="60;0;0;60" dur="5s" begin={`${i * 0.4}s`} /></path>)}{pts.map(([x, y], i) => <g key={i}><circle cx={x} cy={y} r="6" fill="#fff6c4" opacity="0.3"><A on={on} attributeName="r" values="4;9;4" dur="2s" begin={`${i * 0.25}s`} /></circle><path d={`M${x} ${y - 5} L${x + 1.4} ${y - 1.4} L${x + 5} ${y} L${x + 1.4} ${y + 1.4} L${x} ${y + 5} L${x - 1.4} ${y + 1.4} L${x - 5} ${y} L${x - 1.4} ${y - 1.4} Z`} fill="#fff6c4" /></g>)}</g>;
+  },
+  phantom: (s, on) => <g><g><A on={on} attributeName="transform" type="rotate" values="-6 50 50;6 50 50;-6 50 50" dur="3.2s" /><rect x="22" y="18" width="56" height="70" rx="4" fill="#0f0f16" stroke="#d4af37" strokeWidth="2.5" /><path d="M34 44 q16 -14 32 0 q-6 8 -16 8 q-10 0 -16 -8 Z" fill="#f2f2f2" /><circle cx="42" cy="44" r="2.5" fill="#0f0f16" /><circle cx="58" cy="44" r="2.5" fill="#0f0f16" /><path d="M36 70 H64" stroke="#d4af37" strokeWidth="2" /></g><path d="M74 12 q8 6 4 14 q-8 2 -8 -6 Z" fill="#c0143c"><A on={on} attributeName="transform" type="rotate" values="0 76 18;20 76 18;0 76 18" dur="2s" /></path>{[0, 1, 2].map((i) => <path key={i} d="M0 0 q4 -4 8 0 q-4 4 -8 0" fill="#e0204a"><A on={on} attributeName="transform" type="translate" values={`${70 - i * 8} 18;${30 - i * 10} 96`} dur={`${2.6 + i * 0.4}s`} begin={`${i * 0.8}s`} /><A on={on} attributeName="opacity" values="1;0" dur={`${2.6 + i * 0.4}s`} begin={`${i * 0.8}s`} /></path>)}</g>,
+  // ---------------------------------------------------------------- Silent Night
+  ginger: (s, on) => <g>{/* the gingerbread house: icing roof, glowing candy windows, a chimney that smokes, snow on top */}
+    <path d="M18 50 L50 22 L82 50 Z" fill="#7a4520" /><path d="M16 52 L50 20 L84 52" fill="none" stroke="#fff" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" /><path d="M22 52 q4 6 8 0 q4 6 8 0 q4 6 8 0 q4 6 8 0 q4 6 8 0 q4 6 8 0 q4 6 8 0" fill="none" stroke="#fff" strokeWidth="2.5" />
+    <rect x="64" y="22" width="10" height="18" fill="#9a5a2a" /><rect x="62" y="20" width="14" height="5" rx="2" fill="#fff" />
+    {[0, 1, 2].map((i) => <circle key={i} cx="69" cy="14" r="4" fill="#e8e8f0" opacity="0"><A on={on} attributeName="opacity" values="0;0.8;0" dur="2.4s" begin={`${i * 0.8}s`} /><A on={on} attributeName="transform" type="translate" values="0 4;6 -14" dur="2.4s" begin={`${i * 0.8}s`} /></circle>)}
+    <rect x="24" y="52" width="52" height="36" fill="#a0602c" /><rect x="44" y="66" width="12" height="22" rx="6" fill="#5a2a10" /><circle cx="53" cy="78" r="1.5" fill="#ffd27a" />
+    {[[30, 60], [62, 60]].map(([x, y], i) => <g key={x}><rect x={x} y={y} width="10" height="10" fill="#ffcf6a"><A on={on} attributeName="opacity" values="0.75;1;0.8;1" dur={`${1 + i * 0.3}s`} /></rect><path d={`M${x + 5} ${y} V${y + 10} M${x} ${y + 5} H${x + 10}`} stroke="#d0142c" strokeWidth="1.5" /></g>)}
+    {[[28, 84, '#d0142c'], [40, 84, '#1f9a4a'], [60, 84, '#f2c14e'], [72, 84, '#d0142c']].map(([x, y, c]) => <circle key={String(x)} cx={x as number} cy={y as number} r="3" fill={c as string} />)}
+    <path d="M24 88 H76" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+  </g>
+};
+
+/** the emblem, on the card face (small, bottom left) or as the centrepiece (back, closet) */
+export function ClueEmblem({ s, size, still }: { s: ClueSkin; size: number; still?: boolean }) {
+  const calm = useCalm();
+  const draw = EMBLEM[s.art];
+  if (!draw) return null;
+  return <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden style={{ overflow: 'visible' }}>{draw(s, !calm && !still)}</svg>;
+}
+
+/** a small clue card for the closet and the wish screen: the paper with its header and the emblem */
+export function MiniClue({ def, size }: { def: FrameDef; size: number }) {
+  const s = def.clue!;
+  if (s.frame) {
+    // the whole framed card, shrunk to fit the tile
+    const p = PAD[s.frame], k = Math.min(size * 0.98 / (CARD.h + p.t + p.b), size * 0.98 / (CARD.w + 2 * p.p));
+    const w = CARD.w * k, h = CARD.h * k;
+    return (
+      <div data-skin={size} className="relative" style={{ width: (CARD.w + 2 * p.p) * k, height: (CARD.h + p.t + p.b) * k }}>
+        <div className="absolute" style={{ left: p.p * k, top: p.t * k, width: w, height: h }}>
+          <ClueFrameLayer kind={s.frame} layer="back" scale={k} />
+          <div className="relative z-[1] flex h-full w-full items-center justify-center rounded-[3px]" style={{ background: s.paper }}>
+            <div className="absolute inset-x-[10%] top-[7%] h-[2px] rounded-full" style={{ background: s.accent, opacity: 0.85 }} />
+            <ClueEmblem s={s} size={Math.round(w * 0.7)} />
+          </div>
+          <ClueFrameLayer kind={s.frame} layer="front" scale={k} />
+        </div>
+      </div>
+    );
+  }
+  const w = Math.round(size * 0.78), h = Math.round(size * 0.92);
+  return (
+    <div data-skin={size} className="relative flex flex-col items-center justify-center overflow-hidden rounded-[4px]" style={{ width: w, height: h, background: s.paper, color: s.ink, transform: 'rotate(-3deg)', boxShadow: '0 6px 14px -6px rgba(0,0,0,0.7)' }}>
+      <div className="absolute inset-x-[10%] top-[7%] h-[3px] rounded-full" style={{ background: s.accent, opacity: 0.85 }} />
+      <ClueEmblem s={s} size={Math.round(w * 0.74)} />
+    </div>
+  );
+}

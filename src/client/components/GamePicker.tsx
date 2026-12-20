@@ -11,7 +11,8 @@ export const ROOM_GAMES: { id: GameType; name: string; icon: string; tint: strin
   { id: 'undercover', name: 'Undercover', icon: '👁️', tint: '#ff9f0a', who: 'Secret words: find who has a different one. 3+ players.', min: 3 },
   { id: 'coldcase', name: 'Cold Case', icon: '🗂️', tint: '#64d2ff', who: 'Ask anything, they answer yes or no. 2+ players.', min: 2 },
   { id: 'sketch', name: 'Sketch Artist', icon: '✏️', tint: '#ff9f5a', who: 'One draws, the rest race to guess. 2+ players.', min: 2 },
-  { id: 'deepcover', name: 'Deep Cover', icon: '🌙', tint: '#9db8ff', who: 'Rare answers fly highest. 2–6 players.', min: 2, max: 6 }
+  { id: 'deepcover', name: 'Deep Cover', icon: '🌙', tint: '#9db8ff', who: 'Rare answers fly highest. 2–6 players.', min: 2, max: 6 },
+  { id: 'profiler', name: 'Profiler', icon: '🔎', tint: '#e8b45a', who: 'Five clues, one suspect, everyone at once. 2–8 players.', min: 2, max: 8 }
 ];
 
 /** A row in the lobby showing the current game; the host taps it to switch. */
