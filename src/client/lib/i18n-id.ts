@@ -4829,5 +4829,10 @@ export const ID: Record<string, string> = {
   "One try a case, no second chances. A hit flies half again higher.": "Cuma sekali jawab per kasus, nggak ada coba lagi. Kalau kena, terbangnya 1,5 kali lebih tinggi.",
   "Twins: no flight": "Kembar: nggak terbang",
   "Starts with": "Huruf awal",
-  "The answer must start with {l}.": "Jawabannya harus diawali huruf {l}."
+  "The answer must start with {l}.": "Jawabannya harus diawali huruf {l}.",
+  "Rate up!": "Peluang naik!",
+  "Always open": "Selalu buka",
+  "Time remaining": "Sisa waktu",
+  "No end date": "Tanpa batas waktu",
+  "Sketch": "Sketsa"
 };
