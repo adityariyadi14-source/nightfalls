@@ -1955,67 +1955,63 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
   const heroes = bannerMythicals(banner).length ? bannerMythicals(banner) : featured.slice(0, 1);
   const rest = featured.filter((f) => !heroes.includes(f) && (!banner.track || f.rarity === 'legendary'));
   const [history, setHistory] = useState(false);
+  const [wideCard, setWideCard] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 640);
+  useEffect(() => { const on = () => setWideCard(window.innerWidth >= 640); window.addEventListener('resize', on); return () => window.removeEventListener('resize', on); }, []);
   return (
     <div className="mt-4">
-      {/* first the game... */}
-      <div className="scrollbar-thin -mx-4 flex gap-2 overflow-x-auto px-4 pb-2 pt-2">
+      {/* first the game: one equal tile each, the icon over its name, 4 across in two rows on every screen */}
+      <div className="grid grid-cols-4 gap-2 pt-1">
         {WISH_GAMES.map((g) => {
           const on = g.id === game;
           const lim = g.banners.some((b) => { const x = BANNERS.find((y) => y.id === b)!; return !!x.endsAt && bannerOpen(x); });
           return (
-            <motion.button key={g.id} type="button" whileTap={{ scale: 0.94 }} onClick={() => { sfx.select(); setGame(g.id); }} className="relative flex h-10 min-w-[9.5rem] flex-1 basis-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[15px] font-semibold" style={on ? { background: '#fff', color: '#000' } : { background: 'rgba(118,118,128,0.2)', color: '#fff' }}>
-              <span className="text-[16px]">{g.icon}</span>{t(g.name)}
-              {lim && <span className="absolute -right-1 -top-1 h-2.5 w-2.5 animate-pulse rounded-full bg-[#ff5a7a]" />}
+            <motion.button key={g.id} type="button" data-game-tab={g.id} whileTap={{ scale: 0.94 }} onClick={() => { sfx.select(); setGame(g.id); }}
+              className="relative flex flex-col items-center justify-center gap-1 rounded-[14px] px-1.5 text-center" style={{ height: 70, ...(on ? { background: '#fff', color: '#000' } : { background: 'rgba(118,118,128,0.2)', color: '#fff' }) }}>
+              <span className="text-[20px] leading-none">{g.icon}</span>
+              <span className="flex w-full items-center justify-center overflow-hidden break-words text-[12px] font-semibold leading-[1.15]" style={{ height: 28 }}>{t(g.name)}</span>
+              {lim && <span className="absolute right-1.5 top-1.5 h-2 w-2 animate-pulse rounded-full bg-[#ff5a7a]" />}
             </motion.button>
           );
         })}
       </div>
-      {/* ...then its banners, as small tiles of one size */}
-      <div className="scrollbar-thin -mx-4 mt-1 flex gap-2.5 overflow-x-auto px-4 pb-2 pt-1.5">
+      {/* ...then its banners, as tiles of one size: the banner's colours and its name */}
+      <div className="scrollbar-thin -mx-4 mt-3 flex gap-2.5 overflow-x-auto px-4 pb-2 pt-1">
         {wishBanners(game).map((id) => BANNERS.find((b) => b.id === id)!).map((b) => {
           const on = b.id === bannerId;
-          const f = itemById(b.featured[0]);
           const lk = BANNER_LOOK[b.id];
           return (
-            <div key={b.id} className="relative shrink-0" style={{ width: 128, height: 64, flex: '0 0 128px' }}>
-            <motion.button type="button" data-banner-tab={b.id} whileTap={{ scale: 0.95 }} onClick={() => { sfx.select(); setBannerId(b.id); }}
-              className="absolute inset-0 block overflow-hidden rounded-[12px] text-left" style={{ background: lk.bg, opacity: on ? 1 : 0.6, boxShadow: on ? `0 0 0 2px ${lk.glow}, 0 8px 18px -8px ${lk.glow}` : '0 0 0 0.5px rgba(255,255,255,0.18)' }}>
-              {f && <span className="absolute right-0.5 top-0.5 flex h-11 w-11 items-center justify-center"><Still><Preview frame={f} size={slotOf(f) === 'frame' ? 20 : 28} /></Still></span>}
-              {!!b.endsAt && <span className="absolute left-1.5 top-1.5 h-1.5 w-1.5 rounded-full" style={{ background: lk.glow }} />}
-              <span className="absolute inset-x-0 bottom-0 block truncate bg-gradient-to-t from-black/75 to-transparent px-1.5 pb-1 pt-4 text-[11px] font-semibold leading-tight text-white">{t(b.name)}</span>
+            <motion.button key={b.id} type="button" data-banner-tab={b.id} whileTap={{ scale: 0.95 }} onClick={() => { sfx.select(); setBannerId(b.id); }}
+              className="relative block shrink-0 overflow-hidden rounded-[12px] px-2.5 text-left" style={{ width: 150, height: 58, flex: '0 0 150px', background: lk.bg, opacity: on ? 1 : 0.6, boxShadow: on ? `0 0 0 2px ${lk.glow}, 0 8px 18px -8px ${lk.glow}` : '0 0 0 0.5px rgba(255,255,255,0.18)' }}>
+              <span className="block pt-2 text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: lk.glow }}>{bannerTag(b)}</span>
+              <span className="block truncate text-[14px] font-semibold leading-tight text-white">{t(b.name)}</span>
             </motion.button>
-            </div>
           );
         })}
       </div>
 
-      {/* the banner itself: every banner the same size, the same places */}
+      {/* the banner itself: every banner exactly the same size, everything in the same place */}
       <AnimatePresence mode="wait">
         <motion.div key={banner.id} data-banner-card initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          className="relative mt-3 h-[480px] overflow-hidden rounded-[22px] sm:h-[380px]" style={{ background: look.bg, boxShadow: `0 0 0 0.5px rgba(255,255,255,0.18), 0 24px 50px -24px ${look.glow}88` }}>
+          className="relative mt-2 overflow-hidden rounded-[22px]" style={{ height: wideCard ? 400 : 500, minHeight: wideCard ? 400 : 500, maxHeight: wideCard ? 400 : 500, background: look.bg, boxShadow: `0 0 0 0.5px rgba(255,255,255,0.18), 0 24px 50px -24px ${look.glow}88` }}>
           {Array.from({ length: 18 }, (_, k) => <span key={k} className="skin-star pointer-events-none" style={{ left: `${(k * 41) % 100}%`, top: `${(k * 67) % 100}%`, background: '#fff', color: '#fff', animationDuration: `${4 + (k % 4)}s`, animationDelay: `${-k * 0.4}s` }} />)}
-          <div className="nf-spin pointer-events-none absolute right-[-30%] top-[10%] h-[110%] w-[130%] sm:right-[-35%] sm:top-[-30%] sm:h-[150%] sm:w-[110%]" style={{ background: `repeating-conic-gradient(from 0deg at 50% 50%, ${look.glow}26 0 5deg, transparent 5deg 15deg)`, WebkitMaskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)', maskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)' }} />
-          {/* the kind of banner, as a tab on the corner */}
-          <div className="absolute left-0 top-0 z-10 flex items-center gap-1.5 rounded-br-[14px] px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-white" style={{ background: `linear-gradient(90deg, ${look.accent}, ${look.accent}aa)` }}>
-            <FateIcon size={13} kind={fateFor(bannerId)} /> {banner.endsAt ? t('Limited banner') : t(SLOT_BANNER_LABEL[banner.slot])}
+          <div className="nf-spin pointer-events-none absolute" style={{ right: '-35%', top: wideCard ? '-30%' : '15%', width: wideCard ? '110%' : '130%', height: wideCard ? '150%' : '110%', background: `repeating-conic-gradient(from 0deg at 50% 50%, ${look.glow}26 0 5deg, transparent 5deg 15deg)`, WebkitMaskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)', maskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)' }} />
+          {/* left (top on a phone): the kind of banner, its name, what is up and the time left */}
+          <div className="absolute left-0 top-0 flex flex-col" style={wideCard ? { width: '46%', bottom: 0, padding: '0 20px 20px' } : { right: 0, height: 250, padding: '0 20px' }}>
+            <div className="-ml-5 mb-3 flex w-fit items-center gap-1.5 rounded-br-[14px] px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-white" style={{ background: `linear-gradient(90deg, ${look.accent}, ${look.accent}aa)` }}>
+              <FateIcon size={13} kind={fateFor(bannerId)} /> {banner.endsAt ? t('Limited banner') : t(SLOT_BANNER_LABEL[banner.slot])}
+            </div>
+            <h2 className="font-extrabold tracking-[-0.03em] text-white" style={{ fontFamily: IOS.display, textShadow: `0 4px 30px ${look.accent}`, fontSize: wideCard ? 40 : 30, lineHeight: 1.08, maxHeight: '2.2em', overflow: 'hidden', flexShrink: 0 }}>{t(banner.name)}</h2>
+            <div className="mt-3 border-l-2 pl-3" style={{ borderColor: look.glow, flexShrink: 0 }}>
+              <div className="text-[13px] font-bold" style={{ color: look.glow }}>{banner.endsAt ? t('Rate up!') : t('Always open')}</div>
+              <p className="mt-1 text-[12.5px] leading-snug text-white/80" style={{ maxHeight: wideCard ? '5.6em' : '2.8em', overflow: 'hidden' }}>{banner.blurb ? t(banner.blurb) : banner.endsAt ? t('Two limited Mythical frames. Every Mythical is a 50/50: lose it and the next one is guaranteed to be featured.') : banner.slot === 'card' ? t('Skins for the back of your Mafia role card. Paid with Shards of Moon.') : banner.slot === 'polaroid' ? t('Skins for your photo on the Undercover board. Paid with Shards of Lup.') : banner.slot === 'frame' ? t('Two Mythical frames and four Legendary ones, always available.') : t(SLOT_BLURB[banner.slot])}</p>
+            </div>
+            <div className="mt-auto pt-2 text-[12px] text-white/85">
+              {banner.endsAt && open ? <><div className="text-[11px] uppercase tracking-[0.16em] text-white/60">{t('Time remaining')}</div><EndsIn end={banner.endsAt} /></> : <span className="text-white/55">{t('No end date')}</span>}
+            </div>
           </div>
-          <div className="relative grid h-full grid-rows-[auto_minmax(0,1fr)] sm:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] sm:grid-rows-1">
-            {/* left: the name, what is up, the time left */}
-            <div className="flex min-h-0 flex-col px-5 pb-3 pt-11 sm:pb-5">
-              <h2 className="shrink-0 overflow-hidden text-[clamp(1.75rem,6.5vw,2.6rem)] font-extrabold leading-[1.08] tracking-[-0.03em] text-white" style={{ fontFamily: IOS.display, textShadow: `0 4px 30px ${look.accent}`, maxHeight: '2.2em' }}>{t(banner.name)}</h2>
-              <div className="mt-3 shrink-0 border-l-2 pl-3" style={{ borderColor: look.glow }}>
-                <div className="text-[13px] font-bold" style={{ color: look.glow }}>{banner.endsAt ? t('Rate up!') : t('Always open')}</div>
-                <p className="mt-1 max-w-[22rem] overflow-hidden text-[12.5px] leading-snug text-white/80" style={{ maxHeight: '5.6em' }}>{banner.blurb ? t(banner.blurb) : banner.endsAt ? t('Two limited Mythical frames. Every Mythical is a 50/50: lose it and the next one is guaranteed to be featured.') : banner.slot === 'card' ? t('Skins for the back of your Mafia role card. Paid with Shards of Moon.') : banner.slot === 'polaroid' ? t('Skins for your photo on the Undercover board. Paid with Shards of Lup.') : banner.slot === 'frame' ? t('Two Mythical frames and four Legendary ones, always available.') : t(SLOT_BLURB[banner.slot])}</p>
-              </div>
-              <div className="mt-2 hidden text-[12px] text-white/85 sm:mt-auto sm:block">
-                {banner.endsAt && open ? <><div className="text-[11px] uppercase tracking-[0.16em] text-white/60">{t('Time remaining')}</div><EndsIn end={banner.endsAt} /></> : <span className="text-white/55">{t('No end date')}</span>}
-              </div>
-              {!!banner.endsAt && open && <div className="mt-2 inline-flex w-fit items-center gap-2 rounded-full bg-black/40 px-3 py-1 text-[12px] text-white sm:hidden"><span className="h-2 w-2 animate-pulse rounded-full" style={{ background: look.glow }} />{t('Ends in')} <EndsIn end={banner.endsAt} /></div>}
-            </div>
-            {/* right: the Mythicals, and the other featured skins in one row under them */}
-            <div className="relative flex min-h-0 flex-col items-center justify-center overflow-hidden pb-12">
-              <BannerHeroes banner={banner} heroes={heroes} />
-            </div>
+          {/* right (bottom on a phone): the Mythicals */}
+          <div className="absolute flex items-center justify-center" style={wideCard ? { right: 0, top: 0, bottom: 56, width: '54%' } : { left: 0, right: 0, top: 250, bottom: 56 }}>
+            <BannerHeroes banner={banner} heroes={heroes} />
           </div>
           {rest.length > 0 && (
             <div className="absolute bottom-3 right-3 flex items-end gap-2 rounded-[14px] bg-black/30 px-2.5 py-1.5 backdrop-blur-md">
