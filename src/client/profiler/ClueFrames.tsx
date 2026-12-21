@@ -5,7 +5,7 @@ import { useCalm } from '../lib/motion';
  * Every frame is drawn for a 270×320 card at (0,0); `PAD` says how far it spills past each edge so the
  * card can be fitted with room for it. `back` layers sit behind the card, `front` layers over its border. */
 
-export type FrameKind = 'ginger' | 'board' | 'phantom' | 'moon' | 'arcade' | 'pavilion' | 'arch';
+export type FrameKind = 'ginger' | 'board' | 'phantom' | 'moon' | 'arcade' | 'pavilion' | 'arch' | 'office';
 export const CARD = { w: 270, h: 320 };
 export const PAD: Record<FrameKind, { t: number; p: number; b: number }> = {
   ginger: { t: 104, p: 26, b: 22 },
@@ -14,7 +14,8 @@ export const PAD: Record<FrameKind, { t: number; p: number; b: number }> = {
   moon: { t: 104, p: 48, b: 48 },
   arcade: { t: 90, p: 52, b: 82 },
   pavilion: { t: 110, p: 58, b: 26 },
-  arch: { t: 112, p: 44, b: 28 }
+  arch: { t: 112, p: 44, b: 28 },
+  office: { t: 100, p: 46, b: 56 }
 };
 
 type L = (on: boolean) => ReactNode;
@@ -157,6 +158,84 @@ const phantom: { back: L; front: L } = {
   )
 };
 
+
+/* ---------------------------------------------------------------- Rainy Season: the rainy detective office
+ * A tall office window behind the card with rain running down it and the city's lights blurred beyond, a green
+ * banker's lamp leaning in over the top left, a wet fedora hung on the top right and a dripping umbrella propped at
+ * the foot, its drops landing in a little puddle. Every piece is drawn for this skin. */
+const RAIN_COLS = [-30, -12, 8, 30, 52, 76, 98, 122, 146, 170, 194, 218, 240, 262, 284, 302];
+const office: { back: L; front: L } = {
+  back: (on) => (
+    <g>
+      {/* the window: dark wet glass in a wooden frame, wider and taller than the card */}
+      <rect x="-40" y="-92" width="350" height="440" rx="6" fill="#3a2414" />
+      <rect x="-32" y="-84" width="334" height="424" rx="3" fill="#0f1a2a" />
+      {/* the city beyond, blurred into soft lights */}
+      {[[-8, -40, 10, '#ffcf6a'], [40, -64, 7, '#ff8a6a'], [210, -58, 9, '#7fd0ff'], [262, -30, 6, '#ffcf6a'], [-16, 120, 8, '#ff8ad0'], [292, 160, 9, '#ffcf6a'], [-20, 300, 7, '#7fd0ff'], [290, 310, 8, '#ff8a6a'], [130, -74, 6, '#ffe6a8']].map(([x, y, r, c], i) => (
+        <circle key={i} cx={x as number} cy={y as number} r={r as number} fill={c as string} opacity="0.35">{V(on, 'opacity', '0.25;0.45;0.25', `${3 + (i % 3)}s`, `${i * 0.4}s`)}</circle>
+      ))}
+      {/* rain running down the glass */}
+      {RAIN_COLS.map((x, i) => (
+        <path key={i} d={`M${x} ${-84 + ((i * 53) % 90)} l-3 26`} stroke="#bcd6ee" strokeWidth="1.1" strokeLinecap="round" opacity="0.5">
+          {T(on, 'translate', `0 0;-14 ${420 - ((i * 53) % 90)}`, `${1.1 + (i % 4) * 0.25}s`, `${-(i % 5) * 0.37}s`)}
+        </path>
+      ))}
+      {/* a few heavy drops sliding slowly, each with its wet trail */}
+      {[[-18, 0], [286, 1.8], [118, 3.1]].map(([x, b], i) => (
+        <g key={i}>{T(on, 'translate', '0 -80;0 330', `${5 + i}s`, `${-b}s`)}
+          <path d={`M${x} -30 V-2`} stroke="#d6e8f8" strokeWidth="1.6" opacity="0.35" />
+          <path d={`M${x} 0 q-3.5 5 0 7 q3.5 -2 0 -7 Z`} fill="#e8f4ff" opacity="0.85" />
+        </g>
+      ))}
+      {/* the window's cross bars */}
+      <rect x="128" y="-84" width="14" height="424" fill="#4a2e18" />
+      <rect x="-32" y="128" width="334" height="12" fill="#4a2e18" />
+      <rect x="-32" y="-84" width="334" height="424" rx="3" fill="none" stroke="#6a4424" strokeWidth="4" />
+    </g>
+  ),
+  front: (on) => (
+    <g>
+      {/* a thin wet-wood border with beads of rain on it */}
+      <rect x="-3" y="-3" width="276" height="326" rx="4" fill="none" stroke="#5a3a1e" strokeWidth="4" />
+      <rect x="-3" y="-3" width="276" height="326" rx="4" fill="none" stroke="#c9a46a" strokeWidth="0.8" opacity="0.6" />
+      {[[22, -3], [96, -3], [190, -3], [273, 70], [273, 210], [-3, 150], [-3, 260], [140, 323]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2.2" fill="#e6f2ff" opacity="0.8" />)}
+      {/* the banker's lamp leaning in over the top left, its warm light falling across the card */}
+      <path d="M-30 -96 Q-20 -60 6 -46" stroke="#2a2a2a" strokeWidth="4" fill="none" strokeLinecap="round" />
+      <path d="M40 -30 L130 150 L-10 150 L-10 -14 Z" fill="#ffd98a" opacity="0.10">{V(on, 'opacity', '0.08;0.13;0.09;0.12;0.08', '3.4s')}</path>
+      <g transform="translate(18 -44) rotate(24)">
+        <path d="M-30 0 Q-28 -20 0 -22 Q28 -20 30 0 Z" fill="#1f6a3a" stroke="#0e3a1e" strokeWidth="2" />
+        <path d="M-24 -6 Q0 -16 24 -6" stroke="#5ac07a" strokeWidth="1.4" fill="none" opacity="0.7" />
+        <rect x="-30" y="-1" width="60" height="4" rx="2" fill="#c9a46a" />
+        <ellipse cx="0" cy="6" rx="22" ry="5" fill="#fff2c4" opacity="0.85">{V(on, 'opacity', '0.75;0.95;0.8;0.95;0.75', '3.4s')}</ellipse>
+      </g>
+      {/* a wet fedora hung on the top right corner, a drop gathering on its brim */}
+      <g transform="translate(262 -14) rotate(14)">
+        <ellipse cx="0" cy="0" rx="34" ry="8" fill="#2a2420" stroke="#4a3e34" strokeWidth="1.5" />
+        <path d="M-20 0 L-16 -26 Q0 -34 16 -26 L20 0 Z" fill="#3a3028" stroke="#4a3e34" strokeWidth="1.5" />
+        <path d="M-6 -30 Q0 -24 6 -30" stroke="#2a2420" strokeWidth="2" fill="none" />
+        <path d="M-19 -8 Q0 -4 19 -8 L19.5 -2 Q0 2 -19.5 -2 Z" fill="#7a2a1a" />
+        <path d="M-12 -22 Q-10 -14 -12 -8" stroke="#ffffff" strokeWidth="1.5" opacity="0.2" fill="none" />
+        <g>
+          <path d="M30 6 q-3 4.5 0 6 q3 -1.5 0 -6 Z" fill="#e6f2ff" opacity="0">{V(on, 'opacity', '0;1;1;0', '2.6s')}{T(on, 'translate', '0 0;0 0;0 40;0 40', '2.6s')}</path>
+        </g>
+      </g>
+      {/* a black umbrella propped at the foot, dripping into a small puddle */}
+      <g transform="translate(-24 300) rotate(-18)">
+        <path d="M0 0 L0 64 q0 8 -8 8" stroke="#2a2a2a" strokeWidth="3" fill="none" strokeLinecap="round" />
+        <path d="M-6 0 Q-14 -40 0 -62 Q14 -40 6 0 Z" fill="#1c1c22" stroke="#3a3a46" strokeWidth="1.5" />
+        <path d="M0 -62 L0 0" stroke="#3a3a46" strokeWidth="1" />
+        <path d="M-3 -40 Q-1 -24 -3 -8" stroke="#8fa8c8" strokeWidth="1" opacity="0.5" fill="none" />
+      </g>
+      <ellipse cx="-8" cy="372" rx="28" ry="5" fill="#9fc0e0" opacity="0.25" />
+      {[0, 1].map((i) => (
+        <g key={i}>
+          <path d="M-4 312 q-2.5 3.5 0 5 q2.5 -1.5 0 -5 Z" fill="#cfe4f8" opacity="0">{V(on, 'opacity', '0;1;1;0', '1.8s', `${i * 0.9}s`)}{T(on, 'translate', '0 0;0 0;-4 52;-4 52', '1.8s', `${i * 0.9}s`)}</path>
+          <ellipse cx="-8" cy="372" rx="2" ry="0.6" fill="none" stroke="#cfe4f8" strokeWidth="1" opacity="0">{V(on, 'opacity', '0;0;0.9;0', '1.8s', `${i * 0.9}s`)}{V(on, 'rx', '2;2;14;20', '1.8s', `${i * 0.9}s`)}{V(on, 'ry', '0.6;0.6;3;4', '1.8s', `${i * 0.9}s`)}</ellipse>
+        </g>
+      ))}
+    </g>
+  )
+};
 
 /* ---------------------------------------------------------------- Moon's Battle Pass I: Full Moon Dossier
  * A full moon rising behind the card, the heist's crown floating over it, the tide lapping at its foot and
@@ -391,7 +470,7 @@ const arch: { back: L; front: L } = {
   )
 };
 
-const FRAMES: Record<FrameKind, { back: L; front: L }> = { ginger, board, phantom, moon, arcade, pavilion, arch };
+const FRAMES: Record<FrameKind, { back: L; front: L }> = { ginger, board, phantom, moon, arcade, pavilion, arch, office };
 
 /** one layer of a frame, laid over a card whose box is `scale`× the 270×320 card */
 export function ClueFrameLayer({ kind, layer, still, scale = 1 }: { kind: FrameKind; layer: 'back' | 'front'; still?: boolean; scale?: number }) {
@@ -412,6 +491,27 @@ export function ClueFrameLayer({ kind, layer, still, scale = 1 }: { kind: FrameK
 
 type S = (w: number, h: number, on: boolean) => ReactNode;
 const SEAT: Record<FrameKind, { back: S; front: S }> = {
+  office: {
+    back: (w, h, on) => (
+      <g>
+        {/* a strip of rainy window behind the top of the seat */}
+        <rect x="-10" y="-30" width={w + 20} height="34" rx="3" fill="#3a2414" />
+        <rect x="-6" y="-26" width={w + 12} height="28" rx="2" fill="#0f1a2a" />
+        {Array.from({ length: Math.max(4, Math.round(w / 22)) }, (_, i) => (
+          <path key={i} d={`M${4 + i * 22} -26 l-2 10`} stroke="#bcd6ee" strokeWidth="1" strokeLinecap="round" opacity="0.5">{T(on, 'translate', '0 0;-4 26', `${0.9 + (i % 3) * 0.2}s`, `${-(i % 4) * 0.3}s`)}</path>
+        ))}
+        <rect x={w / 2 - 3} y="-26" width="6" height="28" fill="#4a2e18" />
+      </g>
+    ),
+    front: (w, h, on) => (
+      <g>
+        <rect x="-2" y="-2" width={w + 4} height={h + 4} rx="3" fill="none" stroke="#5a3a1e" strokeWidth="2.5" />
+        {[[0.2, -2], [0.62, -2], [1, 0.4], [0, 0.7]].map(([fx, fy], i) => <circle key={i} cx={w * fx + (fx === 1 ? 2 : fx === 0 ? -2 : 0)} cy={fy < 0 ? -2 : h * fy} r="1.6" fill="#e6f2ff" opacity="0.8" />)}
+        {/* a drop gathering at the bottom edge and falling */}
+        <path d={`M${w * 0.8} ${h + 2} q-2 3 0 4 q2 -1 0 -4 Z`} fill="#cfe4f8" opacity="0">{V(on, 'opacity', '0;1;1;0', '2.2s')}{T(on, 'translate', '0 0;0 0;0 14;0 14', '2.2s')}</path>
+      </g>
+    )
+  },
   pavilion: {
     back: (w, h) => <path fillRule="evenodd" d={`M-9 -4 H${w + 9} V${h + 8} H-9 Z M0 0 H${w} V${h} H0 Z`} fill="#a3121f" stroke="#5a0810" strokeWidth="2" />,
     front: (w, h, on) => (
@@ -560,7 +660,7 @@ const SEAT: Record<FrameKind, { back: S; front: S }> = {
   }
 };
 /** how far a seat's dressing reaches past the card, so the grid can leave room */
-export const SEAT_PAD: Record<FrameKind, { t: number; p: number; b: number }> = { ginger: { t: 50, p: 20, b: 16 }, board: { t: 36, p: 36, b: 26 }, phantom: { t: 42, p: 26, b: 24 }, moon: { t: 70, p: 34, b: 22 }, arcade: { t: 40, p: 22, b: 34 }, pavilion: { t: 46, p: 28, b: 14 }, arch: { t: 50, p: 20, b: 12 } };
+export const SEAT_PAD: Record<FrameKind, { t: number; p: number; b: number }> = { ginger: { t: 50, p: 20, b: 16 }, board: { t: 36, p: 36, b: 26 }, phantom: { t: 42, p: 26, b: 24 }, moon: { t: 70, p: 34, b: 22 }, arcade: { t: 40, p: 22, b: 34 }, pavilion: { t: 46, p: 28, b: 14 }, arch: { t: 50, p: 20, b: 12 }, office: { t: 34, p: 14, b: 12 } };
 
 export function SeatFrameLayer({ kind, layer, w, h }: { kind: FrameKind; layer: 'back' | 'front'; w: number; h: number }) {
   const calm = useCalm();

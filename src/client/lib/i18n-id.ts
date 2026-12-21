@@ -4835,5 +4835,12 @@ export const ID: Record<string, string> = {
   "Time remaining": "Sisa waktu",
   "No end date": "Tanpa batas waktu",
   "Sketch": "Sketsa",
-  "See all skins ({n})": "Lihat semua skin ({n})"
+  "See all skins ({n})": "Lihat semua skin ({n})",
+  "Rainy Season": "Musim Hujan",
+  "Misted Glass": "Kaca Berembun",
+  "Rainy Detective Office": "Kantor Detektif Hujan",
+  "Yellow Umbrella": "Payung Kuning",
+  "Neon Puddle": "Genangan Neon",
+  "Warm Coffee": "Kopi Hangat",
+  "The rainy season set: the Mythical Misted Glass photo for Undercover and the Mythical Rainy Detective Office for Profiler, with three Legendary photos (Yellow Umbrella, Neon Puddle, Warm Coffee). Pick the Mythical you want; win the 50/50 and it is yours.": "Set musim hujan: foto Mythical Kaca Berembun untuk Undercover dan Mythical Kantor Detektif Hujan untuk Profiler, plus tiga foto Legendary (Payung Kuning, Genangan Neon, Kopi Hangat). Pilih Mythical yang kamu mau; menang 50/50 dan itu jadi milikmu."
 };

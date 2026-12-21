@@ -57,6 +57,18 @@ const EMBLEM: Record<string, E> = {
     {[[28, 84, '#d0142c'], [40, 84, '#1f9a4a'], [60, 84, '#f2c14e'], [72, 84, '#d0142c']].map(([x, y, c]) => <circle key={String(x)} cx={x as number} cy={y as number} r="3" fill={c as string} />)}
     <path d="M24 88 H76" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
   </g>,
+  // ---------------------------------------------------------------- Rainy Season: the office window at night
+  office: (s, on) => <g>{/* a rain-streaked window with the city's lights behind it, and the green desk lamp glowing below */}
+    <rect x="16" y="6" width="68" height="56" rx="3" fill="#3a2414" /><rect x="20" y="10" width="60" height="48" rx="2" fill="#0f1a2a" />
+    {[[30, 30, '#ffcf6a'], [62, 22, '#7fd0ff'], [70, 44, '#ff8ad0'], [40, 48, '#ffcf6a']].map(([x, y, c], i) => <circle key={i} cx={x as number} cy={y as number} r="4" fill={c as string} opacity="0.4"><A on={on} attributeName="opacity" values="0.25;0.55;0.25" dur={`${2.6 + i * 0.4}s`} /></circle>)}
+    {[24, 34, 44, 56, 66, 76].map((x, i) => <path key={x} d={`M${x} 10 l-1.5 9`} stroke="#bcd6ee" strokeWidth="1.2" strokeLinecap="round" opacity="0.6"><A on={on} attributeName="transform" type="translate" values="0 0;-4 38" dur={`${0.9 + (i % 3) * 0.2}s`} begin={`${-i * 0.25}s`} /></path>)}
+    <rect x="48" y="10" width="4" height="48" fill="#4a2e18" /><rect x="20" y="32" width="60" height="3" fill="#4a2e18" />
+    <path d="M24 66 H76" stroke="#6a4424" strokeWidth="4" strokeLinecap="round" />
+    <path d="M56 92 V78" stroke="#c9a46a" strokeWidth="3" /><rect x="46" y="90" width="20" height="5" rx="2" fill="#c9a46a" />
+    <path d="M38 80 Q38 68 56 68 Q74 68 74 80 Z" fill="#1f6a3a" stroke="#0e3a1e" strokeWidth="1.5" />
+    <ellipse cx="56" cy="82" rx="16" ry="3" fill="#fff2c4"><A on={on} attributeName="opacity" values="0.7;1;0.8;1;0.7" dur="3.2s" /></ellipse>
+    <path d="M40 84 L30 100 H82 L72 84 Z" fill="#ffd98a" opacity="0.18" />
+  </g>,
   // ---------------------------------------------------------------- Lantern Night: a red lantern with sky lanterns rising behind it
   pavilion: (s, on) => <g>
     {[[18, 0, 0.9], [84, 1.6, 0.7], [30, 3, 0.6]].map(([x, b, k], i) => <g key={i} transform={`translate(${x} 78) scale(${k})`}><g opacity={on ? 0 : 0.7}><A on={on} attributeName="opacity" values="0;1;1;0" dur="4.5s" begin={`${b}s`} /><A on={on} attributeName="transform" type="translate" values="0 0;6 -80" dur="4.5s" begin={`${b}s`} /><circle r="11" fill="#ffb84a" opacity="0.25" /><path d="M-6 -8 H6 L8 8 H-8 Z" fill="#ffb84a" /><path d="M-8 8 H8" stroke="#a8601a" strokeWidth="1.4" /></g></g>)}

@@ -1,3 +1,4 @@
+import { PuddlePolaroid, RainGlassPolaroid, UmbrellaPolaroid, WarmCupPolaroid } from './RainPolaroids';
 import { ConsAura } from './ConsAura';
 import { consOf, consTheme } from '../lib/cosmetics';
 import { Charm } from './ConsAura';
@@ -2115,6 +2116,10 @@ export function PolaroidExtras({ pol }: { pol?: PolSkin }) {
       {pol.extra === 'lantern' && <LanternPolaroid />}
       {pol.extra === 'heist' && <HeistPolaroid />}
       {pol.extra === 'arcade' && <ArcadePolaroid />}
+      {pol.extra === 'rainglass' && <RainGlassPolaroid />}
+      {pol.extra === 'umbrella' && <UmbrellaPolaroid />}
+      {pol.extra === 'puddle' && <PuddlePolaroid />}
+      {pol.extra === 'warmcup' && <WarmCupPolaroid />}
       {pol.extra === 'ramadan' && <RamadanPolaroid />}
       {pol.extra === 'summer' && (
         <>
