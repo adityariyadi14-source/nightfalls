@@ -4819,5 +4819,15 @@ export const ID: Record<string, string> = {
   "No undo with limited ink.": "Tinta Terbatas tidak bisa undo.",
   "No clearing in this mode.": "Mode ini tidak bisa hapus semua.",
   "Out of ink.": "Tintanya habis.",
-  "Chat": "Chat"
+  "Chat": "Chat",
+  "No Twins": "Jangan Kembar",
+  "Locked Letter": "Huruf Terkunci",
+  "One Shot": "Satu Kesempatan",
+  "Six tries a case. Rarer answers fly higher.": "Enam kali coba per kasus. Jawaban yang makin langka terbang makin tinggi.",
+  "If someone else gives the same answer, neither Luna flies that case.": "Kalau ada pemain lain yang jawabannya sama, Luna kalian berdua nggak terbang di kasus itu.",
+  "Every case comes with a first letter. Answers must start with it, and a hit flies a quarter higher.": "Tiap kasus punya huruf awal. Jawaban wajib diawali huruf itu, dan kalau kena, terbangnya seperempat lebih tinggi.",
+  "One try a case, no second chances. A hit flies half again higher.": "Cuma sekali jawab per kasus, nggak ada coba lagi. Kalau kena, terbangnya 1,5 kali lebih tinggi.",
+  "Twins: no flight": "Kembar: nggak terbang",
+  "Starts with": "Huruf awal",
+  "The answer must start with {l}.": "Jawabannya harus diawali huruf {l}."
 };
