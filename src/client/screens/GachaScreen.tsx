@@ -1545,6 +1545,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
   };
   const today = new Date().toISOString().slice(0, 10);
   const dailyReady = prefs.lastDaily !== today;
+  const calmCloset = useCalm() || useSaverLevel() >= 3;
 
   // first visit: a starting purse
   useEffect(() => {
@@ -1572,7 +1573,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
   const owned = new Set(w.owned);
 
   return (
-    <div className="ios relative min-h-screen overflow-hidden pb-12" style={{ fontFamily: IOS.font, color: IOS.label, background: tab === 'wish' ? 'radial-gradient(70% 45% at 50% 0%, rgba(160,110,255,0.22), transparent 70%), linear-gradient(180deg, #0d0a16, #000 70%)' : tab === 'closet' ? 'radial-gradient(70% 45% at 50% 0%, rgba(94,92,230,0.22), transparent 70%), linear-gradient(180deg, #0a0a14, #000 70%)' : 'radial-gradient(70% 45% at 50% 0%, rgba(255,159,10,0.18), transparent 70%), linear-gradient(180deg, #120d06, #000 70%)' }}>
+    <div className="ios relative min-h-screen overflow-x-clip pb-12" style={{ fontFamily: IOS.font, color: IOS.label, background: tab === 'wish' ? 'radial-gradient(70% 45% at 50% 0%, rgba(160,110,255,0.22), transparent 70%), linear-gradient(180deg, #0d0a16, #000 70%)' : tab === 'closet' ? 'radial-gradient(70% 45% at 50% 0%, rgba(255,255,255,0.06), transparent 70%), linear-gradient(180deg, #0c0c0f, #000 70%)' : 'radial-gradient(70% 45% at 50% 0%, rgba(255,159,10,0.18), transparent 70%), linear-gradient(180deg, #120d06, #000 70%)' }}>
       {Array.from({ length: 30 }, (_, k) => <span key={k} className="pointer-events-none absolute h-[2px] w-[2px] rounded-full bg-white" style={{ left: `${(k * 37) % 100}%`, top: `${(k * 53) % 50}%`, opacity: 0.1 + ((k * 7) % 10) / 40 }} />)}
       <div className={`relative mx-auto px-4 ${tab === 'closet' || tab === 'shop' ? 'max-w-3xl lg:max-w-6xl' : 'max-w-3xl'}`}>
         <NavBar back="/" backLabel="Nightfalls" title={tab === 'wish' ? 'WISH' : tab === 'closet' ? t('Closet') : t('Shop')} tint="#c9a2ff" right={
@@ -1595,6 +1596,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
         {tab === 'shop' && <ShopMall />}
 
         {tab === 'closet' && (() => {
+          const closetCalm = calmCloset;
           const slotIcon: Record<Slot, string> = { frame: '👤', card: '🃏', polaroid: '📸', dossier: '🗂️', sketchbook: '✏️', casefile: '📒', moth: '🦋', clue: '🔎' };
           // a frame's second colour is picked on the frame, not shown or counted on its own
           const items = FRAMES.filter((f) => !f.tone && slotOf(f) === slot && (owned.has(f.id) || isReleased(f)));
@@ -1604,9 +1606,11 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
           void ownedOnly;
           return (
           <div className="pb-6 lg:grid lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start lg:gap-6">
-            <div className="lg:sticky lg:top-3">
+            {/* on a tablet or laptop what you wear stays in view on the left while the collection scrolls
+                (the page clips sideways only, so it can stick); on a phone it sits on top */}
+            <div className="lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
             {/* what you are wearing */}
-            <motion.div key={slot} initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={SPRING} className="relative mt-3 flex flex-col items-center overflow-hidden rounded-[22px] px-5 pb-5 pt-6" style={{ background: worn ? `radial-gradient(80% 70% at 50% 0%, ${RARITY[worn.rarity].color}40, transparent 70%), ${IOS.cell}` : IOS.cell, boxShadow: '0 0 0 0.5px rgba(255,255,255,0.08) inset' }}>
+            <motion.div key={`${slot}:${worn?.id ?? ''}`} initial={closetCalm ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={closetCalm ? { duration: 0.2 } : SOFT_SPRING} className="relative mt-3 flex flex-col items-center overflow-hidden rounded-[22px] px-5 pb-5 pt-6" style={{ background: worn ? `radial-gradient(80% 70% at 50% 0%, ${RARITY[worn.rarity].color}40, transparent 70%), ${IOS.cell}` : IOS.cell, boxShadow: '0 0 0 0.5px rgba(255,255,255,0.08) inset' }}>
               <div className="nf-hover"><Preview frame={worn} level={worn ? w.levels[worn.id] ?? 1 : 1} size={slot === 'frame' ? 96 : 112} /></div>
               <div className="mt-4 text-[13px] font-semibold uppercase tracking-[0.06em]" style={{ color: worn ? RARITY[worn.rarity].color : IOS.label2 }}>{worn ? t(RARITY[worn.rarity].name) : t('Wearing')}</div>
               <div className="text-[22px] font-bold tracking-[-0.02em]" style={{ fontFamily: IOS.display }}>{worn ? t(worn.name) : t(NONE_LABEL[slot])}{worn && slot === 'frame' ? ` ${'★'.repeat(w.levels[worn.id] ?? 1)}` : ''}</div>
@@ -1618,19 +1622,31 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
             <div className="min-w-0">
 
             {/* which slot */}
-            <div className="scrollbar-thin -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1">
-              {SLOTS.map((k) => (
-                <motion.button key={k} type="button" whileTap={{ scale: 0.95 }} onClick={() => { sfx.select(); setSlot(k); }} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[15px] font-semibold" style={slot === k ? { background: '#fff', color: '#000' } : { background: IOS.fill2, color: IOS.label }}>
-                  <span>{slotIcon[k]}</span>{t(SLOT_LABEL[k])}
-                </motion.button>
-              ))}
+            {/* the same slim strip as on WISH: one game per column, every column the same width */}
+            <div className="scrollbar-thin -mx-4 mt-4 overflow-x-auto px-4 lg:mx-0 lg:overflow-visible lg:px-0">
+              <div data-slot-strip className="flex w-max min-w-full gap-1 rounded-[16px] p-1 sm:grid sm:w-full sm:grid-cols-8" style={{ background: 'rgba(255,255,255,0.04)', boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.12)' }}>
+                {SLOTS.map((k) => {
+                  const on = slot === k;
+                  const g = WISH_GAMES.find((x) => x.id === SLOT_GAME[k]);
+                  return (
+                    <motion.div key={k} role="button" tabIndex={0} aria-pressed={on} data-slot-tab={k} whileTap={{ scale: 0.94 }}
+                      onClick={() => { sfx.select(); setSlot(k); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sfx.select(); setSlot(k); } }}
+                      className="relative w-[78px] shrink-0 cursor-pointer rounded-[12px] sm:w-auto sm:min-w-0" style={{ height: 58 }}>
+                      {on && <motion.span layoutId={closetCalm ? undefined : 'closet-slot-pill'} transition={TAB_SPRING} className="absolute inset-0 rounded-[12px]" style={{ background: 'rgba(255,255,255,0.09)', boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.16)' }} />}
+                      <motion.span className="absolute inset-x-0 flex justify-center text-[18px] leading-none" style={{ top: 9 }} animate={closetCalm ? { opacity: on ? 1 : 0.7 } : { opacity: on ? 1 : 0.7, scale: on ? 1.14 : 1, y: on ? -1 : 0 }} transition={TAB_SPRING}>{g?.icon ?? slotIcon[k]}</motion.span>
+                      <span className="absolute inset-x-1 overflow-hidden text-ellipsis whitespace-nowrap text-center text-[11.5px] font-semibold leading-none" style={{ top: 34, color: on ? '#fff' : 'rgba(255,255,255,0.55)', transition: 'color 0.3s ease' }}>{t(g ? GAME_SHORT[g.id] ?? g.name : SLOT_LABEL[k])}</span>
+                      {on && <motion.span layoutId={closetCalm ? undefined : 'closet-slot-line'} transition={TAB_SPRING} className="absolute left-1/2 rounded-full bg-white/80" style={{ bottom: 3, width: 22, height: 2.5, marginLeft: -11 }} />}
+                    </motion.div>
+                  );
+                })}
+              </div>
             </div>
 
             {/* progress and filter */}
             <div className="mt-4 flex items-center gap-3">
               <div className="min-w-0 flex-1">
                 <div className="flex justify-between text-[13px]" style={{ color: IOS.label2 }}><span>{t('{n} of {m} collected', { n: have, m: items.length })}</span><span className="tabular-nums">{items.length ? Math.round((have / items.length) * 100) : 0}%</span></div>
-                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full" style={{ background: IOS.fill }}><motion.div className="h-full rounded-full" style={{ background: 'linear-gradient(90deg, #5e5ce6, #bf5af2)' }} initial={{ width: 0 }} animate={{ width: `${items.length ? (have / items.length) * 100 : 0}%` }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }} /></div>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full" style={{ background: IOS.fill }}><motion.div className="h-full rounded-full" style={{ background: 'rgba(255,255,255,0.82)' }} initial={{ width: 0 }} animate={{ width: `${items.length ? (have / items.length) * 100 : 0}%` }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }} /></div>
               </div>
             </div>
 
@@ -1669,7 +1685,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
             </div>
             {!shown.length && <p className="mt-8 text-center text-[15px]" style={{ color: IOS.label2 }}>{t('Nothing here yet. Wish on a banner to find some.')}</p>}
             <MissingStrip items={missing} />
-            <div className="mt-6 flex justify-center"><IosButton size="medium" kind="tinted" tint="#bf5af2" onClick={() => navigate('/wish')}>✨ {t('Find more on WISH')}</IosButton></div>
+            <div className="mt-6 flex justify-center"><IosButton size="medium" kind="gray" tint={IOS.label} onClick={() => navigate('/wish')}>✨ {t('Find more on WISH')}</IosButton></div>
             </div>
           </div>
           );
@@ -1942,6 +1958,9 @@ function WishHistory({ onClose, classic }: { onClose: () => void; classic?: bool
     </motion.div>
   );
 }
+
+/** Which WISH game each closet slot belongs to, so both screens use one icon and one short name. */
+const SLOT_GAME: Record<Slot, WishGame> = { frame: 'profile', card: 'mafia', polaroid: 'uc', dossier: 'cc', sketchbook: 'sk', casefile: 'cases', moth: 'dc', clue: 'pf' };
 
 /** The Wish tab's motion. Springs for anything that moves, so it settles the way iOS does. */
 const TAB_SPRING = { type: 'spring', stiffness: 520, damping: 40, mass: 0.9 } as const;
