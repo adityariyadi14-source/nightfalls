@@ -65,6 +65,118 @@ const EMBLEM: Record<string, E> = {
     <path d="M50 70 C40 63 44 55 50 60 C56 55 60 63 50 70 Z" fill="#b80c3a" />
     {[[40, 0], [60, 1.2], [50, 2.4]].map(([x, b], i) => <path key={i} d={`M${x} 36 c-4 -3 -2 -6.4 0 -4.4 c2 -2 4 1.4 0 4.4 Z`} fill={s.accent} opacity={on ? 0 : 0.8}><A on={on} attributeName="opacity" values="0;1;0" dur="3s" begin={`${b}s`} /><A on={on} attributeName="transform" type="translate" values="0 0;0 -28" dur="3s" begin={`${b}s`} /></path>)}
   </g>,
+  // ---------------------------------------------------------------- Sleeper Train
+  sleeper: (s, on) => <g>{/* the compartment window at night: hills sliding past under the moon, a pole flicking by, a curtain at the side */}
+    <rect x="14" y="16" width="72" height="56" rx="10" fill="#0a1030" />
+    <circle cx="66" cy="30" r="7" fill="#fff2c4" />
+    <g><A on={on} attributeName="transform" type="translate" values="0 0;-60 0" dur="5s" />{[0, 60].map((o) => <path key={o} d={`M${10 + o} 72 L${10 + o} 54 Q${30 + o} 42 ${50 + o} 52 Q${66 + o} 44 ${80 + o} 54 L${80 + o} 72 Z`} fill="#1a1a40" />)}</g>
+    <g><A on={on} attributeName="transform" type="translate" values="80 0;-10 0" dur="1.2s" /><path d="M0 40 V72" stroke="#05051a" strokeWidth="3" /></g>
+    <rect x="14" y="16" width="72" height="56" rx="10" fill="none" stroke="#b8862a" strokeWidth="4" />
+    <path d="M10 12 Q26 14 24 40 Q22 60 12 76 Z" fill="#a01428" />
+    <path d="M10 82 H90" stroke="#7a4a24" strokeWidth="6" strokeLinecap="round" />
+  </g>,
+  diningcar: (s, on) => <g>{/* tea in the dining car: the cup rattling on its saucer as the rails click, steam curling, lights passing */}
+    {[0, 1, 2].map((i) => <rect key={i} x="-20" y={20 + i * 3} width="18" height="2" fill="#ffd98a" opacity="0.5"><A on={on} attributeName="transform" type="translate" values="0 0;130 0" dur="1.8s" begin={`${i * 0.6}s`} /></rect>)}
+    <ellipse cx="50" cy="78" rx="34" ry="8" fill="#f6f2ea" stroke="#c9a24a" strokeWidth="2" />
+    <g><A on={on} attributeName="transform" type="translate" values="0 0;0.8 -1;0 0;-0.8 -0.6;0 0" dur="0.5s" />
+      <path d="M28 46 H72 L66 74 Q50 80 34 74 Z" fill="#ffffff" stroke="#c9a24a" strokeWidth="2" />
+      <path d="M72 52 q12 0 10 10 q-2 8 -12 6" fill="none" stroke="#ffffff" strokeWidth="5" /><path d="M72 52 q12 0 10 10 q-2 8 -12 6" fill="none" stroke="#c9a24a" strokeWidth="1.5" />
+      <ellipse cx="50" cy="47" rx="21" ry="4" fill="#a0601a"><A on={on} attributeName="rx" values="21;19.5;21" dur="0.5s" /></ellipse>
+      <path d="M32 60 H68" stroke="#1f5a8a" strokeWidth="2" />
+    </g>
+    {[42, 52, 60].map((x, i) => <path key={x} d={`M${x} 40 q-5 -7 0 -14 q5 -7 0 -14`} fill="none" stroke="#ffffff" strokeWidth="2" opacity="0.6" strokeLinecap="round"><A on={on} attributeName="opacity" values="0;0.7;0" dur="2.4s" begin={`${i * 0.7}s`} /></path>)}
+  </g>,
+  ticketbooth: (s, on) => <g>{/* the departures board: split flaps flipping over to the next train */}
+    <rect x="10" y="22" width="80" height="50" rx="4" fill="#1a1a1a" stroke="#c9a24a" strokeWidth="2.5" />
+    <text x="50" y="18" textAnchor="middle" fontFamily="'Anton', sans-serif" fontSize="9" fill={s.accent}>DEPARTURES</text>
+    {[0, 1, 2, 3].map((i) => (
+      <g key={i} transform={`translate(${16 + i * 18} 30)`}>
+        <rect width="15" height="34" rx="1.5" fill="#2a2a2a" />
+        <path d="M0 17 H15" stroke="#000" strokeWidth="1.2" />
+        <text x="7.5" y="25" textAnchor="middle" fontFamily="'Anton', sans-serif" fontSize="18" fill="#ffe08a">{['2', '1', ':', '4'][i]}</text>
+        <rect width="15" height="17" rx="1.5" fill="#333" opacity="0"><A on={on} attributeName="opacity" values="0;0;0.95;0;0" dur="3s" begin={`${i * 0.25}s`} /><A on={on} attributeName="transform" type="scale" values="1 1;1 1;1 0.1;1 1;1 1" dur="3s" begin={`${i * 0.25}s`} /></rect>
+      </g>
+    ))}
+    <rect x="34" y="76" width="32" height="12" rx="2" fill={s.accent} />
+  </g>,
+  stationclock: (s, on) => <g>{/* the platform clock on its bracket, the second hand ticking round */}
+    <path d="M50 4 V18" stroke="#3a3a3a" strokeWidth="5" />
+    <circle cx="50" cy="54" r="36" fill="#f6f2ea" stroke="#2a2a2a" strokeWidth="5" />
+    {Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2; return <path key={i} d={`M${50 + Math.sin(a) * 28} ${54 - Math.cos(a) * 28} L${50 + Math.sin(a) * 32} ${54 - Math.cos(a) * 32}`} stroke="#2a2a2a" strokeWidth={i % 3 ? 2 : 4} />; })}
+    <path d="M50 54 L50 32" stroke="#2a2a2a" strokeWidth="4" strokeLinecap="round" /><path d="M50 54 L66 60" stroke="#2a2a2a" strokeWidth="3" strokeLinecap="round" />
+    <g><A on={on} attributeName="transform" type="rotate" values="0 50 54;360 50 54" dur="12s" /><path d="M50 62 L50 24" stroke={s.accent} strokeWidth="1.6" /><circle cx="50" cy="26" r="3" fill={s.accent} /></g>
+    <circle cx="50" cy="54" r="2.4" fill="#2a2a2a" />
+  </g>,
+  luggagetag: (s, on) => <g>{/* a brown luggage tag swinging on its string */}
+    <path d="M50 6 Q46 14 50 22" stroke="#8a6a3a" strokeWidth="2" fill="none" />
+    <g><A on={on} attributeName="transform" type="rotate" values="-10 50 22;10 50 22;-10 50 22" dur="2.2s" />
+      <path d="M36 30 L50 22 L64 30 V88 H36 Z" fill="#c8a070" stroke="#6a4a24" strokeWidth="2" />
+      <circle cx="50" cy="32" r="3.4" fill="none" stroke="#6a4a24" strokeWidth="2" />
+      <path d="M41 46 H59 M41 54 H59 M41 62 H54" stroke="#4a2e14" strokeWidth="2" />
+      <rect x="40" y="70" width="20" height="12" fill={s.accent} />
+    </g>
+  </g>,
+  signallamp: (s, on) => <g>{/* a railway signal lamp switching from red to green as the train is cleared */}
+    <rect x="34" y="10" width="32" height="64" rx="10" fill="#1a1a1a" stroke="#3a3a3a" strokeWidth="2" />
+    <circle cx="50" cy="28" r="9" fill="#5a0a0a" /><circle cx="50" cy="28" r="9" fill="#ff3a2a"><A on={on} attributeName="opacity" values="1;1;0;0;1" dur="4s" /></circle>
+    <circle cx="50" cy="56" r="9" fill="#0a3a1a" /><circle cx="50" cy="56" r="9" fill="#3aff7a" opacity="0"><A on={on} attributeName="opacity" values="0;0;1;1;0" dur="4s" /></circle>
+    <path d="M38 20 Q50 14 62 20 M38 48 Q50 42 62 48" stroke="#2a2a2a" strokeWidth="3" fill="none" />
+    <path d="M50 74 V94 M38 94 H62" stroke="#3a3a3a" strokeWidth="5" />
+  </g>,
+  // ---------------------------------------------------------------- Old Library
+  archive: (s, on) => <g>{/* an open book by candlelight, a page turning over */}
+    <circle cx="76" cy="24" r="16" fill="#ffd98a" opacity="0.25"><A on={on} attributeName="r" values="14;17;15;16;14" dur="1.6s" /></circle>
+    <rect x="72" y="26" width="8" height="20" rx="1.5" fill="#f6ecd6" />
+    <path d="M76 25 q-3 -5 0 -11 q3 6 0 11 Z" fill="#ffb84a"><A on={on} attributeName="opacity" values="0.8;1;0.85;1" dur="0.7s" /></path>
+    <path d="M10 76 Q30 66 50 74 Q70 66 90 76 V84 Q70 74 50 82 Q30 74 10 84 Z" fill="#6a1a14" />
+    <path d="M14 72 Q30 60 50 70 V80 Q30 70 14 80 Z" fill="#f6ecd6" stroke="#c8b898" />
+    <path d="M86 72 Q70 60 50 70 V80 Q70 70 86 80 Z" fill="#f6ecd6" stroke="#c8b898" />
+    {[0, 1, 2].map((i) => <path key={i} d={`M${20} ${68 + i * 3} Q32 ${62 + i * 3} 44 ${70 + i * 3}`} stroke="#a89878" strokeWidth="1" fill="none" />)}
+    <g transform="translate(50 0)"><path d="M0 70 Q16 58 34 68 V76 Q16 68 0 78 Z" fill="#fffaf0" stroke="#c8b898"><A on={on} attributeName="transform" type="scale" values="1 1;1 1;-1 1;-1 1" dur="3.6s" /></path></g>
+  </g>,
+  waxseal: (s, on) => <g>{/* a letter on the desk and a brass seal coming down to press red wax */}
+    <rect x="16" y="46" width="68" height="40" rx="2" fill="#f6ecd6" stroke="#a89878" strokeWidth="1.5" />
+    <path d="M16 46 L50 70 L84 46" fill="none" stroke="#a89878" strokeWidth="1.5" />
+    <circle cx="50" cy="70" r="10" fill="#9a1a24"><A on={on} attributeName="r" values="7;7;11;10" dur="2.6s" /></circle>
+    <g><A on={on} attributeName="transform" type="translate" values="0 -26;0 0;0 0;0 -26" dur="2.6s" />
+      <rect x="44" y="20" width="12" height="28" rx="3" fill="#6a3a1a" /><circle cx="50" cy="18" r="7" fill="#c9a24a" /><rect x="42" y="46" width="16" height="10" rx="2" fill="#c9a24a" />
+    </g>
+  </g>,
+  readinglamp: (s, on) => <g>{/* a swing-arm reading lamp nodding over an open page, its pool of light breathing */}
+    <ellipse cx="54" cy="82" rx="30" ry="7" fill="#ffd98a" opacity="0.3"><A on={on} attributeName="opacity" values="0.25;0.4;0.25" dur="3s" /></ellipse>
+    <path d="M36 80 Q54 74 72 80 V86 Q54 80 36 86 Z" fill="#f6ecd6" stroke="#a89878" />
+    <rect x="10" y="84" width="20" height="6" rx="2" fill="#3a3a3a" />
+    <path d="M20 84 L30 48" stroke="#c9a24a" strokeWidth="4" strokeLinecap="round" />
+    <g><A on={on} attributeName="transform" type="rotate" values="-4 30 48;4 30 48;-4 30 48" dur="3.4s" />
+      <path d="M30 48 L58 30" stroke="#c9a24a" strokeWidth="4" strokeLinecap="round" />
+      <path d="M52 26 L74 34 L66 50 Z" fill={s.accent} stroke="#3a2a0a" strokeWidth="1.5" />
+      <path d="M66 50 L60 82 L82 80 Z" fill="#ffd98a" opacity="0.18" />
+    </g>
+    <circle cx="30" cy="48" r="3" fill="#8a6a2a" />
+  </g>,
+  bookmark: (s, on) => <g>{/* a closed book with its ribbon bookmark and tassel swinging below */}
+    <rect x="22" y="12" width="56" height="68" rx="3" fill="#2a2a4a" stroke="#140a1a" strokeWidth="2" />
+    <rect x="28" y="20" width="44" height="12" fill="none" stroke="#c9a24a" strokeWidth="1.5" />
+    <path d="M28 70 H72" stroke="#c9a24a" strokeWidth="1.5" />
+    <g><A on={on} attributeName="transform" type="rotate" values="-12 56 80;12 56 80;-12 56 80" dur="2s" /><path d="M56 80 V92 L60 88 L64 92 V80" fill={s.accent} /><circle cx="60" cy="96" r="3" fill="#c9a24a" /></g>
+  </g>,
+  inkwell: (s, on) => <g>{/* a quill dipping into the inkwell and lifting a drop */}
+    <path d="M28 70 Q26 90 50 90 Q74 90 72 70 Z" fill="#1a1a2a" stroke="#c9a24a" strokeWidth="2" />
+    <ellipse cx="50" cy="70" rx="22" ry="5" fill="#0a0a14" />
+    <g><A on={on} attributeName="transform" type="translate" values="0 -14;0 0;0 0;0 -14" dur="2.8s" />
+      <path d="M52 68 L74 10" stroke="#3a2a1a" strokeWidth="2" />
+      <path d="M74 10 Q92 24 80 46 Q72 34 64 36 Q74 22 74 10 Z" fill="#f6f0e0" stroke="#a89878" />
+    </g>
+    <circle cx="52" cy="76" r="2.4" fill={s.accent} opacity="0"><A on={on} attributeName="opacity" values="0;0;1;0" dur="2.8s" /><A on={on} attributeName="cy" values="68;68;82;90" dur="2.8s" /></circle>
+  </g>,
+  pressedflower: (s, on) => <g>{/* a violet pressed between the pages, one petal lifting away on a draught */}
+    <path d="M10 74 Q30 64 50 72 Q70 64 90 74 V82 Q70 72 50 80 Q30 72 10 82 Z" fill="#4a1a3a" />
+    <path d="M14 70 Q30 56 50 66 V78 Q30 68 14 78 Z" fill="#f6ecd6" stroke="#c8b898" />
+    <path d="M86 70 Q70 56 50 66 V78 Q70 68 86 78 Z" fill="#f6ecd6" stroke="#c8b898" />
+    <path d="M66 70 Q64 60 70 50" stroke="#6a8a4a" strokeWidth="1.5" fill="none" />
+    {[0, 72, 144, 216, 288].map((r) => <ellipse key={r} cx="70" cy="44" rx="3" ry="6" fill={s.accent} opacity="0.8" transform={`rotate(${r} 70 50)`} />)}
+    <ellipse cx="0" cy="0" rx="3" ry="6" fill={s.accent} opacity="0"><A on={on} attributeName="opacity" values="0;0.9;0" dur="4s" /><A on={on} attributeName="transform" type="translate" values="70 44;40 14" dur="4s" /></ellipse>
+  </g>,
   // ---------------------------------------------------------------- Rainy Season: the office window at night
   office: (s, on) => <g>{/* a rain-streaked window with the city's lights behind it, and the green desk lamp glowing below */}
     <rect x="16" y="6" width="68" height="56" rx="3" fill="#3a2414" /><rect x="20" y="10" width="60" height="48" rx="2" fill="#0f1a2a" />

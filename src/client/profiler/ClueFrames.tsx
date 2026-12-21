@@ -5,7 +5,7 @@ import { useCalm } from '../lib/motion';
  * Every frame is drawn for a 270×320 card at (0,0); `PAD` says how far it spills past each edge so the
  * card can be fitted with room for it. `back` layers sit behind the card, `front` layers over its border. */
 
-export type FrameKind = 'ginger' | 'board' | 'phantom' | 'moon' | 'arcade' | 'pavilion' | 'arch' | 'office' | 'post';
+export type FrameKind = 'ginger' | 'board' | 'phantom' | 'moon' | 'arcade' | 'pavilion' | 'arch' | 'office' | 'post' | 'sleeper' | 'archive';
 export const CARD = { w: 270, h: 320 };
 export const PAD: Record<FrameKind, { t: number; p: number; b: number }> = {
   ginger: { t: 104, p: 26, b: 22 },
@@ -16,7 +16,9 @@ export const PAD: Record<FrameKind, { t: number; p: number; b: number }> = {
   pavilion: { t: 110, p: 58, b: 26 },
   arch: { t: 112, p: 44, b: 28 },
   office: { t: 100, p: 46, b: 56 },
-  post: { t: 96, p: 46, b: 76 }
+  post: { t: 96, p: 46, b: 76 },
+  sleeper: { t: 104, p: 50, b: 66 },
+  archive: { t: 100, p: 52, b: 90 }
 };
 
 type L = (on: boolean) => ReactNode;
@@ -335,6 +337,144 @@ const post: { back: L; front: L } = {
   )
 };
 
+/* ---------------------------------------------------------------- Sleeper Train: the sleeper car
+ * The card sits in a night-train compartment: a wide window behind it with the night sliding past (hills, a moon,
+ * telegraph poles flicking by), dark wood panelling and a red velvet seat below. Over the top a brass luggage rack
+ * with a suitcase and a hatbox that jiggle with the rails, velvet curtains tied back at the sides, a little brass
+ * lamp at the foot and a ticket tucked into the top corner. Every piece is drawn for this skin. */
+const sleeper: { back: L; front: L } = {
+  back: (on) => (
+    <g>
+      <rect x="-48" y="-92" width="366" height="476" rx="6" fill="#3a1e12" />
+      {Array.from({ length: 7 }, (_, i) => <path key={i} d={`M${-48 + i * 61} -92 V384`} stroke="#2a140a" strokeWidth="2" opacity="0.6" />)}
+      {/* the window and the night outside */}
+      <defs><linearGradient id="pf-sl-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0a1030" /><stop offset="1" stopColor="#2a2a5a" /></linearGradient><clipPath id="pf-sl-win"><rect x="-34" y="-78" width="338" height="300" rx="14" /></clipPath></defs>
+      <g clipPath="url(#pf-sl-win)">
+        <rect x="-34" y="-78" width="338" height="300" fill="url(#pf-sl-sky)" />
+        {Array.from({ length: 14 }, (_, i) => <circle key={i} cx={(i * 47) % 330 - 30} cy={-70 + ((i * 29) % 120)} r={i % 3 ? 1 : 1.6} fill="#fff">{V(on, 'opacity', '0.3;1;0.3', `${2 + (i % 3)}s`, `${i * 0.3}s`)}</circle>)}
+        <circle cx="236" cy="-30" r="22" fill="#fff2c4" /><circle cx="228" cy="-36" r="22" fill="url(#pf-sl-sky)" opacity="0" />
+        {/* far hills sliding slowly, near hills faster, poles flicking past */}
+        <g>{T(on, 'translate', '0 0;-340 0', '24s')}{[0, 340].map((o) => <path key={o} d={`M${-40 + o} 222 L${-40 + o} 150 Q${30 + o} 110 ${90 + o} 146 Q${160 + o} 100 ${220 + o} 140 Q${270 + o} 116 ${300 + o} 150 L${300 + o} 222 Z`} fill="#1a1a40" />)}</g>
+        <g>{T(on, 'translate', '0 0;-340 0', '9s')}{[0, 340].map((o) => <path key={o} d={`M${-40 + o} 222 L${-40 + o} 186 Q${40 + o} 166 ${110 + o} 184 Q${190 + o} 160 ${260 + o} 182 L${300 + o} 178 L${300 + o} 222 Z`} fill="#0e0e26" />)}</g>
+        <g>{T(on, 'translate', '360 0;-60 0', '1.6s')}<path d="M0 110 V222" stroke="#0a0a1a" strokeWidth="5" /><path d="M-12 118 H12" stroke="#0a0a1a" strokeWidth="3" /><path d="M12 118 Q160 140 340 116" stroke="#0a0a1a" strokeWidth="0.8" fill="none" /></g>
+      </g>
+      <rect x="-34" y="-78" width="338" height="300" rx="14" fill="none" stroke="#b8862a" strokeWidth="5" />
+      <rect x="-34" y="-78" width="338" height="300" rx="14" fill="none" stroke="#5a3a10" strokeWidth="1" />
+      {/* the red velvet seat under the card */}
+      <rect x="-44" y="312" width="358" height="70" rx="14" fill="#8a1424" />
+      {Array.from({ length: 9 }, (_, i) => <circle key={i} cx={-24 + i * 40} cy="340" r="3" fill="#5a0a14" />)}
+    </g>
+  ),
+  front: (on) => (
+    <g>
+      <g>{T(on, 'rotate', '-0.5 135 160;0.5 135 160;-0.5 135 160', '1.8s')}
+        {/* the brass luggage rack with a suitcase and a hatbox */}
+        <path d="M-30 -40 H300 M-30 -52 H300" stroke="#c9a24a" strokeWidth="3.5" strokeLinecap="round" />
+        {Array.from({ length: 12 }, (_, i) => <path key={i} d={`M${-24 + i * 28} -52 V-40`} stroke="#c9a24a" strokeWidth="1.5" />)}
+        <g>{T(on, 'translate', '0 0;0 -1.5;0 0;0 -0.6;0 0', '0.9s')}
+          <rect x="20" y="-92" width="96" height="42" rx="6" fill="#7a4a24" stroke="#3a1e0a" strokeWidth="2" />
+          <path d="M20 -78 H116 M20 -64 H116" stroke="#5a3214" strokeWidth="2" />
+          <rect x="56" y="-100" width="24" height="10" rx="4" fill="none" stroke="#3a1e0a" strokeWidth="3" />
+          {[30, 106].map((x) => <rect key={x} x={x - 5} y="-92" width="10" height="42" fill="#c9a24a" opacity="0.8" />)}
+          <g transform="translate(100 -70) rotate(-12)"><rect x="0" y="0" width="22" height="13" rx="2" fill="#f2e2b8" stroke="#8a6a3a" /><path d="M4 6 H18" stroke="#8a6a3a" /></g>
+        </g>
+        <g>{T(on, 'translate', '0 0;0 -1;0 0;0 -2;0 0', '1.1s', '0.3s')}
+          <ellipse cx="200" cy="-52" rx="34" ry="7" fill="#2a3a5a" />
+          <rect x="166" y="-86" width="68" height="34" fill="#3a5a8a" />
+          <ellipse cx="200" cy="-86" rx="34" ry="7" fill="#5a7aaa" />
+          <path d="M166 -70 H234" stroke="#e8d4a0" strokeWidth="4" />
+        </g>
+      </g>
+      {/* velvet curtains tied back at both sides */}
+      {[-1, 1].map((d) => (
+        <g key={d} transform={d < 0 ? '' : 'translate(270 0) scale(-1 1)'}>
+          <path d="M-40 -86 Q-8 -86 -6 -40 Q-2 40 -26 120 Q-34 70 -40 40 Z" fill="#a01428" stroke="#5a0a14" strokeWidth="1.5" />
+          {[0, 1, 2].map((k) => <path key={k} d={`M${-34 + k * 8} -80 Q${-24 + k * 6} 0 ${-30 + k * 2} 100`} stroke="#6a0a1a" strokeWidth="1.2" fill="none" opacity="0.6" />)}
+          <path d="M-36 44 Q-14 40 -4 52" stroke="#e8c24a" strokeWidth="3" fill="none" strokeLinecap="round" />
+          <g transform="translate(-6 54)"><g>{T(on, 'rotate', '-8;8;-8', '1.8s')}<path d="M0 0 V10" stroke="#e8c24a" strokeWidth="1.5" /><path d="M-4 10 L4 10 L3 22 L-3 22 Z" fill="#e8c24a" /></g></g>
+        </g>
+      ))}
+      {/* a ticket tucked into the top left corner */}
+      <g transform="translate(-10 -6) rotate(-14)">
+        <path d="M0 0 H54 V10 a5 5 0 0 0 0 10 V30 H0 V20 a5 5 0 0 0 0 -10 Z" fill="#f2dca8" stroke="#8a6a3a" strokeWidth="1" />
+        <path d="M38 0 V30" stroke="#8a6a3a" strokeDasharray="2 2" />
+        <text x="19" y="19" textAnchor="middle" fontFamily="'Anton', sans-serif" fontSize="9" fill="#7a1a14">SLEEPER</text>
+        <circle cx="46" cy="15" r="3" fill="#3a1e0a" />
+      </g>
+      {/* the little brass lamp at the foot, glowing */}
+      <g transform="translate(262 300)">
+        <ellipse cx="0" cy="-26" rx="34" ry="30" fill="#ffd98a" opacity="0.18">{V(on, 'opacity', '0.14;0.24;0.16;0.22;0.14', '2.6s')}</ellipse>
+        <path d="M-14 -18 Q0 -42 14 -18 Z" fill="#f2c48a" stroke="#8a5a1a" strokeWidth="1.5" />
+        <path d="M0 -18 V14 M-10 14 H10" stroke="#c9a24a" strokeWidth="3" strokeLinecap="round" />
+      </g>
+    </g>
+  )
+};
+
+/* ---------------------------------------------------------------- Old Library: the candlelit archive
+ * The card leans against the shelves of an old library: rows of leather books behind it, a rolling ladder at the
+ * side and dust turning slowly in a shaft of light. A brass candelabra stands at the top left with its three
+ * flames flickering and wax running down, a stack of books sits at the foot with an inkwell and a quill that writes
+ * on its own, and a ribbon bookmark hangs from the top edge. Every piece is drawn for this skin. */
+const BOOKC = ['#6a1a14', '#1f3a2a', '#2a2a4a', '#8a5a1a', '#4a1a3a', '#3a2a1a', '#1a3a4a'];
+const archive: { back: L; front: L } = {
+  back: (on) => (
+    <g>
+      <rect x="-46" y="-96" width="362" height="482" rx="4" fill="#2a1a0e" />
+      {Array.from({ length: 6 }, (_, r) => {
+        const y = -90 + r * 78;
+        let x = -42;
+        const books: ReactNode[] = [];
+        let k = r * 7;
+        while (x < 300) {
+          const w = 10 + ((k * 7) % 9), h = 52 + ((k * 13) % 18);
+          books.push(<g key={k}><rect x={x} y={y + 66 - h} width={w} height={h} fill={BOOKC[k % BOOKC.length]} stroke="#140a04" strokeWidth="0.8" /><path d={`M${x + 1} ${y + 72 - h} H${x + w - 1} M${x + 1} ${y + 60} H${x + w - 1}`} stroke="#c9a24a" strokeWidth="1" opacity="0.7" /></g>);
+          x += w + 1; k++;
+          if (k % 11 === 0) { books.push(<rect key={`l${k}`} x={x} y={y + 30} width="36" height="10" fill={BOOKC[(k + 3) % BOOKC.length]} transform={`rotate(-22 ${x} ${y + 40})`} />); x += 22; }
+        }
+        return <g key={r}>{books}<rect x="-46" y={y + 66} width="362" height="8" fill="#4a2e18" /></g>;
+      })}
+      {/* the rolling ladder on the right */}
+      <path d="M290 -96 L268 390 M318 -96 L296 390" stroke="#6a4424" strokeWidth="5" />
+      {Array.from({ length: 10 }, (_, i) => <path key={i} d={`M${290 - i * 2.2} ${-80 + i * 48} H${318 - i * 2.2}`} stroke="#6a4424" strokeWidth="4" />)}
+      {/* a shaft of light with dust turning in it */}
+      <path d="M40 -96 L180 -96 L260 386 L60 386 Z" fill="#ffd98a" opacity="0.08" />
+      {Array.from({ length: 12 }, (_, i) => (
+        <circle key={i} cx={70 + ((i * 41) % 150)} cy={-60 + ((i * 67) % 420)} r="1.4" fill="#fff2c4" opacity="0.6">{T(on, 'translate', `0 0;${i % 2 ? 8 : -8} -24;0 0`, `${6 + (i % 4)}s`, `${i * 0.5}s`)}</circle>
+      ))}
+    </g>
+  ),
+  front: (on) => (
+    <g>
+      {/* the ribbon bookmark hanging over the top edge */}
+      <g transform="translate(190 -6)"><g>{T(on, 'rotate', '-5;5;-5', '3s')}<path d="M0 0 V44 L6 38 L12 44 V0 Z" fill="#8a1424" /><path d="M2 0 V40" stroke="#c9a24a" strokeWidth="0.8" /></g></g>
+      {/* the candelabra at the top left */}
+      <g transform="translate(-14 -30)">
+        <path d="M0 60 V8 M-26 20 Q-26 34 0 34 Q26 34 26 20" stroke="#c9a24a" strokeWidth="4" fill="none" strokeLinecap="round" />
+        <path d="M-12 62 H12 L8 70 H-8 Z" fill="#c9a24a" />
+        {[-26, 0, 26].map((x, i) => (
+          <g key={x} transform={`translate(${x} ${i === 1 ? -6 : 8})`}>
+            <rect x="-5" y="-26" width="10" height="26" rx="2" fill="#f6ecd6" />
+            <path d={`M-5 -24 q-2 8 0 ${10 + i * 3}`} stroke="#f6ecd6" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+            <circle cx="0" cy="-34" r="12" fill="#ffd98a" opacity="0.25">{V(on, 'r', '10;13;11;12;10', `${1.4 + i * 0.3}s`)}</circle>
+            <path d="M0 -27 q-4 -6 0 -14 q4 8 0 14 Z" fill="#ffb84a">{V(on, 'd', 'M0 -27 q-4 -6 0 -14 q4 8 0 14 Z;M0 -27 q-3 -7 1 -15 q3 9 -1 15 Z;M0 -27 q-4 -6 0 -14 q4 8 0 14 Z', `${0.7 + i * 0.15}s`)}</path>
+            <path d="M0 -27 q-1.6 -3 0 -7 q1.6 4 0 7 Z" fill="#fff6d0" />
+          </g>
+        ))}
+      </g>
+      {/* a stack of books at the foot with the inkwell and a quill writing */}
+      <g transform="translate(-36 300)">
+        {[[0, 0, 96, '#6a1a14'], [6, -16, 84, '#1f3a2a'], [-2, -30, 90, '#2a2a4a']].map(([x, y, w, c], i) => <g key={i}><rect x={x as number} y={y as number} width={w as number} height="15" rx="2" fill={c as string} stroke="#140a04" /><path d={`M${(x as number) + 4} ${(y as number) + 4} H${(x as number) + (w as number) - 4}`} stroke="#c9a24a" strokeWidth="1.2" /></g>)}
+        <g transform="translate(70 -46)">
+          <path d="M-10 0 Q-12 14 0 14 Q12 14 10 0 Z" fill="#1a1a2a" stroke="#c9a24a" strokeWidth="1.5" />
+          <ellipse cx="0" cy="0" rx="10" ry="3" fill="#0a0a14" />
+          <g>{T(on, 'rotate', '-8 0 0;6 0 0;-8 0 0', '2.2s')}<path d="M0 0 L-24 -50" stroke="#3a2a1a" strokeWidth="1.5" /><path d="M-24 -50 Q-40 -40 -30 -20 Q-20 -30 -10 -24 Q-18 -40 -24 -50 Z" fill="#f6f0e0" stroke="#a89878" /></g>
+        </g>
+      </g>
+    </g>
+  )
+};
+
 /* ---------------------------------------------------------------- Moon's Battle Pass I: Full Moon Dossier
  * A full moon rising behind the card, the heist's crown floating over it, the tide lapping at its foot and
  * Luna moths circling in the moonlight. */
@@ -568,7 +708,7 @@ const arch: { back: L; front: L } = {
   )
 };
 
-const FRAMES: Record<FrameKind, { back: L; front: L }> = { ginger, board, phantom, moon, arcade, pavilion, arch, office, post };
+const FRAMES: Record<FrameKind, { back: L; front: L }> = { ginger, board, phantom, moon, arcade, pavilion, arch, office, post, sleeper, archive };
 
 /** one layer of a frame, laid over a card whose box is `scale`× the 270×320 card */
 export function ClueFrameLayer({ kind, layer, still, scale = 1 }: { kind: FrameKind; layer: 'back' | 'front'; still?: boolean; scale?: number }) {
@@ -589,6 +729,37 @@ export function ClueFrameLayer({ kind, layer, still, scale = 1 }: { kind: FrameK
 
 type S = (w: number, h: number, on: boolean) => ReactNode;
 const SEAT: Record<FrameKind, { back: S; front: S }> = {
+  sleeper: {
+    back: (w, h, on) => (
+      <g>
+        <rect x="-10" y="-30" width={w + 20} height="34" rx="6" fill="#0a1030" />
+        <g>{T(on, 'translate', `${w + 20} 0;-20 0`, '1.6s')}<path d="M0 -26 V4" stroke="#05051a" strokeWidth="3" /></g>
+        <path d={`M-10 2 Q${w / 3} -12 ${w / 2} -4 Q${w * 0.75} -14 ${w + 10} 2 Z`} fill="#1a1a40" />
+        <rect x="-10" y="-30" width={w + 20} height="34" rx="6" fill="none" stroke="#b8862a" strokeWidth="2.5" />
+      </g>
+    ),
+    front: (w, h, on) => (
+      <g>
+        <rect x="-2" y="-2" width={w + 4} height={h + 4} rx="4" fill="none" stroke="#7a4a24" strokeWidth="2.5" />
+        <g transform="translate(-6 -4) rotate(-14)"><path d="M0 0 H26 V5 a3 3 0 0 0 0 6 V16 H0 V11 a3 3 0 0 0 0 -6 Z" fill="#f2dca8" stroke="#8a6a3a" strokeWidth="0.8" /><circle cx="21" cy="8" r="1.8" fill="#3a1e0a" /></g>
+      </g>
+    )
+  },
+  archive: {
+    back: (w, h) => (
+      <g>
+        <rect x="-10" y="-30" width={w + 20} height="34" rx="3" fill="#2a1a0e" />
+        {Array.from({ length: Math.max(6, Math.round(w / 9)) }, (_, i) => <rect key={i} x={-8 + i * 9} y={-26 + (i % 3) * 3} width="8" height={30 - (i % 3) * 3} fill={BOOKC[i % BOOKC.length]} stroke="#140a04" strokeWidth="0.5" />)}
+      </g>
+    ),
+    front: (w, h, on) => (
+      <g>
+        <rect x="-2" y="-2" width={w + 4} height={h + 4} rx="3" fill="none" stroke="#c9a24a" strokeWidth="2" />
+        <g transform={`translate(${w - 14} -6)`}><g>{T(on, 'rotate', '-5;5;-5', '3s')}<path d="M0 0 V22 L4 18 L8 22 V0 Z" fill="#8a1424" /></g></g>
+        <g transform="translate(8 -2)"><rect x="-3" y="-12" width="6" height="12" rx="1" fill="#f6ecd6" /><path d="M0 -13 q-2 -3 0 -7 q2 4 0 7 Z" fill="#ffb84a">{V(on, 'opacity', '0.8;1;0.85;1', '0.8s')}</path></g>
+      </g>
+    )
+  },
   post: {
     back: (w, h, on) => (
       <g>
@@ -782,7 +953,7 @@ const SEAT: Record<FrameKind, { back: S; front: S }> = {
   }
 };
 /** how far a seat's dressing reaches past the card, so the grid can leave room */
-export const SEAT_PAD: Record<FrameKind, { t: number; p: number; b: number }> = { ginger: { t: 50, p: 20, b: 16 }, board: { t: 36, p: 36, b: 26 }, phantom: { t: 42, p: 26, b: 24 }, moon: { t: 70, p: 34, b: 22 }, arcade: { t: 40, p: 22, b: 34 }, pavilion: { t: 46, p: 28, b: 14 }, arch: { t: 50, p: 20, b: 12 }, office: { t: 34, p: 14, b: 12 }, post: { t: 34, p: 10, b: 10 } };
+export const SEAT_PAD: Record<FrameKind, { t: number; p: number; b: number }> = { ginger: { t: 50, p: 20, b: 16 }, board: { t: 36, p: 36, b: 26 }, phantom: { t: 42, p: 26, b: 24 }, moon: { t: 70, p: 34, b: 22 }, arcade: { t: 40, p: 22, b: 34 }, pavilion: { t: 46, p: 28, b: 14 }, arch: { t: 50, p: 20, b: 12 }, office: { t: 34, p: 14, b: 12 }, post: { t: 34, p: 10, b: 10 }, sleeper: { t: 34, p: 12, b: 10 }, archive: { t: 34, p: 12, b: 10 } };
 
 export function SeatFrameLayer({ kind, layer, w, h }: { kind: FrameKind; layer: 'back' | 'front'; w: number; h: number }) {
   const calm = useCalm();

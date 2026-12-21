@@ -39,6 +39,8 @@ export function DeskLayer() {
   if (!sk || c < PF_CONS.desk) return null;
   if (sk.cons === 'rain') return <RainDesk sk={sk} calm={calm} />;
   if (sk.cons === 'post') return <PostDesk sk={sk} calm={calm} />;
+  if (sk.cons === 'sleeper') return <TrainDesk sk={sk} calm={calm} />;
+  if (sk.cons === 'archive') return <LibraryDesk sk={sk} calm={calm} />;
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden" style={{ zIndex: -1, background: deskOf(sk) }}>
       <div className="absolute left-1/2 top-[54%] -translate-x-1/2 -translate-y-1/2" style={{ opacity: 0.1, transform: 'translate(-50%, -50%) rotate(-8deg)' }}>
@@ -55,6 +57,8 @@ export function CaseButton({ id, kind, submit, disabled, onClick, tint, ink, chi
   const acc = kind === 'accuse';
   if (sk.cons === 'rain') return <RainButton id={id} acc={acc} submit={submit} disabled={disabled} onClick={onClick} sk={sk}>{children}</RainButton>;
   if (sk.cons === 'post') return <PostButton id={id} acc={acc} submit={submit} disabled={disabled} onClick={onClick} sk={sk}>{children}</PostButton>;
+  if (sk.cons === 'sleeper') return <TicketButton id={id} acc={acc} submit={submit} disabled={disabled} onClick={onClick} sk={sk}>{children}</TicketButton>;
+  if (sk.cons === 'archive') return <SpineButton id={id} acc={acc} submit={submit} disabled={disabled} onClick={onClick} sk={sk}>{children}</SpineButton>;
   return (
     <motion.button id={id} type={submit ? 'submit' : 'button'} disabled={disabled} whileTap={disabled ? undefined : { scale: 0.96 }} onClick={() => { if (disabled) return; sfx.click(); onClick?.(); }}
       className="relative inline-flex h-[50px] shrink-0 items-center gap-1 overflow-hidden rounded-[14px] pl-1 pr-4 text-[17px] font-semibold disabled:opacity-45"
@@ -74,6 +78,8 @@ export function ClosedStamp() {
   if (!sk || c < PF_CONS.stamp) return null;
   if (sk.cons === 'rain') return <RainStamp sk={sk} calm={calm} />;
   if (sk.cons === 'post') return <PostStamp sk={sk} calm={calm} />;
+  if (sk.cons === 'sleeper') return <TrainStamp sk={sk} calm={calm} />;
+  if (sk.cons === 'archive') return <ArchiveStamp sk={sk} calm={calm} />;
   return (
     <div className="relative mx-auto mt-3 flex justify-center">
       <motion.div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ boxShadow: `0 0 0 3px ${sk.accent}` }}
@@ -218,6 +224,108 @@ function PostStamp({ sk, calm }: { sk: ClueSkin; calm: boolean }) {
         <span className="relative ml-[-104px] font-['Anton'] text-[22px] uppercase leading-none tracking-[0.06em]" style={{ color: sk.accent }}>{t('Case closed')}</span>
         {/* the wax heart seal pressing onto it */}
         <span className={calm ? 'absolute right-[18px] top-[34px]' : 'pf-seal absolute right-[18px] top-[34px]'}><WaxHeart size={52} /></span>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- Sleeper Car: its own table, buttons and stamp
+ *   C2: the buttons are train tickets, a perforated stub on the left with a punched hole.
+ *   C4: the table is the compartment's little wooden table by the window, bands of light from passing lamps sliding over it.
+ *   C6: CASE CLOSED is printed on a big ticket, then the conductor's punch clips a hole and his stamp lands. */
+
+const TICKET = 'radial-gradient(120% 80% at 50% 0%, rgba(255,255,255,0.35), transparent 60%), linear-gradient(180deg, #f6e2b0, #e8cc8a)';
+
+function TicketButton({ id, acc, submit, disabled, onClick, sk, children }: { id: string; acc: boolean; submit?: boolean; disabled?: boolean; onClick?: () => void; sk: ClueSkin; children: ReactNode }) {
+  return (
+    <motion.button id={id} type={submit ? 'submit' : 'button'} disabled={disabled} whileTap={disabled ? undefined : { scale: 0.96 }} onClick={() => { if (disabled) return; sfx.click(); onClick?.(); }}
+      className="relative inline-flex h-[50px] shrink-0 items-center gap-1 overflow-hidden pl-1 pr-4 text-[17px] font-semibold disabled:opacity-45"
+      style={{ background: acc ? 'linear-gradient(180deg, #8a1424, #5a0a14)' : TICKET, color: acc ? '#fff2dc' : '#3a1e0a', borderRadius: 6, WebkitMaskImage: 'radial-gradient(circle 7px at 0 50%, transparent 98%, #000), radial-gradient(circle 7px at 100% 50%, transparent 98%, #000)', WebkitMaskComposite: 'source-in', maskImage: 'radial-gradient(circle 7px at 0 50%, transparent 98%, #000), radial-gradient(circle 7px at 100% 50%, transparent 98%, #000)', maskComposite: 'intersect', boxShadow: `0 6px 14px -6px rgba(0,0,0,0.7)` }}>
+      <span aria-hidden className="pointer-events-none absolute inset-y-[6px] left-[52px] w-0 border-l-2 border-dashed" style={{ borderColor: acc ? 'rgba(255,220,180,0.45)' : 'rgba(138,106,58,0.6)' }} />
+      <span aria-hidden className="pointer-events-none absolute left-[60px] top-[6px] h-[6px] w-[6px] rounded-full" style={{ background: acc ? '#2a0408' : '#3a1e0a' }} />
+      <ClueEmblem s={sk} size={40} />
+      <span className="relative ml-3" style={acc ? { textShadow: '0 1px 2px rgba(0,0,0,0.6)' } : undefined}>{children}</span>
+    </motion.button>
+  );
+}
+
+function TrainDesk({ sk, calm }: { sk: ClueSkin; calm: boolean }) {
+  return (
+    <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden" style={{ zIndex: -1, background: 'radial-gradient(130% 100% at 50% 45%, transparent 40%, rgba(4,2,8,0.85)), repeating-linear-gradient(90deg, rgba(0,0,0,0.14) 0 2px, transparent 2px 13px), linear-gradient(180deg, #6a3a1e, #3a1e0e)' }}>
+      {/* lamps outside the window sweeping across the table */}
+      {!calm && [0, 1, 2].map((i) => <div key={i} className="pf-trainlight absolute inset-y-0 w-[18%]" style={{ background: 'linear-gradient(90deg, transparent, rgba(255,214,140,0.18), transparent)', animationDelay: `${-i * 1.1}s` }} />)}
+      <div className="absolute inset-x-0 top-0 h-[8%]" style={{ background: 'linear-gradient(180deg, #c9a24a, #8a6a2a)', opacity: 0.7 }} />
+      <div className="absolute left-1/2 top-[56%]" style={{ opacity: 0.08, transform: 'translate(-50%, -50%) rotate(-8deg)' }}>
+        <ClueEmblem s={sk} size={Math.round(Math.min(typeof window !== 'undefined' ? window.innerWidth : 600, 640) * 0.7)} still />
+      </div>
+    </div>
+  );
+}
+
+function TrainStamp({ sk, calm }: { sk: ClueSkin; calm: boolean }) {
+  return (
+    <div className="relative mx-auto mt-3 flex justify-center">
+      <div className="pf-postmark relative inline-flex items-center gap-2 py-2 pl-2 pr-8" style={{ background: TICKET, borderRadius: 6, transform: 'rotate(-4deg)', boxShadow: `0 0 0 2px ${sk.accent}, 0 14px 28px -10px rgba(0,0,0,0.85)` }}>
+        <ClueEmblem s={sk} size={50} />
+        <div className="border-l-2 border-dashed pl-3" style={{ borderColor: 'rgba(138,106,58,0.6)' }}>
+          <div className="text-[10px] font-bold uppercase tracking-[0.3em]" style={{ color: '#7a1a14' }}>{t('Sleeper Train')}</div>
+          <div className="font-['Anton'] text-[26px] uppercase leading-none tracking-[0.06em]" style={{ color: '#3a1e0a' }}>{t('Case closed')}</div>
+        </div>
+        {/* the punched hole and the conductor's stamp */}
+        <span className={calm ? 'absolute right-3 top-3 h-3 w-3 rounded-full bg-[#14080a]' : 'pf-punch absolute right-3 top-3 h-3 w-3 rounded-full bg-[#14080a]'} />
+        <span className={calm ? 'absolute -bottom-3 right-5 rounded-full border-2 px-2 py-0.5 text-[9px] font-bold uppercase' : 'pf-seal absolute -bottom-3 right-5 rounded-full border-2 px-2 py-0.5 text-[9px] font-bold uppercase'} style={{ borderColor: '#1f3a8a', color: '#1f3a8a', background: 'rgba(255,255,255,0.6)', transform: 'rotate(-10deg)' }}>{t('Checked')}</span>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- Candlelit Archive: its own table, buttons and stamp
+ *   C2: the buttons are leather book spines with gold bands and a gilt title line.
+ *   C4: the table is the reading desk by candlelight, the light flickering over the green leather top.
+ *   C6: CASE CLOSED is written on a parchment slip and sealed with a drop of red wax. */
+
+const LEATHER = 'repeating-linear-gradient(90deg, rgba(0,0,0,0.12) 0 1px, transparent 1px 5px), linear-gradient(180deg, #6a1a14, #3a0a08)';
+const LEATHER_LIGHT = 'repeating-linear-gradient(90deg, rgba(0,0,0,0.08) 0 1px, transparent 1px 5px), linear-gradient(180deg, #2a4a3a, #14281e)';
+
+function SpineButton({ id, acc, submit, disabled, onClick, sk, children }: { id: string; acc: boolean; submit?: boolean; disabled?: boolean; onClick?: () => void; sk: ClueSkin; children: ReactNode }) {
+  return (
+    <motion.button id={id} type={submit ? 'submit' : 'button'} disabled={disabled} whileTap={disabled ? undefined : { scale: 0.96 }} onClick={() => { if (disabled) return; sfx.click(); onClick?.(); }}
+      className="relative inline-flex h-[50px] shrink-0 items-center gap-1 overflow-hidden rounded-[6px] pl-1 pr-4 text-[17px] font-semibold disabled:opacity-45"
+      style={{ background: acc ? LEATHER : LEATHER_LIGHT, color: '#f6e6b8', boxShadow: '0 6px 14px -6px rgba(0,0,0,0.7), inset 0 0 0 1px rgba(0,0,0,0.4)' }}>
+      {[6, 40].map((y) => <span key={y} aria-hidden className="pointer-events-none absolute inset-x-2 h-[3px] rounded-full" style={{ top: y, background: 'linear-gradient(90deg, #8a6a2a, #f2d88a, #8a6a2a)' }} />)}
+      <ClueEmblem s={sk} size={40} />
+      <span className="relative" style={{ textShadow: '0 1px 2px rgba(0,0,0,0.6)' }}>{children}</span>
+    </motion.button>
+  );
+}
+
+function LibraryDesk({ sk, calm }: { sk: ClueSkin; calm: boolean }) {
+  return (
+    <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden" style={{ zIndex: -1, background: 'radial-gradient(130% 100% at 50% 45%, transparent 38%, rgba(4,2,0,0.88)), linear-gradient(180deg, #1f3a2a, #0e1e14)' }}>
+      <div className="absolute inset-[4%] rounded-[10px]" style={{ boxShadow: 'inset 0 0 0 3px rgba(201,162,74,0.45)' }} />
+      <div className={calm ? 'absolute left-[8%] top-[6%] h-[50%] w-[50%] rounded-full' : 'pf-candle absolute left-[8%] top-[6%] h-[50%] w-[50%] rounded-full'} style={{ background: 'radial-gradient(circle, rgba(255,200,110,0.22), transparent 70%)' }} />
+      <div className="absolute left-1/2 top-[58%]" style={{ opacity: 0.08, transform: 'translate(-50%, -50%) rotate(-8deg)' }}>
+        <ClueEmblem s={sk} size={Math.round(Math.min(typeof window !== 'undefined' ? window.innerWidth : 600, 640) * 0.7)} still />
+      </div>
+    </div>
+  );
+}
+
+function ArchiveStamp({ sk, calm }: { sk: ClueSkin; calm: boolean }) {
+  return (
+    <div className="relative mx-auto mt-3 flex justify-center">
+      <div className="pf-postmark relative inline-flex items-center gap-2 py-2 pl-2 pr-10" style={{ background: 'radial-gradient(120% 90% at 50% 50%, #f6ecd6, #e0cc9a)', borderRadius: 4, transform: 'rotate(-3deg)', boxShadow: '0 14px 28px -10px rgba(0,0,0,0.85)' }}>
+        <ClueEmblem s={sk} size={50} />
+        <span className="font-['Anton'] text-[26px] uppercase leading-none tracking-[0.06em]" style={{ color: '#3a1e0a' }}>{t('Case closed')}</span>
+        <span className={calm ? 'absolute -right-3 top-1/2 -translate-y-1/2' : 'pf-seal absolute -right-3 top-1/2 -translate-y-1/2'}>
+          <svg viewBox="-14 -14 28 28" width="46" height="46" aria-hidden>
+            <circle r="11" fill="#9a1a24" stroke="#5a0a10" strokeWidth="1" />
+            {Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * Math.PI * 2; return <circle key={i} cx={Math.cos(a) * 10.4} cy={Math.sin(a) * 10.4} r="2.4" fill="#9a1a24" />; })}
+            <circle r="6.6" fill="none" stroke="#5a0a10" strokeWidth="1" />
+            <path d="M-3 -3 L0 3 L3 -3" stroke="#5a0a10" strokeWidth="1.4" fill="none" />
+            <path d="M-6 -7 Q-3 -9 0 -8.4" stroke="#ff8a8a" strokeWidth="1" fill="none" opacity="0.6" />
+          </svg>
+        </span>
       </div>
     </div>
   );

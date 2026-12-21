@@ -23,11 +23,16 @@ function Rain() {
     window.addEventListener('resize', resize);
     let raf = 0;
     let last = 0;
+    // the theme colour is read once and again only when the theme changes: reading a style every frame made
+    // the browser work out the styles of the whole page 14 times a second, which was most of the menus' heat
+    const readAccent = () => getComputedStyle(document.documentElement).getPropertyValue('--c-accent').trim().split(' ').join(',');
+    let accent = readAccent();
+    const themeWatch = new MutationObserver(() => { accent = readAccent(); });
+    themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class', 'data-theme'] });
     const draw = (t: number) => {
       raf = requestAnimationFrame(draw);
-      if (t - last < 70) return;
+      if (t - last < 70 || document.hidden) return;
       last = t;
-      const accent = getComputedStyle(document.documentElement).getPropertyValue('--c-accent').trim().split(' ').join(',');
       ctx.fillStyle = 'rgba(6,6,7,0.18)';
       ctx.fillRect(0, 0, c.width, c.height);
       ctx.font = `${size - 2}px "JetBrains Mono", monospace`;
@@ -41,6 +46,7 @@ function Rain() {
     if (!reduce) raf = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(raf);
+      themeWatch.disconnect();
       window.removeEventListener('resize', resize);
     };
   }, []);

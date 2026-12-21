@@ -107,7 +107,7 @@ export function GameShell({ view, actions, conn, roomCode, children, spectating 
       <PhaseTransition phase={view.phase} day={view.day} lighthouse={view.phase === 'dayAnnounce' && !!view.lastNight?.floodlit} />
       <DeathOverlay open={!!dying} cause={dying ?? ''} onDone={() => setDying(null)} />
       <GhostLayer on={actions.mode === 'online' && !!me && !me.alive && view.phase !== 'gameOver' && !dying} />
-      <header className="sticky z-30 border-b border-line/30 bg-ink/60 backdrop-blur-md" style={{ top: 'env(safe-area-inset-top, 0px)' }}>
+      <header className="game-head sticky z-30 border-b border-line/30 bg-ink/60 backdrop-blur-md" style={{ top: 'env(safe-area-inset-top, 0px)' }}>
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2">
           <div className="flex min-w-0 items-center gap-2">
             <span className="title text-xl text-glow">{t("Nightfall")}</span>

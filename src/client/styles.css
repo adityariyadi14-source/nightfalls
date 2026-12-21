@@ -111,9 +111,12 @@ button { touch-action: manipulation; }
     radial-gradient(40% 35% at 20% 85%, rgb(var(--fog) / 0.55), transparent 70%),
     radial-gradient(35% 30% at 85% 15%, rgb(var(--fog) / 0.35), transparent 70%),
     radial-gradient(50% 40% at 60% 110%, rgb(var(--c-accent) / 0.18), transparent 70%);
-  filter: blur(30px);
+  /* no blur filter: blurring a layer half again the screen's size was the most costly paint in the menus,
+   and the gradients already fade out softly on their own */
+  will-change: transform;
   animation: fog 30s ease-in-out infinite alternate;
 }
+html.saver .scene .fog { animation: none; }
 .scene .grid {
   position: absolute; inset: 0; opacity: 0.18;
   background-image: linear-gradient(rgb(var(--c-line) / 0.5) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--c-line) / 0.5) 1px, transparent 1px);
@@ -124,13 +127,15 @@ button { touch-action: manipulation; }
 .scene .vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, transparent 45%, rgb(0 0 0 / 0.85) 100%); }
 .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.22; }
 .scene.day { background: rgb(18 16 16); }
-.scene.day .fog { opacity: 0.35; filter: blur(40px) saturate(0.4); }
+.scene.day .fog { opacity: 0.35; filter: saturate(0.4); }
 .scene.day .grid { opacity: 0.3; }
 @keyframes fog { from { transform: translate(-3%, 0) scale(1); } to { transform: translate(3%, -2%) scale(1.1); } }
 
 /* CRT overlay on top of the whole UI: scanlines, grain and a slow rolling bar. */
 .crt { position: fixed; inset: 0; pointer-events: none; z-index: 65; }
-.crt::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px); mix-blend-mode: multiply; }
+.crt::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px); }
+/* no mix-blend-mode: multiplying by black looks exactly like plain black at the same opacity, and a blend
+   mode over the whole screen made the browser blend every pixel again whenever anything under it moved */
 .crt::after {
   content: ''; position: absolute; left: 0; right: 0; height: 18vh; top: -20vh;
   background: linear-gradient(to bottom, transparent, rgb(var(--c-fg) / 0.035), transparent);
@@ -138,7 +143,9 @@ button { touch-action: manipulation; }
   animation: roll 7s linear infinite;
 }
 .crt .grain {
-  position: absolute; inset: -50%; opacity: 0.07;
+  /* a little larger than the screen, not twice its size each way: the old layer was four screens of noise
+     held in memory and moved every 0.2s */
+  position: absolute; inset: -40px; opacity: 0.07; will-change: transform;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   animation: grain 0.9s steps(4) infinite;
 }
@@ -147,7 +154,7 @@ button { touch-action: manipulation; }
 /* the battery saver (touch screens by default) keeps the CRT still: the bar and the grain stop */
 html.saver .crt::after, html.saver .crt .grain { animation: none; }
 html.saver .crt::after { opacity: 0; }
-@keyframes grain { 0% { transform: translate(0, 0); } 25% { transform: translate(-6%, 4%); } 50% { transform: translate(5%, -3%); } 75% { transform: translate(-3%, -6%); } }
+@keyframes grain { 0% { transform: translate(0, 0); } 25% { transform: translate(-30px, 20px); } 50% { transform: translate(25px, -15px); } 75% { transform: translate(-15px, -30px); } }
 
 @keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgb(var(--c-accent) / 0.6); } 100% { box-shadow: 0 0 0 16px rgb(var(--c-accent) / 0); } }
 .pulse-ring { animation: pulse-ring 1.6s ease-out infinite; }
@@ -682,6 +689,16 @@ html.calm .dc-glitch-a, html.calm .dc-glitch-b, html.calm .dc-slice, html.calm .
 @keyframes pf-splash { 0%, 34% { transform: scale(0.2); opacity: 0; } 36% { opacity: 0.9; } 60%, 100% { transform: scale(1.4); opacity: 0; } }
 .pf-wetmark { opacity: 0; animation: pf-wetmark 2.6s ease-out infinite; }
 @keyframes pf-wetmark { 0%, 34% { opacity: 0; } 40% { opacity: 1; } 100% { opacity: 0.25; } }
+/* Sleeper Car and Candlelit Archive (Profiler): lamp light sliding over the table, the ticket punch, candle flicker */
+.pf-trainlight { animation: pf-trainlight 3.3s linear infinite; }
+@keyframes pf-trainlight { from { left: -20%; } to { left: 110%; } }
+.pf-punch { animation: pf-punch 0.3s 0.6s ease-out both; }
+@keyframes pf-punch { from { scale: 0; } to { scale: 1; } }
+.pf-candle { animation: pf-candle 1.7s ease-in-out infinite; }
+@keyframes pf-candle { 0%, 100% { opacity: 0.85; } 30% { opacity: 1; } 55% { opacity: 0.75; } 80% { opacity: 0.95; } }
+@media (prefers-reduced-motion: reduce) { .pf-trainlight, .pf-punch, .pf-candle { animation: none !important; } .pf-trainlight { display: none; } }
+html.calm .pf-trainlight { display: none; }
+html.calm .pf-punch, html.calm .pf-candle { animation: none !important; }
 /* Cupid's Post Office (Profiler): a letter sliding on the desk, petals falling, the postmark and its wax seal */
 .pf-letterslide { animation: pf-letterslide 9s ease-in-out infinite; }
 @keyframes pf-letterslide { 0%, 70%, 100% { translate: 0 0; } 80%, 90% { translate: 18px -6px; } }
@@ -828,6 +845,10 @@ html.lite .home-shoot, html.lite .nf-shine, html.lite .shimmer, html.lite .skin-
 
 /* battery saver from Medium up: no blur */
 html.noblur [class*="backdrop-blur"], html.noblur [style*="backdrop-filter"] { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+/* without the blur, the game's top bar is solid enough to read over the board, and a dead player's grey screen is
+   a tint: a grey filter over the whole screen was redone on every frame of the game */
+html.noblur .game-head { background-color: rgb(var(--c-bg) / 0.94); }
+html.noblur .ghost-layer { backdrop-filter: none; -webkit-backdrop-filter: none; background-color: rgb(40 40 46 / 0.35); }
 
 /* loops that used to be drawn by framer-motion every frame, now on the compositor */
 .nf-pulse { opacity: 0; animation: nf-pulse 2.2s ease-in-out infinite; }
