@@ -1973,10 +1973,10 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
             return (
               <motion.div key={g.id} role="button" tabIndex={0} aria-pressed={on} data-game-tab={g.id} whileTap={{ scale: 0.94 }}
                 onClick={() => { sfx.select(); setGame(g.id); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sfx.select(); setGame(g.id); } }}
-                className="relative w-[78px] shrink-0 cursor-pointer overflow-hidden rounded-[12px] sm:w-auto sm:min-w-0" style={{ height: 58, background: on ? 'linear-gradient(180deg, rgba(167,139,250,0.10), rgba(167,139,250,0.22))' : 'transparent', boxShadow: on ? 'inset 0 0 0 0.5px rgba(196,181,253,0.35), 0 6px 18px -10px rgba(167,139,250,0.9)' : 'none' }}>
+                className="relative w-[78px] shrink-0 cursor-pointer overflow-hidden rounded-[12px] sm:w-auto sm:min-w-0" style={{ height: 58, background: on ? 'rgba(255,255,255,0.09)' : 'transparent', boxShadow: on ? 'inset 0 0 0 0.5px rgba(255,255,255,0.16)' : 'none' }}>
                 <span className="absolute inset-x-0 flex justify-center text-[18px] leading-none" style={{ top: 9, opacity: on ? 1 : 0.7 }}>{g.icon}</span>
                 <span className="absolute inset-x-1 overflow-hidden text-ellipsis whitespace-nowrap text-center text-[11.5px] font-semibold leading-none" style={{ top: 34, color: on ? '#fff' : 'rgba(255,255,255,0.55)' }}>{t(GAME_SHORT[g.id] ?? g.name)}</span>
-                {on && <span className="absolute left-1/2 rounded-full" style={{ bottom: 3, width: 22, height: 2.5, marginLeft: -11, background: 'linear-gradient(90deg, #a78bfa, #f0abfc)' }} />}
+                {on && <span className="absolute left-1/2 rounded-full" style={{ bottom: 3, width: 22, height: 2.5, marginLeft: -11, background: look.glow }} />}
                 {lim && <span className="absolute rounded-full bg-[#ff5a7a]" style={{ top: 6, right: 7, width: 6, height: 6 }} />}
               </motion.div>
             );
@@ -1993,14 +1993,13 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
           const hero = bannerMythicals(b)[0] ?? itemById(b.featured[0]);
           return (
             <motion.div key={b.id} role="button" tabIndex={0} aria-pressed={on} data-banner-tab={b.id} whileTap={{ scale: 0.95 }} onClick={() => { sfx.select(); setBannerId(b.id); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sfx.select(); setBannerId(b.id); } }}
-              className="relative shrink-0 cursor-pointer overflow-hidden rounded-[14px]" style={{ width: 176, height: 76, flex: '0 0 176px', background: lk.bg, opacity: on ? 1 : 0.62, boxShadow: on ? `0 0 0 2px ${lk.glow}, 0 8px 20px -8px ${lk.glow}` : '0 0 0 0.5px rgba(255,255,255,0.18)' }}>
-              <span aria-hidden className="pointer-events-none absolute" style={{ right: -8, top: '50%', width: 84, height: 84, marginTop: -42, background: `radial-gradient(circle, ${lk.glow}55, transparent 65%)` }} />
+              className="relative shrink-0 cursor-pointer overflow-hidden rounded-[14px]" style={{ width: 184, height: 78, flex: '0 0 184px', background: `linear-gradient(100deg, #111114 0%, #15151a 55%, ${lk.accent}40 100%)`, opacity: on ? 1 : 0.7, boxShadow: on ? `inset 0 0 0 1.5px ${lk.glow}` : 'inset 0 0 0 0.5px rgba(255,255,255,0.14)' }}>
+              <span aria-hidden className="pointer-events-none absolute" style={{ right: -8, top: '50%', width: 84, height: 84, marginTop: -42, background: `radial-gradient(circle, ${lk.glow}40, transparent 65%)` }} />
               {hero && <span aria-hidden className="pointer-events-none absolute flex items-center justify-center" style={{ right: 6, top: 12, width: 52, height: 52 }}><Still><Preview frame={hero} size={slotOf(hero) === 'frame' ? 30 : 40} /></Still></span>}
-              <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(90deg, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0.35) 55%, transparent 80%)' }} />
-              <span className="absolute inset-0 flex flex-col justify-end text-left" style={{ padding: '0 60px 10px 12px' }}>
-                <span className="block text-[9.5px] font-bold uppercase leading-none tracking-[0.16em]" style={{ color: lk.glow }}>{bannerTag(b)}</span>
-                <span className="mt-1 block overflow-hidden text-[14px] font-semibold leading-[1.15] text-white" style={{ maxHeight: '2.3em' }}>{t(b.name)}</span>
-              </span>
+              {/* every line at a fixed spot with a fixed line height: the label, then the name on at most two
+                  whole lines, ending with room to spare at the bottom */}
+              <span className="absolute block text-left font-bold uppercase" style={{ left: 12, right: 62, top: 13, fontSize: 9.5, lineHeight: '11px', letterSpacing: '0.12em', color: lk.glow }}>{bannerTag(b)}</span>
+              <span className="absolute block overflow-hidden text-left font-semibold text-white" style={{ left: 12, right: 62, top: 29, fontSize: 13.5, lineHeight: '17px', maxHeight: 34 }}>{t(b.name)}</span>
             </motion.div>
           );
         })}
@@ -2014,7 +2013,7 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
           <div className="nf-spin pointer-events-none absolute" style={{ right: '-35%', top: wideCard ? '-30%' : '15%', width: wideCard ? '110%' : '130%', height: wideCard ? '150%' : '110%', background: `repeating-conic-gradient(from 0deg at 50% 50%, ${look.glow}26 0 5deg, transparent 5deg 15deg)`, WebkitMaskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)', maskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)' }} />
           {/* left (top on a phone): the kind of banner, its name, what is up and the time left */}
           <div className="absolute left-0 top-0 flex flex-col" style={wideCard ? { width: '46%', bottom: 0, padding: '0 20px 20px' } : { right: 0, height: 250, padding: '0 20px' }}>
-            <div className="-ml-5 mb-3 flex w-fit items-center gap-1.5 rounded-br-[14px] px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-white" style={{ background: `linear-gradient(90deg, ${look.accent}, ${look.accent}aa)` }}>
+            <div className="mb-3 mt-5 flex w-fit items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-white" style={{ background: `${look.accent}cc`, boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.25)' }}>
               <FateIcon size={13} kind={fateFor(bannerId)} /> {banner.endsAt ? t('Limited banner') : t(SLOT_BANNER_LABEL[banner.slot])}
             </div>
             <h2 className="font-extrabold tracking-[-0.03em] text-white" style={{ fontFamily: IOS.display, textShadow: `0 4px 30px ${look.accent}`, fontSize: wideCard ? 40 : 30, lineHeight: 1.08, maxHeight: '2.2em', overflow: 'hidden', flexShrink: 0 }}>{t(banner.name)}</h2>
