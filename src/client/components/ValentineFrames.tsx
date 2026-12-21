@@ -1,7 +1,7 @@
 /*
  * Valentine's Week (7 – 15 February 2027).
  * Event shop (event tiers, never in a WISH): Chocolate Box, Satin Bow (Special); Love Lock (Eternal). The seventh
- * letter, on 14 February: Rose Moon (Celestial).
+ * letter, on 14 February: Rose Moon (Eternal).
  * The photo is the circle at 50,50 with radius 50 inside MythicArt's -45..145 view box: nothing is drawn over it,
  * and big soft shapes go through a mask with a hole the size of the photo.
  * SVG + SMIL, one animateTransform per element (nested groups when a piece both moves and turns).
@@ -229,7 +229,7 @@ export function LoveLock({ id, small }: { id: string; small: boolean }) {
   );
 }
 
-/* ---------------------------------------------------------------- Celestial: Rose Moon */
+/* ---------------------------------------------------------------- Eternal: Rose Moon (the seventh letter) */
 /** A great pink moon rises behind the photo with a soft halo. Climbing roses wind round the ring and bloom one
  *  after another, a constellation of hearts circles slowly with its lines drawn in starlight, petals spiral out on
  *  the wind, and now and then a shooting star crosses with a trail of tiny hearts. */

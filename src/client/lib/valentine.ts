@@ -7,7 +7,7 @@ import { consOf, parseFrame, wallet } from './cosmetics';
  *  - 7 Feb: the week opens. The Valentine's Night WISH banner, the shop and the daily chocolate box are open;
  *    the letters wait for the next morning.
  *  - 8 to 14 Feb: seven love letters, one a day, each better than the last. A letter opens on its own day only
- *    (a missed day stays sealed). The fourth gives the Satin Bow frame, the seventh (14 Feb) the Celestial Rose Moon.
+ *    (a missed day stays sealed). The fourth gives the Satin Bow frame, the seventh (14 Feb) the Eternal Rose Moon.
  *  - chocolates: from the letters, the chocolate box (once a day) and every finished game; spent in the
  *    Valentine shop on event-only frames (event tiers) and Fates.
  *  - 15 Feb: the last day to spend chocolates. */

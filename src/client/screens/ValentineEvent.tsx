@@ -6,7 +6,7 @@ import {
   GAME_CHOCS, LETTERS, LETTER_COUNT, VDAY, VDAY_CONS_MAX, VDAY_ENDS, VDAY_LETTER1, VDAY_SHOP, boxOpened, buyVday, buyVdayCons, daysToVday, openBox, openLetter,
   useVday, vdayBought, vdayConsPrice, vdayOn, vdayToday, type LetterReward, type VdayShopItem
 } from '../lib/valentine';
-import { BANNERS, CELESTIAL_GRADIENT, bannerOpen, consOf, itemById, openWishOn, wallet } from '../lib/cosmetics';
+import { BANNERS, bannerOpen, consOf, itemById, openWishOn, wallet } from '../lib/cosmetics';
 import { MiniCard, MiniPolaroid } from '../components/Skins';
 import { MiniDoc } from '../components/DocSkins';
 import { MiniMoth } from '../components/Luna';
@@ -21,7 +21,7 @@ import { toast } from '../lib/toast';
 import { t } from '../lib/i18n';
 
 /* ============================================================ Valentine's Week in Nightfalls
- * Seven love letters from 8 to 14 February (one a day, the Celestial Rose Moon frame in the last), a chocolate box
+ * Seven love letters from 8 to 14 February (one a day, the Eternal Rose Moon frame in the last), a chocolate box
  * once a day, the Valentine's Night WISH banner, and the Valentine shop, where chocolates buy event-only frames and
  * then light their constellations. Entrances are CSS (start-only), so the page shows even if no animation runs. */
 
@@ -53,15 +53,58 @@ export function ChocoIcon({ size = 16 }: { size?: number }) {
   );
 }
 
-/** an envelope, sealed or opened */
-function Envelope({ open, n }: { open: boolean; n: number }) {
+/** an envelope, sealed or opened: soft paper with its folds, a stamp in the corner and a red wax heart; once opened
+ *  the flap stands up behind and the letter sits half out of the pocket with its heart showing */
+function Envelope({ open, n, size = 52 }: { open: boolean; n: number; size?: number }) {
+  const u = `env${n}${open ? 'o' : 's'}`;
+  const big = n === LETTER_COUNT;
+  const paper = big ? ['#ffe0e8', '#ffb3c6'] : n % 2 ? ['#fffaf6', '#f6dede'] : ['#ffe8ee', '#f8c8d4'];
+  const ink = '#9a4a5a';
   return (
-    <svg viewBox="-16 -16 32 28" className="w-[72%] max-w-[56px] overflow-visible" aria-hidden>
-      {open && <g><rect x="-10" y="-14" width="20" height="16" rx="1" fill="#fffaf2" stroke="#e8c0c8" strokeWidth="0.6" /><path d="M-6 -9 H6 M-6 -6 H4 M-6 -3 H5" stroke="#d6a0ac" strokeWidth="0.8" /></g>}
-      <rect x="-14" y="-6" width="28" height="18" rx="1.6" fill={n === LETTER_COUNT ? '#ffd0dc' : n % 2 ? '#fff6f2' : '#ffc0d0'} stroke="#8a3a4a" strokeWidth="0.8" />
-      {open ? <path d="M-14 -6 L0 -16 L14 -6" fill="#ffe0e8" stroke="#8a3a4a" strokeWidth="0.8" /> : <path d="M-14 -6 L0 5 L14 -6" fill="none" stroke="#8a3a4a" strokeWidth="0.8" />}
-      <path d="M-14 12 L-3 2 M14 12 L3 2" stroke="#8a3a4a" strokeWidth="0.6" opacity="0.6" />
-      {!open && <g transform="translate(0 4)"><circle r="4.4" fill="#b80c3a" stroke="#7a0824" strokeWidth="0.6" /><path d="M0 2 C-3 0.2 -1.7 -2 0 -0.8 C1.7 -2 3 0.2 0 2 Z" fill="#ff8aac" /></g>}
+    <svg viewBox="-22 -24 44 40" width={size} height={size * (40 / 44)} aria-hidden className="block overflow-visible">
+      <defs>
+        <linearGradient id={`${u}p`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={paper[0]} /><stop offset="1" stopColor={paper[1]} /></linearGradient>
+        <linearGradient id={`${u}f`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={paper[1]} /><stop offset="1" stopColor={paper[0]} /></linearGradient>
+      </defs>
+      <ellipse cx="0" cy="14.6" rx="17" ry="1.6" fill="#000" opacity="0.3" />
+      {open && (
+        <>
+          {/* the flap, standing up behind */}
+          <path d="M-18 -4 L0 -18 L18 -4 Z" fill={`url(#${u}f)`} stroke={ink} strokeWidth="0.7" strokeLinejoin="round" />
+          {/* the letter, half out of the pocket */}
+          <g transform="translate(0 -3)">
+            <rect x="-13" y="-14" width="26" height="20" rx="1.4" fill="#fffdf8" stroke="#e8c8c8" strokeWidth="0.5" />
+            <path d="M-9 -9.6 H5 M-9 -6.6 H9 M-9 -3.6 H7" stroke="#e0b0bc" strokeWidth="0.8" strokeLinecap="round" />
+            <path d="M8.4 -8.6 c-2.6 -1.8 -1.4 -4 0 -2.6 c1.4 -1.4 2.6 0.8 0 2.6 Z" fill="#d6164a" />
+          </g>
+        </>
+      )}
+      {/* the back of the envelope */}
+      <rect x="-18" y="-4" width="36" height="18" rx="2" fill={`url(#${u}p)`} stroke={ink} strokeWidth="0.7" />
+      {/* the front pocket's folds */}
+      <path d="M-18 14 L-2 4 Q0 2.8 2 4 L18 14" fill={paper[0]} stroke={ink} strokeWidth="0.6" strokeLinejoin="round" opacity={open ? 1 : 0.9} />
+      <path d="M-18 -3 L-4 6 M18 -3 L4 6" stroke={ink} strokeWidth="0.5" opacity="0.45" />
+      {!open && (
+        <>
+          {/* the closed flap, with a soft shadow under its point */}
+          <path d="M-18 -4 L0 7 L18 -4 Z" fill={`url(#${u}f)`} stroke={ink} strokeWidth="0.7" strokeLinejoin="round" />
+          <path d="M-14 -3 L0 5.6" stroke="#ffffff" strokeWidth="0.8" opacity="0.6" strokeLinecap="round" />
+          {/* the wax heart seal */}
+          <g transform="translate(0 6.4)">
+            <circle r="4.6" fill={big ? '#c8902a' : '#b80c3a'} stroke={big ? '#7a5208' : '#7a0824'} strokeWidth="0.6" />
+            {Array.from({ length: 8 }, (_, k) => { const a = (k / 8) * Math.PI * 2; return <circle key={k} cx={Math.cos(a) * 4.3} cy={Math.sin(a) * 4.3} r="1" fill={big ? '#c8902a' : '#b80c3a'} />; })}
+            <path d="M0 2.2 C-3.2 0.2 -1.8 -2.2 0 -0.8 C1.8 -2.2 3.2 0.2 0 2.2 Z" fill={big ? '#fff2c4' : '#ff8aac'} />
+            <path d="M-2.6 -2.6 Q-1.2 -3.6 0.4 -3.2" stroke="#ffffff" strokeWidth="0.6" fill="none" opacity="0.6" strokeLinecap="round" />
+          </g>
+        </>
+      )}
+      {/* a stamp in the corner */}
+      <g transform="translate(12.4 2) rotate(6)">
+        <rect x="-3.6" y="-4.4" width="7.2" height="8.8" fill="#fffaf2" stroke="#d6a0ac" strokeWidth="0.4" strokeDasharray="0.8 0.6" />
+        <rect x="-2.6" y="-3.4" width="5.2" height="6.8" fill={big ? '#ff6a8a' : '#ffc0d0'} />
+        <path d="M0 2 c-2 -1.4 -1 -3 0 -2 c1 -1 2 0.6 0 2 Z" fill={big ? '#fff2c4' : '#d6164a'} />
+      </g>
+      {big && !open && <g transform="translate(-13 9)"><circle r="2.2" fill="#d6164a" /><circle r="1" fill="#7a0824" /><path d="M1.6 1.2 q3 1 4 3" stroke="#3a7a2a" strokeWidth="0.6" fill="none" /></g>}
     </svg>
   );
 }
@@ -81,14 +124,18 @@ function RewardBits({ r }: { r: LetterReward }) {
 function LetterCell({ n, r, opened, now, missed, onTap }: { n: number; r: LetterReward; opened: boolean; now: boolean; missed: boolean; onTap: () => void }) {
   const special = !!r.item || !!r.enh;
   return (
-    <motion.button type="button" data-letter={n} onClick={onTap} whileTap={{ scale: 0.92 }} className={`relative flex flex-col items-center justify-end rounded-[14px] pb-1.5 pt-3 ${now ? 'nf-bob' : ''}`}
-      style={{ background: now ? 'radial-gradient(80% 70% at 50% 45%, rgba(255,154,180,0.4), rgba(0,0,0,0.3))' : 'rgba(0,0,0,0.3)', boxShadow: now ? `0 0 0 2px ${PINK}, 0 0 22px ${PINK}99` : `inset 0 0 0 1px ${PINK}22`, opacity: missed ? 0.45 : 1 }}>
-      <span style={{ filter: opened || now ? 'none' : 'grayscale(0.7) brightness(0.6)' }} className="flex w-full justify-center"><Envelope open={opened} n={n} /></span>
-      <span className="title mt-1 text-[clamp(0.85rem,3.4vw,1.15rem)] leading-none" style={{ color: opened ? `${PINK}aa` : PINK }}>{n}{opened ? ' ✓' : ''}</span>
-      <span className="text-[9px] text-white/55">{letterDate(n)}</span>
-      {!opened && special && <span className="pointer-events-none absolute right-1 top-1 text-[10px]">{n === LETTER_COUNT ? '🌹' : r.item ? '🖼️' : '✦'}</span>}
-      {now && <span className="mt-0.5 rounded-full bg-white px-1.5 text-[9px] font-bold uppercase tracking-wider" style={{ color: DEEP }}>{t('Open it!')}</span>}
-      {missed && <span className="text-[10px]">🔒</span>}
+    <motion.button type="button" data-letter={n} onClick={onTap} whileTap={{ scale: 0.94 }} className="relative flex min-w-0 flex-col items-center gap-1 rounded-[14px] px-1 pb-2 pt-3"
+      style={{ background: now ? 'radial-gradient(90% 70% at 50% 40%, rgba(255,154,180,0.38), rgba(0,0,0,0.28))' : 'rgba(0,0,0,0.28)', boxShadow: now ? `0 0 0 2px ${PINK}, 0 0 20px ${PINK}88` : `inset 0 0 0 1px ${PINK}26`, opacity: missed ? 0.5 : 1 }}>
+      <span className={`relative flex h-[46px] items-end justify-center ${now ? 'nf-bob' : ''}`} style={{ filter: opened || now ? 'none' : 'saturate(0.55) brightness(0.72)' }}>
+        <Envelope open={opened} n={n} size={50} />
+      </span>
+      <span className="flex items-center gap-1 text-[13px] font-bold leading-none" style={{ color: opened ? `${PINK}99` : PINK }}>
+        {n}{opened && <span className="flex h-[14px] w-[14px] items-center justify-center rounded-full text-[9px] text-white" style={{ background: ROSE }}>✓</span>}
+      </span>
+      <span className="text-[9px] leading-none text-white/55">{letterDate(n)}</span>
+      {!opened && special && <span className="pointer-events-none absolute right-1.5 top-1.5 text-[10px] leading-none">{n === LETTER_COUNT ? '🌹' : r.item ? '🖼️' : '✦'}</span>}
+      {now && <span className="rounded-full bg-white px-1.5 py-[1px] text-[9px] font-bold uppercase tracking-wider" style={{ color: DEEP }}>{t('Open it!')}</span>}
+      {missed && <span className="pointer-events-none absolute left-1.5 top-1.5 text-[10px] leading-none">🔒</span>}
     </motion.button>
   );
 }
@@ -131,7 +178,7 @@ function LetterOpen({ n, r, onClose }: { n: number; r: LetterReward; onClose: ()
         {r.item ? (
           <span className="relative mx-auto my-8 flex h-[96px] w-[96px] items-center justify-center"><Avatar index={prefs.avatar} photo={prefs.photo} frame={r.item} size={96} ring={false} /></span>
         ) : (
-          <span className="mx-auto flex w-24 justify-center"><Envelope open n={n} /></span>
+          <span className="mx-auto flex justify-center"><Envelope open n={n} size={96} /></span>
         )}
         <div className="title text-[2rem] leading-none" style={{ color: PINK }}>{n === LETTER_COUNT ? t('Rose Moon') : t('Letter {n}', { n })}</div>
         <p className="mx-auto mt-2 max-w-[18rem] rounded-[10px] bg-[#fff6f2] px-3 py-2 font-['Permanent_Marker'] text-[14px] leading-snug text-[#7a0824]" style={{ transform: 'rotate(-1.5deg)' }}>{t(NOTES[n - 1])}</p>
@@ -222,10 +269,10 @@ export function ValentineEvent() {
                 return <LetterCell key={n} n={n} r={r} opened={done} now={n === today && !done} missed={!done && today > 0 && n < today} onTap={() => tap(n)} />;
               })}
             </div>
-            <div data-rosemoon-showcase className="mt-4 flex items-center gap-4 rounded-[16px] p-3 sm:mt-0 sm:flex-col sm:justify-center sm:text-center" style={{ background: 'radial-gradient(80% 90% at 50% 40%, rgba(255,179,198,0.22), rgba(0,0,0,0.35))', boxShadow: 'inset 0 0 0 1px rgba(198,168,255,0.4)' }}>
+            <div data-rosemoon-showcase className="mt-4 flex items-center gap-4 rounded-[16px] p-3 sm:mt-0 sm:flex-col sm:justify-center sm:text-center" style={{ background: 'radial-gradient(80% 90% at 50% 40%, rgba(255,179,198,0.22), rgba(0,0,0,0.35))', boxShadow: 'inset 0 0 0 1px rgba(255,217,138,0.45)' }}>
               <span className="relative mx-6 my-6 flex h-[72px] w-[72px] shrink-0 items-center justify-center"><Avatar index={prefs.avatar} photo={prefs.photo} frame="vday-rosemoon" size={72} ring={false} /></span>
               <div className="min-w-0">
-                <div className="text-[10px] font-bold uppercase tracking-[0.2em]" style={{ background: CELESTIAL_GRADIENT, WebkitBackgroundClip: 'text', color: 'transparent' }}>{t('Celestial · letter 7')}</div>
+                <div className="text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: '#ffd98a' }}>{t('Eternal · letter 7')}</div>
                 <div className="title text-[1.4rem] leading-tight" style={{ color: PINK }}>{t('Rose Moon')}</div>
                 <div className="mt-1 text-[12px] leading-snug text-white/70">{t('Open every letter you can. The Rose Moon frame waits in the last one, on Valentine’s Day.')}</div>
               </div>

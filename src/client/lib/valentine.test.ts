@@ -24,7 +24,7 @@ describe("Valentine's Week", () => {
     expect(V.vdayOn(at('2027-02-16T00:00:00+07:00'))).toBe(false);
     expect(V.daysToVday(at('2027-02-10T09:00:00+07:00'))).toBe(4);
   });
-  it('opens today’s letter once; letter 4 gives the Satin Bow and letter 7 the Celestial Rose Moon', () => {
+  it('opens today’s letter once; letter 4 gives the Satin Bow and letter 7 the Eternal Rose Moon', () => {
     vi.setSystemTime(at('2027-02-11T09:00:00+07:00'));
     expect(V.letterClaimable()).toBe(true);
     expect(V.openLetter()!.item).toBe('vday-ribbon');
@@ -32,7 +32,7 @@ describe("Valentine's Week", () => {
     expect(V.openLetter()).toBeNull();
     vi.setSystemTime(at('2027-02-14T09:00:00+07:00'));
     expect(V.openLetter()!.item).toBe('vday-rosemoon');
-    expect(itemById('vday-rosemoon')!.rarity).toBe('celestial');
+    expect(itemById('vday-rosemoon')!.rarity).toBe('eternal');
   });
   it('the chocolate box opens once a day: 24 on the first day, 30 on Valentine’s Day', () => {
     vi.setSystemTime(at('2027-02-07T10:00:00+07:00'));

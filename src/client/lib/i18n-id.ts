@@ -4843,7 +4843,7 @@ export const ID: Record<string, string> = {
   "Neon Puddle": "Genangan Neon",
   "Warm Coffee": "Kopi Hangat",
   "+{n} chocolates from the box": "+{n} cokelat dari kotak",
-  "Celestial · letter 7": "Celestial · surat 7",
+  "Eternal · letter 7": "Eternal · surat 7",
   "Chocolate Box": "Kotak Cokelat",
   "Chocolate box": "Kotak cokelat",
   "Cupid’s Post Office": "Kantor Pos Cupid",

@@ -712,7 +712,7 @@ export const FRAMES: FrameDef[] = [
   { id: 'vday-choco', name: 'Chocolate Box', rarity: 'special', pool: 'event', ring: {}, art: 'vdaychoco', round: true },
   { id: 'vday-ribbon', name: 'Satin Bow', rarity: 'special', pool: 'event', ring: {}, art: 'vdayribbon', round: true },
   { id: 'vday-lock', name: 'Love Lock', rarity: 'eternal', pool: 'event', ring: {}, art: 'vdaylock', round: true },
-  { id: 'vday-rosemoon', name: 'Rose Moon', rarity: 'celestial', pool: 'event', ring: {}, art: 'vdayrosemoon', round: true },
+  { id: 'vday-rosemoon', name: 'Rose Moon', rarity: 'eternal', pool: 'event', ring: {}, art: 'vdayrosemoon', round: true },
   { id: 'pol-kitty', slot: 'polaroid', name: 'Kitty Cam', rarity: 'mythical', pool: 'limited', ring: {}, pol: { paper: 'radial-gradient(circle at 80% 12%, rgba(255,255,255,0.8), transparent 35%), linear-gradient(180deg, #fff0f6, #ffd6e6)', ink: '#8a2a5a', pin: '#ff8ab8', extra: 'kitty', fx: 'sheen' } },
   { id: 'pol-bakery', slot: 'polaroid', name: 'Sweet Bakery', rarity: 'mythical', pool: 'limited', ring: {}, pol: { paper: 'linear-gradient(180deg, #fffaf0, #fff0dc)', ink: '#8a3a2a', pin: '#ff3a5a', extra: 'bakery' } },
   { id: 'pol-stickers', slot: 'polaroid', name: 'Sticker bomb', rarity: 'legendary', pool: 'limited', ring: {}, pol: { paper: 'linear-gradient(180deg, #fbfaff, #eef0ff)', ink: '#3a2a6a', pin: '#ffd24a', extra: 'stickers' } },
