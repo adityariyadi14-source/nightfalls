@@ -1065,6 +1065,10 @@ function PassTaskRow({ task, open }: { task: PassTask; open: boolean }) {
 function PassTasks({ open }: { open: boolean }) {
   usePrefs();
   const [period, setPeriod] = useState<Period>('daily');
+  const calm = useCalm() || useSaverLevel() >= 3;
+  const prevP = useRef(period);
+  const pDir = Math.sign(PERIODS.indexOf(period) - PERIODS.indexOf(prevP.current)) || 1;
+  useEffect(() => { prevP.current = period; });
   const list = TASKS.filter((x) => x.period === period);
   const ready = tasksReady(period) + (period === 'daily' && open && !checkedIn() ? 1 : 0);
   return (
@@ -1074,9 +1078,10 @@ function PassTasks({ open }: { open: boolean }) {
           const on = p === period;
           const n = tasksReady(p) + (p === 'daily' && open && !checkedIn() ? 1 : 0);
           return (
-            <button key={p} type="button" data-pass-period={p} onClick={() => { sfx.select(); setPeriod(p); }} className="relative flex h-9 items-center justify-center gap-1.5 rounded-[9px] text-[13px] font-semibold" style={on ? { background: 'linear-gradient(180deg, rgba(159,216,255,0.22), rgba(159,216,255,0.08))', color: '#fff', boxShadow: 'inset 0 0 0 1px rgba(159,216,255,0.4)' } : { color: 'rgba(235,235,245,0.6)' }}>
-              {t(PERIOD_NAME[p])}
-              {n > 0 && <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold" style={{ background: GOLD, color: '#1c1408' }}>{n}</span>}
+            <button key={p} type="button" data-pass-period={p} onClick={() => { if (on) return; sfx.select(); setPeriod(p); }} className="relative flex h-9 items-center justify-center gap-1.5 rounded-[9px] text-[13px] font-semibold" style={{ color: on ? '#fff' : 'rgba(235,235,245,0.6)', transition: 'color 0.25s ease' }}>
+              {on && <motion.span layoutId={calm ? undefined : 'pass-period-pill'} transition={TAB_SPRING} className="absolute inset-0 rounded-[9px]" style={{ background: 'linear-gradient(180deg, rgba(159,216,255,0.22), rgba(159,216,255,0.08))', boxShadow: 'inset 0 0 0 1px rgba(159,216,255,0.4)' }} />}
+              <span className="relative">{t(PERIOD_NAME[p])}</span>
+              {n > 0 && <span className="relative flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold" style={{ background: GOLD, color: '#1c1408' }}>{n}</span>}
             </button>
           );
         })}
@@ -1086,28 +1091,12 @@ function PassTasks({ open }: { open: boolean }) {
         {tasksReady(period) > 1 && <motion.button type="button" data-pass-tasks-claim-all whileTap={{ scale: 0.95 }} onClick={() => { const n = claimTasks(period); if (n) { sfx.reveal(); toast(`+${num(n)} XP`, 'success'); } }} className="rounded-full px-3 py-1 text-[12px] font-bold" style={{ background: GOLD, color: '#1c1408' }}>{t('Claim all')} ({tasksReady(period)})</motion.button>}
         {ready === 0 && <span>{t('{n} XP up for grabs', { n: num(list.reduce((a, x) => a + (taskState(x).claimed ? 0 : x.xp), 0)) })}</span>}
       </div>
-      {list.map((x) => <PassTaskRow key={x.id} task={x} open={open} />)}
+      <AnimatePresence mode="wait" initial={false} custom={pDir}>
+        <motion.div key={period} custom={pDir} variants={calm ? CARD_FADE : PANE_SLIDE} initial="enter" animate="center" exit="exit" className="flex flex-col gap-2">
+          {list.map((x) => <motion.div key={x.id} variants={calm ? undefined : CARD_ITEM}><PassTaskRow task={x} open={open} /></motion.div>)}
+        </motion.div>
+      </AnimatePresence>
       <ShopStrip text={t('Every finished game also gives {g} XP ({w} for a win). An XP card doubles it.', { g: XP_GAME, w: XP_GAME + XP_WIN })} />
-    </div>
-  );
-}
-
-/** How the pass works, in four steps; the steps open the tab they belong to. */
-function PassSteps({ onTasks, onRewards }: { onTasks: () => void; onRewards: () => void }) {
-  const steps = [
-    { n: 1, text: 'Do tasks', go: onTasks },
-    { n: 2, text: 'Earn pass XP', go: onTasks },
-    { n: 3, text: 'Level up', go: onRewards },
-    { n: 4, text: 'Claim rewards', go: onRewards }
-  ];
-  return (
-    <div data-pass-steps className="flex items-stretch gap-1">
-      {steps.map((x, k) => (
-        <button key={x.n} type="button" onClick={x.go} className="flex min-w-0 flex-1 items-center gap-1.5 rounded-[10px] px-2 py-1.5 text-left" style={{ background: 'rgba(255,255,255,0.04)' }}>
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold" style={{ background: k < 2 ? ICE : GOLD, color: '#0a1030' }}>{x.n}</span>
-          <span className="min-w-0 text-[11px] font-semibold leading-tight text-white/80 sm:text-[12px]">{t(x.text)}</span>
-        </button>
-      ))}
     </div>
   );
 }
@@ -1191,6 +1180,7 @@ function BattlePass() {
   const taskCount = tasksReady() + (open && !checkedIn() ? 1 : 0);
   const [tab, setTab] = useState<'rewards' | 'tasks'>(() => (waiting === 0 && (tasksReady() > 0 || !checkedIn()) ? 'tasks' : 'rewards'));
   const [party, setParty] = useState<null | boolean>(null);
+  const calm = useCalm() || useSaverLevel() >= 3;
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (tab !== 'rewards') return;
@@ -1213,11 +1203,13 @@ function BattlePass() {
   const skins = [...Object.entries(PASS_ITEMS.free).map(([n, id]) => ({ n: +n, id, prem: false })), ...Object.entries(PASS_ITEMS.premium).map(([n, id]) => ({ n: +n, id, prem: true }))].sort((a, b) => a.n - b.n);
   const btn = 'rounded-full px-4 py-2 text-[13px] font-bold sm:text-[14px]';
   const tabBtn = (id: 'rewards' | 'tasks', label: string, n: number) => (
-    <button type="button" data-pass-tab={id} onClick={() => { sfx.select(); setTab(id); }} className="relative flex h-11 flex-1 items-center justify-center gap-2 rounded-[12px] text-[15px] font-bold" style={tab === id ? { background: 'linear-gradient(180deg, rgba(232,194,122,0.25), rgba(232,194,122,0.08))', color: '#fff', boxShadow: 'inset 0 0 0 1px rgba(232,194,122,0.55)' } : { color: 'rgba(235,235,245,0.6)' }}>
-      {t(label)}
-      {n > 0 && <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold" style={{ background: GOLD, color: '#1c1408' }}>{n}</span>}
+    <button type="button" data-pass-tab={id} onClick={() => { if (tab === id) return; sfx.select(); setTab(id); }} className="relative flex h-11 flex-1 items-center justify-center gap-2 rounded-[12px] text-[15px] font-bold" style={{ color: tab === id ? '#fff' : 'rgba(235,235,245,0.6)', transition: 'color 0.25s ease' }}>
+      {tab === id && <motion.span layoutId={calm ? undefined : 'pass-tab-pill'} transition={TAB_SPRING} className="absolute inset-0 rounded-[12px]" style={{ background: 'linear-gradient(180deg, rgba(232,194,122,0.25), rgba(232,194,122,0.08))', boxShadow: 'inset 0 0 0 1px rgba(232,194,122,0.55)' }} />}
+      <span className="relative">{t(label)}</span>
+      {n > 0 && <span className="relative flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold" style={{ background: GOLD, color: '#1c1408' }}>{n}</span>}
     </button>
   );
+  const tabDir = tab === 'rewards' ? 1 : -1;
   return (
     <div data-battle-pass className="mt-3 flex flex-col gap-3">
       {carry && (
@@ -1234,7 +1226,7 @@ function BattlePass() {
         {s.premium && <><GiltEdge radius={18} width={2} /><div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(55% 80% at 88% 20%, rgba(255,242,196,0.22), transparent 70%), radial-gradient(40% 60% at 10% 100%, rgba(159,216,255,0.14), transparent 70%)' }} /></>}
         {!arcade && Array.from({ length: 18 }, (_, k) => <span key={k} className="pointer-events-none absolute h-[2px] w-[2px] rounded-full bg-white" style={{ left: `${(k * 41) % 100}%`, top: `${(k * 29) % 100}%`, opacity: 0.15 + ((k * 7) % 10) / 30 }} />)}
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
-          <span className="mx-auto shrink-0 p-3 sm:mx-0"><Preview frame={itemById(SEASON.hero)} size={104} /></span>
+          <span className="mx-auto shrink-0 px-3 pb-6 pt-3 sm:mx-0 sm:pb-3"><Preview frame={itemById(SEASON.hero)} size={104} /></span>
           <div className="min-w-0 flex-1 text-center sm:text-left">
             <div className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: arcade ? '#5ef2ff' : ICE, fontFamily: arcade ? 'ui-monospace, Menlo, monospace' : undefined, letterSpacing: arcade ? '0.22em' : undefined }}>{t(SEASON.theme)} · {PASS_DAYS} {t('days')}</div>
             <div className="text-[22px] font-bold leading-tight tracking-tight text-white sm:text-[28px]" style={{ fontFamily: IOS.display }}>{PASS_NAME}</div>
@@ -1265,12 +1257,16 @@ function BattlePass() {
         </div>
       </div>
 
-      <PassSteps onTasks={() => setTab('tasks')} onRewards={() => setTab('rewards')} />
       <div className="flex gap-1 rounded-[14px] p-1" style={{ background: 'rgba(255,255,255,0.05)' }}>
         {tabBtn('tasks', 'Tasks', taskCount)}
         {tabBtn('rewards', 'Rewards', waiting)}
       </div>
 
+      {/* the tab's content never makes the page shorter than the tallest tab seen, so switching can't pull the
+          screen up or down under your finger; the new tab slides in from the side it sits on */}
+      <KeepHeight>
+      <AnimatePresence mode="wait" initial={false} custom={tabDir}>
+      <motion.div key={tab} custom={tabDir} variants={calm ? CARD_FADE : PANE_SLIDE} initial="enter" animate="center" exit="exit" className="flex flex-col gap-3">
       {tab === 'tasks' ? <PassTasks open={open} /> : <>
         {!s.premium && open && <PremiumOffer onBuy={premium} />}
         {/* the levels */}
@@ -1321,6 +1317,9 @@ function BattlePass() {
           </div>
         </div>
       </>}
+      </motion.div>
+      </AnimatePresence>
+      </KeepHeight>
     </div>
   );
 }
@@ -1996,6 +1995,28 @@ const CARD_SLIDE: Variants = {
 const CARD_FADE: Variants = { enter: { opacity: 0 }, center: { opacity: 1, transition: { duration: 0.2 } }, exit: { opacity: 0, transition: { duration: 0.15 } } };
 const CARD_ITEM: Variants = { enter: { opacity: 0, y: 14 }, center: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 320, damping: 30 } } };
 const CARD_HERO: Variants = { enter: { opacity: 0, x: 30, scale: 0.9 }, center: { opacity: 1, x: 0, scale: 1, transition: { type: 'spring', stiffness: 190, damping: 22, delay: 0.1 } } };
+
+/** A pane that slides in from its side: Tasks and Rewards, Daily to Monthly. Children settle one after another. */
+const PANE_SLIDE: Variants = {
+  enter: (d: number) => ({ opacity: 0, x: 28 * d }),
+  center: { opacity: 1, x: 0, transition: { x: { type: 'spring', stiffness: 380, damping: 34 }, opacity: { duration: 0.2 }, staggerChildren: 0.035 } },
+  exit: (d: number) => ({ opacity: 0, x: -20 * d, transition: { duration: 0.14, ease: [0.4, 0, 1, 1] } }),
+};
+
+/** Never lets its content make it shorter than the tallest it has been, so swapping what is inside it can't move
+ *  the page under your finger. */
+function KeepHeight({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [min, setMin] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => { const h = el.scrollHeight; setMin((m) => (h > m ? h : m)); });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return <div ref={ref} style={{ minHeight: min || undefined, overflowAnchor: 'none' }}>{children}</div>;
+}
 
 /** Short names for the game strip on the Wish tab, so every game fits one line. */
 const GAME_SHORT: Partial<Record<WishGame, string>> = { profile: 'Frames', sk: 'Sketch', cases: 'Daily case' };
