@@ -44,6 +44,12 @@ if (native && nativeCancel) {
   };
 }
 
+/** the frame request the browser itself offers, before the hold and the cap: for measuring the real frame rate */
+export const realFrame = (cb: FrameRequestCallback) => (native ? native(cb) : 0);
+export const realCancel = (id: number) => { if (nativeCancel) nativeCancel(id); };
+/** the cap in force now (0: none) */
+export const frameCap = () => cap;
+
 export function holdFrames(on: boolean) {
   if (!native) return;
   if (on) { held ??= []; return; }
