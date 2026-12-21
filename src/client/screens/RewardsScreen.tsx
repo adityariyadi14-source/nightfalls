@@ -1,7 +1,7 @@
 import { RedeemBox } from '../components/RedeemBox';
 import { MoonstoneIcon } from '../components/Moonstone';
 import { StardustIcon } from '../components/Stardust';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LayoutGroup } from 'framer-motion';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Icon } from '../components/Icon';
@@ -141,6 +141,10 @@ export function RewardsScreen({ start }: { start?: Tab }) {
   const dotOf: Record<Tab, number> = { daily: dots.daily, weekly: dots.weekly, milestones: dots.milestones, ach: dots.ach };
   const order4: Tab[] = ['daily', 'weekly', 'milestones', 'ach'];
   const dir = (k: Tab) => (order4.indexOf(k) < order4.indexOf(tab) ? -24 : 24);
+  // the new tab slides in from its side, by CSS, so its content shows even if the animation never runs
+  const prevTab = useRef(tab);
+  useEffect(() => { prevTab.current = tab; }, [tab]);
+  const paneIn = (k: Tab) => (order4.indexOf(k) >= order4.indexOf(prevTab.current) ? 'pane-in-r' : 'pane-in-l');
   const week = weeksChallenges();
   const wb = weeklyBonusState();
   const daysLeft = weekDaysLeft();
@@ -173,9 +177,8 @@ export function RewardsScreen({ start }: { start?: Tab }) {
           </div>
         </LayoutGroup>
 
-        <AnimatePresence mode="wait" initial={false}>
         {tab === 'daily' ? (
-          <motion.div key="daily" initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir('daily') }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }} className="mt-5 space-y-5">
+          <div key="daily" className={`${calm ? 'pane-fade' : paneIn('daily')} mt-5 space-y-5`}>
             <RedeemBox />
             {/* login streak */}
             <section className="rounded-[16px] border border-[#f2b134]/30 bg-[#f2b134]/[0.06] p-4">
@@ -218,9 +221,9 @@ export function RewardsScreen({ start }: { start?: Tab }) {
                 <BonusRow r={ALL_MISSIONS_BONUS} ready={all.ready} claimed={all.claimed} onClaim={() => got(claimAllMissionsBonus())} kind="standard" color="#4682dc" />
               </div>
             </section>
-          </motion.div>
+          </div>
         ) : tab === 'weekly' ? (
-          <motion.div key="weekly" data-weekly initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir('weekly') }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }} className="mt-5 space-y-3">
+          <div key="weekly" data-weekly className={`${calm ? 'pane-fade' : paneIn('weekly')} mt-5 space-y-3`}>
             <section className="relative overflow-hidden rounded-[16px] border border-[#a45cff]/35 p-4" style={{ background: 'radial-gradient(80% 120% at 100% 0%, rgba(164,92,255,0.28), transparent 60%), linear-gradient(135deg, rgba(40,22,70,0.85), rgba(10,8,18,0.9))' }}>
               <div className="flex items-end justify-between gap-2">
                 <div>
@@ -235,9 +238,9 @@ export function RewardsScreen({ start }: { start?: Tab }) {
             </section>
             {byRank(week, weeklyState).map((m) => <Moving key={m.id} id={m.id} calm={calm}><GoalRow m={m} s={weeklyState(m)} onClaim={() => got(claimWeekly(m))} /></Moving>)}
             <BonusRow r={WEEKLY_BONUS} ready={wb.ready} claimed={wb.claimed} onClaim={() => got(claimWeeklyBonus())} color="#a45cff" />
-          </motion.div>
+          </div>
         ) : tab === 'milestones' ? (
-          <motion.div key="milestones" data-milestones initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir('milestones') }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }} className="mt-5 space-y-5">
+          <div key="milestones" data-milestones className={`${calm ? 'pane-fade' : paneIn('milestones')} mt-5 space-y-5`}>
             {/* where you are now */}
             <section className="flex items-center gap-4 rounded-[16px] border border-[#f2b134]/30 bg-[#f2b134]/[0.06] p-4">
               <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-[14px] bg-gradient-to-b from-[#ffe08a] to-[#d9a21b] text-[#3a2205] shadow-[0_4px_0_#7a4f08]">
@@ -300,9 +303,9 @@ export function RewardsScreen({ start }: { start?: Tab }) {
                 })}
               </div>
             </section>
-          </motion.div>
+          </div>
         ) : (
-          <motion.div key="ach" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }} className="mt-5">
+          <div key="ach" className={`${calm ? 'pane-fade' : paneIn('ach')} mt-5`}>
             <div className="mb-3 flex items-center gap-3">
               <div className="flex-1"><Bar v={achDone} goal={ACHIEVEMENTS.length} color="#a45cff" /></div>
               <span className="text-[12px] text-white/70">{achDone}/{ACHIEVEMENTS.length}</span>
@@ -312,7 +315,7 @@ export function RewardsScreen({ start }: { start?: Tab }) {
                 const s = achState(a);
                 const ready = s.done && !s.claimed;
                 return (
-                  <motion.div key={a.id} layout="position" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={calm ? { duration: 0 } : { delay: Math.min(i, 8) * 0.03, duration: 0.3, layout: { type: 'spring', stiffness: 380, damping: 36, delay: 0 } }} className={`flex items-center gap-3 rounded-[12px] border p-3 transition-colors duration-500 ${s.claimed ? 'border-white/5 bg-white/[0.03]' : ready ? 'border-[#f2b134]/60 bg-[#f2b134]/10' : 'border-white/10 bg-black/35'}`} style={ready ? { boxShadow: '0 0 18px -4px rgba(242,177,52,0.6)' } : undefined}>
+                  <motion.div key={a.id} layout="position" transition={calm ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 36 }} className={`flex items-center gap-3 rounded-[12px] border p-3 transition-colors duration-500 ${s.claimed ? 'border-white/5 bg-white/[0.03]' : ready ? 'border-[#f2b134]/60 bg-[#f2b134]/10' : 'border-white/10 bg-black/35'}`} style={ready ? { boxShadow: '0 0 18px -4px rgba(242,177,52,0.6)' } : undefined}>
                     <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] ${s.claimed ? 'bg-[#7ddc8c]/15 text-[#7ddc8c]' : s.done ? 'bg-[#f2b134]/20 text-[#ffe08a]' : 'bg-white/5 text-white/40'}`}><Icon name={a.icon} size={22} /></div>
                     <div className="min-w-0 flex-1">
                       <div className={`font-['Anton'] text-[16px] uppercase tracking-wide ${s.claimed ? 'text-white/60' : 'text-white'}`}>{t(a.name)}</div>
@@ -325,9 +328,8 @@ export function RewardsScreen({ start }: { start?: Tab }) {
                 );
               })}
             </div>
-          </motion.div>
+          </div>
         )}
-        </AnimatePresence>
       </div>
       <Popup r={pop?.r ?? null} id={pop?.id ?? 0} />
     </div>
