@@ -648,6 +648,17 @@ html.calm .dc-glitch-a, html.calm .dc-glitch-b, html.calm .dc-slice, html.calm .
 .ios-shell .font-\[\'Anton\'\] { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif !important; font-weight: 700; letter-spacing: -0.01em !important; }
 .ios-shell .font-\[\'Anton\'\].uppercase { text-transform: none; }
 /* thumbnails of animated skins: a still frame, caught mid-animation so it shows its effect */
+/* a pane that slides in from its side (Battle Pass tabs). Only the start is animated: with no animation at all the
+   content just shows, so it can never be left hidden */
+.pane-in-r { animation: pane-in-r 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+.pane-in-l { animation: pane-in-l 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+.pane-fade { animation: pane-fade 0.2s ease-out; }
+.pane-row { animation: pane-row 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+@keyframes pane-in-r { from { opacity: 0; transform: translate3d(26px, 0, 0); } }
+@keyframes pane-in-l { from { opacity: 0; transform: translate3d(-26px, 0, 0); } }
+@keyframes pane-fade { from { opacity: 0; } }
+@keyframes pane-row { from { opacity: 0; transform: translate3d(0, 10px, 0); } }
+@media (prefers-reduced-motion: reduce) { .pane-in-r, .pane-in-l, .pane-row { animation: pane-fade 0.2s ease-out; } }
 .fx-still, .fx-still *, .fx-still *::before, .fx-still *::after { animation-play-state: paused !important; animation-delay: -0.9s !important; will-change: auto !important; }
 /* intro: stars and lit windows come on by CSS alone (hundreds of them, no script per frame) */
 @keyframes intro-on { from { opacity: 0; } to { opacity: var(--o, 0.8); } }

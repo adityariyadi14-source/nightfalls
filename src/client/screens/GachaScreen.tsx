@@ -2,7 +2,7 @@ import { useCover } from '../lib/cover';
 import { MiniClue } from '../profiler/ClueSkins';
 import { StardustIcon } from '../components/Stardust';
 import { hasProfileTheme } from '../components/ProfileThemes';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import type { Target, TargetAndTransition, Transition, Variants } from 'framer-motion';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -38,7 +38,7 @@ import type { PassTask, Period, Metric } from '../lib/pass';
 import type { PassReward as PassRewardT, Track } from '../lib/pass';
 import { starLegendaries, starMythicals, starLeft, buyStar, copyState, tradesLeft, tradeForGame, boosts, buyBoost, todaysDeals, dealBought, buyDeal, WHEEL, spunToday, spin, dayEnds, weekEnds, starRound, STAR_LEG_PRICE, STAR_LEG_LIMIT, STAR_MYTH_PRICE, STAR_MYTH_LIMIT, STAR_MYTHS, TRADE_LIMIT, XP_CARD_PRICE, COIN_CARD_PRICE, BOOST_GAMES } from '../lib/shop';
 import type { BuyResult, Deal } from '../lib/shop';
-import { Group, IOS, IosButton, IosPage, NavBar, Row, Segmented, SPRING } from '../components/ios';
+import { Group, IOS, IosButton, IosPage, NavBar, Row, Segmented, Sheet, SPRING } from '../components/ios';
 import { Still } from '../components/Still';
 import { CardPack, CocoonHatch } from '../components/WishOpeners';
 import { PhotoBooth } from '../components/PhotoBooth';
@@ -1065,18 +1065,33 @@ function PassTaskRow({ task, open }: { task: PassTask; open: boolean }) {
 function PassTasks({ open }: { open: boolean }) {
   usePrefs();
   const [period, setPeriod] = useState<Period>('daily');
-  const list = TASKS.filter((x) => x.period === period);
+  const calm = useCalm() || useSaverLevel() >= 3;
+  const periodBar = useRef<HTMLDivElement>(null);
+  const holdP = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => runHold(holdP), [period]);
+  const prevP = useRef(period);
+  const pDir = Math.sign(PERIODS.indexOf(period) - PERIODS.indexOf(prevP.current)) || 1;
+  // the list moves only when you switch period here, not when the whole Tasks tab comes in (that has its own slide)
+  const switched = useRef(false);
+  if (prevP.current !== period) switched.current = true;
+  useEffect(() => { prevP.current = period; });
+  const listFx = !switched.current ? '' : calm ? 'pane-fade' : pDir > 0 ? 'pane-in-r' : 'pane-in-l';
+  // what you can claim on top, then what's still going, then what's claimed; it re-sorts as you claim, and the
+  // rows glide to their new places
+  const rankT = (x: PassTask) => { const s = taskState(x); const ready = (s.done && !s.claimed) || (x.id === 'd-checkin' && open && !s.claimed); return ready ? 0 : !s.claimed ? 1 : 2; };
+  const list = TASKS.filter((x) => x.period === period).map((x, i) => ({ x, i, r: rankT(x) })).sort((a, b) => a.r - b.r || a.i - b.i).map((o) => o.x);
   const ready = tasksReady(period) + (period === 'daily' && open && !checkedIn() ? 1 : 0);
   return (
     <div data-pass-tasks className="flex flex-col gap-2">
-      <div className="grid grid-cols-3 gap-1 rounded-[12px] p-1" style={{ background: 'rgba(255,255,255,0.05)' }}>
+      <div ref={periodBar} className="relative grid grid-cols-3 gap-1 rounded-[12px] p-1" style={{ background: 'rgba(255,255,255,0.05)' }}>
+        <span aria-hidden className="pointer-events-none absolute rounded-[9px]" style={{ top: 4, bottom: 4, left: 4, width: 'calc((100% - 16px) / 3)', transform: `translateX(calc(${PERIODS.indexOf(period)} * (100% + 4px)))`, transition: calm ? 'none' : 'transform 0.42s cubic-bezier(0.34, 1.25, 0.64, 1)', background: 'linear-gradient(180deg, rgba(159,216,255,0.22), rgba(159,216,255,0.08))', boxShadow: 'inset 0 0 0 1px rgba(159,216,255,0.4)' }} />
         {PERIODS.map((p) => {
           const on = p === period;
           const n = tasksReady(p) + (p === 'daily' && open && !checkedIn() ? 1 : 0);
           return (
-            <button key={p} type="button" data-pass-period={p} onClick={() => { sfx.select(); setPeriod(p); }} className="relative flex h-9 items-center justify-center gap-1.5 rounded-[9px] text-[13px] font-semibold" style={on ? { background: 'linear-gradient(180deg, rgba(159,216,255,0.22), rgba(159,216,255,0.08))', color: '#fff', boxShadow: 'inset 0 0 0 1px rgba(159,216,255,0.4)' } : { color: 'rgba(235,235,245,0.6)' }}>
-              {t(PERIOD_NAME[p])}
-              {n > 0 && <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold" style={{ background: GOLD, color: '#1c1408' }}>{n}</span>}
+            <button key={p} type="button" data-pass-period={p} onClick={() => { if (on) return; sfx.select(); holdP.current = holdInPlace(periodBar.current); setPeriod(p); }} className="relative flex h-9 items-center justify-center gap-1.5 rounded-[9px] text-[13px] font-semibold" style={{ color: on ? '#fff' : 'rgba(235,235,245,0.6)', transition: 'color 0.25s ease' }}>
+              <span className="relative">{t(PERIOD_NAME[p])}</span>
+              {n > 0 && <span className="relative flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold" style={{ background: GOLD, color: '#1c1408' }}>{n}</span>}
             </button>
           );
         })}
@@ -1086,28 +1101,10 @@ function PassTasks({ open }: { open: boolean }) {
         {tasksReady(period) > 1 && <motion.button type="button" data-pass-tasks-claim-all whileTap={{ scale: 0.95 }} onClick={() => { const n = claimTasks(period); if (n) { sfx.reveal(); toast(`+${num(n)} XP`, 'success'); } }} className="rounded-full px-3 py-1 text-[12px] font-bold" style={{ background: GOLD, color: '#1c1408' }}>{t('Claim all')} ({tasksReady(period)})</motion.button>}
         {ready === 0 && <span>{t('{n} XP up for grabs', { n: num(list.reduce((a, x) => a + (taskState(x).claimed ? 0 : x.xp), 0)) })}</span>}
       </div>
-      {list.map((x) => <PassTaskRow key={x.id} task={x} open={open} />)}
+      <div key={period} className={`flex flex-col gap-2 ${listFx}`}>
+        {list.map((x, i) => <motion.div key={x.id} layout="position" transition={calm ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 36 }}><div className={calm ? '' : 'pane-row'} style={calm ? undefined : { animationDelay: `${Math.min(i, 8) * 35}ms` }}><PassTaskRow task={x} open={open} /></div></motion.div>)}
+      </div>
       <ShopStrip text={t('Every finished game also gives {g} XP ({w} for a win). An XP card doubles it.', { g: XP_GAME, w: XP_GAME + XP_WIN })} />
-    </div>
-  );
-}
-
-/** How the pass works, in four steps; the steps open the tab they belong to. */
-function PassSteps({ onTasks, onRewards }: { onTasks: () => void; onRewards: () => void }) {
-  const steps = [
-    { n: 1, text: 'Do tasks', go: onTasks },
-    { n: 2, text: 'Earn pass XP', go: onTasks },
-    { n: 3, text: 'Level up', go: onRewards },
-    { n: 4, text: 'Claim rewards', go: onRewards }
-  ];
-  return (
-    <div data-pass-steps className="flex items-stretch gap-1">
-      {steps.map((x, k) => (
-        <button key={x.n} type="button" onClick={x.go} className="flex min-w-0 flex-1 items-center gap-1.5 rounded-[10px] px-2 py-1.5 text-left" style={{ background: 'rgba(255,255,255,0.04)' }}>
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold" style={{ background: k < 2 ? ICE : GOLD, color: '#0a1030' }}>{x.n}</span>
-          <span className="min-w-0 text-[11px] font-semibold leading-tight text-white/80 sm:text-[12px]">{t(x.text)}</span>
-        </button>
-      ))}
     </div>
   );
 }
@@ -1123,8 +1120,15 @@ function PremiumOffer({ onBuy }: { onBuy: (plus: boolean) => void }) {
       <div className="relative text-center">
         <div className="text-[11px] font-bold uppercase tracking-[0.3em]"><SovereignText>{t('Sovereign · above Celestial')}</SovereignText></div>
         <div className="mt-1 font-['Anton'] text-[26px] uppercase leading-none tracking-wide sm:text-[32px]"><SovereignText>{t('Unlock Premium')}</SovereignText></div>
-        <div className="mx-auto mt-4 flex max-w-[520px] items-end justify-around gap-2">
-          {show.map((id, k) => <span key={id} className="flex flex-col items-center gap-1"><Preview frame={itemById(id)} size={k === 0 ? 76 : 56} /><span className="text-[10px] font-semibold text-white/70">{nameOf(itemById(id)!)}</span></span>)}
+        {/* the two headline rewards side by side, each in a slot of the same size; anything that reaches past its
+            slot is cut at the edge */}
+        <div data-pass-offer-show className="mx-auto mt-4 grid max-w-[360px] grid-cols-2 gap-2">
+          {show.slice(0, 2).map((id) => (
+            <span key={id} className="flex min-w-0 flex-col items-center rounded-[14px] px-1.5 pb-2 pt-1.5" style={{ background: 'rgba(255,255,255,0.05)', boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.08)' }}>
+              <span className="relative flex w-full items-center justify-center overflow-hidden rounded-[10px]" style={{ height: 112 }}><Preview frame={itemById(id)} size={64} /></span>
+              <span className="mt-1 block w-full overflow-hidden text-center text-[11px] font-semibold text-white/75" style={{ height: 28, lineHeight: '14px' }}>{nameOf(itemById(id)!)}</span>
+            </span>
+          ))}
         </div>
         <div className="mx-auto mt-4 grid max-w-[520px] grid-cols-3 gap-2 text-center">
           {[[num(tot.ms), 'Moonstone back'], [String(tot.enh), 'Enhanced Fates'], [String(tot.items), 'Sovereign skins']].map(([v, l]) => (
@@ -1191,7 +1195,13 @@ function BattlePass() {
   const taskCount = tasksReady() + (open && !checkedIn() ? 1 : 0);
   const [tab, setTab] = useState<'rewards' | 'tasks'>(() => (waiting === 0 && (tasksReady() > 0 || !checkedIn()) ? 'tasks' : 'rewards'));
   const [party, setParty] = useState<null | boolean>(null);
+  const [allSkins, setAllSkins] = useState(false);
+  const calm = useCalm() || useSaverLevel() >= 3;
   const row = useRef<HTMLDivElement>(null);
+  // the Tasks / Rewards switch stays exactly where it was on screen when you switch
+  const tabBar = useRef<HTMLDivElement>(null);
+  const holdTab = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => runHold(holdTab), [tab]);
   useEffect(() => {
     if (tab !== 'rewards') return;
     const el = row.current?.querySelector<HTMLElement>(`[data-pass-level="${Math.max(1, level - 1)}"]`);
@@ -1213,11 +1223,12 @@ function BattlePass() {
   const skins = [...Object.entries(PASS_ITEMS.free).map(([n, id]) => ({ n: +n, id, prem: false })), ...Object.entries(PASS_ITEMS.premium).map(([n, id]) => ({ n: +n, id, prem: true }))].sort((a, b) => a.n - b.n);
   const btn = 'rounded-full px-4 py-2 text-[13px] font-bold sm:text-[14px]';
   const tabBtn = (id: 'rewards' | 'tasks', label: string, n: number) => (
-    <button type="button" data-pass-tab={id} onClick={() => { sfx.select(); setTab(id); }} className="relative flex h-11 flex-1 items-center justify-center gap-2 rounded-[12px] text-[15px] font-bold" style={tab === id ? { background: 'linear-gradient(180deg, rgba(232,194,122,0.25), rgba(232,194,122,0.08))', color: '#fff', boxShadow: 'inset 0 0 0 1px rgba(232,194,122,0.55)' } : { color: 'rgba(235,235,245,0.6)' }}>
-      {t(label)}
-      {n > 0 && <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold" style={{ background: GOLD, color: '#1c1408' }}>{n}</span>}
+    <button type="button" data-pass-tab={id} onClick={() => { if (tab === id) return; sfx.select(); holdTab.current = holdInPlace(tabBar.current); setTab(id); }} className="relative flex h-11 flex-1 items-center justify-center gap-2 rounded-[12px] text-[15px] font-bold" style={{ color: tab === id ? '#fff' : 'rgba(235,235,245,0.6)', transition: 'color 0.25s ease' }}>
+      <span className="relative">{t(label)}</span>
+      {n > 0 && <span className="relative flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold" style={{ background: GOLD, color: '#1c1408' }}>{n}</span>}
     </button>
   );
+  const tabDir = tab === 'rewards' ? 1 : -1;
   return (
     <div data-battle-pass className="mt-3 flex flex-col gap-3">
       {carry && (
@@ -1234,7 +1245,7 @@ function BattlePass() {
         {s.premium && <><GiltEdge radius={18} width={2} /><div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(55% 80% at 88% 20%, rgba(255,242,196,0.22), transparent 70%), radial-gradient(40% 60% at 10% 100%, rgba(159,216,255,0.14), transparent 70%)' }} /></>}
         {!arcade && Array.from({ length: 18 }, (_, k) => <span key={k} className="pointer-events-none absolute h-[2px] w-[2px] rounded-full bg-white" style={{ left: `${(k * 41) % 100}%`, top: `${(k * 29) % 100}%`, opacity: 0.15 + ((k * 7) % 10) / 30 }} />)}
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
-          <span className="mx-auto shrink-0 p-3 sm:mx-0"><Preview frame={itemById(SEASON.hero)} size={104} /></span>
+          <span className="mx-auto shrink-0 px-3 pb-6 pt-3 sm:mx-0 sm:pb-3"><Preview frame={itemById(SEASON.hero)} size={104} /></span>
           <div className="min-w-0 flex-1 text-center sm:text-left">
             <div className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: arcade ? '#5ef2ff' : ICE, fontFamily: arcade ? 'ui-monospace, Menlo, monospace' : undefined, letterSpacing: arcade ? '0.22em' : undefined }}>{t(SEASON.theme)} · {PASS_DAYS} {t('days')}</div>
             <div className="text-[22px] font-bold leading-tight tracking-tight text-white sm:text-[28px]" style={{ fontFamily: IOS.display }}>{PASS_NAME}</div>
@@ -1265,12 +1276,18 @@ function BattlePass() {
         </div>
       </div>
 
-      <PassSteps onTasks={() => setTab('tasks')} onRewards={() => setTab('rewards')} />
-      <div className="flex gap-1 rounded-[14px] p-1" style={{ background: 'rgba(255,255,255,0.05)' }}>
+      <div ref={tabBar} data-pass-switch className="relative flex gap-1 rounded-[14px] p-1" style={{ background: 'rgba(255,255,255,0.05)' }}>
+        {/* this switch's own light: one box that slides between its two buttons, nothing shared with the
+            Daily / Weekly / Monthly switch below */}
+        <span aria-hidden className="pointer-events-none absolute rounded-[12px]" style={{ top: 4, bottom: 4, left: 4, width: 'calc(50% - 6px)', transform: tab === 'rewards' ? 'translateX(calc(100% + 4px))' : 'translateX(0)', transition: calm ? 'none' : 'transform 0.42s cubic-bezier(0.34, 1.25, 0.64, 1)', background: 'linear-gradient(180deg, rgba(232,194,122,0.25), rgba(232,194,122,0.08))', boxShadow: 'inset 0 0 0 1px rgba(232,194,122,0.55)' }} />
         {tabBtn('tasks', 'Tasks', taskCount)}
         {tabBtn('rewards', 'Rewards', waiting)}
       </div>
 
+      {/* the tab's content is always at least a screen tall, so the page under the switch never gets too short to
+          stay where it is: the switch stays under your finger. The new tab slides in from its side by CSS, and
+          if that animation doesn't run the content is simply there */}
+      <div key={tab} className={`flex min-h-[calc(100dvh-4rem)] flex-col gap-3 ${calm ? 'pane-fade' : tabDir > 0 ? 'pane-in-r' : 'pane-in-l'}`} style={{ overflowAnchor: 'none' }}>
       {tab === 'tasks' ? <PassTasks open={open} /> : <>
         {!s.premium && open && <PremiumOffer onBuy={premium} />}
         {/* the levels */}
@@ -1301,26 +1318,32 @@ function BattlePass() {
           </div>
         </div>
 
-        {/* the skins it holds */}
-        <div>
-          <div className="mb-2 text-[13px] font-semibold text-white/70 sm:text-[14px]">{t('Event-only skins in this pass')}</div>
-          <div className="grid grid-cols-3 gap-2 min-[480px]:grid-cols-4 md:grid-cols-6">
-            {skins.map(({ n, id, prem }) => {
-              const f = itemById(id)!;
-              const mine = w.owned.includes(id);
-              const sov = f.rarity === 'sovereign';
-              return (
-                <div key={id} className={`relative flex flex-col items-center gap-1 overflow-hidden rounded-[14px] px-1.5 pb-2 pt-3 text-center ${sov ? '' : 'border'}`} style={{ borderColor: SHOP_LINE, background: sov ? undefined : `radial-gradient(70% 55% at 50% 38%, ${RARITY[f.rarity].color}26, transparent 75%), ${SHOP_CARD}` }}>
-                  {sov && <GiltEdge radius={14} />}
-                  <span className="relative"><Preview frame={f} size={58} /></span>
-                  <span className="relative line-clamp-1 text-[11px] font-semibold text-white sm:text-[12px]">{t(f.name)}</span>
-                  <span className="relative text-[10px] font-semibold uppercase tracking-wide">{mine ? <span style={{ color: ICE }}>{t('Yours')}</span> : prem ? <SovereignText>{`Lv ${n} · Sovereign`}</SovereignText> : <span style={{ color: ICE }}>{`Lv ${n} · ${t('Free')}`}</span>}</span>
-                </div>
-              );
-            })}
+        {/* the skins it holds: one button, and the list (still pictures) only once you open it */}
+        <motion.button type="button" data-pass-skins whileTap={{ scale: 0.97 }} onClick={() => { sfx.click(); setAllSkins(true); }} className="flex h-12 items-center justify-between rounded-[14px] px-4 text-[14px] font-semibold text-white" style={{ background: 'rgba(255,255,255,0.05)', boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.1)' }}>
+          <span>{t('Event-only skins in this pass')}</span>
+          <span className="flex items-center gap-1.5 text-white/60">{t('See all skins ({n})', { n: skins.length })} <span aria-hidden>›</span></span>
+        </motion.button>
+        <Sheet open={allSkins} onClose={() => setAllSkins(false)} title={t('Event-only skins in this pass')}>
+          <div onClick={(e) => e.stopPropagation()}>
+          <div className="scrollbar-thin grid max-h-[62vh] grid-cols-3 gap-2 overflow-y-auto pb-1 min-[480px]:grid-cols-4">
+              {skins.map(({ n, id, prem }) => {
+                const f = itemById(id)!;
+                const mine = w.owned.includes(id);
+                const sov = f.rarity === 'sovereign';
+                return (
+                  <div key={id} className={`relative flex flex-col items-center gap-1 overflow-hidden rounded-[14px] px-1.5 pb-2 pt-3 text-center ${sov ? '' : 'border'}`} style={{ borderColor: SHOP_LINE, background: sov ? undefined : `radial-gradient(70% 55% at 50% 38%, ${RARITY[f.rarity].color}26, transparent 75%), ${SHOP_CARD}` }}>
+                    {sov && <GiltEdge radius={14} />}
+                    <span className="relative"><Still><Preview frame={f} size={58} /></Still></span>
+                    <span className="relative line-clamp-1 text-[11px] font-semibold text-white sm:text-[12px]">{t(f.name)}</span>
+                    <span className="relative text-[10px] font-semibold uppercase tracking-wide">{mine ? <span style={{ color: ICE }}>{t('Yours')}</span> : prem ? <SovereignText>{`Lv ${n} · Sovereign`}</SovereignText> : <span style={{ color: ICE }}>{`Lv ${n} · ${t('Free')}`}</span>}</span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        </Sheet>
       </>}
+      </div>
     </div>
   );
 }
@@ -1996,6 +2019,51 @@ const CARD_SLIDE: Variants = {
 const CARD_FADE: Variants = { enter: { opacity: 0 }, center: { opacity: 1, transition: { duration: 0.2 } }, exit: { opacity: 0, transition: { duration: 0.15 } } };
 const CARD_ITEM: Variants = { enter: { opacity: 0, y: 14 }, center: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 320, damping: 30 } } };
 const CARD_HERO: Variants = { enter: { opacity: 0, x: 30, scale: 0.9 }, center: { opacity: 1, x: 0, scale: 1, transition: { type: 'spring', stiffness: 190, damping: 22, delay: 0.1 } } };
+
+/** The box that actually scrolls around an element: a scrolling parent, or else the page. */
+function scrollerOf(el: HTMLElement): HTMLElement | null {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY;
+    if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight + 1) return p;
+  }
+  return null;
+}
+/** Notes where an element sits on screen now, and gives back a function that scrolls so it sits there again. If the
+ *  page has become too short to scroll that far, it adds just enough room at the bottom first. */
+function holdInPlace(el: HTMLElement | null): (() => void) | null {
+  if (!el) return null;
+  document.querySelectorAll('[data-hold-pad]').forEach((x) => x.remove());
+  const before = el.getBoundingClientRect().top;
+  return () => {
+    const d = el.getBoundingClientRect().top - before;
+    if (Math.abs(d) < 0.5) return;
+    const box = scrollerOf(el);
+    const root = (box ?? document.scrollingElement ?? document.documentElement) as HTMLElement;
+    const view = box ? box.clientHeight : window.innerHeight;
+    const short = root.scrollTop + d + view - root.scrollHeight;
+    if (short > 0) {
+      const pad = document.createElement('div');
+      pad.setAttribute('data-hold-pad', '');
+      pad.style.height = `${Math.ceil(short)}px`;
+      (box ?? document.body).appendChild(pad);
+      // the room goes once you scroll up far enough not to need it, so it never pulls the page later
+      const target: HTMLElement | Window = box ?? window;
+      const done = () => { if (root.scrollTop + view <= root.scrollHeight - pad.offsetHeight - 1 || !el.isConnected) { pad.remove(); target.removeEventListener('scroll', done); } };
+      target.addEventListener('scroll', done, { passive: true });
+    }
+    if (box) box.scrollTop += d; else window.scrollBy(0, d);
+  };
+}
+/** Runs a pending hold now, on the next frame and once the slide-in is over, so the spot holds while it settles. */
+function runHold(ref: { current: (() => void) | null }) {
+  const fix = ref.current;
+  ref.current = null;
+  if (!fix) return;
+  fix();
+  requestAnimationFrame(fix);
+  setTimeout(fix, 120);
+  setTimeout(fix, 460);
+}
 
 /** Short names for the game strip on the Wish tab, so every game fits one line. */
 const GAME_SHORT: Partial<Record<WishGame, string>> = { profile: 'Frames', sk: 'Sketch', cases: 'Daily case' };

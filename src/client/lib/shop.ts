@@ -215,13 +215,15 @@ export function claimDailyMs(now = new Date()): BuyResult {
 }
 /** What Moonstone buys. It is the fast way: a Fate for 16, where Stardust takes 160. */
 export interface MoonItem { id: string; name: string; cost: number; prize: Prize; icon: 'enhanced' | 'standard' | 'shards' | 'coins' | 'cards'; count?: number }
+/** Priced so every offer is worth about 10 to 11 Stardust per Moonstone (a Fate is 160 Stardust, 60 shards make a
+ *  Fate); ten Fates at once are a little cheaper. The Weekly Moon Pack stays the best deal, once a week. */
 export const MOON_SHOP: MoonItem[] = [
   { id: 'm-enh1', name: 'Enhanced Night’s Fate', cost: 16, prize: { fates: { enhanced: 1 } }, icon: 'enhanced' },
-  { id: 'm-enh10', name: 'Enhanced Night’s Fate', cost: 160, prize: { fates: { enhanced: 10 } }, icon: 'enhanced', count: 10 },
+  { id: 'm-enh10', name: 'Enhanced Night’s Fate', cost: 150, prize: { fates: { enhanced: 10 } }, icon: 'enhanced', count: 10 },
   { id: 'm-std10', name: 'Standard Night’s Fate', cost: 140, prize: { fates: { standard: 10 } }, icon: 'standard', count: 10 },
-  { id: 'm-shards', name: '500 shards', cost: 50, prize: { shards: 500 }, icon: 'shards' },
-  { id: 'm-coins', name: '1500 Stardust', cost: 60, prize: { coins: 1500 }, icon: 'coins' },
-  { id: 'm-cards', name: 'XP card + Stardust card', cost: 25, prize: { xpCard: 1, coinCard: 1 }, icon: 'cards' }
+  { id: 'm-shards', name: '500 shards', cost: 120, prize: { shards: 500 }, icon: 'shards' },
+  { id: 'm-coins', name: '1500 Stardust', cost: 140, prize: { coins: 1500 }, icon: 'coins' },
+  { id: 'm-cards', name: 'XP card + Stardust card', cost: 30, prize: { xpCard: 1, coinCard: 1 }, icon: 'cards' }
 ];
 export function buyMoon(id: string): BuyResult {
   const it = MOON_SHOP.find((m) => m.id === id);
@@ -234,7 +236,7 @@ export function buyMoon(id: string): BuyResult {
 }
 /** The Weekly Moon Pack: bought once with Moonstone, then each of the next 7 days (the day it is bought included) has
  * an Enhanced Fate and 100 shards to claim by hand. A day not claimed is gone. It can be bought again once it ends.
- * Worth it: 7 Fates (112 Moonstone in the shop) and 700 shards (70) for 90. */
+ * Worth it: 7 Fates (112 Moonstone in the shop) and 700 shards (168) for 90. */
 export const WEEK_PACK_COST = 90;
 export const WEEK_PACK_DAYS = 7;
 export const WEEK_PACK_DAILY: Prize = { fates: { enhanced: 1 }, shards: 100 };

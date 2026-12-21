@@ -10,7 +10,7 @@ import { t } from './i18n';
 import type { GameInfo } from './progress';
 
 /** Event tiers, for skins from an event (its shop, calendar or gift), never from a wish, never back once it ends,
- *  and not counted in achievements: 'special' (just below Epic), 'eternal' (below Legendary), 'celestial' (below Mythical). */
+ *  and not counted in achievements: 'special' (just above Epic), 'eternal' (above Legendary), 'celestial' (above Mythical). */
 export type Rarity = 'common' | 'rare' | 'epic' | 'legendary' | 'mythical' | 'special' | 'eternal' | 'celestial' | 'sovereign';
 /** Sovereign sits above everything: the paid track of a battle pass, bought with Moonstone. */
 export const EVENT_TIERS: Rarity[] = ['special', 'eternal', 'celestial', 'sovereign'];
@@ -118,9 +118,9 @@ export const RARITY: Record<Rarity, { name: string; color: string; weight: numbe
   epic: { name: 'Epic', color: '#a45cff', weight: 10, refund: 40, upgrade: 90 },
   legendary: { name: 'Legendary', color: '#f2b134', weight: 2, refund: 100, upgrade: 180 },
   mythical: { name: 'Mythical', color: '#3fe6d0', weight: 0, refund: 250, upgrade: 360 },
-  special: { name: 'Special', color: '#ff5f8a', weight: 0, refund: 40, upgrade: 90 },
-  eternal: { name: 'Eternal', color: '#ffd98a', weight: 0, refund: 100, upgrade: 180 },
-  celestial: { name: 'Celestial', color: '#b8c8ff', weight: 0, refund: 250, upgrade: 360 },
+  special: { name: 'Special', color: '#ff5f8a', weight: 0, refund: 70, upgrade: 90 },
+  eternal: { name: 'Eternal', color: '#ffd98a', weight: 0, refund: 170, upgrade: 180 },
+  celestial: { name: 'Celestial', color: '#b8c8ff', weight: 0, refund: 320, upgrade: 360 },
   sovereign: { name: 'Sovereign', color: '#ffe08a', weight: 0, refund: 400, upgrade: 520 }
 };
 /** Mythical is drawn as a teal-to-violet gradient wherever it appears. */
@@ -136,7 +136,8 @@ export const SOVEREIGN_GRADIENT = 'linear-gradient(110deg, #fff6dc 0%, #e8c27a 1
 export const RARITY_GRADIENT: Partial<Record<Rarity, string>> = { mythical: MYTHIC_GRADIENT, special: SPECIAL_GRADIENT, eternal: ETERNAL_GRADIENT, celestial: CELESTIAL_GRADIENT, sovereign: SOVEREIGN_GRADIENT };
 /** Lowest to highest. Each event tier sits just below its wish tier: Special under Epic, Eternal under Legendary,
  *  Celestial under Mythical; Sovereign stays on top. */
-export const RARITY_ORDER: Rarity[] = ['common', 'rare', 'special', 'epic', 'eternal', 'legendary', 'celestial', 'mythical', 'sovereign'];
+/** Each event tier sits one step above its partner: Special over Epic, Eternal over Legendary, Celestial over Mythical. */
+export const RARITY_ORDER: Rarity[] = ['common', 'rare', 'epic', 'special', 'legendary', 'eternal', 'mythical', 'celestial', 'sovereign'];
 
 // ------------------------------------------------------------------ banners
 export type BannerId = 'standard' | 'limited' | 'observatory' | 'abyss' | 'swan' | 'carnival' | 'masquerade' | 'lantern' | 'moon' | 'lup' | 'xmas' | 'charm' | 'dusk' | 'ink' | 'lamp' | 'luna' | 'vigil' | 'oath' | 'dream' | 'sweet' | 'sticker' | 'aurora' | 'sunkiss' | 'aether' | 'ocean' | 'bloodmoon' | 'love' | 'express' | 'witching' | 'rainy' | 'charm2' | 'galaxy2' | 'ramadan' | 'sky' | 'dandelion' | 'lens';

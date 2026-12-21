@@ -40,8 +40,9 @@ export function IosPage({ children, wide, className = '', style }: { children: R
 export function NavBar({ back, backLabel, title, right, tint = IOS.blue, onBack }: { back?: string; backLabel?: string; title?: ReactNode; right?: ReactNode; tint?: string; onBack?: () => void }) {
   return (
     <div className="sticky top-0 z-30 -mx-4 mb-2 px-2 pt-[env(safe-area-inset-top)] sm:-mx-5 sm:px-3">
-      {/* the shade spans the whole window, so no lighter box shows on a wide screen */}
-      <span aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 w-screen -translate-x-1/2" style={{ background: 'linear-gradient(180deg, rgba(0,0,0,0.35), transparent)' }} />
+      {/* the bar spans the whole window, so no lighter box shows on a wide screen. It is dark and frosted like iOS,
+          so what scrolls under it never shows through the title and buttons */}
+      <span aria-hidden className="pointer-events-none absolute inset-y-0 left-1/2 w-screen -translate-x-1/2" style={{ background: 'rgba(8,8,11,0.84)', WebkitBackdropFilter: 'blur(18px) saturate(1.4)', backdropFilter: 'blur(18px) saturate(1.4)', boxShadow: '0 0.5px 0 rgba(255,255,255,0.08)' }} />
       <div className="relative grid h-11 grid-cols-[1fr_auto_1fr] items-center">
         <div className="flex">
           {(back || onBack) && (
