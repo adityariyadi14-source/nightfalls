@@ -1,5 +1,7 @@
 import { motion } from 'framer-motion';
+import { useContext } from 'react';
 import type { CSSProperties } from 'react';
+import { StillCtx } from './Still';
 import { SkinFx } from './Skins';
 import { ConsAura } from './ConsAura';
 import { consOf, consTheme, slotOf } from '../lib/cosmetics';
@@ -35,8 +37,11 @@ function TicketCount() {
   );
 }
 function DocFxLayer({ fx, accent, dense = 1 }: { fx?: DocFxKind; accent: string; dense?: number }) {
+  const still = useContext(StillCtx);
   if (!fx) return null;
   if (fx === 'sheen' || fx === 'snow' || fx === 'pulse' || fx === 'stars') return <SkinFx fx={fx} color={accent} />;
+  // in a grid of thumbnails these scripted loops would keep repainting every card: leave them to the big preview
+  if (still) return null;
   const box = 'ds-box pointer-events-none absolute inset-0 overflow-hidden';
   if (fx === 'radar') return (
     <span className={box}>
