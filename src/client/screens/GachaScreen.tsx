@@ -1573,9 +1573,9 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
   const owned = new Set(w.owned);
 
   return (
-    <div className="ios relative min-h-screen overflow-x-clip pb-12" style={{ fontFamily: IOS.font, color: IOS.label, background: tab === 'wish' ? 'radial-gradient(70% 45% at 50% 0%, rgba(160,110,255,0.22), transparent 70%), linear-gradient(180deg, #0d0a16, #000 70%)' : tab === 'closet' ? 'radial-gradient(70% 45% at 50% 0%, rgba(255,255,255,0.06), transparent 70%), linear-gradient(180deg, #0c0c0f, #000 70%)' : 'radial-gradient(70% 45% at 50% 0%, rgba(255,159,10,0.18), transparent 70%), linear-gradient(180deg, #120d06, #000 70%)' }}>
+    <div className={`ios relative min-h-screen overflow-x-clip pb-12 ${tab === 'closet' ? 'lg:flex lg:h-[100dvh] lg:flex-col lg:overflow-hidden lg:pb-0' : ''}`} style={{ fontFamily: IOS.font, color: IOS.label, background: tab === 'wish' ? 'radial-gradient(70% 45% at 50% 0%, rgba(160,110,255,0.22), transparent 70%), linear-gradient(180deg, #0d0a16, #000 70%)' : tab === 'closet' ? 'radial-gradient(70% 45% at 50% 0%, rgba(255,255,255,0.06), transparent 70%), linear-gradient(180deg, #0c0c0f, #000 70%)' : 'radial-gradient(70% 45% at 50% 0%, rgba(255,159,10,0.18), transparent 70%), linear-gradient(180deg, #120d06, #000 70%)' }}>
       {Array.from({ length: 30 }, (_, k) => <span key={k} className="pointer-events-none absolute h-[2px] w-[2px] rounded-full bg-white" style={{ left: `${(k * 37) % 100}%`, top: `${(k * 53) % 50}%`, opacity: 0.1 + ((k * 7) % 10) / 40 }} />)}
-      <div className={`relative mx-auto px-4 ${tab === 'closet' || tab === 'shop' ? 'max-w-3xl lg:max-w-6xl' : 'max-w-3xl'}`}>
+      <div className={`relative mx-auto px-4 ${tab === 'closet' || tab === 'shop' ? 'max-w-3xl lg:max-w-6xl' : 'max-w-3xl'} ${tab === 'closet' ? 'lg:flex lg:min-h-0 lg:w-full lg:flex-1 lg:flex-col' : ''}`}>
         <NavBar back="/" backLabel="Nightfalls" title={tab === 'wish' ? 'WISH' : tab === 'closet' ? t('Closet') : t('Shop')} tint="#c9a2ff" right={
           <div className="flex gap-1.5">
             {([['closet', '👔', t('Closet')], ['wish', '✨', 'WISH'], ['shop', '🛍️', t('Shop')]] as const).filter(([k]) => k !== tab).map(([k, icon, label]) => (
@@ -1605,10 +1605,12 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
           const missing = items.filter((f) => !owned.has(f.id));
           void ownedOnly;
           return (
-          <div className="pb-6 lg:grid lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start lg:gap-6">
-            {/* on a tablet or laptop what you wear stays in view on the left while the collection scrolls
-                (the page clips sideways only, so it can stick); on a phone it sits on top */}
-            <div className="lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
+          <div className="pb-6 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[320px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-6 lg:pb-0">
+            {/* on a tablet or laptop the screen is split in two that never move against each other: what you
+                wear on the left, and the collection on the right, which scrolls inside its own box. The page
+                itself doesn't scroll there, so the left side can't slide away and nothing passes under the
+                title. On a phone it is one page with what you wear on top */}
+            <div className="lg:min-h-0 lg:overflow-y-auto lg:pb-6" style={{ overscrollBehavior: 'contain' }}>
             {/* what you are wearing */}
             <motion.div key={`${slot}:${worn?.id ?? ''}`} initial={closetCalm ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={closetCalm ? { duration: 0.2 } : SOFT_SPRING} className="relative mt-3 flex flex-col items-center overflow-hidden rounded-[22px] px-5 pb-5 pt-6" style={{ background: worn ? `radial-gradient(80% 70% at 50% 0%, ${RARITY[worn.rarity].color}40, transparent 70%), ${IOS.cell}` : IOS.cell, boxShadow: '0 0 0 0.5px rgba(255,255,255,0.08) inset' }}>
               <div className="nf-hover"><Preview frame={worn} level={worn ? w.levels[worn.id] ?? 1 : 1} size={slot === 'frame' ? 96 : 112} /></div>
@@ -1619,7 +1621,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
               {worn && <IosButton className="mt-3" size="medium" kind="gray" tint={IOS.label} onClick={() => { equip(undefined, slot); sfx.click(); }}>{t('Take off')}</IosButton>}
             </motion.div>
             </div>
-            <div className="min-w-0">
+            <div data-closet-scroll className="min-w-0 lg:min-h-0 lg:overflow-y-auto lg:pb-10 lg:pr-1" style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', willChange: 'scroll-position' }}>
 
             {/* which slot */}
             {/* the same slim strip as on WISH: one game per column, every column the same width */}
@@ -1659,7 +1661,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
                 const cost = upgradeCost(f.id);
                 const col = RARITY[f.rarity].color;
                 return (
-                  <motion.div key={f.id} data-item={f.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: Math.min(k, 15) * 0.02 }} className="relative flex flex-col items-center rounded-[16px] px-2 pb-2.5 pt-2" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 170px', background: on ? `linear-gradient(180deg, ${col}26, ${IOS.cell})` : IOS.cell, boxShadow: on ? `0 0 0 2px ${col} inset, 0 10px 24px -14px ${col}` : `inset 0 3px 0 ${col}, 0 0 0 0.5px rgba(255,255,255,0.08) inset` }}>
+                  <motion.div key={f.id} data-item={f.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: Math.min(k, 15) * 0.02 }} className="relative flex flex-col items-center rounded-[16px] px-2 pb-2.5 pt-2" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 170px', contain: 'layout paint style', background: on ? `linear-gradient(180deg, ${col}26, ${IOS.cell})` : IOS.cell, boxShadow: on ? `0 0 0 2px ${col} inset, 0 10px 24px -14px ${col}` : `inset 0 3px 0 ${col}, 0 0 0 0.5px rgba(255,255,255,0.08) inset` }}>
                     <button type="button" disabled={!mine} onClick={() => { equip(f.id); sfx.select(); }} className="flex w-full flex-col items-center">
                       {/* the frame's art reaches well past the photo: give it room so the name stays clear */}
                       {mine ? <div className="flex items-center justify-center" style={{ height: slot === 'frame' ? 96 : 84 }}><Still><Preview frame={f} level={lv} size={slot === 'frame' ? 52 : 70} /></Still></div> : (
