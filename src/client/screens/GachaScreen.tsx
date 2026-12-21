@@ -815,8 +815,8 @@ function MallCard({ it, k }: { it: MallItem; k: number }) {
   const off = it.disabled || !!it.soldOut;
   const sale = it.badge?.startsWith('−');
   return (
-    <motion.button type="button" data-mall-item={it.key} data-buy={it.key} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(0.025 * k, 0.25), ...SPRING }} whileTap={off ? undefined : { scale: 0.96 }} disabled={off}
-      onClick={it.onBuy} className="group flex min-w-0 flex-col overflow-hidden rounded-[16px] border text-left transition-colors duration-200 hover:border-white/20" style={{ background: SHOP_CARD, borderColor: SHOP_LINE, opacity: off ? 0.55 : 1 }}>
+    <motion.button type="button" data-mall-item={it.key} data-buy={it.key} whileTap={off ? undefined : { scale: 0.96 }} disabled={off}
+      onClick={it.onBuy} className="pane-row group flex min-w-0 flex-col overflow-hidden rounded-[16px] border text-left transition-colors duration-200 hover:border-white/20" style={{ background: SHOP_CARD, borderColor: SHOP_LINE, opacity: off ? 0.55 : 1, animationDelay: `${Math.min(25 * k, 250)}ms` }}>
       {/* the art on its glow */}
       <span className="relative flex aspect-[1/0.78] w-full items-center justify-center overflow-hidden" style={{ background: `radial-gradient(58% 58% at 50% 46%, ${glow}38, ${glow}0d 60%, transparent 75%)` }}>
         {it.badge && <span className="absolute left-2 top-2 z-[1] max-w-[72%] truncate rounded-[6px] px-1.5 py-[2px] text-[10px] font-bold tracking-wide sm:text-[11px]" style={sale ? { background: '#ff453a', color: '#fff' } : { background: 'rgba(232,194,122,0.16)', color: GOLD, boxShadow: 'inset 0 0 0 1px rgba(232,194,122,0.35)' }}>{it.badge}</span>}
@@ -1482,8 +1482,8 @@ function ShopMall() {
       {/* the bar: name and purse */}
       <div className="flex flex-wrap items-center gap-2 border-b px-3 py-3 sm:px-5 sm:py-4" style={{ borderColor: SHOP_LINE, background: 'linear-gradient(180deg, rgba(232,194,122,0.07), transparent)' }}>
         <span className="mr-auto flex flex-col leading-tight">
-          <span className="text-[22px] font-bold tracking-tight text-white sm:text-[26px]" style={{ fontFamily: IOS.display }}>{t('Shop')}</span>
-          <span className="text-[11px] font-medium uppercase tracking-[0.14em] sm:text-[12px]" style={{ color: GOLD }}>{t('Night market')}</span>
+          {/* the bar at the top already says Shop */}
+          <span className="text-[13px] font-semibold uppercase tracking-[0.16em] sm:text-[14px]" style={{ color: GOLD }}>{t('Night market')}</span>
         </span>
         {([[<CoinIcon key="c" size={15} />, w.coins], [<ShardIcon key="s" size={13} />, w.shards]] as [ReactNode, number][]).map(([ic, n], i) => (
           <span key={i} className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold tabular-nums text-white sm:text-[15px]" style={{ background: IOS.fill2 }}>{ic}{num(n)}</span>
@@ -1523,15 +1523,14 @@ function ShopMall() {
           </div>
           {tab.strip}
           {/* the goods */}
-          <AnimatePresence mode="wait">
-            <motion.div key={`${cat}-${sub}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
+          {/* a plain box that fades in by CSS: if the animation never runs, the goods are simply there */}
+          <div key={`${cat}-${sub}`} className="pane-fade">
               {tab.body ?? (
                 <div className="mt-3 grid grid-cols-2 gap-2.5 min-[520px]:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5">
                   {tab.items!.map((it, k) => <MallCard key={it.key} it={it} k={k} />)}
                 </div>
               )}
-            </motion.div>
-          </AnimatePresence>
+          </div>
         </div>
       </div>
       <div className="flex flex-col gap-1 border-t px-4 py-3 text-[11px] text-white/40 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:text-[12px]" style={{ borderColor: SHOP_LINE }}>
@@ -1635,7 +1634,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
                 title. On a phone it is one page with what you wear on top */}
             <div className="lg:min-h-0 lg:overflow-y-auto lg:pb-6" style={{ overscrollBehavior: 'contain' }}>
             {/* what you are wearing */}
-            <motion.div key={`${slot}:${worn?.id ?? ''}`} initial={closetCalm ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={closetCalm ? { duration: 0.2 } : SOFT_SPRING} className="relative mt-3 flex flex-col items-center overflow-hidden rounded-[22px] px-5" style={{ height: 404, paddingTop: 16, background: worn ? `radial-gradient(80% 70% at 50% 0%, ${RARITY[worn.rarity].color}40, transparent 70%), ${IOS.cell}` : IOS.cell, boxShadow: '0 0 0 0.5px rgba(255,255,255,0.08) inset' }}>
+            <motion.div key={`${slot}:${worn?.id ?? ''}`} className={`${closetCalm ? 'pane-fade' : 'pane-pop'} relative mt-3 flex flex-col items-center overflow-hidden rounded-[22px] px-5`} style={{ height: 404, paddingTop: 16, background: worn ? `radial-gradient(80% 70% at 50% 0%, ${RARITY[worn.rarity].color}40, transparent 70%), ${IOS.cell}` : IOS.cell, boxShadow: '0 0 0 0.5px rgba(255,255,255,0.08) inset' }}>
               {/* one size for every tab and item: the art in a fixed box, one line of name, four lines of text, then a
                   row kept for colours and one for the button even when there are none, so nothing below it moves */}
               <div className="flex w-full shrink-0 items-center justify-center" style={{ height: 150 }}><div className="nf-hover"><Preview frame={worn} level={worn ? w.levels[worn.id] ?? 1 : 1} size={slot === 'frame' ? 96 : 112} /></div></div>
@@ -1686,7 +1685,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
                 const cost = upgradeCost(f.id);
                 const col = RARITY[f.rarity].color;
                 return (
-                  <motion.div key={f.id} data-item={f.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: Math.min(k, 15) * 0.02 }} className="relative flex flex-col items-center rounded-[16px] px-2 pb-2.5 pt-2" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 170px', contain: 'layout paint style', background: on ? `linear-gradient(180deg, ${col}26, ${IOS.cell})` : IOS.cell, boxShadow: on ? `0 0 0 2px ${col} inset, 0 10px 24px -14px ${col}` : `inset 0 3px 0 ${col}, 0 0 0 0.5px rgba(255,255,255,0.08) inset` }}>
+                  <motion.div key={f.id} data-item={f.id} className="pane-row relative flex flex-col items-center rounded-[16px] px-2 pb-2.5 pt-2" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 170px', contain: 'layout paint style', background: on ? `linear-gradient(180deg, ${col}26, ${IOS.cell})` : IOS.cell, boxShadow: on ? `0 0 0 2px ${col} inset, 0 10px 24px -14px ${col}` : `inset 0 3px 0 ${col}, 0 0 0 0.5px rgba(255,255,255,0.08) inset` }}>
                     <button type="button" disabled={!mine} onClick={() => { equip(f.id); sfx.select(); }} className="flex w-full flex-col items-center">
                       {/* the frame's art reaches well past the photo: give it room so the name stays clear */}
                       {mine ? <NearView className="flex w-full items-center justify-center" style={{ height: slot === 'frame' ? 96 : 84 }}><Still><Preview frame={f} level={lv} size={slot === 'frame' ? 52 : 70} /></Still></NearView> : (
@@ -2101,8 +2100,6 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
     stripRef.current?.querySelector(`[data-game-tab="${game}"]`)?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: how });
     tilesRef.current?.querySelector(`[data-banner-tab="${bannerId}"]`)?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: how });
   }, [game, bannerId, calm]);
-  const cardV = calm ? CARD_FADE : CARD_SLIDE;
-  const itemV = calm ? undefined : CARD_ITEM;
   return (
     <div className="mt-4">
       {/* first the game: one slim strip, every game the same width. All eight fit across a tablet or laptop;
@@ -2138,11 +2135,9 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
           const hero = bannerMythicals(b)[0] ?? itemById(b.featured[0]);
           return (
             <motion.div key={`${game}:${b.id}`} role="button" tabIndex={0} aria-pressed={on} data-banner-tab={b.id} whileTap={{ scale: 0.95 }}
-              initial={calm ? { opacity: 0 } : { opacity: 0, x: 22 * dir, scale: 0.94 }}
-              animate={{ opacity: on ? 1 : 0.7, x: 0, scale: 1, boxShadow: on ? `inset 0 0 0 1.5px ${lk.glow}` : 'inset 0 0 0 0.5px rgba(255,255,255,0.14)' }}
-              transition={calm ? { duration: 0.2 } : { ...SOFT_SPRING, delay: Math.min(i, 8) * 0.035, boxShadow: { duration: 0.3 }, opacity: { duration: 0.3, delay: Math.min(i, 8) * 0.035 } }}
+
               onClick={() => { sfx.select(); setBannerId(b.id); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sfx.select(); setBannerId(b.id); } }}
-              className="relative shrink-0 cursor-pointer overflow-hidden rounded-[14px]" style={{ width: 184, height: 78, flex: '0 0 184px', background: `linear-gradient(100deg, #111114 0%, #15151a 55%, ${lk.accent}40 100%)` }}>
+              className={`${calm ? 'pane-fade' : dir > 0 ? 'pane-in-r' : 'pane-in-l'} relative shrink-0 cursor-pointer overflow-hidden rounded-[14px]`} style={{ width: 184, height: 78, flex: '0 0 184px', background: `linear-gradient(100deg, #111114 0%, #15151a 55%, ${lk.accent}40 100%)`, opacity: on ? 1 : 0.7, boxShadow: on ? `inset 0 0 0 1.5px ${lk.glow}` : 'inset 0 0 0 0.5px rgba(255,255,255,0.14)', transition: 'opacity 0.3s, box-shadow 0.3s', animationDelay: `${Math.min(i, 8) * 35}ms` }}>
               <span aria-hidden className="pointer-events-none absolute" style={{ right: -8, top: '50%', width: 84, height: 84, marginTop: -42, background: `radial-gradient(circle, ${lk.glow}40, transparent 65%)` }} />
               {hero && <span aria-hidden className="pointer-events-none absolute flex items-center justify-center" style={{ right: 6, top: 12, width: 52, height: 52 }}><Still><Preview frame={hero} size={slotOf(hero) === 'frame' ? 30 : 40} /></Still></span>}
               {/* every line at a fixed spot with a fixed line height: the label, then the name on at most two
@@ -2155,40 +2150,38 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
       </div>
 
       {/* the banner itself: every banner exactly the same size, everything in the same place */}
-      {/* the old banner slides out the way you came while the new one glides in, then its title, text and
-          Mythicals settle in one after another. Both sit in the same spot, so they cross over */}
+      {/* the new banner glides in from the side you moved to, then its title, text and Mythicals settle in one
+          after another. All by CSS that only animates the start, so if it never runs the banner is simply there */}
       <div className="relative mt-2" style={{ height: wideCard ? 400 : 540 }}>
-      <AnimatePresence initial={false} custom={dir}>
-        <motion.div key={banner.id} data-banner-card custom={dir} variants={cardV} initial="enter" animate="center" exit="exit"
-          className="absolute inset-0 overflow-hidden rounded-[22px]" style={{ background: look.bg, willChange: 'transform, opacity', boxShadow: `0 0 0 0.5px rgba(255,255,255,0.18), 0 24px 50px -24px ${look.glow}88` }}>
+        <div key={banner.id} data-banner-card
+          className={`${calm ? 'pane-fade' : dir > 0 ? 'card-in-r' : 'card-in-l'} absolute inset-0 overflow-hidden rounded-[22px]`} style={{ background: look.bg, boxShadow: `0 0 0 0.5px rgba(255,255,255,0.18), 0 24px 50px -24px ${look.glow}88` }}>
           {Array.from({ length: 18 }, (_, k) => <span key={k} className="skin-star pointer-events-none" style={{ left: `${(k * 41) % 100}%`, top: `${(k * 67) % 100}%`, background: '#fff', color: '#fff', animationDuration: `${4 + (k % 4)}s`, animationDelay: `${-k * 0.4}s` }} />)}
           <div className="nf-spin pointer-events-none absolute" style={{ right: '-35%', top: wideCard ? '-30%' : '15%', width: wideCard ? '110%' : '130%', height: wideCard ? '150%' : '110%', background: `repeating-conic-gradient(from 0deg at 50% 50%, ${look.glow}26 0 5deg, transparent 5deg 15deg)`, WebkitMaskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)', maskImage: 'radial-gradient(circle at 50% 50%, black 10%, transparent 55%)' }} />
           {/* left (top on a phone): the kind of banner, its name, what is up and the time left */}
           <div className="absolute left-0 top-0 flex flex-col" style={wideCard ? { width: '46%', bottom: 0, padding: '0 20px 20px' } : { right: 0, height: 250, padding: '0 20px' }}>
-            <motion.div variants={itemV} className="mb-3 mt-5 flex w-fit items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-white" style={{ background: `${look.accent}cc`, boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.25)' }}>
+            <motion.div className="card-item mb-3 mt-5 flex w-fit items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-white" style={{ background: `${look.accent}cc`, boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.25)' }}>
               <FateIcon size={13} kind={fateFor(bannerId)} /> {banner.endsAt ? t('Limited banner') : t(SLOT_BANNER_LABEL[banner.slot])}
             </motion.div>
-            <motion.h2 variants={itemV} className="font-extrabold tracking-[-0.03em] text-white" style={{ fontFamily: IOS.display, textShadow: `0 4px 30px ${look.accent}`, fontSize: wideCard ? 40 : 30, lineHeight: 1.08, maxHeight: '2.2em', overflow: 'hidden', flexShrink: 0 }}>{t(banner.name)}</motion.h2>
-            <motion.div variants={itemV} className="mt-3 border-l-2 pl-3" style={{ borderColor: look.glow, flexShrink: 0 }}>
+            <motion.h2 className="card-item font-extrabold tracking-[-0.03em] text-white" style={{ fontFamily: IOS.display, textShadow: `0 4px 30px ${look.accent}`, fontSize: wideCard ? 40 : 30, lineHeight: 1.08, maxHeight: '2.2em', overflow: 'hidden', flexShrink: 0 }}>{t(banner.name)}</motion.h2>
+            <motion.div className="card-item mt-3 border-l-2 pl-3" style={{ borderColor: look.glow, flexShrink: 0 }}>
               <div className="text-[13px] font-bold" style={{ color: look.glow }}>{banner.endsAt ? t('Rate up!') : t('Always open')}</div>
               <p className="mt-1 text-[12.5px] leading-snug text-white/80" style={{ maxHeight: wideCard ? '5.6em' : '2.8em', overflow: 'hidden' }}>{banner.blurb ? t(banner.blurb) : banner.endsAt ? t('Two limited Mythical frames. Every Mythical is a 50/50: lose it and the next one is guaranteed to be featured.') : banner.slot === 'card' ? t('Skins for the back of your Mafia role card. Paid with Shards of Moon.') : banner.slot === 'polaroid' ? t('Skins for your photo on the Undercover board. Paid with Shards of Lup.') : banner.slot === 'frame' ? t('Two Mythical frames and four Legendary ones, always available.') : t(SLOT_BLURB[banner.slot])}</p>
             </motion.div>
-            <motion.div variants={itemV} className="mt-auto pt-2 text-[12px] text-white/85">
+            <motion.div className="card-item mt-auto pt-2 text-[12px] text-white/85">
               {banner.endsAt && open ? <><div className="text-[11px] uppercase tracking-[0.16em] text-white/60">{t('Time remaining')}</div><EndsIn end={banner.endsAt} /></> : <span className="text-white/55">{t('No end date')}</span>}
             </motion.div>
           </div>
           {/* right (bottom on a phone): the Mythicals */}
-          <motion.div variants={calm ? undefined : CARD_HERO} className="absolute flex items-center justify-center" style={wideCard ? { right: 0, top: 0, bottom: 56, width: '54%' } : { left: 0, right: 0, top: 250, bottom: 56 }}>
+          <motion.div className="card-hero absolute flex items-center justify-center" style={wideCard ? { right: 0, top: 0, bottom: 56, width: '54%' } : { left: 0, right: 0, top: 250, bottom: 56 }}>
             <BannerHeroes banner={banner} heroes={heroes} />
           </motion.div>
           {rest.length > 0 && (
-            <motion.div variants={itemV} className="absolute bottom-3 right-3 flex items-end gap-2 rounded-[14px] bg-black/30 px-2.5 py-1.5 backdrop-blur-md">
+            <motion.div className="card-item absolute bottom-3 right-3 flex items-end gap-2 rounded-[14px] bg-black/30 px-2.5 py-1.5 backdrop-blur-md">
               {rest.slice(0, 4).map((f) => <span key={f.id} title={t(f.name)} className="flex h-10 w-10 items-center justify-center"><Still><Preview frame={f} size={slotOf(f) === 'frame' ? 22 : 30} /></Still></span>)}
               {rest.length > 4 && <button type="button" onClick={() => { sfx.click(); setInfo(true); }} className="flex h-10 items-center px-1 text-[12px] font-semibold text-white/85">+{rest.length - 4}</button>}
             </motion.div>
           )}
-        </motion.div>
-      </AnimatePresence>
+        </div>
       </div>
 
       {/* the bar under it: what you have and the details on the left, the wishes on the right */}
