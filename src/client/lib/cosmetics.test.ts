@@ -584,8 +584,8 @@ describe('never more than 4 limited banners at once in 2027, even while Lantern 
 });
 
 describe('rarity order', () => {
-  it('puts each event tier just below its wish tier, with Sovereign on top', () => {
-    expect(RARITY_ORDER).toEqual(['common', 'rare', 'special', 'epic', 'eternal', 'legendary', 'celestial', 'mythical', 'sovereign']);
+  it('puts each event tier just above its wish tier, with Sovereign on top', () => {
+    expect(RARITY_ORDER).toEqual(['common', 'rare', 'epic', 'special', 'legendary', 'eternal', 'mythical', 'celestial', 'sovereign']);
   });
 });
 
