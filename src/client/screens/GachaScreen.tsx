@@ -1113,8 +1113,15 @@ function PremiumOffer({ onBuy }: { onBuy: (plus: boolean) => void }) {
       <div className="relative text-center">
         <div className="text-[11px] font-bold uppercase tracking-[0.3em]"><SovereignText>{t('Sovereign · above Celestial')}</SovereignText></div>
         <div className="mt-1 font-['Anton'] text-[26px] uppercase leading-none tracking-wide sm:text-[32px]"><SovereignText>{t('Unlock Premium')}</SovereignText></div>
-        <div className="mx-auto mt-4 flex max-w-[520px] items-end justify-around gap-2">
-          {show.map((id, k) => <span key={id} className="flex flex-col items-center gap-1"><Preview frame={itemById(id)} size={k === 0 ? 76 : 56} /><span className="text-[10px] font-semibold text-white/70">{nameOf(itemById(id)!)}</span></span>)}
+        {/* each reward in a slot of its own, all the same size: two by two on a phone, one row on a wider screen.
+            The art is scaled into its slot and anything that reaches past it is cut at the slot's edge */}
+        <div data-pass-offer-show className="mx-auto mt-4 grid max-w-[520px] grid-cols-2 gap-2 sm:grid-cols-4">
+          {show.map((id) => (
+            <span key={id} className="flex min-w-0 flex-col items-center rounded-[14px] px-1.5 pb-2 pt-1.5" style={{ background: 'rgba(255,255,255,0.05)', boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.08)' }}>
+              <span className="relative flex w-full items-center justify-center overflow-hidden rounded-[10px]" style={{ height: 104 }}><Preview frame={itemById(id)} size={58} /></span>
+              <span className="mt-1 block w-full overflow-hidden text-center text-[11px] font-semibold text-white/75" style={{ height: 28, lineHeight: '14px' }}>{nameOf(itemById(id)!)}</span>
+            </span>
+          ))}
         </div>
         <div className="mx-auto mt-4 grid max-w-[520px] grid-cols-3 gap-2 text-center">
           {[[num(tot.ms), 'Moonstone back'], [String(tot.enh), 'Enhanced Fates'], [String(tot.items), 'Sovereign skins']].map(([v, l]) => (
