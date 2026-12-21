@@ -1958,12 +1958,12 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
   return (
     <div className="mt-4">
       {/* first the game... */}
-      <div className="scrollbar-thin -mx-4 flex gap-2 overflow-x-auto px-4 pb-2">
+      <div className="scrollbar-thin -mx-4 flex gap-2 overflow-x-auto px-4 pb-2 pt-2">
         {WISH_GAMES.map((g) => {
           const on = g.id === game;
           const lim = g.banners.some((b) => { const x = BANNERS.find((y) => y.id === b)!; return !!x.endsAt && bannerOpen(x); });
           return (
-            <motion.button key={g.id} type="button" whileTap={{ scale: 0.94 }} onClick={() => { sfx.select(); setGame(g.id); }} className="relative flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[15px] font-semibold" style={on ? { background: '#fff', color: '#000' } : { background: 'rgba(118,118,128,0.2)', color: '#fff' }}>
+            <motion.button key={g.id} type="button" whileTap={{ scale: 0.94 }} onClick={() => { sfx.select(); setGame(g.id); }} className="relative flex h-10 min-w-[9.5rem] flex-1 basis-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[15px] font-semibold" style={on ? { background: '#fff', color: '#000' } : { background: 'rgba(118,118,128,0.2)', color: '#fff' }}>
               <span className="text-[16px]">{g.icon}</span>{t(g.name)}
               {lim && <span className="absolute -right-1 -top-1 h-2.5 w-2.5 animate-pulse rounded-full bg-[#ff5a7a]" />}
             </motion.button>
@@ -1971,18 +1971,20 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
         })}
       </div>
       {/* ...then its banners, as small tiles of one size */}
-      <div className="scrollbar-thin -mx-4 mt-1 flex gap-2 overflow-x-auto px-4 pb-1 pt-1">
+      <div className="scrollbar-thin -mx-4 mt-1 flex gap-2.5 overflow-x-auto px-4 pb-2 pt-1.5">
         {wishBanners(game).map((id) => BANNERS.find((b) => b.id === id)!).map((b) => {
           const on = b.id === bannerId;
           const f = itemById(b.featured[0]);
           const lk = BANNER_LOOK[b.id];
           return (
-            <motion.button key={b.id} type="button" data-banner-tab={b.id} whileTap={{ scale: 0.95 }} onClick={() => { sfx.select(); setBannerId(b.id); }}
-              className="relative h-[60px] w-[112px] shrink-0 overflow-hidden rounded-[12px] text-left transition" style={{ background: lk.bg, opacity: on ? 1 : 0.6, boxShadow: on ? `0 0 0 2px ${lk.glow}, 0 8px 18px -8px ${lk.glow}` : '0 0 0 0.5px rgba(255,255,255,0.18)' }}>
+            <div key={b.id} className="relative shrink-0" style={{ width: 128, height: 64, flex: '0 0 128px' }}>
+            <motion.button type="button" data-banner-tab={b.id} whileTap={{ scale: 0.95 }} onClick={() => { sfx.select(); setBannerId(b.id); }}
+              className="absolute inset-0 block overflow-hidden rounded-[12px] text-left" style={{ background: lk.bg, opacity: on ? 1 : 0.6, boxShadow: on ? `0 0 0 2px ${lk.glow}, 0 8px 18px -8px ${lk.glow}` : '0 0 0 0.5px rgba(255,255,255,0.18)' }}>
               {f && <span className="absolute right-0.5 top-0.5 flex h-11 w-11 items-center justify-center"><Still><Preview frame={f} size={slotOf(f) === 'frame' ? 20 : 28} /></Still></span>}
               {!!b.endsAt && <span className="absolute left-1.5 top-1.5 h-1.5 w-1.5 rounded-full" style={{ background: lk.glow }} />}
-              <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/75 to-transparent px-1.5 pb-1 pt-4 text-[10.5px] font-semibold leading-tight text-white">{t(b.name)}</span>
+              <span className="absolute inset-x-0 bottom-0 block truncate bg-gradient-to-t from-black/75 to-transparent px-1.5 pb-1 pt-4 text-[11px] font-semibold leading-tight text-white">{t(b.name)}</span>
             </motion.button>
+            </div>
           );
         })}
       </div>
@@ -2000,10 +2002,10 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
           <div className="relative grid h-full grid-rows-[auto_minmax(0,1fr)] sm:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] sm:grid-rows-1">
             {/* left: the name, what is up, the time left */}
             <div className="flex min-h-0 flex-col px-5 pb-3 pt-11 sm:pb-5">
-              <h2 className="line-clamp-2 text-[clamp(1.75rem,6.5vw,2.6rem)] font-extrabold leading-[1.02] tracking-[-0.03em] text-white" style={{ fontFamily: IOS.display, textShadow: `0 4px 30px ${look.accent}` }}>{t(banner.name)}</h2>
-              <div className="mt-3 border-l-2 pl-3" style={{ borderColor: look.glow }}>
+              <h2 className="shrink-0 overflow-hidden text-[clamp(1.75rem,6.5vw,2.6rem)] font-extrabold leading-[1.08] tracking-[-0.03em] text-white" style={{ fontFamily: IOS.display, textShadow: `0 4px 30px ${look.accent}`, maxHeight: '2.2em' }}>{t(banner.name)}</h2>
+              <div className="mt-3 shrink-0 border-l-2 pl-3" style={{ borderColor: look.glow }}>
                 <div className="text-[13px] font-bold" style={{ color: look.glow }}>{banner.endsAt ? t('Rate up!') : t('Always open')}</div>
-                <p className="mt-1 line-clamp-2 max-w-[22rem] text-[12px] leading-snug text-white/80 sm:line-clamp-4">{banner.blurb ? t(banner.blurb) : banner.endsAt ? t('Two limited Mythical frames. Every Mythical is a 50/50: lose it and the next one is guaranteed to be featured.') : banner.slot === 'card' ? t('Skins for the back of your Mafia role card. Paid with Shards of Moon.') : banner.slot === 'polaroid' ? t('Skins for your photo on the Undercover board. Paid with Shards of Lup.') : banner.slot === 'frame' ? t('Two Mythical frames and four Legendary ones, always available.') : t(SLOT_BLURB[banner.slot])}</p>
+                <p className="mt-1 max-w-[22rem] overflow-hidden text-[12.5px] leading-snug text-white/80" style={{ maxHeight: '5.6em' }}>{banner.blurb ? t(banner.blurb) : banner.endsAt ? t('Two limited Mythical frames. Every Mythical is a 50/50: lose it and the next one is guaranteed to be featured.') : banner.slot === 'card' ? t('Skins for the back of your Mafia role card. Paid with Shards of Moon.') : banner.slot === 'polaroid' ? t('Skins for your photo on the Undercover board. Paid with Shards of Lup.') : banner.slot === 'frame' ? t('Two Mythical frames and four Legendary ones, always available.') : t(SLOT_BLURB[banner.slot])}</p>
               </div>
               <div className="mt-2 hidden text-[12px] text-white/85 sm:mt-auto sm:block">
                 {banner.endsAt && open ? <><div className="text-[11px] uppercase tracking-[0.16em] text-white/60">{t('Time remaining')}</div><EndsIn end={banner.endsAt} /></> : <span className="text-white/55">{t('No end date')}</span>}
@@ -2038,14 +2040,14 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
             <button type="button" data-history onClick={() => { sfx.click(); setHistory(true); }} className="h-9 rounded-full px-4 text-[13px] font-semibold text-white" style={{ background: 'rgba(118,118,128,0.28)' }}>{t('History')}</button>
           </div>
         </div>
-        <div className="ml-auto flex gap-2">
+        <div className="ml-auto flex gap-3">
           {([1, 10] as const).map((n) => (
-            <motion.button key={n} type="button" disabled={!open} whileTap={{ scale: 0.96 }} onClick={() => onPull(n)} className="relative w-[9.5rem] overflow-hidden rounded-full px-3 py-2 text-white disabled:opacity-40 sm:w-[11rem]"
+            <motion.button key={n} type="button" disabled={!open} whileTap={{ scale: 0.96 }} onClick={() => onPull(n)} className="relative flex h-[64px] w-[10.5rem] flex-col items-center justify-center overflow-hidden rounded-[20px] px-4 text-white disabled:opacity-40 sm:h-[70px] sm:w-[14rem]"
               style={n === 10 ? { background: `linear-gradient(160deg, ${look.accent}, #3a1490)`, boxShadow: `0 12px 30px -12px ${look.accent}` } : { background: 'rgba(118,118,128,0.3)', boxShadow: '0 0 0 0.5px rgba(255,255,255,0.18) inset' }}>
               {n === 10 && <span className="nf-shine pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-white/25" />}
               {n === 10 && !firstTenUsed && bannerId === 'standard' && <span className="absolute -right-0.5 -top-0.5 rotate-6 rounded-full bg-[#d01f1f] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">−50%</span>}
-              <div className="relative text-[16px] font-bold leading-tight tracking-[-0.01em]">{t(n === 1 ? 'Wish ×1' : 'Wish ×10')}</div>
-              <div className="relative flex items-center justify-center gap-1 text-[12px] opacity-90"><FateIcon size={14} kind={fateFor(bannerId)} /> ×{n}</div>
+              <div className="relative text-[18px] font-bold leading-tight tracking-[-0.01em]">{t(n === 1 ? 'Wish ×1' : 'Wish ×10')}</div>
+              <div className="relative mt-0.5 flex items-center justify-center gap-1 text-[13px] opacity-90"><FateIcon size={15} kind={fateFor(bannerId)} /> ×{n}</div>
             </motion.button>
           ))}
         </div>
