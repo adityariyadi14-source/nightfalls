@@ -11,7 +11,7 @@ describe('Deep Cover together', () => {
     expect(validateDc(2)).toBeNull();
     expect(validateDc(6)).toBeNull();
     expect(validateDc(7)).toBeTruthy();
-    expect(sanitizeDcSettings(defaultDcSettings(), { rounds: 99 as 5, seconds: 60 })).toEqual({ rounds: 7, seconds: 60 });
+    expect(sanitizeDcSettings(defaultDcSettings(), { rounds: 99 as 5, seconds: 60 })).toEqual({ rounds: 7, seconds: 60, mode: 'classic' });
   });
 
   it('hides answers until everyone is done, then flies everyone together', () => {
@@ -88,5 +88,35 @@ describe('Deep Cover together', () => {
     dcChecking(k, 'a');
     expect(dcTick(k, 30_000 + DC_CHECK_GRACE_MS)).toBe(true);
     expect(k.phase).toBe('fly');
+  });
+});
+
+describe('Deep Cover special modes', () => {
+  const nonMole = (g: ReturnType<typeof createDcGame>) => first(g).answers.filter((a) => !a.mole);
+  it('No Twins: the same answer flies nobody', () => {
+    const g = createDcGame([P('a', true), P('b'), P('c')], { rounds: 5, seconds: 45, mode: 'twins' }, 0);
+    const [x, y] = nonMole(g);
+    dcGuess(g, 'a', x.name, 10); dcGuess(g, 'b', x.name, 10); dcGuess(g, 'c', y.name, 10);
+    expect(g.phase).toBe('fly');
+    const row = g.entries[0];
+    expect(row.a.twin && row.b.twin).toBe(true);
+    expect(g.totals.a).toBe(0);
+    expect(g.totals.c).toBeGreaterThan(0);
+  });
+  it('Locked Letter: answers must start with the letter, and a hit flies higher', () => {
+    const g = createDcGame([P('a', true), P('b')], { rounds: 5, seconds: 45, mode: 'letter' }, 0, () => 0.3);
+    const L = buildDcView(g, 'a').letter!;
+    expect(L).toMatch(/^[a-z]$/);
+    const ok = nonMole(g).find((a) => a.name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '')[0] === L)!;
+    const bad = nonMole(g).find((a) => a.name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '')[0] !== L);
+    if (bad) expect(dcGuess(g, 'a', bad.name, 5)).toMatch(/must start with/);
+    dcGuess(g, 'a', ok.name, 6);
+    expect(g.entries[0].a.depth).toBeGreaterThan(0);
+  });
+  it('One Shot: one try a case', () => {
+    const g = createDcGame([P('a', true), P('b')], { rounds: 5, seconds: 45, mode: 'one' }, 0);
+    dcGuess(g, 'a', 'zzqqxx not a thing', 5);
+    expect(g.entries[0].a.done).toBe(true);
+    expect(g.entries[0].a.depth).toBe(0);
   });
 });

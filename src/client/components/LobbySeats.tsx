@@ -1,3 +1,7 @@
+import { Button, Modal } from './ui';
+import { SettingsForm } from './SettingsForm';
+import { defaultSettings } from '../../engine';
+import type { GameSettings } from '../../engine';
 import { CodeCard } from './LobbyCode';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
@@ -58,8 +62,8 @@ export function MafiaSeats({ players, me, hostId, empty, onOpen, extra }: SeatPr
   const calm = useCalm();
   const [ref, width] = useWidth<HTMLDivElement>();
   // as many cards across as fit, between 3 and 6, each at least 84px wide
-  const across = Math.max(3, Math.min(6, Math.floor((width + 14) / 112) || 3));
-  const w = Math.min(132, Math.floor((width - (across - 1) * 14) / across));
+  const across = Math.max(2, Math.min(5, Math.floor((width + 18) / 168) || 2));
+  const w = Math.min(196, Math.floor((width - (across - 1) * 18) / across));
   const h = Math.round(w * 1.43);
   return (
     <div ref={ref} data-lobby="mafia" className="flex flex-wrap justify-center gap-x-[14px] gap-y-5 pt-2">
@@ -115,8 +119,8 @@ function Polaroid({ p, me, size, hostId, onOpen, i }: { p?: P; me: string | null
 
 export function UcSeats({ players, me, hostId, empty, onOpen, extra }: SeatProps) {
   const [ref, width] = useWidth<HTMLDivElement>();
-  const size = width < 420 ? 72 : 84;
-  const cell = size + 34;
+  const size = width < 420 ? 96 : width < 900 ? 116 : 132;
+  const cell = size + 44;
   const across = Math.max(2, Math.floor(width / cell) || 2);
   const slots: (P | undefined)[] = [...players, ...Array.from({ length: empty }, () => undefined)];
   const rows: (P | undefined)[][] = [];
@@ -158,6 +162,9 @@ const DEMO_NAMES = ['dittdut', 'raka', 'nadia', 'bimo', 'sasa', 'kevin', 'tari',
 export function LobbyDemo() {
   const [which, setWhich] = useState<string | null>(null);
   const [n, setN] = useState(5);
+  const [sets, setSets] = useState(false);
+  const [chat, setChat] = useState(false);
+  const [gs, setGs] = useState<GameSettings>(() => defaultSettings(6));
   useEffect(() => {
     const read = () => setWhich(location.hash === '#lobby-demo-mafia' ? 'mafia' : location.hash === '#lobby-demo-uc' ? 'uc' : null);
     read(); window.addEventListener('hashchange', read); return () => window.removeEventListener('hashchange', read);
@@ -178,6 +185,10 @@ export function LobbyDemo() {
         <section className="glass p-4"><header className="mb-3 border-b border-line/50 pb-2"><h3 className="label">{t('Players')}</h3></header>
         <Seats players={players} me="d0" hostId="d0" empty={Math.max(0, (uc ? 3 : 4) - n)} onOpen={() => undefined} extra={(p) => p.id !== 'd0' ? <div className="mt-1.5 text-[11px] text-danger">{t('remove')}</div> : null} />
         </section>
+        {!uc && <div className="mt-4 flex gap-2"><Button size="lg" disabled>{t('Start game')}</Button><Button size="lg" variant="ghost" onClick={() => setSets(true)}>{t('Game settings')}</Button></div>}
+        <button type="button" onClick={() => setChat(true)} className="fixed bottom-5 right-4 z-40 flex h-14 items-center gap-2 rounded-full px-5 text-[15px] font-bold" style={uc ? { background: '#efe9df', color: '#1c1816' } : { background: 'linear-gradient(180deg, #2a0e14, #12070a)', color: '#f6e7c1', boxShadow: '0 0 0 1.5px #d4af37' }}><span aria-hidden className="text-[20px]">💬</span>{t('Chat')}</button>
+        <Modal open={chat} onClose={() => setChat(false)} title={t('Lobby chat')}><div className="flex h-[40vh] items-center justify-center text-[13px] text-muted">{t('Say something to the town.')}</div></Modal>
+        <Modal wide open={sets} onClose={() => setSets(false)} title={t('Game settings')}><div className="scrollbar-thin max-h-[72vh] overflow-y-auto pr-1"><SettingsForm settings={gs} playerCount={6} mode="online" onChange={(p) => setGs((x) => ({ ...x, ...p }))} /></div><Button className="mt-3 w-full" onClick={() => setSets(false)}>{t('Done')}</Button></Modal>
       </div>
     </div>
   );

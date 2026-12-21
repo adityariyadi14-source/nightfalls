@@ -16,7 +16,8 @@ import { getPrefs, setPrefs, usePrefs } from '../lib/prefs';
 import { giveFates, itemById, wallet } from '../lib/cosmetics';
 import { useCalm } from '../lib/motion';
 import { send, useOnline } from '../online/socket';
-import { DC_EMOTES, DC_MAX_PLAYERS, DC_MIN_PLAYERS, DC_ROUNDS, DC_SECONDS } from '../../deepcover/multi';
+import { DC_EMOTES, DC_MAX_PLAYERS, DC_MIN_PLAYERS, DC_MODES, DC_ROUNDS, DC_SECONDS, dcTries, type DcMode } from '../../deepcover/multi';
+import { norm } from '../../deepcover/engine';
 import type { DcPlayerView, DcView } from '../../deepcover/multi';
 import { ALL_CASES, match, MISS_MOON, MOLE_MOON, TIER_SQUARE, TRIES } from '../../deepcover/engine';
 import { checkIssue, checkRemote, remoteEnabled } from './remote';
@@ -163,6 +164,11 @@ function DcLobby() {
         <Group header={t('Settings')} footer={isHost ? t('Answers stay hidden until everyone is done. Then all the Lunas fly together.') : t('Only the host can change these.')}>
           <div className="space-y-3 px-4 py-3">
             <div>
+              <div className="mb-2 text-[15px]" style={{ color: IOS.label2 }}>{t('Mode')}</div>
+              {isHost ? <Segmented id="dc-mode" value={s.mode ?? 'classic'} onChange={(v) => send({ t: 'updateDcSettings', settings: { mode: v } })} options={DC_MODES.map((m) => ({ value: m, label: t(DC_MODE_NAME[m]) }))} /> : <div className="text-[17px]">{t(DC_MODE_NAME[s.mode ?? 'classic'])}</div>}
+              <p className="mt-1.5 text-[13px] leading-snug" style={{ color: IOS.label2 }}>{t(DC_MODE_BLURB[s.mode ?? 'classic'])}</p>
+            </div>
+            <div>
               <div className="mb-2 text-[15px]" style={{ color: IOS.label2 }}>{t('Cases')}</div>
               {isHost ? <Segmented id="dc-rounds" value={s.rounds} onChange={(v) => send({ t: 'updateDcSettings', settings: { rounds: v } })} options={DC_ROUNDS.map((n) => ({ value: n, label: String(n) }))} /> : <div className="text-[17px]">{s.rounds}</div>}
             </div>
@@ -213,6 +219,7 @@ function SkyLuna({ p, cam, x, base, lift, flying, reveal, me, size, round, offse
           <motion.div key={`r${round}`} className="absolute bottom-[calc(100%+6px)] flex flex-col items-center whitespace-nowrap" initial={{ opacity: 0, y: 8, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={{ ...SPRING, delay: 0.2 }}>
             <span data-pick className={`${narrow ? 'max-w-[7rem] text-[11px]' : 'max-w-[9.5rem] text-[13px]'} truncate rounded-full px-2.5 py-[3px] font-semibold`} style={{ background: 'rgba(6,8,22,0.72)', color, boxShadow: `0 0 0 0.5px ${color}66 inset` }}>{e.pick ?? '—'}{narrow && e.depth > 0 && <span className="ml-1 tabular-nums opacity-80">+{fmt(e.depth)}</span>}</span>
             {!narrow && e.depth > 0 && <span className="mt-0.5 text-[12px] font-semibold tabular-nums" style={{ color }}>+{fmt(e.depth)} m</span>}
+            {e.twin && <span className="mt-0.5 rounded-full px-2 py-[1px] text-[11px] font-bold" style={{ background: 'rgba(255,69,58,0.85)', color: '#fff' }}>👯 {t('Twins: no flight')}</span>}
           </motion.div>
         )}
       </AnimatePresence>
@@ -303,6 +310,8 @@ function DcSky({ view, me, isHost, offset, code }: { view: DcView; me: string; i
     const text = guess.trim();
     if (!answering || !text || mine?.entry.done || checking || !view.case) return;
     const c = ALL_CASES().find((x) => x.id === view.case!.id);
+    // Locked Letter: a wrong first letter costs no try, it just shakes
+    if (view.mode === 'letter' && view.letter && norm(text)[0] !== view.letter) { setShake((x) => x + 1); toast(t('The answer must start with {l}.', { l: view.letter.toUpperCase() }), 'warn'); return; }
     // in the files: the host scores it straight away
     if (!c || match(c, text) || !remoteEnabled()) { send({ t: 'dc', action: { a: 'guess', text } }); return; }
     // not in the files: ask the AI checker (the host holds the round open a little while it answers)
@@ -350,6 +359,17 @@ function DcSky({ view, me, isHost, offset, code }: { view: DcView; me: string; i
           <motion.div key={view.round} data-q initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.4 }} className="text-[clamp(1.35rem,5.6vw,1.9rem)] font-semibold leading-tight tracking-[-0.02em]" style={{ fontFamily: IOS.display, textShadow: '0 2px 18px rgba(0,0,0,0.5)' }}>{view.case?.q}</motion.div>
         </AnimatePresence>
         {answering && <DcClock until={view.until} seconds={view.settings.seconds} offset={offset} />}
+        {view.mode && view.mode !== 'classic' && (
+          <div className="mt-2 flex justify-center">
+            {view.mode === 'letter' && view.letter ? (
+              <motion.span key={`L${view.round}`} initial={{ scale: 0.4, rotate: -12, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={SPRING} className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[14px] font-semibold" style={{ background: 'rgba(6,8,22,0.6)', boxShadow: `0 0 0 1px ${TINT}88 inset` }}>
+                {t('Starts with')} <span className="flex h-8 w-8 items-center justify-center rounded-full text-[19px] font-bold" style={{ background: TINT, color: INK }}>{view.letter.toUpperCase()}</span> <span style={{ color: IOS.label2 }}>×1,25</span>
+              </motion.span>
+            ) : (
+              <span className="rounded-full px-3 py-1 text-[13px] font-semibold" style={{ background: 'rgba(6,8,22,0.6)', color: IOS.label2 }}>{view.mode === 'twins' ? `👯 ${t('No Twins')}` : `🎯 ${t('One Shot')} · ×1,5`}</span>
+            )}
+          </div>
+        )}
         <div className="mt-4 min-h-[104px]">
           {answering && mine && !mine.entry.done && (
             <motion.form onSubmit={submit} animate={{ x: shake ? (shake % 2 ? [0, -10, 9, -6, 3, 0] : [0, 10, -9, 6, -3, 0]) : 0 }} transition={{ duration: 0.4 }} className="mx-auto flex max-w-[22rem] gap-2">
@@ -358,7 +378,7 @@ function DcSky({ view, me, isHost, offset, code }: { view: DcView; me: string; i
             </motion.form>
           )}
           {answering && mine && !mine.entry.done && checking && <FileCheck answer={guess.trim()} tint={TINT} />}
-          {answering && mine && !mine.entry.done && !checking && <div className="mt-2 text-[13px]" style={{ color: mine.entry.tries ? '#ff9f9f' : IOS.label2 }}>{mine.entry.tries ? t('Not in the files · {n} left', { n: TRIES - mine.entry.tries }) : t('Your answer stays secret until everyone is done.')}</div>}
+          {answering && mine && !mine.entry.done && !checking && <div className="mt-2 text-[13px]" style={{ color: mine.entry.tries ? '#ff9f9f' : IOS.label2 }}>{mine.entry.tries ? t('Not in the files · {n} left', { n: dcTries(view.settings) - mine.entry.tries }) : t('Your answer stays secret until everyone is done.')}</div>}
           {answering && mine?.entry.done && (
             <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={SPRING} className="mx-auto inline-flex flex-col items-center rounded-[14px] px-5 py-3" style={{ background: 'rgba(6,8,22,0.55)', backdropFilter: 'blur(20px)' }}>
               <span className="text-[17px] font-semibold" style={{ color: tierColor(mine.entry.tier) }}>{mine.entry.pick ?? t('Luna lost the light.')}</span>
@@ -469,3 +489,11 @@ function DcResults({ view, me, isHost, code }: { view: DcView; me: string; isHos
     </div>
   );
 }
+
+export const DC_MODE_NAME: Record<DcMode, string> = { classic: 'Classic', twins: 'No Twins', letter: 'Locked Letter', one: 'One Shot' };
+const DC_MODE_BLURB: Record<DcMode, string> = {
+  classic: 'Six tries a case. Rarer answers fly higher.',
+  twins: 'If someone else gives the same answer, neither Luna flies that case.',
+  letter: 'Every case comes with a first letter. Answers must start with it, and a hit flies a quarter higher.',
+  one: 'One try a case, no second chances. A hit flies half again higher.'
+};
