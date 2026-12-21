@@ -3,7 +3,7 @@ import { MiniClue } from '../profiler/ClueSkins';
 import { StardustIcon } from '../components/Stardust';
 import { hasProfileTheme } from '../components/ProfileThemes';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { Target, TargetAndTransition, Transition, Variants } from 'framer-motion';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Avatar, FrameRing } from '../components/Avatar';
@@ -1664,7 +1664,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
                   <motion.div key={f.id} data-item={f.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: Math.min(k, 15) * 0.02 }} className="relative flex flex-col items-center rounded-[16px] px-2 pb-2.5 pt-2" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 170px', contain: 'layout paint style', background: on ? `linear-gradient(180deg, ${col}26, ${IOS.cell})` : IOS.cell, boxShadow: on ? `0 0 0 2px ${col} inset, 0 10px 24px -14px ${col}` : `inset 0 3px 0 ${col}, 0 0 0 0.5px rgba(255,255,255,0.08) inset` }}>
                     <button type="button" disabled={!mine} onClick={() => { equip(f.id); sfx.select(); }} className="flex w-full flex-col items-center">
                       {/* the frame's art reaches well past the photo: give it room so the name stays clear */}
-                      {mine ? <div className="flex items-center justify-center" style={{ height: slot === 'frame' ? 96 : 84 }}><Still><Preview frame={f} level={lv} size={slot === 'frame' ? 52 : 70} /></Still></div> : (
+                      {mine ? <NearView className="flex w-full items-center justify-center" style={{ height: slot === 'frame' ? 96 : 84 }}><Still><Preview frame={f} level={lv} size={slot === 'frame' ? 52 : 70} /></Still></NearView> : (
                         // not yours yet: a still silhouette (an animated frame under a grey filter repaints every frame)
                         <div className="flex items-center justify-center" style={{ width: slot === 'frame' ? 54 : 70, height: slot === 'frame' ? 54 : 70 }}>
                           <div className={slot === 'frame' ? 'h-full w-full rounded-[10px]' : 'h-[80%] w-[64%] rounded-[6px]'} style={{ background: 'rgba(118,118,128,0.14)', boxShadow: `0 0 0 2px ${col}40 inset` }} />
@@ -1959,6 +1959,25 @@ function WishHistory({ onClose, classic }: { onClose: () => void; classic?: bool
       </motion.div>
     </motion.div>
   );
+}
+
+/** Draws its children only while it is on screen or close to it, and an empty box of the same size otherwise.
+ *  A frame thumbnail is a few hundred SVG nodes with glows: a closet tab can hold over a hundred of them, and
+ *  keeping them all on the page made scrolling stutter on a tablet. It watches the box that scrolls (the closet
+ *  column on a tablet or laptop, the page on a phone). */
+function NearView({ children, className = '', style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') { setNear(true); return; }
+    const box = el.closest('[data-closet-scroll]') as HTMLElement | null;
+    const root = box && box.scrollHeight > box.clientHeight + 1 && getComputedStyle(box).overflowY !== 'visible' ? box : null;
+    const io = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { root, rootMargin: '360px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return <div ref={ref} className={className} style={style}>{near ? children : null}</div>;
 }
 
 /** Which WISH game each closet slot belongs to, so both screens use one icon and one short name. */
