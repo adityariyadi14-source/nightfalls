@@ -4818,5 +4818,6 @@ export const ID: Record<string, string> = {
   "No eraser in this mode.": "Mode ini tanpa penghapus.",
   "No undo with limited ink.": "Tinta Terbatas tidak bisa undo.",
   "No clearing in this mode.": "Mode ini tidak bisa hapus semua.",
-  "Out of ink.": "Tintanya habis."
+  "Out of ink.": "Tintanya habis.",
+  "Chat": "Chat"
 };

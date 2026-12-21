@@ -146,6 +146,10 @@ function Lobby() {
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [inviting, setInviting] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [seen, setSeen] = useState(0);
+  const unread = chatOpen ? 0 : Math.max(0, room.chat.length - seen);
+  useEffect(() => { if (chatOpen) setSeen(room.chat.length); }, [chatOpen, room.chat.length]);
   useFriends();
   useEffect(() => setMusicMood('menu'), []);
   const connected = room.players.filter((p) => p.connected).length;
@@ -189,7 +193,7 @@ function Lobby() {
         </div>
       )}
       <CodeCard kind={uc ? 'uc' : cc ? 'cc' : sk ? 'sk' : 'mafia'} code={room.code} onCopyCode={() => copy(room.code, t('Room code'))} onCopyLink={() => copy(inviteLink, t('Invite link'))} onInvite={() => setInviting(true)} />
-      <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
+      <div>
         <div className="space-y-4">
           <Panel
             title={t(`Players · ${room.players.length}/${room.maxPlayers}`)}
@@ -209,7 +213,7 @@ function Lobby() {
                   )} />
               );
             })() : (
-            <PlayerGrid>
+            <PlayerGrid cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
               {room.players.map((p) => (
                 <motion.div key={p.id} layout className="relative" initial={{ opacity: 0, y: -40, scale: 0.8 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 22 }}>
                 <PlayerCard
@@ -260,13 +264,21 @@ function Lobby() {
             <SummaryChips />
           </Panel>
         </div>
-        <Panel title={t("Lobby chat")} className="flex h-[26rem] flex-col lg:h-auto lg:min-h-[26rem]">
-          <Chat messages={room.chat} channel="public" meId={me} onSend={(x) => send({ t: 'chat', text: x, channel: 'public' })} />
-        </Panel>
       </div>
 
-      <Modal open={showSettings} onClose={() => setShowSettings(false)} title={isHost ? t('Game settings') : t('Game settings (host only)')}>
-        <div className="scrollbar-thin max-h-[70vh] overflow-y-auto pr-1">
+      {/* the lobby chat waits behind a button, so the seats get the room */}
+      <motion.button type="button" id="lobby-chat" aria-label={t('Lobby chat')} whileTap={{ scale: 0.92 }} onClick={() => { sfx.click(); setChatOpen(true); }}
+        className="fixed bottom-[max(18px,env(safe-area-inset-bottom))] right-4 z-40 flex h-14 items-center gap-2 rounded-full px-5 text-[15px] font-bold shadow-[0_10px_24px_-8px_rgba(0,0,0,0.8)]"
+        style={uc ? { background: '#efe9df', color: '#1c1816' } : room.gameType === 'mafia' ? { background: 'linear-gradient(180deg, #2a0e14, #12070a)', color: '#f6e7c1', boxShadow: '0 0 0 1.5px #d4af37, 0 10px 24px -8px rgba(0,0,0,0.8)' } : { background: 'rgb(var(--c-accent))', color: 'rgb(var(--c-bg))' }}>
+        <span aria-hidden className="text-[20px]">💬</span>{t('Chat')}
+        {unread > 0 && <span className="absolute -right-1 -top-1 flex h-6 min-w-6 items-center justify-center rounded-full bg-[#ff3b30] px-1.5 text-[12px] font-bold text-white">{unread > 9 ? '9+' : unread}</span>}
+      </motion.button>
+      <Modal open={chatOpen} onClose={() => setChatOpen(false)} title={t('Lobby chat')}>
+        <div className="flex h-[60vh] flex-col"><Chat messages={room.chat} channel="public" meId={me} onSend={(x) => send({ t: 'chat', text: x, channel: 'public' })} /></div>
+        <Button className="mt-3 w-full" variant="ghost" onClick={() => setChatOpen(false)}>{t('Close')}</Button>
+      </Modal>
+      <Modal wide open={showSettings} onClose={() => setShowSettings(false)} title={isHost ? t('Game settings') : t('Game settings (host only)')}>
+        <div className="scrollbar-thin max-h-[72vh] overflow-y-auto pr-1">
           {sk ? (
             <SkSettingsForm settings={room.skSettings} readOnly={!isHost} onChange={(p) => send({ t: 'updateSkSettings', settings: p })} />
           ) : cc ? (
