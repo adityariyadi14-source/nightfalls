@@ -1071,18 +1071,22 @@ function PassTasks({ open }: { open: boolean }) {
   useLayoutEffect(() => runHold(holdP), [period]);
   const prevP = useRef(period);
   const pDir = Math.sign(PERIODS.indexOf(period) - PERIODS.indexOf(prevP.current)) || 1;
+  // the list moves only when you switch period here, not when the whole Tasks tab comes in (that has its own slide)
+  const switched = useRef(false);
+  if (prevP.current !== period) switched.current = true;
   useEffect(() => { prevP.current = period; });
+  const listFx = !switched.current ? '' : calm ? 'pane-fade' : pDir > 0 ? 'pane-in-r' : 'pane-in-l';
   const list = TASKS.filter((x) => x.period === period);
   const ready = tasksReady(period) + (period === 'daily' && open && !checkedIn() ? 1 : 0);
   return (
     <div data-pass-tasks className="flex flex-col gap-2">
-      <div ref={periodBar} className="grid grid-cols-3 gap-1 rounded-[12px] p-1" style={{ background: 'rgba(255,255,255,0.05)' }}>
+      <div ref={periodBar} className="relative grid grid-cols-3 gap-1 rounded-[12px] p-1" style={{ background: 'rgba(255,255,255,0.05)' }}>
+        <span aria-hidden className="pointer-events-none absolute rounded-[9px]" style={{ top: 4, bottom: 4, left: 4, width: 'calc((100% - 16px) / 3)', transform: `translateX(calc(${PERIODS.indexOf(period)} * (100% + 4px)))`, transition: calm ? 'none' : 'transform 0.42s cubic-bezier(0.34, 1.25, 0.64, 1)', background: 'linear-gradient(180deg, rgba(159,216,255,0.22), rgba(159,216,255,0.08))', boxShadow: 'inset 0 0 0 1px rgba(159,216,255,0.4)' }} />
         {PERIODS.map((p) => {
           const on = p === period;
           const n = tasksReady(p) + (p === 'daily' && open && !checkedIn() ? 1 : 0);
           return (
             <button key={p} type="button" data-pass-period={p} onClick={() => { if (on) return; sfx.select(); holdP.current = holdInPlace(periodBar.current); setPeriod(p); }} className="relative flex h-9 items-center justify-center gap-1.5 rounded-[9px] text-[13px] font-semibold" style={{ color: on ? '#fff' : 'rgba(235,235,245,0.6)', transition: 'color 0.25s ease' }}>
-              {on && <motion.span layoutId={calm ? undefined : 'pass-period-pill'} transition={TAB_SPRING} className="absolute inset-0 rounded-[9px]" style={{ background: 'linear-gradient(180deg, rgba(159,216,255,0.22), rgba(159,216,255,0.08))', boxShadow: 'inset 0 0 0 1px rgba(159,216,255,0.4)' }} />}
               <span className="relative">{t(PERIOD_NAME[p])}</span>
               {n > 0 && <span className="relative flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold" style={{ background: GOLD, color: '#1c1408' }}>{n}</span>}
             </button>
@@ -1094,7 +1098,7 @@ function PassTasks({ open }: { open: boolean }) {
         {tasksReady(period) > 1 && <motion.button type="button" data-pass-tasks-claim-all whileTap={{ scale: 0.95 }} onClick={() => { const n = claimTasks(period); if (n) { sfx.reveal(); toast(`+${num(n)} XP`, 'success'); } }} className="rounded-full px-3 py-1 text-[12px] font-bold" style={{ background: GOLD, color: '#1c1408' }}>{t('Claim all')} ({tasksReady(period)})</motion.button>}
         {ready === 0 && <span>{t('{n} XP up for grabs', { n: num(list.reduce((a, x) => a + (taskState(x).claimed ? 0 : x.xp), 0)) })}</span>}
       </div>
-      <div key={period} className={`flex flex-col gap-2 ${calm ? 'pane-fade' : pDir > 0 ? 'pane-in-r' : 'pane-in-l'}`}>
+      <div key={period} className={`flex flex-col gap-2 ${listFx}`}>
         {list.map((x, i) => <div key={x.id} className={calm ? '' : 'pane-row'} style={calm ? undefined : { animationDelay: `${Math.min(i, 8) * 35}ms` }}><PassTaskRow task={x} open={open} /></div>)}
       </div>
       <ShopStrip text={t('Every finished game also gives {g} XP ({w} for a win). An XP card doubles it.', { g: XP_GAME, w: XP_GAME + XP_WIN })} />
@@ -1216,7 +1220,6 @@ function BattlePass() {
   const btn = 'rounded-full px-4 py-2 text-[13px] font-bold sm:text-[14px]';
   const tabBtn = (id: 'rewards' | 'tasks', label: string, n: number) => (
     <button type="button" data-pass-tab={id} onClick={() => { if (tab === id) return; sfx.select(); holdTab.current = holdInPlace(tabBar.current); setTab(id); }} className="relative flex h-11 flex-1 items-center justify-center gap-2 rounded-[12px] text-[15px] font-bold" style={{ color: tab === id ? '#fff' : 'rgba(235,235,245,0.6)', transition: 'color 0.25s ease' }}>
-      {tab === id && <motion.span layoutId={calm ? undefined : 'pass-tab-pill'} transition={TAB_SPRING} className="absolute inset-0 rounded-[12px]" style={{ background: 'linear-gradient(180deg, rgba(232,194,122,0.25), rgba(232,194,122,0.08))', boxShadow: 'inset 0 0 0 1px rgba(232,194,122,0.55)' }} />}
       <span className="relative">{t(label)}</span>
       {n > 0 && <span className="relative flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold" style={{ background: GOLD, color: '#1c1408' }}>{n}</span>}
     </button>
@@ -1269,7 +1272,10 @@ function BattlePass() {
         </div>
       </div>
 
-      <div ref={tabBar} data-pass-switch className="flex gap-1 rounded-[14px] p-1" style={{ background: 'rgba(255,255,255,0.05)' }}>
+      <div ref={tabBar} data-pass-switch className="relative flex gap-1 rounded-[14px] p-1" style={{ background: 'rgba(255,255,255,0.05)' }}>
+        {/* this switch's own light: one box that slides between its two buttons, nothing shared with the
+            Daily / Weekly / Monthly switch below */}
+        <span aria-hidden className="pointer-events-none absolute rounded-[12px]" style={{ top: 4, bottom: 4, left: 4, width: 'calc(50% - 6px)', transform: tab === 'rewards' ? 'translateX(calc(100% + 4px))' : 'translateX(0)', transition: calm ? 'none' : 'transform 0.42s cubic-bezier(0.34, 1.25, 0.64, 1)', background: 'linear-gradient(180deg, rgba(232,194,122,0.25), rgba(232,194,122,0.08))', boxShadow: 'inset 0 0 0 1px rgba(232,194,122,0.55)' }} />
         {tabBtn('tasks', 'Tasks', taskCount)}
         {tabBtn('rewards', 'Rewards', waiting)}
       </div>
