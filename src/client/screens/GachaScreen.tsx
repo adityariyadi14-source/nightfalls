@@ -1091,11 +1091,9 @@ function PassTasks({ open }: { open: boolean }) {
         {tasksReady(period) > 1 && <motion.button type="button" data-pass-tasks-claim-all whileTap={{ scale: 0.95 }} onClick={() => { const n = claimTasks(period); if (n) { sfx.reveal(); toast(`+${num(n)} XP`, 'success'); } }} className="rounded-full px-3 py-1 text-[12px] font-bold" style={{ background: GOLD, color: '#1c1408' }}>{t('Claim all')} ({tasksReady(period)})</motion.button>}
         {ready === 0 && <span>{t('{n} XP up for grabs', { n: num(list.reduce((a, x) => a + (taskState(x).claimed ? 0 : x.xp), 0)) })}</span>}
       </div>
-      <AnimatePresence mode="wait" initial={false} custom={pDir}>
-        <motion.div key={period} custom={pDir} variants={calm ? CARD_FADE : PANE_SLIDE} initial="enter" animate="center" exit="exit" className="flex flex-col gap-2">
-          {list.map((x) => <motion.div key={x.id} variants={calm ? undefined : CARD_ITEM}><PassTaskRow task={x} open={open} /></motion.div>)}
-        </motion.div>
-      </AnimatePresence>
+      <div key={period} className={`flex flex-col gap-2 ${calm ? 'pane-fade' : pDir > 0 ? 'pane-in-r' : 'pane-in-l'}`}>
+        {list.map((x, i) => <div key={x.id} className={calm ? '' : 'pane-row'} style={calm ? undefined : { animationDelay: `${Math.min(i, 8) * 35}ms` }}><PassTaskRow task={x} open={open} /></div>)}
+      </div>
       <ShopStrip text={t('Every finished game also gives {g} XP ({w} for a win). An XP card doubles it.', { g: XP_GAME, w: XP_GAME + XP_WIN })} />
     </div>
   );
@@ -1262,11 +1260,10 @@ function BattlePass() {
         {tabBtn('rewards', 'Rewards', waiting)}
       </div>
 
-      {/* the tab's content never makes the page shorter than the tallest tab seen, so switching can't pull the
-          screen up or down under your finger; the new tab slides in from the side it sits on */}
-      <KeepHeight>
-      <AnimatePresence mode="wait" initial={false} custom={tabDir}>
-      <motion.div key={tab} custom={tabDir} variants={calm ? CARD_FADE : PANE_SLIDE} initial="enter" animate="center" exit="exit" className="flex flex-col gap-3">
+      {/* the tab's content is always at least a screen tall, so the page under the switch never gets too short to
+          stay where it is: the switch stays under your finger. The new tab slides in from its side by CSS, and
+          if that animation doesn't run the content is simply there */}
+      <div key={tab} className={`flex min-h-[calc(100dvh-4rem)] flex-col gap-3 ${calm ? 'pane-fade' : tabDir > 0 ? 'pane-in-r' : 'pane-in-l'}`} style={{ overflowAnchor: 'none' }}>
       {tab === 'tasks' ? <PassTasks open={open} /> : <>
         {!s.premium && open && <PremiumOffer onBuy={premium} />}
         {/* the levels */}
@@ -1317,9 +1314,7 @@ function BattlePass() {
           </div>
         </div>
       </>}
-      </motion.div>
-      </AnimatePresence>
-      </KeepHeight>
+      </div>
     </div>
   );
 }
@@ -1995,28 +1990,6 @@ const CARD_SLIDE: Variants = {
 const CARD_FADE: Variants = { enter: { opacity: 0 }, center: { opacity: 1, transition: { duration: 0.2 } }, exit: { opacity: 0, transition: { duration: 0.15 } } };
 const CARD_ITEM: Variants = { enter: { opacity: 0, y: 14 }, center: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 320, damping: 30 } } };
 const CARD_HERO: Variants = { enter: { opacity: 0, x: 30, scale: 0.9 }, center: { opacity: 1, x: 0, scale: 1, transition: { type: 'spring', stiffness: 190, damping: 22, delay: 0.1 } } };
-
-/** A pane that slides in from its side: Tasks and Rewards, Daily to Monthly. Children settle one after another. */
-const PANE_SLIDE: Variants = {
-  enter: (d: number) => ({ opacity: 0, x: 28 * d }),
-  center: { opacity: 1, x: 0, transition: { x: { type: 'spring', stiffness: 380, damping: 34 }, opacity: { duration: 0.2 }, staggerChildren: 0.035 } },
-  exit: (d: number) => ({ opacity: 0, x: -20 * d, transition: { duration: 0.14, ease: [0.4, 0, 1, 1] } }),
-};
-
-/** Never lets its content make it shorter than the tallest it has been, so swapping what is inside it can't move
- *  the page under your finger. */
-function KeepHeight({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [min, setMin] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => { const h = el.scrollHeight; setMin((m) => (h > m ? h : m)); });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return <div ref={ref} style={{ minHeight: min || undefined, overflowAnchor: 'none' }}>{children}</div>;
-}
 
 /** Short names for the game strip on the Wish tab, so every game fits one line. */
 const GAME_SHORT: Partial<Record<WishGame, string>> = { profile: 'Frames', sk: 'Sketch', cases: 'Daily case' };
