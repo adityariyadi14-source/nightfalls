@@ -579,7 +579,7 @@ describe('never more than 5 limited banners at once in 2027, even while Lantern 
     }
     // while both festivals run, the 2-week and 21-day tracks keep one banner each, back to back
     const mid = Date.UTC(2027, 1, 15, 5);
-    expect(lim.filter((b) => bannerOpen(b, mid)).map((b) => b.id).sort()).toEqual(['lantern', 'love', 'ramadan', 'witching'].sort());
+    expect(lim.filter((b) => bannerOpen(b, mid)).map((b) => b.id).sort()).toEqual(['lantern', 'love', 'ramadan', 'valentine', 'witching'].sort());
   });
 });
 

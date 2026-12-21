@@ -682,6 +682,18 @@ html.calm .dc-glitch-a, html.calm .dc-glitch-b, html.calm .dc-slice, html.calm .
 @keyframes pf-splash { 0%, 34% { transform: scale(0.2); opacity: 0; } 36% { opacity: 0.9; } 60%, 100% { transform: scale(1.4); opacity: 0; } }
 .pf-wetmark { opacity: 0; animation: pf-wetmark 2.6s ease-out infinite; }
 @keyframes pf-wetmark { 0%, 34% { opacity: 0; } 40% { opacity: 1; } 100% { opacity: 0.25; } }
+/* Cupid's Post Office (Profiler): a letter sliding on the desk, petals falling, the postmark and its wax seal */
+.pf-letterslide { animation: pf-letterslide 9s ease-in-out infinite; }
+@keyframes pf-letterslide { 0%, 70%, 100% { translate: 0 0; } 80%, 90% { translate: 18px -6px; } }
+.pf-petal { animation: pf-petal 7s linear infinite; }
+@keyframes pf-petal { from { transform: translate(0, 0) rotate(0deg); } to { transform: translate(-60px, 110vh) rotate(540deg); } }
+.pf-postmark { animation: pf-postmark 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes pf-postmark { from { scale: 2.4; } to { scale: 1; } }
+.pf-seal { animation: pf-seal 0.5s 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+@keyframes pf-seal { from { scale: 3; translate: 0 -30px; } to { scale: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .pf-letterslide, .pf-petal, .pf-postmark, .pf-seal { animation: none !important; } .pf-petal { display: none; } }
+html.calm .pf-letterslide, html.calm .pf-petal, html.calm .pf-postmark, html.calm .pf-seal { animation: none !important; }
+html.calm .pf-petal { display: none; }
 @media (prefers-reduced-motion: reduce) { .pf-rainshadow, .pf-drip, .pf-raindrop, .pf-splash, .pf-wetmark { animation: none !important; opacity: 0; } }
 html.calm .pf-rainshadow, html.calm .pf-drip, html.calm .pf-raindrop, html.calm .pf-splash, html.calm .pf-wetmark { animation: none !important; }
 html.calm .pf-drip, html.calm .pf-raindrop, html.calm .pf-splash, html.calm .pf-wetmark { opacity: 0; }

@@ -38,6 +38,7 @@ export function DeskLayer() {
   const calm = useCalm();
   if (!sk || c < PF_CONS.desk) return null;
   if (sk.cons === 'rain') return <RainDesk sk={sk} calm={calm} />;
+  if (sk.cons === 'post') return <PostDesk sk={sk} calm={calm} />;
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden" style={{ zIndex: -1, background: deskOf(sk) }}>
       <div className="absolute left-1/2 top-[54%] -translate-x-1/2 -translate-y-1/2" style={{ opacity: 0.1, transform: 'translate(-50%, -50%) rotate(-8deg)' }}>
@@ -53,6 +54,7 @@ export function CaseButton({ id, kind, submit, disabled, onClick, tint, ink, chi
   if (!sk || c < PF_CONS.buttons) return <IosButton id={id} submit={submit} tint={tint} ink={ink} className="!w-auto px-5" disabled={disabled} onClick={onClick}>{children}</IosButton>;
   const acc = kind === 'accuse';
   if (sk.cons === 'rain') return <RainButton id={id} acc={acc} submit={submit} disabled={disabled} onClick={onClick} sk={sk}>{children}</RainButton>;
+  if (sk.cons === 'post') return <PostButton id={id} acc={acc} submit={submit} disabled={disabled} onClick={onClick} sk={sk}>{children}</PostButton>;
   return (
     <motion.button id={id} type={submit ? 'submit' : 'button'} disabled={disabled} whileTap={disabled ? undefined : { scale: 0.96 }} onClick={() => { if (disabled) return; sfx.click(); onClick?.(); }}
       className="relative inline-flex h-[50px] shrink-0 items-center gap-1 overflow-hidden rounded-[14px] pl-1 pr-4 text-[17px] font-semibold disabled:opacity-45"
@@ -71,6 +73,7 @@ export function ClosedStamp() {
   const calm = useCalm();
   if (!sk || c < PF_CONS.stamp) return null;
   if (sk.cons === 'rain') return <RainStamp sk={sk} calm={calm} />;
+  if (sk.cons === 'post') return <PostStamp sk={sk} calm={calm} />;
   return (
     <div className="relative mx-auto mt-3 flex justify-center">
       <motion.div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ boxShadow: `0 0 0 3px ${sk.accent}` }}
@@ -143,6 +146,79 @@ function RainStamp({ sk, calm }: { sk: ClueSkin; calm: boolean }) {
           </span>
         ))}
       </motion.div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- Cupid's Post Office: its own table, buttons and stamp
+ *   C2: the buttons are envelopes: airmail stripes along the edge, the flap's crease and a red wax heart seal.
+ *   C4: the table is the sorting desk: pink felt scattered with letters, stamps and a few petals, a letter sliding now and then.
+ *   C6: CASE CLOSED lands as a round postmark with wavy cancel lines, then a wax heart seal presses onto it. */
+
+const AIRMAIL = 'repeating-linear-gradient(135deg, #d6164a 0 6px, #fff6f2 6px 9px, #ff8aac 9px 15px, #fff6f2 15px 18px)';
+const FELT = 'radial-gradient(60% 45% at 50% 30%, rgba(255,190,210,0.16), transparent 70%), radial-gradient(130% 100% at 50% 45%, transparent 40%, rgba(20,2,8,0.85)), repeating-linear-gradient(45deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 6px), linear-gradient(180deg, #7a1838, #3a0818)';
+
+function WaxHeart({ size = 22 }: { size?: number }) {
+  return (
+    <svg viewBox="-12 -12 24 24" width={size} height={size} aria-hidden className="shrink-0">
+      <circle r="10" fill="#b80c3a" stroke="#7a0824" strokeWidth="1" />
+      {Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * Math.PI * 2; return <circle key={i} cx={Math.cos(a) * 9.4} cy={Math.sin(a) * 9.4} r="2" fill="#b80c3a" />; })}
+      <path d="M0 4.4 C-6.4 0.6 -3.6 -4.4 0 -1.6 C3.6 -4.4 6.4 0.6 0 4.4 Z" fill="#7a0824" />
+      <path d="M-5 -5 Q-2.6 -7 0 -6.4" stroke="#ff8aac" strokeWidth="1" fill="none" strokeLinecap="round" opacity="0.7" />
+    </svg>
+  );
+}
+
+function PostDesk({ sk, calm }: { sk: ClueSkin; calm: boolean }) {
+  const letters: [number, number, number, string][] = [[6, 10, -14, '#ffd0dc'], [72, 8, 10, '#fff6f2'], [14, 70, 8, '#ff8aac'], [80, 66, -8, '#ffd0dc'], [44, 84, 4, '#fff6f2'], [88, 34, 18, '#ffe9a8']];
+  return (
+    <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden" style={{ zIndex: -1, background: FELT }}>
+      {letters.map(([x, y, r, c], i) => (
+        <div key={i} className={!calm && i % 3 === 0 ? 'pf-letterslide' : ''} style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: 92, height: 60, transform: `rotate(${r}deg)`, background: c, borderRadius: 3, boxShadow: '0 4px 10px rgba(0,0,0,0.35)', animationDelay: `${-i * 1.4}s`, opacity: 0.55 }}>
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(155deg, transparent 49%, rgba(138,58,74,0.45) 50%, transparent 51%), linear-gradient(25deg, transparent 49%, rgba(138,58,74,0.45) 50%, transparent 51%)' }} />
+          <div style={{ position: 'absolute', right: 6, top: 6, width: 16, height: 20, background: '#ffd0dc', outline: '2px dotted #fff6f2', outlineOffset: -1 }} />
+        </div>
+      ))}
+      {!calm && [[30, 0], [62, 2.4], [18, 4.6]].map(([x, d], i) => <span key={`p${i}`} className="pf-petal absolute block" style={{ left: `${x}%`, top: -20, width: 10, height: 12, borderRadius: '60% 60% 50% 50% / 70% 70% 30% 30%', background: i % 2 ? '#ff8aac' : '#d6164a', animationDelay: `${d}s` }} />)}
+      <div className="absolute left-1/2 top-[58%]" style={{ opacity: 0.08, transform: 'translate(-50%, -50%) rotate(-8deg)' }}>
+        <ClueEmblem s={sk} size={Math.round(Math.min(typeof window !== 'undefined' ? window.innerWidth : 600, 640) * 0.7)} still />
+      </div>
+    </div>
+  );
+}
+
+function PostButton({ id, acc, submit, disabled, onClick, sk, children }: { id: string; acc: boolean; submit?: boolean; disabled?: boolean; onClick?: () => void; sk: ClueSkin; children: ReactNode }) {
+  return (
+    <motion.button id={id} type={submit ? 'submit' : 'button'} disabled={disabled} whileTap={disabled ? undefined : { scale: 0.96 }} onClick={() => { if (disabled) return; sfx.click(); onClick?.(); }}
+      className="relative inline-flex h-[50px] shrink-0 items-center gap-1.5 overflow-hidden rounded-[10px] pl-2 pr-4 text-[17px] font-semibold disabled:opacity-45"
+      style={{ background: acc ? '#b80c3a' : '#fff6f2', color: acc ? '#fff0f4' : sk.ink, boxShadow: `0 0 0 1.5px ${acc ? '#7a0824' : '#e8c0c8'} inset, 0 6px 14px -6px rgba(0,0,0,0.7)` }}>
+      {/* airmail stripes along the top and bottom edge, and the flap's crease */}
+      <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[4px]" style={{ background: AIRMAIL }} />
+      <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[4px]" style={{ background: AIRMAIL }} />
+      <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: `linear-gradient(170deg, transparent 49%, ${acc ? 'rgba(255,255,255,0.16)' : 'rgba(138,58,74,0.18)'} 50%, transparent 51%), linear-gradient(10deg, transparent 49%, ${acc ? 'rgba(255,255,255,0.16)' : 'rgba(138,58,74,0.18)'} 50%, transparent 51%)` }} />
+      <WaxHeart size={30} />
+      <span className="relative" style={acc ? { textShadow: '0 1px 2px rgba(0,0,0,0.5)' } : undefined}>{children}</span>
+    </motion.button>
+  );
+}
+
+function PostStamp({ sk, calm }: { sk: ClueSkin; calm: boolean }) {
+  return (
+    <div className="relative mx-auto mt-3 flex justify-center">
+      <div className="pf-postmark relative flex h-[120px] w-[260px] items-center justify-center" style={{ transform: 'rotate(-6deg)' }}>
+        {/* the round postmark and its wavy cancel lines */}
+        <svg viewBox="0 0 260 120" className="absolute inset-0 h-full w-full" aria-hidden>
+          <circle cx="70" cy="60" r="52" fill="rgba(255,246,242,0.92)" stroke={sk.accent} strokeWidth="4" />
+          <circle cx="70" cy="60" r="42" fill="none" stroke={sk.accent} strokeWidth="1.5" />
+          {[0, 14, 28, 42].map((d) => <path key={d} d={`M126 ${39 + d} q12 -7 24 0 t24 0 t24 0 t24 0 t24 0`} stroke={sk.accent} strokeWidth="3" fill="none" opacity="0.85" />)}
+          <path id="pf-pm-arc" d="M28 60 A42 42 0 0 1 112 60" fill="none" />
+          <text fontFamily="'Anton', sans-serif" fontSize="11" letterSpacing="2" fill={sk.accent}><textPath href="#pf-pm-arc" startOffset="50%" textAnchor="middle">CUPID’S POST</textPath></text>
+          <text x="70" y="94" textAnchor="middle" fontFamily="'Anton', sans-serif" fontSize="10" fill={sk.accent}>14 · II</text>
+        </svg>
+        <span className="relative ml-[-104px] font-['Anton'] text-[22px] uppercase leading-none tracking-[0.06em]" style={{ color: sk.accent }}>{t('Case closed')}</span>
+        {/* the wax heart seal pressing onto it */}
+        <span className={calm ? 'absolute right-[18px] top-[34px]' : 'pf-seal absolute right-[18px] top-[34px]'}><WaxHeart size={52} /></span>
+      </div>
     </div>
   );
 }

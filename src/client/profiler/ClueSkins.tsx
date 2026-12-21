@@ -57,6 +57,14 @@ const EMBLEM: Record<string, E> = {
     {[[28, 84, '#d0142c'], [40, 84, '#1f9a4a'], [60, 84, '#f2c14e'], [72, 84, '#d0142c']].map(([x, y, c]) => <circle key={String(x)} cx={x as number} cy={y as number} r="3" fill={c as string} />)}
     <path d="M24 88 H76" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
   </g>,
+  // ---------------------------------------------------------------- Valentine's Night: a love letter with wings
+  post: (s, on) => <g>{/* a pink envelope sealed with a red heart, its little wings beating, hearts rising out of it */}
+    {[-1, 1].map((d) => <path key={d} d={`M${50 + d * 22} 52 C${50 + d * 36} 32 ${50 + d * 46} 40 ${50 + d * 44} 52 C${50 + d * 38} 56 ${50 + d * 30} 56 ${50 + d * 22} 58 Z`} fill="#ffffff" stroke="#c8a0a8" strokeWidth="1.2"><A on={on} attributeName="transform" type="rotate" values={`0 ${50 + d * 22} 55;${-d * 22} ${50 + d * 22} 55;0 ${50 + d * 22} 55`} dur="0.6s" /></path>)}
+    <rect x="24" y="40" width="52" height="36" rx="3" fill="#ffd0dc" stroke="#8a3a4a" strokeWidth="1.5" />
+    <path d="M24 40 L50 62 L76 40" fill="none" stroke="#8a3a4a" strokeWidth="1.5" />
+    <path d="M50 70 C40 63 44 55 50 60 C56 55 60 63 50 70 Z" fill="#b80c3a" />
+    {[[40, 0], [60, 1.2], [50, 2.4]].map(([x, b], i) => <path key={i} d={`M${x} 36 c-4 -3 -2 -6.4 0 -4.4 c2 -2 4 1.4 0 4.4 Z`} fill={s.accent} opacity={on ? 0 : 0.8}><A on={on} attributeName="opacity" values="0;1;0" dur="3s" begin={`${b}s`} /><A on={on} attributeName="transform" type="translate" values="0 0;0 -28" dur="3s" begin={`${b}s`} /></path>)}
+  </g>,
   // ---------------------------------------------------------------- Rainy Season: the office window at night
   office: (s, on) => <g>{/* a rain-streaked window with the city's lights behind it, and the green desk lamp glowing below */}
     <rect x="16" y="6" width="68" height="56" rx="3" fill="#3a2414" /><rect x="20" y="10" width="60" height="48" rx="2" fill="#0f1a2a" />
