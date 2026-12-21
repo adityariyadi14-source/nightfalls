@@ -430,8 +430,11 @@ function wake() {
  *  such as a wish keep every frame) */
 const IDLE_FPS = [0, 0, 30, 30, 24, 24];
 function tick() {
-  if (!sleeping && Date.now() - lastInput > 1500 && !coverActive()) capFrames(IDLE_FPS[saverLevel()]);
-  else if (coverActive()) capFrames(0);
+  // a game in progress (a room with friends, a run of Deep Cover) keeps every frame even when nobody touches the
+  // screen: watching the Lunas fly is the game. Capped, a phone showed the room at 30 frames a second.
+  const playing = !sleepyRoute();
+  if (!sleeping && Date.now() - lastInput > 1500 && !coverActive() && !playing) capFrames(IDLE_FPS[saverLevel()]);
+  else if (coverActive() || playing) capFrames(0);
   if (sleeping || !saver || document.hidden) return;
   if (Date.now() - lastInput > IDLE_MS[saverLevel()] && !coverActive() && sleepyRoute()) sleep();
 }
