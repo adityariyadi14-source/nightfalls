@@ -377,6 +377,32 @@ function DocFxLayer({ fx, accent, dense = 1 }: { fx?: DocFxKind; accent: string;
       ))}
     </span>
   );
+  if (fx === 'valentine') return (
+    <span className={box}>
+      {/* a soft pink glow, a sheen now and then, a string of little hearts swaying along the top, hearts rising */}
+      <span className="ds-glow absolute inset-0" style={{ boxShadow: `inset 0 0 0 2px ${accent}99, inset 0 0 24px rgba(255,140,170,0.3)` }} />
+      <span className="ds-sheen absolute inset-0" style={{ background: 'linear-gradient(105deg, transparent 38%, rgba(255,220,230,0.3) 50%, transparent 62%)' }} />
+      <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden>
+        {Array.from({ length: Math.round(8 * dense) + 4 }, (_, k) => (
+          <path key={k} d="M0 2.4 C-3.2 0 -1.6 -2.8 0 -1.1 C1.6 -2.8 3.2 0 0 2.4 Z" fill={k % 3 ? '#ff9ab4' : '#ffffff'} opacity="0">
+            <animateTransform attributeName="transform" type="translate" values={`${(k * 29 + 5) % 96} 106;${((k * 29 + 5) % 96) + (k % 2 ? 6 : -6)} -6`} dur={`${7 + (k % 4)}s`} begin={`${-(k * 0.9)}s`} repeatCount="indefinite" />
+            <animate attributeName="opacity" values="0;0.85;0" dur={`${7 + (k % 4)}s`} begin={`${-(k * 0.9)}s`} repeatCount="indefinite" />
+          </path>
+        ))}
+      </svg>
+      <svg viewBox="0 0 100 24" preserveAspectRatio="xMidYMin meet" className="absolute inset-x-0 top-0 w-full max-h-[20%]" aria-hidden>
+        <path d="M0 2 Q50 10 100 2" fill="none" stroke="#8a1034" strokeWidth="0.45" />
+        {[10, 26, 42, 58, 74, 90].map((x, k) => (
+          <g key={k} transform={`translate(${x} ${2 + Math.sin((x / 100) * Math.PI) * 6})`}>
+            <g><animateTransform attributeName="transform" type="rotate" values="-10;10;-10" dur={`${2 + (k % 3) * 0.4}s`} repeatCount="indefinite" />
+              <line x1="0" y1="0" x2="0" y2="3" stroke="#8a1034" strokeWidth="0.4" />
+              <path d="M0 10 C-5.6 6 -3.2 1.4 0 4 C3.2 1.4 5.6 6 0 10 Z" fill={k % 2 ? '#ff9ab4' : '#d6164a'} stroke="#7a0824" strokeWidth="0.3" />
+            </g>
+          </g>
+        ))}
+      </svg>
+    </span>
+  );
   if (fx === 'rain') return (
     <span className={box}>
       {Array.from({ length: Math.round(22 * dense) }, (_, k) => (
@@ -396,6 +422,84 @@ function DocFxLayer({ fx, accent, dense = 1 }: { fx?: DocFxKind; accent: string;
 export function DocArt({ art, still }: { art?: DocArtKind; still?: boolean }) {
   if (!art) return null;
   const pos = 'pointer-events-none absolute overflow-visible';
+  if (art === 'admirer') return (
+    <span className="pointer-events-none absolute inset-0" aria-hidden>
+      {/* Secret Admirer: an anonymous letter clipped to the folder, its red wax seal pulsing, a rose laid across the
+          corner and a heart-shaped fingerprint, the only clue, glowing under a UV light that sweeps past */}
+      <svg viewBox="0 0 40 30" className={`${pos} right-[5%] top-[6%] w-[34%] max-w-[96px]`} style={{ filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.4))', transform: 'rotate(6deg)' }}>
+        <rect x="2" y="4" width="36" height="24" rx="1" fill="#fff6f2" stroke="#d6a0ac" strokeWidth="0.5" />
+        <path d="M2 4 L20 17 L38 4" fill="none" stroke="#d6a0ac" strokeWidth="0.7" />
+        <path d="M27 0 L27 9 Q27 11 25 11 L25 3" fill="none" stroke="#9aa0a8" strokeWidth="1.1" strokeLinecap="round" />
+        <circle cx="20" cy="17" r="4.4" fill="#b80c3a" stroke="#7a0824" strokeWidth="0.5">{!still && <animate attributeName="r" values="4.4;4.9;4.4" dur="2.4s" repeatCount="indefinite" />}</circle>
+        <path d="M20 19.4 C17.6 17.6 18.8 15.4 20 16.6 C21.2 15.4 22.4 17.6 20 19.4 Z" fill="#ff8aa8" />
+        <text x="7" y="25.4" fontFamily="'Permanent Marker', cursive" fontSize="3.4" fill="#8a1034">from ???</text>
+      </svg>
+      <svg viewBox="0 0 40 40" className={`${pos} bottom-[5%] left-[5%] w-[26%] max-w-[72px]`}>
+        {[3, 5.4, 7.8, 10.2].map((r, k) => <path key={k} d={`M20 ${22 + r * 0.9} C${20 - r * 1.4} ${22 - r * 0.1} ${20 - r * 0.7} ${22 - r * 1.2} 20 ${22 - r * 0.45} C${20 + r * 0.7} ${22 - r * 1.2} ${20 + r * 1.4} ${22 - r * 0.1} 20 ${22 + r * 0.9} Z`} fill="none" stroke="#ff8aa8" strokeWidth="0.9" strokeDasharray={k % 2 ? '2 1' : '3 1.2'} opacity="0.7">{!still && <animate attributeName="opacity" values="0.25;0.95;0.25" dur="3.6s" begin={`${k * 0.15}s`} repeatCount="indefinite" />}</path>)}
+      </svg>
+      <svg viewBox="0 0 60 20" className={`${pos} bottom-[6%] right-[2%] w-[40%] max-w-[110px]`} style={{ transform: 'rotate(-18deg)', filter: 'drop-shadow(0 1px 1.5px rgba(0,0,0,0.4))' }}>
+        <path d="M4 12 Q24 8 50 10" stroke="#3a7a2a" strokeWidth="1.3" fill="none" />
+        <path d="M22 9.6 q3 -5 7 -4 q-2 4 -7 4 M34 10 q3 4 7 3 q-3 -4 -7 -3" fill="#5aa83a" />
+        <g transform="translate(52 10)"><path d="M-5 1 Q-6 -5 0 -6 Q6 -5 5 1 Q0 4 -5 1 Z" fill="#d6164a" stroke="#7a0824" strokeWidth="0.5" /><path d="M-2.4 -1 Q0 -5 2.4 -1" stroke="#7a0824" strokeWidth="0.6" fill="none" /></g>
+      </svg>
+      {!still && <span className="ds-sheen absolute inset-0" style={{ background: 'linear-gradient(100deg, transparent 40%, rgba(170,120,255,0.18) 50%, transparent 60%)', animationDuration: '6s' }} />}
+    </span>
+  );
+  if (art === 'rosesketch') return (
+    <span className="pointer-events-none absolute inset-0" aria-hidden>
+      {/* Rose Sketch: a rose drawn in graphite on the top corner with one petal coloured in red, a pencil drawing a
+          heart line along the bottom that fills itself in and fades, and smudges of pink chalk */}
+      <svg viewBox="0 0 40 40" className={`${pos} right-[4%] top-[4%] w-[30%] max-w-[84px]`}>
+        <g fill="none" stroke="#4a3a3a" strokeWidth="0.7" strokeLinecap="round">
+          <path d="M20 12 C14 12 12 18 16 21 C12 24 16 30 21 28 C26 30 29 24 25 21 C29 18 26 12 20 12 Z" />
+          <path d="M18 16 C16 19 19 22 21 20 C24 18 22 14 19 15" />
+          <path d="M20 28 Q19 34 21 39 M21 33 q4 -3 7 -2 q-3 3 -7 2" />
+        </g>
+        <path d="M20 12 C14 12 12 18 16 21 C18 18 19 15 20 12 Z" fill="#d6164a" opacity="0.6">{!still && <animate attributeName="opacity" values="0.35;0.75;0.35" dur="3.4s" repeatCount="indefinite" />}</path>
+        {[[8, 30], [12, 34], [6, 22]].map(([x, y], k) => <path key={k} d={`M${x} ${y} l6 -4`} stroke="#8a7a7a" strokeWidth="0.4" opacity="0.6" />)}
+      </svg>
+      <svg viewBox="0 0 100 24" className={`${pos} bottom-[4%] left-[6%] w-[88%]`}>
+        <path d="M6 14 Q18 4 28 14 T50 14 C50 8 44 6 42 10 C40 6 34 8 34 14 C34 20 42 22 42 22 C42 22 50 20 50 14 T72 14 Q84 4 94 14" fill="none" stroke="#3a2a2a" strokeWidth="0.9" strokeLinecap="round" strokeDasharray="190" strokeDashoffset={still ? 0 : 190}>
+          {!still && <animate attributeName="stroke-dashoffset" values="190;0;0;190" keyTimes="0;0.45;0.85;1" dur="7s" repeatCount="indefinite" />}
+        </path>
+        <path d="M42 22 C34 20 34 14 34 14 C34 8 40 6 42 10 C44 6 50 8 50 14 C50 20 42 22 42 22 Z" fill="#d6164a" opacity={still ? 0.45 : 0}>{!still && <animate attributeName="opacity" values="0;0;0.55;0.55;0" keyTimes="0;0.45;0.55;0.85;1" dur="7s" repeatCount="indefinite" />}</path>
+        {!still && (
+          <g>
+            <animateTransform attributeName="transform" type="translate" values="6 14;28 14;50 14;72 14;94 14;94 14" keyTimes="0;0.11;0.23;0.34;0.45;1" dur="7s" repeatCount="indefinite" />
+            <g transform="rotate(-35)"><rect x="-1.4" y="-16" width="2.8" height="13" fill="#ffcf3a" stroke="#8a6a10" strokeWidth="0.3" /><path d="M-1.4 -3 L0 0 L1.4 -3 Z" fill="#e8c8a0" /><path d="M-0.4 -1 L0 0 L0.4 -1 Z" fill="#3a2a2a" /><rect x="-1.4" y="-18" width="2.8" height="2" fill="#ff9ab4" /></g>
+          </g>
+        )}
+      </svg>
+      <span className="absolute left-[6%] top-[10%] h-[10%] w-[22%] rounded-full opacity-40" style={{ background: 'radial-gradient(circle, #ff9ab4, transparent 70%)' }} />
+    </span>
+  );
+  if (art === 'lovenotes') return (
+    <span className="pointer-events-none absolute inset-0" aria-hidden>
+      {/* Love Notes: heart washi tape across the corner, a pink ribbon bookmark with a heart lock charm swinging, a
+          pressed rose and a folded note with a doodled heart that beats */}
+      <span className="absolute -left-[4%] top-[4%] h-[9%] min-h-[8px] w-[34%] -rotate-[14deg] opacity-90" style={{ background: 'radial-gradient(circle at 6px 50%, #d6164a 2.4px, transparent 3px) 0 0 / 12px 100%, #ffc0d0', boxShadow: '0 1px 2px rgba(0,0,0,0.25)' }} />
+      <svg viewBox="0 0 20 60" className={`${pos} -top-[2%] right-[10%] w-[12%] max-w-[30px]`}>
+        <path d="M5 0 L15 0 L15 40 L10 35 L5 40 Z" fill="#ff8aa8" stroke="#b83a62" strokeWidth="0.6" />
+        <path d="M7 0 L7 37 M13 0 L13 37" stroke="#ffe6ee" strokeWidth="0.5" opacity="0.9" />
+        <g>
+          {!still && <animateTransform attributeName="transform" type="rotate" values="-14 10 36;14 10 36;-14 10 36" dur="2.6s" repeatCount="indefinite" />}
+          <line x1="10" y1="36" x2="10" y2="43" stroke="#c8902a" strokeWidth="0.7" />
+          <path d="M7.6 45 V43 A2.4 2.4 0 0 1 12.4 43 V45" fill="none" stroke="#c8902a" strokeWidth="0.8" />
+          <path d="M10 56 C4 51 6.4 45.4 10 48 C13.6 45.4 16 51 10 56 Z" fill="#ffd27a" stroke="#a8701a" strokeWidth="0.5" />
+        </g>
+      </svg>
+      <svg viewBox="0 0 40 34" className={`${pos} bottom-[5%] left-[22%] w-[30%] max-w-[84px] rotate-[-6deg]`} style={{ filter: 'drop-shadow(0 1px 1.5px rgba(0,0,0,0.3))' }}>
+        <path d="M2 6 L30 2 L34 26 L6 30 Z" fill="#fffaf2" stroke="#e8c8c8" strokeWidth="0.5" />
+        <path d="M8 10 L26 7.6 M8.6 14 L24 12 M9.2 18 L20 16.6" stroke="#d6a0ac" strokeWidth="0.6" />
+        <g transform="translate(24 21)">
+          <g>{!still && <animateTransform attributeName="transform" type="scale" values="1;1.25;1;1.18;1;1" keyTimes="0;0.1;0.2;0.3;0.4;1" dur="1.8s" repeatCount="indefinite" />}
+            <path d="M0 3.4 C-4.6 0 -2.4 -4 0 -1.6 C2.4 -4 4.6 0 0 3.4 Z" fill="none" stroke="#d6164a" strokeWidth="0.9" />
+          </g>
+        </g>
+        <g transform="translate(36 8) rotate(30)"><path d="M0 0 Q-1 8 1 14" stroke="#6a8a4a" strokeWidth="0.8" fill="none" /><ellipse cx="0" cy="-2" rx="3.4" ry="3" fill="#c8506a" opacity="0.8" /><ellipse cx="0.6" cy="-2.4" rx="1.6" ry="1.4" fill="#a8304a" opacity="0.8" /></g>
+      </svg>
+    </span>
+  );
   if (art === 'sahur') return (
     <span className="pointer-events-none absolute inset-0" aria-hidden>
       <svg viewBox="0 0 40 24" className={`${pos} right-[4%] top-[5%] w-[30%]`}>
@@ -485,7 +589,7 @@ export function MiniDoc({ def, size, cons }: { def: FrameDef; size: number; cons
       <div className="absolute left-[10%] top-0 h-[12%] w-[40%] rounded-t-[4px]" style={{ background: d.edge ?? d.accent }} />
       <div className="absolute inset-x-0 bottom-0 top-[9%] overflow-hidden rounded-[3px_6px_6px_6px] shadow-[0_6px_10px_-4px_rgba(0,0,0,0.8)]" style={{ background: d.bg }}>
         <DocFx fx={d.fx} accent={d.accent} dense={0.5} art={d.art} />
-        <div className="absolute left-1/2 top-[42%] whitespace-nowrap border-2 px-1 font-['Anton'] uppercase leading-tight" style={{ transform: 'translate(-50%,-50%) rotate(-8deg)', borderColor: d.accent, color: d.accent, fontSize: Math.max(7, size * 0.11) }}>{d.art === 'sahur' ? 'Sahur' : 'Top secret'}</div>
+        <div className="absolute left-1/2 top-[42%] whitespace-nowrap border-2 px-1 font-['Anton'] uppercase leading-tight" style={{ transform: 'translate(-50%,-50%) rotate(-8deg)', borderColor: d.accent, color: d.accent, fontSize: Math.max(7, size * 0.11) }}>{d.art === 'sahur' ? 'Sahur' : d.art === 'admirer' ? 'Be mine' : 'Top secret'}</div>
         <div className="absolute inset-x-[14%] bottom-[18%] space-y-[3px]">{[0, 1].map((k) => <div key={k} className="h-[2px] rounded-full" style={{ background: d.ink, opacity: 0.35, width: k ? '60%' : '100%' }} />)}</div>
       </div>
       <ConsAura level={cons ?? consOf(def.id)} size={w} round={false} color={th.color} charm={th.charm} />
@@ -495,7 +599,7 @@ export function MiniDoc({ def, size, cons }: { def: FrameDef; size: number; cons
     <div data-skin={size} className="relative" style={{ width: w, height: h, transform: 'rotate(2deg)' }}>
       <div className="absolute inset-0 overflow-hidden rounded-[3px] shadow-[0_6px_10px_-4px_rgba(0,0,0,0.8)]" style={{ background: d.bg, boxShadow: `0 0 0 3px ${d.edge ?? '#3a2f27'}, 0 6px 10px -4px rgba(0,0,0,0.8)` }}>
         <DocFx fx={d.fx} accent={d.accent} dense={0.5} art={d.art} />
-        {d.art !== 'arabesque' && <svg viewBox="0 0 60 60" className="absolute inset-[18%]"><path d="M8 40 C 16 18, 26 52, 34 26 S 50 30, 54 14" fill="none" stroke={d.ink} strokeWidth="3" strokeLinecap="round" /><circle cx="44" cy="42" r="6" fill="none" stroke={d.accent} strokeWidth="2.5" /></svg>}
+        {d.art !== 'arabesque' && d.art !== 'rosesketch' && <svg viewBox="0 0 60 60" className="absolute inset-[18%]"><path d="M8 40 C 16 18, 26 52, 34 26 S 50 30, 54 14" fill="none" stroke={d.ink} strokeWidth="3" strokeLinecap="round" /><circle cx="44" cy="42" r="6" fill="none" stroke={d.accent} strokeWidth="2.5" /></svg>}
       </div>
       <div className="absolute -top-[5px] left-1/2 h-[9px] w-[36%] -translate-x-1/2 rounded-[2px] bg-gradient-to-b from-[#c9cdd2] to-[#7d838a]" />
       <ConsAura level={cons ?? consOf(def.id)} size={w} round={false} color={th.color} charm={th.charm} />

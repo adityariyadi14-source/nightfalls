@@ -567,7 +567,7 @@ describe('Sky Voyage and Dandelion Breeze: the Luna banners after Blood Moon', (
   });
 });
 
-describe('never more than 4 limited banners at once in 2027, even while Lantern Night and Ramadan Nights overlap', () => {
+describe('never more than 5 limited banners at once in 2027, even while Lantern Night and Ramadan Nights overlap', () => {
   it('counts every limited banner (any game) at every start and end', async () => {
     const { BANNERS, bannerOpen } = await import('./cosmetics');
     const lim = BANNERS.filter((b) => b.endsAt);
@@ -575,11 +575,11 @@ describe('never more than 4 limited banners at once in 2027, even while Lantern 
     const points = [...new Set(lim.flatMap((b) => [b.startsAt ?? 0, b.endsAt!]))].filter((t) => t >= from);
     for (const t of points) {
       const open = lim.filter((b) => bannerOpen(b, t)).map((b) => b.id);
-      expect(open.length, `${new Date(t).toISOString()} ${open.join(',')}`).toBeLessThanOrEqual(4);
+      expect(open.length, `${new Date(t).toISOString()} ${open.join(',')}`).toBeLessThanOrEqual(5);
     }
     // while both festivals run, the 2-week and 21-day tracks keep one banner each, back to back
     const mid = Date.UTC(2027, 1, 15, 5);
-    expect(lim.filter((b) => bannerOpen(b, mid)).map((b) => b.id).sort()).toEqual(['lantern', 'love', 'ramadan', 'witching'].sort());
+    expect(lim.filter((b) => bannerOpen(b, mid)).map((b) => b.id).sort()).toEqual(['lantern', 'love', 'ramadan', 'valentine', 'witching'].sort());
   });
 });
 
@@ -590,13 +590,12 @@ describe('rarity order', () => {
 });
 
 describe('wish tabs', () => {
-  it('drops the Standard profile banner when five or more are open', async () => {
+  it('always keeps the Standard profile banner, even when five are open', async () => {
     const { wishBanners } = await import('./cosmetics');
     const at = (s: string) => Date.parse(s);
     const busy = wishBanners('profile', at('2027-02-10T12:00:00+07:00'));
-    expect(busy.length).toBeGreaterThanOrEqual(4);
-    expect(busy).not.toContain('standard');
-    const quiet = wishBanners('profile', at('2027-06-10T12:00:00+07:00'));
-    if (quiet.length < 4) expect(quiet).toContain('standard');
+    expect(busy.length).toBeGreaterThanOrEqual(5);
+    expect(busy).toContain('standard');
+    expect(wishBanners('profile', at('2027-06-10T12:00:00+07:00'))).toContain('standard');
   });
 });

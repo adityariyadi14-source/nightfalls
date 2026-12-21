@@ -1,3 +1,4 @@
+import { PuddlePolaroid, RainGlassPolaroid, UmbrellaPolaroid, WarmCupPolaroid } from './RainPolaroids';
 import { ConsAura } from './ConsAura';
 import { consOf, consTheme } from '../lib/cosmetics';
 import { Charm } from './ConsAura';
@@ -782,6 +783,136 @@ function LuxFront({ a, b }: { a: string; b: string }) {
         </path>
       ))}
     </g>
+  );
+}
+
+/** Rooftop Date (Valentine's Night): a plum night over the city, a big pink moon, fairy lights swagging across
+ *  the top. On the rooftop a small table for two: a candle flickering, a rose in a bud vase, and two glasses that
+ *  lean in and clink now and then (a little heart pops up), while rose petals drift down past the skyline. */
+function ValentineScene() {
+  const bulbs = [6, 22, 38, 54, 70, 86, 102, 118, 134];
+  return (
+    <g>
+      <defs>
+        <linearGradient id="vd-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#14061e" /><stop offset="0.6" stopColor="#4a1038" /><stop offset="1" stopColor="#a8285a" /></linearGradient>
+        <radialGradient id="vd-moon" cx="40%" cy="35%" r="70%"><stop offset="0" stopColor="#fff0f4" /><stop offset="1" stopColor="#ff9ab4" /></radialGradient>
+        <radialGradient id="vd-glow"><stop offset="0" stopColor="#ffb3c6" stopOpacity="0.55" /><stop offset="1" stopColor="#ffb3c6" stopOpacity="0" /></radialGradient>
+        <radialGradient id="vd-candle"><stop offset="0" stopColor="#fff2c4" stopOpacity="0.9" /><stop offset="1" stopColor="#ffb03a" stopOpacity="0" /></radialGradient>
+      </defs>
+      <rect x="-10" y="-10" width="160" height="190" fill="url(#vd-sky)" />
+      {Array.from({ length: 16 }, (_, k) => <circle key={k} cx={(k * 41 + 7) % 140} cy={(k * 19 + 6) % 64} r={k % 4 ? 0.5 : 0.9} fill="#fff"><animate attributeName="opacity" values="0.2;1;0.2" dur={`${2 + (k % 4) * 0.5}s`} begin={`${k * 0.25}s`} repeatCount="indefinite" /></circle>)}
+      {/* the moon */}
+      <circle cx="98" cy="46" r="34" fill="url(#vd-glow)"><animate attributeName="opacity" values="0.75;1;0.75" dur="5s" repeatCount="indefinite" /></circle>
+      <circle cx="98" cy="46" r="19" fill="url(#vd-moon)" />
+      <circle cx="92" cy="42" r="3" fill="#e06a8a" opacity="0.25" /><circle cx="104" cy="52" r="2.2" fill="#e06a8a" opacity="0.25" />
+      {/* fairy lights across the top */}
+      <path d="M-10 6 Q20 26 70 18 T150 10" fill="none" stroke="#2a0a1a" strokeWidth="0.7" />
+      {bulbs.map((x, k) => { const y = x < 70 ? 6 + Math.sin(((x + 10) / 80) * Math.PI) * 15 : 18 - Math.sin(((x - 70) / 80) * Math.PI) * 6; return (
+        <g key={k} transform={`translate(${x} ${y})`}>
+          <rect x="-0.9" y="0" width="1.8" height="1.6" fill="#3a2a1a" />
+          <circle cy="3.6" r="4" fill={k % 2 ? '#ffd27a' : '#ff9ab4'} opacity="0.25"><animate attributeName="opacity" values="0.15;0.45;0.15" dur={`${1.6 + (k % 3) * 0.4}s`} begin={`${k * 0.2}s`} repeatCount="indefinite" /></circle>
+          <ellipse cy="3.6" rx="1.6" ry="2.2" fill={k % 2 ? '#ffe9a8' : '#ffc0d0'} />
+        </g>
+      ); })}
+      {/* the skyline */}
+      <path fill="#1a0614" d="M-10 180 L-10 118 L6 118 L6 106 L18 106 L18 96 L26 96 L26 112 L40 112 L40 90 L46 84 L52 90 L52 116 L64 116 L64 100 L78 100 L78 120 L90 120 L90 94 L100 94 L100 108 L112 108 L112 88 L124 88 L124 114 L150 114 L150 180 Z" />
+      {[[10, 110], [20, 100], [30, 116], [44, 96], [48, 106], [68, 104], [72, 112], [94, 100], [104, 112], [116, 94], [118, 102], [130, 118]].map(([x, y], k) => (
+        <rect key={k} x={x} y={y} width="2" height="2.6" fill={k % 3 ? '#ffd27a' : '#ff9ab4'}><animate attributeName="opacity" values="0.3;1;0.3" dur={`${2.6 + (k % 4) * 0.6}s`} begin={`${k * 0.4}s`} repeatCount="indefinite" /></rect>
+      ))}
+      {/* the rooftop ledge and the table for two */}
+      <rect x="-10" y="138" width="160" height="42" fill="#2a0a1e" />
+      <path d="M-10 138 H150" stroke="#5a1a3a" strokeWidth="1.4" />
+      <circle cx="70" cy="128" r="26" fill="url(#vd-candle)"><animate attributeName="opacity" values="0.75;1;0.8;0.95;0.75" dur="2.2s" repeatCount="indefinite" /></circle>
+      <path d="M46 138 Q70 132 94 138 L98 156 Q70 162 42 156 Z" fill="#fff0f4" />
+      <path d="M46 138 Q70 132 94 138" stroke="#ff9ab4" strokeWidth="0.8" fill="none" />
+      {[48, 56, 64, 72, 80, 88].map((x) => <path key={x} d={`M${x} 148 q2 6 0 10`} stroke="#f0c8d4" strokeWidth="0.6" fill="none" />)}
+      {/* the candle */}
+      <rect x="67.6" y="124" width="4.8" height="11" rx="1" fill="#fffaf0" />
+      <path d="M70 124 q-2.4 -4 0 -8 q2.4 4 0 8 Z" fill="#ffd27a"><animate attributeName="d" values="M70 124 q-2.4 -4 0 -8 q2.4 4 0 8 Z;M70 124 q-1.6 -4.6 0.6 -9 q1.8 4.6 -0.6 9 Z;M70 124 q-2.4 -4 0 -8 q2.4 4 0 8 Z" dur="0.9s" repeatCount="indefinite" /></path>
+      <path d="M70 123.4 q-1 -2 0 -4 q1 2 0 4 Z" fill="#fff" />
+      {/* the rose in its bud vase */}
+      <path d="M86 135 Q84 128 86 122 L90 122 Q92 128 90 135 Z" fill="rgba(255,255,255,0.35)" stroke="#fff" strokeWidth="0.5" />
+      <path d="M88 122 Q87 112 89 104" stroke="#3a7a2a" strokeWidth="1" fill="none" />
+      <path d="M88 114 q4 -2 5 -5 q-4 0 -5 5" fill="#5aa83a" />
+      <g transform="translate(89 102)">
+        <g><animateTransform attributeName="transform" type="rotate" values="-5;5;-5" dur="3.6s" repeatCount="indefinite" />
+          <path d="M-4 1 Q-5 -5 0 -6 Q5 -5 4 1 Q0 4 -4 1 Z" fill="#d6164a" stroke="#7a0824" strokeWidth="0.5" />
+          <path d="M-2 -1 Q0 -5 2 -1" stroke="#7a0824" strokeWidth="0.6" fill="none" />
+        </g>
+      </g>
+      {/* two glasses leaning in to clink */}
+      {[-1, 1].map((s) => (
+        <g key={s} transform={`translate(${70 + s * 12} 136)`}>
+          <g>
+            <animateTransform attributeName="transform" type="rotate" values={`0;0;${-s * 16};${-s * 16};0;0`} keyTimes="0;0.6;0.68;0.76;0.84;1" dur="6s" repeatCount="indefinite" />
+            <path d="M-3.6 -18 Q-4 -11 0 -9 Q4 -11 3.6 -18 Z" fill="rgba(255,255,255,0.3)" stroke="#fff" strokeWidth="0.5" />
+            <path d="M-3.4 -15 Q-3.6 -11 0 -9.6 Q3.6 -11 3.4 -15 Z" fill="#a8103a" opacity="0.85" />
+            <path d="M0 -9 V-1 M-3 0 H3" stroke="#fff" strokeWidth="0.7" />
+          </g>
+        </g>
+      ))}
+      <path d="M0 4 C-5 -1 -2.5 -5.5 0 -2.2 C2.5 -5.5 5 -1 0 4 Z" fill="#ff6a8a" opacity="0">
+        <animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;0.68;0.72;0.9;1" dur="6s" repeatCount="indefinite" />
+        <animateTransform attributeName="transform" type="translate" values="70 112;70 112;70 108;70 94;70 94" keyTimes="0;0.68;0.72;0.9;1" dur="6s" repeatCount="indefinite" />
+      </path>
+      {/* petals drifting down past the city */}
+      {Array.from({ length: 9 }, (_, k) => (
+        <path key={k} d="M0 -2 C2 -2 2.2 1.4 0 2 C-2.2 1.4 -2 -2 0 -2 Z" fill={k % 2 ? '#ff9ab4' : '#d6164a'} opacity="0.9">
+          <animateTransform attributeName="transform" type="translate" values={`${(k * 29) % 140} -6;${((k * 29) % 140) - 20} 180`} dur={`${6 + (k % 4)}s`} begin={`${-k * 0.9}s`} repeatCount="indefinite" />
+        </path>
+      ))}
+    </g>
+  );
+}
+
+/** Photo Booth on a polaroid: a garland of paper hearts strung across the top, a lipstick kiss pressed on the
+ *  corner, a strip of photo-booth frames tucked behind the side, and little hearts floating up now and then. */
+function ValentinePolaroid() {
+  const hearts = [8, 22, 36, 50, 64, 78, 92];
+  return (
+    <>
+      <span className="skin-breathe pointer-events-none absolute inset-0 z-[5]" style={{ boxShadow: 'inset 0 0 14px rgba(255,120,160,0.35), 0 0 16px rgba(255,110,150,0.3)' }} />
+      {/* the photo-booth strip tucked behind the right side */}
+      <svg viewBox="0 0 20 70" className="pointer-events-none absolute -right-[13%] top-[8%] z-[4] w-[22%] overflow-visible" aria-hidden style={{ filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.35))', transform: 'rotate(8deg)' }}>
+        <rect x="0" y="0" width="20" height="70" rx="1" fill="#fffaf8" />
+        {[0, 1, 2, 3].map((k) => (
+          <g key={k} transform={`translate(2 ${2 + k * 17})`}>
+            <rect width="16" height="15" fill={['#ffc0d0', '#d6164a', '#ff9ab4', '#8a1034'][k]} />
+            <circle cx="6" cy="7" r="2.4" fill="#fff" opacity="0.6" /><circle cx="10.6" cy="7.4" r="2.4" fill="#fff" opacity="0.6" />
+            <path d="M8.3 12 c-1.6 -1.6 -0.6 -3 0 -2 c0.6 -1 1.6 0.4 0 2 Z" fill="#fff">
+              <animate attributeName="opacity" values="0;1;0" dur="3.2s" begin={`${k * 0.8}s`} repeatCount="indefinite" />
+            </path>
+          </g>
+        ))}
+      </svg>
+      {/* the garland of paper hearts across the top */}
+      <svg viewBox="0 0 100 22" className="pointer-events-none absolute -top-[5%] left-0 z-[7] w-full overflow-visible" aria-hidden>
+        <path d="M0 3 Q50 12 100 3" fill="none" stroke="#8a1034" strokeWidth="0.5" />
+        {hearts.map((x, k) => { const y = 3 + Math.sin((x / 100) * Math.PI) * 8.6; return (
+          <g key={k} transform={`translate(${x} ${y})`}>
+            <g><animateTransform attributeName="transform" type="rotate" values="-10;10;-10" dur={`${1.9 + (k % 3) * 0.35}s`} repeatCount="indefinite" />
+              <path d="M0 1 L0 3" stroke="#8a1034" strokeWidth="0.4" />
+              <path d="M0 11 C-6.4 6.6 -3.6 1.6 0 4.6 C3.6 1.6 6.4 6.6 0 11 Z" fill={k % 3 === 0 ? '#d6164a' : k % 3 === 1 ? '#ff9ab4' : '#ffffff'} stroke="#8a1034" strokeWidth="0.35" />
+            </g>
+          </g>
+        ); })}
+      </svg>
+      {/* the lipstick kiss on the bottom left corner */}
+      <svg viewBox="0 0 30 20" className="pointer-events-none absolute -bottom-[2%] -left-[8%] z-[8] w-[34%] overflow-visible" aria-hidden style={{ transform: 'rotate(-16deg)' }}>
+        <path d="M2 10 C6 3 12 4 15 7 C18 4 24 3 28 10 C24 12 20 11 15 10.4 C10 11 6 12 2 10 Z" fill="#d6164a" opacity="0.9" />
+        <path d="M2 10.6 C7 18 23 18 28 10.6 C22 13 8 13 2 10.6 Z" fill="#b80c3a" opacity="0.9" />
+        {[6, 10, 14, 18, 22].map((x) => <path key={x} d={`M${x} 6.4 l0.6 3`} stroke="#ff6a8a" strokeWidth="0.5" opacity="0.7" />)}
+      </svg>
+      {/* little hearts floating up */}
+      <svg viewBox="0 0 100 120" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 z-[6] h-full w-full" aria-hidden>
+        {[18, 46, 74, 88].map((x, k) => (
+          <path key={k} d="M0 3 C-4 0 -2 -3.4 0 -1.4 C2 -3.4 4 0 0 3 Z" fill={k % 2 ? '#ff9ab4' : '#ffffff'} opacity="0">
+            <animate attributeName="opacity" values="0;0.9;0" dur="4s" begin={`${k * 1.1}s`} repeatCount="indefinite" />
+            <animateTransform attributeName="transform" type="translate" values={`${x} 96;${x + 6} 20`} dur="4s" begin={`${k * 1.1}s`} repeatCount="indefinite" />
+          </path>
+        ))}
+      </svg>
+    </>
   );
 }
 
@@ -2024,6 +2155,7 @@ const SCENES: Record<string, { title: string; tag: string; cute?: boolean; el: J
   cigar: { title: 'Cigar Lounge', tag: 'Legendary', el: <CigarScene /> },
   lantern: { title: 'Lantern Night', tag: 'Legendary', el: <LanternScene /> },
   ramadan: { title: 'Ngabuburit', tag: 'Legendary', el: <RamadanScene /> },
+  valentine: { title: 'Rooftop Date', tag: 'Legendary', el: <ValentineScene /> },
   bullets: { title: 'Bullet holes', tag: 'Epic', el: <BulletScene /> },
   fedora: { title: 'Fedora shadow', tag: 'Epic', el: <FedoraScene /> },
   catburglar: { title: 'Cat Burglar', tag: 'Mythical', cute: true, el: <><LuxBack a="#b8a0ff" b="#3a2a6a" /><CatBurglarScene /><LuxFront a="#d0b8ff" b="#5a3a9a" /></> },
@@ -2115,7 +2247,12 @@ export function PolaroidExtras({ pol }: { pol?: PolSkin }) {
       {pol.extra === 'lantern' && <LanternPolaroid />}
       {pol.extra === 'heist' && <HeistPolaroid />}
       {pol.extra === 'arcade' && <ArcadePolaroid />}
+      {pol.extra === 'rainglass' && <RainGlassPolaroid />}
+      {pol.extra === 'umbrella' && <UmbrellaPolaroid />}
+      {pol.extra === 'puddle' && <PuddlePolaroid />}
+      {pol.extra === 'warmcup' && <WarmCupPolaroid />}
       {pol.extra === 'ramadan' && <RamadanPolaroid />}
+      {pol.extra === 'valentine' && <ValentinePolaroid />}
       {pol.extra === 'summer' && (
         <>
           <span className="pointer-events-none absolute -bottom-2 -left-2 z-[6] text-[0px]"><Starfish /></span>

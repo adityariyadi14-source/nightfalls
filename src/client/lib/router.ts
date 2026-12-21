@@ -36,6 +36,7 @@ export type Route =
   | { name: 'newyear' }
   | { name: 'lantern' }
   | { name: 'ramadan' }
+  | { name: 'valentine' }
   | { name: 'friends' };
 
 /**
@@ -88,6 +89,7 @@ export function parseHash(h: string): Route {
     case 'newyear': case 'tahunbaru': return { name: 'newyear' };
     case 'lantern': case 'imlek': case 'lampion': return { name: 'lantern' };
     case 'ramadan': case 'ramadhan': case 'lebaran': return { name: 'ramadan' };
+    case 'valentine': case 'valentin': case 'vday': return { name: 'valentine' };
     case 'friends': case 'teman': return { name: 'friends' };
     default: return { name: 'landing' };
   }

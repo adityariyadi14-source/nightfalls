@@ -29,6 +29,7 @@ import { SECRET_LABEL, TIER_LABEL } from '../../deepcover/sky';
 import { candyForGame, snCoins } from '../lib/xmas';
 import { orangesForGame } from '../lib/lantern';
 import { datesForGame } from '../lib/ramadan';
+import { chocsForGame } from '../lib/valentine';
 import { City, Moon, MOONLIGHT, PALE, SECRET_GLOW, skyFor, Stars, Stream, TIER_GLOW, vis, World, fmt, lunaSkin } from './DeepCover';
 import { moonState } from '../../deepcover/sky';
 
@@ -435,7 +436,7 @@ function DcResults({ view, me, isHost, code }: { view: DcView; me: string; isHos
     if ((p.paidGames ?? []).includes(key)) return;
     const coins = snCoins('dc', 25 + (won ? 25 : 0));
     candyForGame('dc');
-    orangesForGame('dc'); datesForGame('dc');
+    orangesForGame('dc'); datesForGame('dc'); chocsForGame('dc');
     setPrefs({ coins: wallet().coins + coins, paidGames: [...(p.paidGames ?? []), key].slice(-60) });
     giveFates('luna', 1);
     sfx.wishFanfare(won ? 3 : 1);

@@ -5,6 +5,7 @@ import { NY_YEAR, exchangeOn, giftReady, nyOn } from '../lib/newyear';
 import { XmasLights } from '../components/XmasFx';
 import { adventClaimable, xmasOn } from '../lib/xmas';
 import { envelopeReady, lanternClaimable, lanternOn } from '../lib/lantern';
+import { boxReady, letterClaimable, vdayOn } from '../lib/valentine';
 import { deedWaiting, lampClaimable, ramadanOn, sahurReady, takjilReady } from '../lib/ramadan';
 import { motion } from 'framer-motion';
 import { navigate } from '../lib/router';
@@ -65,6 +66,12 @@ export function Landing() {
             <motion.button type="button" data-ramadan-entry onClick={() => { sfx.click(); navigate('/ramadan'); }} className="relative mx-auto mt-3 flex items-center gap-2 border-2 px-4 py-2 text-[13px] font-bold uppercase tracking-[0.2em]" style={{ borderColor: '#ffd98a', color: '#ffd98a', background: 'linear-gradient(90deg, rgba(42,138,106,0.6), rgba(24,36,78,0.7))' }} >
               <span aria-hidden className="nf-pulse pointer-events-none absolute inset-0" style={{ boxShadow: '0 0 18px #ffd98a' }} />
               🌙 {t('Ramadan Nights')}{(lampClaimable() || takjilReady() || sahurReady() || deedWaiting()) && <span className="ml-1 h-2 w-2 rounded-full bg-[#ff3b4e]" />}
+            </motion.button>
+          )}
+          {vdayOn() && (
+            <motion.button type="button" data-valentine-entry onClick={() => { sfx.click(); navigate('/valentine'); }} className="relative mx-auto mt-3 flex items-center gap-2 border-2 px-4 py-2 text-[13px] font-bold uppercase tracking-[0.2em]" style={{ borderColor: '#ff9ab4', color: '#ffe0e8', background: 'linear-gradient(90deg, rgba(214,22,74,0.6), rgba(58,10,36,0.75))' }} >
+              <span aria-hidden className="nf-pulse pointer-events-none absolute inset-0" style={{ boxShadow: '0 0 18px #ff9ab4' }} />
+              💌 {t('Valentine’s Week')}{(letterClaimable() || boxReady()) && <span className="ml-1 h-2 w-2 rounded-full bg-[#ff3b4e]" />}
             </motion.button>
           )}
           {(nyOn() || exchangeOn()) && (

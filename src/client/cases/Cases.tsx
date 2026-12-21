@@ -13,6 +13,7 @@ import { grant } from '../lib/progress';
 import { candyForGame, snCoins } from '../lib/xmas';
 import { orangesForGame } from '../lib/lantern';
 import { datesForGame } from '../lib/ramadan';
+import { chocsForGame } from '../lib/valentine';
 import { docSkin, giveFates } from '../lib/cosmetics';
 import { DocFx } from '../components/DocSkins';
 import { clueText, culpritOf, seedOf, dailyPuzzle, DAILY_REWARD, MAX_MISTAKES, SIZE, solutionLines, todayKey } from '../../cases/engine';
@@ -265,12 +266,12 @@ export function CaseRun({ id }: { id: string }) {
       if (spec.kind === 'story') {
         const first = !(pr.story[spec.ch.id] > 0);
         setPrefs({ cases: { ...pr, story: { ...pr.story, [spec.ch.id]: Math.max(st, pr.story[spec.ch.id] ?? 0) } } });
-        if (first) { const rw = { ...spec.ch.reward, coins: snCoins('cases', spec.ch.reward.coins ?? 0) }; grant(rw); giveFates('lamp', 2); candyForGame('cases'); orangesForGame('cases'); datesForGame('cases'); setTimeout(() => toast(`+${rw.coins} ${t('Stardust')}${spec.ch.reward.std ? ` · +${spec.ch.reward.std} Standard Fate` : ''}`, 'success'), 800); }
+        if (first) { const rw = { ...spec.ch.reward, coins: snCoins('cases', spec.ch.reward.coins ?? 0) }; grant(rw); giveFates('lamp', 2); candyForGame('cases'); orangesForGame('cases'); datesForGame('cases'); chocsForGame('cases'); setTimeout(() => toast(`+${rw.coins} ${t('Stardust')}${spec.ch.reward.std ? ` · +${spec.ch.reward.std} Standard Fate` : ''}`, 'success'), 800); }
       } else {
         const day = pr.daily[spec.date] ?? {};
         const first = !day[spec.d];
         setPrefs({ cases: { ...pr, daily: { ...pr.daily, [spec.date]: { ...day, [spec.d]: { stars: Math.max(st, day[spec.d]?.stars ?? 0), ms: Date.now() - started } } } } });
-        if (first) { const r = { ...DAILY_REWARD[spec.d], coins: snCoins('cases', DAILY_REWARD[spec.d].coins ?? 0) }; grant(r); giveFates('lamp', 1); candyForGame('cases'); orangesForGame('cases'); datesForGame('cases'); setTimeout(() => toast(`+${r.coins} ${t('Stardust')}${r.std ? ` · +${r.std} Standard Fate` : ''}`, 'success'), 800); }
+        if (first) { const r = { ...DAILY_REWARD[spec.d], coins: snCoins('cases', DAILY_REWARD[spec.d].coins ?? 0) }; grant(r); giveFates('lamp', 1); candyForGame('cases'); orangesForGame('cases'); datesForGame('cases'); chocsForGame('cases'); setTimeout(() => toast(`+${r.coins} ${t('Stardust')}${r.std ? ` · +${r.std} Standard Fate` : ''}`, 'success'), 800); }
       }
       setStage('solved');
     } else {

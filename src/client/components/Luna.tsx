@@ -6,6 +6,7 @@ import { consTheme } from '../lib/cosmetics';
 import { LunaCons } from './LunaCons';
 import { MoodEmote, MoodEye, MoodMouth, PassAscent, type LunaMood } from './PassLunaFx';
 import { DrakeLuna } from './DrakeLuna';
+import { RosebudLuna } from './ValentineLuna';
 import { BalloonLuna, BloomLuna, CloudLuna, DandelionLuna, HummingLuna, KiteLuna, LadybugLuna, PinwheelLuna, TulipLuna, ZeppelinLuna } from './BreezeLunas';
 
 /* Luna, the moth who flies to the moon. Drawn in SVG so every skin is just a set of colours and a
@@ -16,9 +17,9 @@ import { BalloonLuna, BloomLuna, CloudLuna, DandelionLuna, HummingLuna, KiteLuna
 export const LUNA_DEFAULT: MothSkin = { w1: '#f1ecff', w2: '#b8c6ff', edge: '#8e97d8', spot: '#7380f0', body: '#f6f2ff', eye: '#1b1530', glow: '#cfe3ff' };
 
 /** the skins that put on an idle show and leave a trail */
-const SHOWS = new Set(['skull', 'fire', 'owl', 'bunny', 'kitty', 'bat', 'whale', 'seahorse', 'werewolf', 'vampire', 'thief', 'kitsune', 'lantern', 'ramadan', 'token', 'robo']);
+const SHOWS = new Set(['skull', 'fire', 'owl', 'bunny', 'kitty', 'bat', 'whale', 'seahorse', 'werewolf', 'vampire', 'thief', 'kitsune', 'lantern', 'ramadan', 'valentine', 'token', 'robo']);
 export const hasShow = (s?: MothSkin) => (!!s?.fx && SHOWS.has(s.fx)) || s?.shape === 'drake';
-export const hasTrail = (s?: MothSkin) => hasShow(s) || s?.fx === 'firefly' || s?.fx === 'xmas' || s?.fx === 'lantern' || s?.fx === 'ramadan' || s?.fx === 'shrimp' || s?.fx === 'jelly' || s?.fx === 'ghost' || s?.fx === 'raven';
+export const hasTrail = (s?: MothSkin) => hasShow(s) || s?.fx === 'firefly' || s?.fx === 'xmas' || s?.fx === 'lantern' || s?.fx === 'ramadan' || s?.fx === 'valentine' || s?.fx === 'shrimp' || s?.fx === 'jelly' || s?.fx === 'ghost' || s?.fx === 'raven';
 
 /** A small skull, for the Death's-head. */
 const SKULL = 'M0 -5 C3 -5 5 -3 5 0 C5 2 4 3 3 3.5 L3 5 L-3 5 L-3 3.5 C-4 3 -5 2 -5 0 C-5 -3 -3 -5 0 -5 Z M-2.2 -0.8 a1.3 1.4 0 1 0 0.01 0 Z M2.2 -0.8 a1.3 1.4 0 1 0 0.01 0 Z';
@@ -46,6 +47,7 @@ export function Luna(p: P) {
   if (s.shape === 'kitsune') return <Kitsune {...p} s={s} />;
   if (s.shape === 'lny') return <LanternSpirit {...p} s={s} kind="lny" />;
   if (s.shape === 'hilal') return <Hilal {...p} s={s} />;
+  if (s.shape === 'rosebud') return <RosebudLuna {...p} s={s} />;
   if (s.shape === 'sea') return <SeaBubble {...p} s={s} />;
   if (s.shape === 'token') return <TokenLuna {...p} s={s} />;
   if (s.shape === 'robo') return <RoboLuna {...p} s={s} />;
