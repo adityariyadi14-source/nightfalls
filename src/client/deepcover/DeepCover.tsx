@@ -14,7 +14,7 @@ import { orangesForGame } from '../lib/lantern';
 import { datesForGame } from '../lib/ramadan';
 import { chocsForGame } from '../lib/valentine';
 import { XmasGameFx, XmasMoonDress } from '../components/XmasFx';
-import { PassMoonDress, hasMoodFx, hasPassFx, type LunaMood } from '../components/PassLunaFx';
+import { PassMoonDress, hasMoodFx, hasPassFx, liftOff, type LunaMood } from '../components/PassLunaFx';
 import { LunaCons } from '../components/LunaCons';
 import { navigate } from '../lib/router';
 import { useLook } from '../lib/look';
@@ -684,22 +684,9 @@ export function DeepCoverRun({ run }: { run: Run }) {
     // the battle-pass Lunas each go up their own way: the thief swings up on her line, the fox turns her face to the
     // moon and surges straight up with her nine tails fanned beneath her, the coin
     // bounces up a step at a time, the robot goes straight up like a rocket with a shudder at lift-off
-    if (!calm && hasPassFx(skin)) {
-      const d = dur * 0.85;
-      if (skin!.fx === 'thief') act.start({ x: [0, -26, 22, -12, 0], rotate: [0, -20, 18, -8, 0], transition: { duration: d, ease: 'easeInOut' } });
-      else if (skin!.fx === 'kitsune') act.start({ y: [0, 8, -16, -6, -12, 0], scale: [1, 0.94, 1.07, 1, 1.03, 1], transition: { duration: d, ease: 'easeOut', times: [0, 0.12, 0.35, 0.6, 0.8, 1] } });
-      else if (skin!.fx === 'token') act.start({ y: [0, 10, -14, 4, -10, 2, 0], scale: [1, 1.1, 0.92, 1.06, 0.95, 1, 1], transition: { duration: d, ease: 'easeOut' } });
-      else if (skin!.fx === 'robo') act.start({ x: [0, -2, 2, -2, 2, 0, 0], scale: [1, 0.94, 1.08, 1, 1, 1, 1], transition: { duration: d, times: [0, 0.05, 0.1, 0.15, 0.2, 0.3, 1] } });
-    }
-    // the Sky Voyage and Dandelion Breeze Mythicals: the balloon rises steadily with a gentle sway, the kite swoops up
-    // on a gust, the dandelion drifts up like a seed on the wind, the hummingbird darts up in quick hops
-    if (!calm && (skin?.fx === 'balloon' || skin?.fx === 'kite' || skin?.fx === 'dandelion' || skin?.fx === 'humming')) {
-      const d = dur * 0.85;
-      if (skin.fx === 'balloon') act.start({ y: [0, 4, -6, -10, -4, 0], rotate: [0, -3, 3, -2, 1, 0], transition: { duration: d, ease: 'easeInOut' } });
-      else if (skin.fx === 'kite') act.start({ x: [0, -20, 16, -8, 0], rotate: [0, -18, 14, -5, 0], transition: { duration: d, ease: 'easeInOut' } });
-      else if (skin.fx === 'dandelion') act.start({ x: [0, 10, -8, 6, 0], rotate: [0, 6, -5, 3, 0], transition: { duration: d, ease: 'easeInOut' } });
-      else act.start({ y: [0, -10, -4, -14, -6, 0], x: [0, 4, -2, 3, 0, 0], transition: { duration: d, ease: 'easeOut' } });
-    }
+    // (and the Sky Voyage and Dandelion Breeze Mythicals: lib in PassLunaFx, shared with the room)
+    const lift = calm ? null : liftOff(skin, dur * 0.85);
+    if (lift) act.start(lift);
     setTimeout(() => { setLunaY(0); setTilt(0); }, dur * 800);
     setTimeout(() => setClimb(0), dur * 1000);
     animate(alt, to, { duration: dur, ease: [0.3, 0, 0.2, 1] });

@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import type { TargetAndTransition } from 'framer-motion';
 import { itemById, type MothSkin } from '../lib/cosmetics';
 import { getPrefs, usePrefs } from '../lib/prefs';
 import { useCalm } from '../lib/motion';
@@ -16,6 +17,23 @@ export const hasPassFx = (s?: MothSkin) => !!s?.fx && PASS_FX.has(s.fx);
  *  Mythicals (those draw their own marks and their own flight) */
 export const MOOD_FX = new Set([...PASS_FX, 'balloon', 'kite', 'dandelion', 'humming', 'drake']);
 /** which moon dress and moods a skin has: its own shape for the Strawberry Drake (its fx stays 'xmas' for Silent Night) */
+/** How a skin with its own flight lifts off, over `d` seconds, for framer-motion: the thief swings up on her
+ *  line, the fox surges straight up, the coin bounces up a step at a time, the robot shudders at lift-off, the
+ *  balloon sways up, the kite swoops, the dandelion drifts and the hummingbird darts. Null for every other skin.
+ *  The game alone and the room with friends both use it, so a skin flies the same way in each. */
+export function liftOff(s: MothSkin | undefined, d: number): TargetAndTransition | null {
+  switch (s?.fx) {
+    case 'thief': return { x: [0, -26, 22, -12, 0], rotate: [0, -20, 18, -8, 0], transition: { duration: d, ease: 'easeInOut' } };
+    case 'kitsune': return { y: [0, 8, -16, -6, -12, 0], scale: [1, 0.94, 1.07, 1, 1.03, 1], transition: { duration: d, ease: 'easeOut', times: [0, 0.12, 0.35, 0.6, 0.8, 1] } };
+    case 'token': return { y: [0, 10, -14, 4, -10, 2, 0], scale: [1, 1.1, 0.92, 1.06, 0.95, 1, 1], transition: { duration: d, ease: 'easeOut' } };
+    case 'robo': return { x: [0, -2, 2, -2, 2, 0, 0], scale: [1, 0.94, 1.08, 1, 1, 1, 1], transition: { duration: d, times: [0, 0.05, 0.1, 0.15, 0.2, 0.3, 1] } };
+    case 'balloon': return { y: [0, 4, -6, -10, -4, 0], rotate: [0, -3, 3, -2, 1, 0], transition: { duration: d, ease: 'easeInOut' } };
+    case 'kite': return { x: [0, -20, 16, -8, 0], rotate: [0, -18, 14, -5, 0], transition: { duration: d, ease: 'easeInOut' } };
+    case 'dandelion': return { x: [0, 10, -8, 6, 0], rotate: [0, 6, -5, 3, 0], transition: { duration: d, ease: 'easeInOut' } };
+    case 'humming': return { y: [0, -10, -4, -14, -6, 0], x: [0, 4, -2, 3, 0, 0], transition: { duration: d, ease: 'easeOut' } };
+    default: return null;
+  }
+}
 export const moodKey = (s?: MothSkin) => (s?.shape === 'drake' ? 'drake' : s?.fx);
 export const hasMoodFx = (s?: MothSkin) => { const k = moodKey(s); return !!k && MOOD_FX.has(k); };
 

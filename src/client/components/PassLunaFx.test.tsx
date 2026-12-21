@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Luna } from './Luna';
-import { PassMoonArt, hasPassFx } from './PassLunaFx';
+import { PassMoonArt, hasPassFx, liftOff } from './PassLunaFx';
 import { itemById } from '../lib/cosmetics';
 
 const PASS = ['moth-bp1', 'moth-bp1b', 'moth-bp2', 'moth-bp2b'];
@@ -36,5 +36,10 @@ describe('the Sky Voyage and Dandelion Breeze Mythicals in the game', () => {
       expect(renderToStaticMarkup(<Luna skin={s} size={100} flying rising />)).not.toBe(renderToStaticMarkup(<Luna skin={s} size={100} flying />));
       expect(renderToStaticMarkup(<PassMoonArt fx={s.fx!} size={100} />)).toContain('<path');
     }
+  });
+  it('each one lifts off its own way, in the game alone and in a room alike', () => {
+    for (const id of PASS) expect(liftOff(itemById(id)!.moth, 2)).not.toBeNull();
+    expect(liftOff(itemById('moth-bp1b')!.moth, 2)).toHaveProperty('scale');
+    expect(liftOff(undefined, 2)).toBeNull();
   });
 });

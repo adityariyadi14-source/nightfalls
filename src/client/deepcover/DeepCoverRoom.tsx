@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { InviteSheet } from '../screens/Friends';
 import { useFriends } from '../lib/friends';
 import { FileCheck } from './FileCheck';
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'framer-motion';
-import type { MotionValue } from 'framer-motion';
+import type { MotionValue, TargetAndTransition } from 'framer-motion';
 import { Avatar } from '../components/Avatar';
-import { Luna } from '../components/Luna';
+import { Luna, LunaTrail } from '../components/Luna';
+import { liftOff } from '../components/PassLunaFx';
 import { GamePickerRow } from '../components/GamePicker';
 import { Group, IOS, IosButton, IosPage, NavBar, Row, Segmented, SPRING } from '../components/ios';
 import { navigate } from '../lib/router';
@@ -31,6 +32,17 @@ import { orangesForGame } from '../lib/lantern';
 import { datesForGame } from '../lib/ramadan';
 import { chocsForGame } from '../lib/valentine';
 import { City, Moon, MOONLIGHT, PALE, SECRET_GLOW, skyFor, Stars, Stream, TIER_GLOW, vis, World, fmt, lunaSkin } from './DeepCover';
+
+/* The sky's big parts, each redrawn only when its own props change. Unwrapped, every letter typed in the answer
+ * box, every reaction and every "checking..." from the other player redrew the city, the landmarks, the moon and
+ * every player's Luna in full, which on a phone took the room down to about 20 frames a second. The game alone
+ * has always used memo'd copies; the room now does too. */
+const CityM = memo(City);
+const MoonM = memo(Moon);
+const StreamM = memo(Stream);
+const WorldM = memo(World);
+const LunaM = memo(Luna);
+const TrailM = memo(LunaTrail);
 import { moonState } from '../../deepcover/sky';
 
 /* ============================================================ Deep Cover · a room
@@ -212,6 +224,10 @@ function SkyLuna({ p, cam, x, base, lift, flying, reveal, me, size, round, offse
   useEffect(() => { const c = animate(alt, p.total, { duration: FLY_S, ease: [0.3, 0, 0.2, 1] }); return () => c.stop(); }, [p.total]);
   const e = p.entry;
   const color = tierColor(e.tier);
+  const calm = useCalm();
+  const skin = skinOf(p.skin) ?? (me ? lunaSkin() : undefined);
+  // each skin lifts off its own way, as in the game alone; the rest give a small wobble
+  const takeOff: TargetAndTransition = (!calm && liftOff(skin, FLY_S * 0.85)) || { y: [0, -10, 0], rotate: [0, -6, 0], transition: { duration: FLY_S, ease: 'easeInOut' } };
   return (
     <motion.div data-luna={p.id} className="pointer-events-none absolute flex -translate-x-1/2 flex-col items-center" style={{ left: `${x}%`, top: base + lift, y }}>
       {/* the answer, once everyone has one */}
@@ -230,8 +246,11 @@ function SkyLuna({ p, cam, x, base, lift, flying, reveal, me, size, round, offse
         )}
       </AnimatePresence>
       {/* hovering is a CSS loop (on the GPU); the lift-off wobble is a one-off */}
-      <motion.div key={flying ? `f${round}` : 'idle'} className={flying ? '' : 'dc-hover'} style={flying ? undefined : { animationDuration: `${2.4 + (x % 7) * 0.12}s`, animationDelay: `${-(x % 5) * 0.3}s` }} animate={flying ? { y: [0, -10, 0], rotate: [0, -6, 0] } : undefined} transition={flying ? { duration: FLY_S, ease: 'easeInOut' } : undefined}>
-        <Luna skin={skinOf(p.skin) ?? (me ? lunaSkin() : undefined)} size={size} flying={flying} beat={flying ? 0.16 : e.done ? 0.45 : 0.7} style={{ opacity: p.connected ? 1 : 0.4 }} />
+      <motion.div key={flying ? `f${round}` : 'idle'} className={flying ? 'relative' : 'dc-hover relative'} style={flying ? undefined : { animationDuration: `${2.4 + (x % 7) * 0.12}s`, animationDelay: `${-(x % 5) * 0.3}s` }} animate={flying ? takeOff : undefined}>
+        {/* the trail a Mythical leaves as she climbs, and the climbing pose (the Nine-Tail's face turned up to the
+            moon, the thief on her line...): the room only had the plain wobble before */}
+        {flying && <TrailM skin={skin} run={round + 1} dur={FLY_S} calm={calm} />}
+        <LunaM skin={skin} size={size} flying={flying} rising={flying} beat={flying ? (skin?.fx === 'owl' ? 0.9 : 0.16) : e.done ? 0.45 : 0.7} style={p.connected ? ON : OFF} />
       </motion.div>
       <div className="mt-0.5 flex max-w-[7.5rem] items-center gap-1 rounded-full px-2 py-[2px]" style={{ background: me ? 'rgba(157,184,255,0.22)' : 'rgba(6,8,22,0.6)' }}>
         {!reveal && <span data-done={e.done ? 1 : 0} className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: e.done ? '#30d158' : e.checking ? '#ff9f0a' : 'rgba(235,235,245,0.3)' }} />}
@@ -242,6 +261,11 @@ function SkyLuna({ p, cam, x, base, lift, flying, reveal, me, size, round, offse
     </motion.div>
   );
 }
+
+const ON = { opacity: 1 };
+const OFF = { opacity: 0.4 };
+/** a Luna is redrawn only when her own player changes (a new answer, a reaction, the flight), not on every keystroke */
+const SkyLunaM = memo(SkyLuna);
 
 /** The answer clock, against the host's time. Its own component: the tick redraws these few pixels, not the sky. */
 function DcClock({ until, seconds, offset }: { until: number; seconds: number; offset: number }) {
@@ -338,9 +362,9 @@ function DcSky({ view, me, isHost, offset, code }: { view: DcView; me: string; i
   return (
     <div className="ios relative h-[100dvh] overflow-hidden" style={{ fontFamily: IOS.font, color: MOONLIGHT, background: skyFor(leader, m.red), transition: 'background 1.2s' }}>
       <Stars n={(n > 3 ? 16 : 30) + Math.min(n > 3 ? 20 : 40, Math.floor(leader / 150))} alt={1} />
-      <Stream speed={calm ? 0 : climb} />
-      <City alt={cam} />
-      <World alt={cam} top={base} clipTop={caseBottom} vh={vh} base={leader} aiming={false} dim />
+      <StreamM speed={calm ? 0 : climb} />
+      <CityM alt={cam} />
+      <WorldM alt={cam} top={base} clipTop={caseBottom} vh={vh} base={leader} aiming={false} dim />
 
       {/* bar */}
       <div className="absolute inset-x-0 top-0 z-30 mx-auto grid h-11 max-w-[900px] grid-cols-[1fr_auto_1fr] items-center px-2 pt-[env(safe-area-inset-top)]">
@@ -352,7 +376,7 @@ function DcSky({ view, me, isHost, offset, code }: { view: DcView; me: string; i
       </div>
 
       {/* the moon */}
-      <div className="pointer-events-none absolute left-1/2 top-[52px] z-0 -translate-x-1/2"><Moon done={done} size={moonSize} flash={0} /></div>
+      <div className="pointer-events-none absolute left-1/2 top-[52px] z-0 -translate-x-1/2"><MoonM done={done} size={moonSize} flash={0} /></div>
 
       {/* the case */}
       <div ref={caseRef} className="absolute inset-x-0 z-20 mx-auto max-w-[560px] px-4 text-center" style={{ top: 60 + moonSize + 16 }}>
@@ -381,7 +405,7 @@ function DcSky({ view, me, isHost, offset, code }: { view: DcView; me: string; i
           {answering && mine && !mine.entry.done && checking && <FileCheck answer={guess.trim()} tint={TINT} />}
           {answering && mine && !mine.entry.done && !checking && <div className="mt-2 text-[13px]" style={{ color: mine.entry.tries ? '#ff9f9f' : IOS.label2 }}>{mine.entry.tries ? t('Not in the files · {n} left', { n: dcTries(view.settings) - mine.entry.tries }) : t('Your answer stays secret until everyone is done.')}</div>}
           {answering && mine?.entry.done && (
-            <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={SPRING} className="mx-auto inline-flex flex-col items-center rounded-[14px] px-5 py-3" style={{ background: 'rgba(6,8,22,0.55)', backdropFilter: 'blur(20px)' }}>
+            <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={SPRING} className="mx-auto inline-flex flex-col items-center rounded-[14px] px-5 py-3" style={{ background: 'rgba(6,8,22,0.82)' }}>
               <span className="text-[17px] font-semibold" style={{ color: tierColor(mine.entry.tier) }}>{mine.entry.pick ?? t('Luna lost the light.')}</span>
               <span className="mt-0.5 text-[13px]" style={{ color: IOS.label2 }}>{t('Waiting for {n} more…', { n: waitingOn })}</span>
             </motion.div>
@@ -397,11 +421,11 @@ function DcSky({ view, me, isHost, offset, code }: { view: DcView; me: string; i
 
       {/* everyone's Luna */}
       <div className="absolute inset-y-0 left-2 right-14 z-10 mx-auto max-w-[900px] sm:left-6 sm:right-20">
-        {view.players.map((p, k) => <SkyLuna key={p.id} p={p} cam={cam} x={xs[k]} base={base} lift={lifts[k]} flying={flying} reveal={!answering} me={p.id === me} size={lunaSize} round={view.round} offset={offset} narrow={narrow} />)}
+        {view.players.map((p, k) => <SkyLunaM key={p.id} p={p} cam={cam} x={xs[k]} base={base} lift={lifts[k]} flying={flying} reveal={!answering} me={p.id === me} size={lunaSize} round={view.round} offset={offset} narrow={narrow} />)}
       </div>
 
       {/* reactions */}
-      <div className="absolute bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 z-30 flex -translate-x-1/2 gap-1 rounded-full p-1" style={{ background: 'rgba(28,28,30,0.7)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)' }}>
+      <div className="absolute bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 z-30 flex -translate-x-1/2 gap-1 rounded-full p-1" style={{ background: 'rgba(28,28,30,0.9)' }}>
         {DC_EMOTES.map((e) => <motion.button key={e} type="button" data-emote-btn={e} whileTap={{ scale: 0.8 }} onClick={() => { sfx.pop(); send({ t: 'dc', action: { a: 'emote', e } }); }} className="flex h-10 w-10 items-center justify-center rounded-full text-[22px]" aria-label={e}>{e}</motion.button>)}
       </div>
 
