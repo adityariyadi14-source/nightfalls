@@ -682,6 +682,16 @@ html.calm .dc-glitch-a, html.calm .dc-glitch-b, html.calm .dc-slice, html.calm .
 @keyframes pf-splash { 0%, 34% { transform: scale(0.2); opacity: 0; } 36% { opacity: 0.9; } 60%, 100% { transform: scale(1.4); opacity: 0; } }
 .pf-wetmark { opacity: 0; animation: pf-wetmark 2.6s ease-out infinite; }
 @keyframes pf-wetmark { 0%, 34% { opacity: 0; } 40% { opacity: 1; } 100% { opacity: 0.25; } }
+/* Sleeper Car and Candlelit Archive (Profiler): lamp light sliding over the table, the ticket punch, candle flicker */
+.pf-trainlight { animation: pf-trainlight 3.3s linear infinite; }
+@keyframes pf-trainlight { from { left: -20%; } to { left: 110%; } }
+.pf-punch { animation: pf-punch 0.3s 0.6s ease-out both; }
+@keyframes pf-punch { from { scale: 0; } to { scale: 1; } }
+.pf-candle { animation: pf-candle 1.7s ease-in-out infinite; }
+@keyframes pf-candle { 0%, 100% { opacity: 0.85; } 30% { opacity: 1; } 55% { opacity: 0.75; } 80% { opacity: 0.95; } }
+@media (prefers-reduced-motion: reduce) { .pf-trainlight, .pf-punch, .pf-candle { animation: none !important; } .pf-trainlight { display: none; } }
+html.calm .pf-trainlight { display: none; }
+html.calm .pf-punch, html.calm .pf-candle { animation: none !important; }
 /* Cupid's Post Office (Profiler): a letter sliding on the desk, petals falling, the postmark and its wax seal */
 .pf-letterslide { animation: pf-letterslide 9s ease-in-out infinite; }
 @keyframes pf-letterslide { 0%, 70%, 100% { translate: 0 0; } 80%, 90% { translate: 18px -6px; } }

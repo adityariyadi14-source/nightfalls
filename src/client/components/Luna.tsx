@@ -7,6 +7,8 @@ import { LunaCons } from './LunaCons';
 import { MoodEmote, MoodEye, MoodMouth, PassAscent, type LunaMood } from './PassLunaFx';
 import { DrakeLuna } from './DrakeLuna';
 import { RosebudLuna } from './ValentineLuna';
+import { CraneLuna, FoldLuna, PaperBoatLuna, PaperFoxLuna, PaperLanternLuna } from './OrigamiLunas';
+import { GearLuna, MusicBoxLuna, PendulumLuna, PocketWatchLuna, WindKeyLuna } from './ClockworkLunas';
 import { BalloonLuna, BloomLuna, CloudLuna, DandelionLuna, HummingLuna, KiteLuna, LadybugLuna, PinwheelLuna, TulipLuna, ZeppelinLuna } from './BreezeLunas';
 
 /* Luna, the moth who flies to the moon. Drawn in SVG so every skin is just a set of colours and a
@@ -17,7 +19,7 @@ import { BalloonLuna, BloomLuna, CloudLuna, DandelionLuna, HummingLuna, KiteLuna
 export const LUNA_DEFAULT: MothSkin = { w1: '#f1ecff', w2: '#b8c6ff', edge: '#8e97d8', spot: '#7380f0', body: '#f6f2ff', eye: '#1b1530', glow: '#cfe3ff' };
 
 /** the skins that put on an idle show and leave a trail */
-const SHOWS = new Set(['skull', 'fire', 'owl', 'bunny', 'kitty', 'bat', 'whale', 'seahorse', 'werewolf', 'vampire', 'thief', 'kitsune', 'lantern', 'ramadan', 'valentine', 'token', 'robo']);
+const SHOWS = new Set(['skull', 'fire', 'owl', 'bunny', 'kitty', 'bat', 'whale', 'seahorse', 'werewolf', 'vampire', 'thief', 'kitsune', 'lantern', 'ramadan', 'valentine', 'crane', 'paperfox', 'pendulum', 'musicbox', 'token', 'robo']);
 export const hasShow = (s?: MothSkin) => (!!s?.fx && SHOWS.has(s.fx)) || s?.shape === 'drake';
 export const hasTrail = (s?: MothSkin) => hasShow(s) || s?.fx === 'firefly' || s?.fx === 'xmas' || s?.fx === 'lantern' || s?.fx === 'ramadan' || s?.fx === 'valentine' || s?.fx === 'shrimp' || s?.fx === 'jelly' || s?.fx === 'ghost' || s?.fx === 'raven';
 
@@ -48,6 +50,16 @@ export function Luna(p: P) {
   if (s.shape === 'lny') return <LanternSpirit {...p} s={s} kind="lny" />;
   if (s.shape === 'hilal') return <Hilal {...p} s={s} />;
   if (s.shape === 'rosebud') return <RosebudLuna {...p} s={s} />;
+  if (s.shape === 'crane') return <CraneLuna {...p} s={s} />;
+  if (s.shape === 'paperfox') return <PaperFoxLuna {...p} s={s} />;
+  if (s.shape === 'paperboat') return <PaperBoatLuna {...p} s={s} />;
+  if (s.shape === 'paperlantern') return <PaperLanternLuna {...p} s={s} />;
+  if (s.shape === 'fold') return <FoldLuna {...p} s={s} />;
+  if (s.shape === 'pendulum') return <PendulumLuna {...p} s={s} />;
+  if (s.shape === 'musicbox') return <MusicBoxLuna {...p} s={s} />;
+  if (s.shape === 'pocketwatch') return <PocketWatchLuna {...p} s={s} />;
+  if (s.shape === 'windkey') return <WindKeyLuna {...p} s={s} />;
+  if (s.shape === 'gearmoth') return <GearLuna {...p} s={s} />;
   if (s.shape === 'sea') return <SeaBubble {...p} s={s} />;
   if (s.shape === 'token') return <TokenLuna {...p} s={s} />;
   if (s.shape === 'robo') return <RoboLuna {...p} s={s} />;
