@@ -12,6 +12,7 @@ import { weekKey } from './progress';
  *    it costs), 28 Enhanced Fates and ten event-only skins: the Sovereign frame Moon Vault right at level 1,
  *    Moon's Crown at 30 and its recolour, Eclipse Crown, at 60.
  *    Premium also earns 10% more pass XP. Premium+ adds 15 levels at once; single levels can be bought.
+ *  - Levels cost 500 XP each up to level 30, 1,000 up to 45 and 1,500 up to 60: 52,000 XP in all (levelStart).
  *  - After level 60 every further 1,000 XP is a bonus level (Stardust, and a Standard Fate on Premium).
  *  - The premium skins are Sovereign, the tier above Celestial; the free ones are Special. Never in a wish.
  *  - Christmas: every pass XP gain counts twice from 24 to 26 December (the player's own days).
@@ -73,7 +74,15 @@ export let PASS_STARTS = SEASON.starts;
 export let PASS_ENDS = SEASON.ends;
 export let PASS_DAYS = Math.round((PASS_ENDS - PASS_STARTS) / 86400000);
 export const PASS_LEVELS = 60;
+/** the XP of one bonus level after 60 (each pass level has its own cost: levelXp) */
 export const LEVEL_XP = 1000;
+/** XP to reach level `n` from the level before it: 500 up to level 30, 1,000 up to 45, 1,500 up to 60 */
+export const levelXp = (n: number) => (n <= 30 ? 500 : n <= 45 ? 1000 : 1500);
+const STARTS: number[] = (() => { const a = [0, 0]; for (let n = 2; n <= 60; n++) a[n] = a[n - 1] + levelXp(n); return a; })();
+/** the XP at which level `n` (1..60) starts */
+export const levelStart = (n: number) => STARTS[Math.max(1, Math.min(60, n))];
+/** the XP at which level 60 starts: past it, every LEVEL_XP is a bonus level */
+export const MAX_XP = STARTS[60];
 export const BONUS_MAX = 40;
 
 export const PREMIUM_PRICE = 600;
@@ -234,7 +243,8 @@ export function passState(now = Date.now()): PassState {
 }
 
 /** The level reached in a state, for any season (they all share the same XP per level). */
-const levelOf = (xp: number) => Math.min(Math.floor(xp / LEVEL_XP) + 1, PASS_LEVELS);
+const levelOf = (xp: number) => { let n = 1; while (n < PASS_LEVELS && xp >= STARTS[n + 1]) n++; return n; };
+const bonusOf = (xp: number) => Math.min(BONUS_MAX, Math.max(0, Math.floor((xp - MAX_XP) / LEVEL_XP)));
 /**
  * When the stored pass belongs to a season that has closed, send the player everything it still owed them (every
  * reached level on the free track, and on the premium one if they bought it, plus bonus levels), then start the new
@@ -269,7 +279,7 @@ export function settle(now = Date.now()): PassCarry | null {
         pay(r);
       }
     }
-    const bonus = Math.max(0, Math.min(BONUS_MAX, Math.floor((s.xp - (PASS_LEVELS - 1) * LEVEL_XP) / LEVEL_XP)) - (s.bonus ?? 0));
+    const bonus = Math.max(0, bonusOf(s.xp) - (s.bonus ?? 0));
     for (let k = 0; k < bonus; k++) { pay(BONUS_FREE); if (s.premium) pay(BONUS_PREMIUM); }
   }
   setPrefs({ bpass: fresh(), bpassCarry: carry.n > 0 ? carry : undefined });
@@ -282,11 +292,9 @@ export function usePass() { usePrefs(); return passState(); }
 
 /** the level reached (1..60) and how far into the next one */
 export function passLevel(xp = passState().xp) {
-  const raw = Math.floor(xp / LEVEL_XP) + 1;
-  const level = Math.min(raw, PASS_LEVELS);
-  const into = level < PASS_LEVELS ? xp - (level - 1) * LEVEL_XP : xp - (PASS_LEVELS - 1) * LEVEL_XP;
-  const bonusEarned = Math.min(BONUS_MAX, Math.max(0, Math.floor((xp - (PASS_LEVELS - 1) * LEVEL_XP) / LEVEL_XP)));
-  return { level, into: level < PASS_LEVELS ? into : into % LEVEL_XP, need: LEVEL_XP, bonusEarned };
+  const level = levelOf(xp);
+  const into = xp - STARTS[level];
+  return { level, into: level < PASS_LEVELS ? into : into % LEVEL_XP, need: level < PASS_LEVELS ? levelXp(level + 1) : LEVEL_XP, bonusEarned: bonusOf(xp) };
 }
 
 function addXp(s: PassState, n: number, now: Date): PassState {
@@ -446,7 +454,9 @@ export function buyPremium(plus = false, now = Date.now()): PassBuy {
   const s = passState();
   if (s.premium) return 'owned';
   if (!payMs(plus ? PREMIUM_PLUS_PRICE : PREMIUM_PRICE)) return 'poor';
-  const xp = plus ? Math.max(s.xp, Math.min(s.xp + PLUS_LEVELS * LEVEL_XP, (PASS_LEVELS - 1) * LEVEL_XP)) : s.xp;
+  // Premium+: 15 levels up, keeping the way into the current one (as far as the new level allows); not past 60
+  const lv = levelOf(s.xp), to = Math.min(PASS_LEVELS, lv + PLUS_LEVELS);
+  const xp = !plus ? s.xp : to >= PASS_LEVELS ? Math.max(s.xp, MAX_XP) : Math.max(s.xp, STARTS[to] + Math.min(s.xp - STARTS[lv], levelXp(to + 1) - 1));
   save({ ...s, premium: true, xp });
   return 'ok';
 }
@@ -458,6 +468,6 @@ export function buyLevel(now = Date.now()): PassBuy {
   const lv = passLevel(s.xp).level;
   if (lv >= PASS_LEVELS) return 'max';
   if (!payMs(LEVEL_PRICE)) return 'poor';
-  save({ ...s, xp: lv * LEVEL_XP });
+  save({ ...s, xp: STARTS[lv + 1] });
   return 'ok';
 }

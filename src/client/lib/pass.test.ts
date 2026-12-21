@@ -77,14 +77,14 @@ describe('Moon’s Battle Pass I', () => {
     for (const p of P.PERIODS) expect(P.TASKS.filter((x) => x.period === p).length).toBeGreaterThanOrEqual(5);
     const sum = (p: string) => P.TASKS.filter((x) => x.period === p).reduce((a, x) => a + x.xp, 0);
     const reach = sum('daily') * P.PASS_DAYS + sum('weekly') * 5 + sum('monthly') * 1.5;
-    expect(reach).toBeGreaterThan((P.PASS_LEVELS - 1) * P.LEVEL_XP);
+    expect(reach).toBeGreaterThan(P.MAX_XP);
     expect(P.periodEnds('daily', DAY1)).toBe(new Date(2026, 11, 19).getTime());
     expect(P.periodEnds('weekly', DAY1)).toBe(new Date(2026, 11, 21).getTime());
     expect(P.periodEnds('monthly', DAY1)).toBe(new Date(2027, 0, 1).getTime());
   });
 
   it('free rewards claim as you level; premium needs Moonstone and pays level 1 straight away', () => {
-    setPrefs({ bpass: { id: P.PASS_ID, xp: 5 * P.LEVEL_XP, premium: false, free: [], prem: [], bonus: 0 } } as any);
+    setPrefs({ bpass: { id: P.PASS_ID, xp: P.levelStart(6), premium: false, free: [], prem: [], bonus: 0 } } as any);
     expect(P.passLevel().level).toBe(6);
     expect(P.claimLevel('premium', 1)).toBeNull();
     expect(P.claimLevel('free', 7)).toBeNull();
@@ -99,6 +99,18 @@ describe('Moon’s Battle Pass I', () => {
     expect(P.claimLevel('premium', 1)).toBeNull();
   });
 
+  it('levels cost 500 XP to 30, 1,000 to 45 and 1,500 to 60, and no stored XP drops a level', () => {
+    expect(P.levelStart(2)).toBe(500);
+    expect(P.levelStart(30)).toBe(14500);
+    expect(P.levelStart(31)).toBe(15500);
+    expect(P.levelStart(45)).toBe(29500);
+    expect(P.levelStart(46)).toBe(31000);
+    expect(P.MAX_XP).toBe(52000);
+    for (let xp = 0; xp <= 60000; xp += 250) expect(P.passLevel(xp).level).toBeGreaterThanOrEqual(Math.min(60, Math.floor(xp / 1000) + 1));
+    expect(P.passLevel(14600)).toEqual({ level: 30, into: 100, need: 1000, bonusEarned: 0 });
+    expect(P.passLevel(52000 + 2500).bonusEarned).toBe(2);
+  });
+
   it('Premium+ jumps 15 levels; single levels stop at 60; bonus levels after 60', () => {
     setPrefs({ moonstones: 5000 });
     expect(P.buyPremium(true, DAY1.getTime())).toBe('ok');
@@ -106,9 +118,9 @@ describe('Moon’s Battle Pass I', () => {
     expect(P.buyPremium(false, DAY1.getTime())).toBe('owned');
     expect(P.buyLevel(DAY1.getTime())).toBe('ok');
     expect(P.passLevel().level).toBe(17);
-    setPrefs({ bpass: { ...P.passState(), xp: 59 * P.LEVEL_XP } } as any);
+    setPrefs({ bpass: { ...P.passState(), xp: P.MAX_XP } } as any);
     expect(P.buyLevel(DAY1.getTime())).toBe('max');
-    setPrefs({ bpass: { ...P.passState(), xp: 62 * P.LEVEL_XP + 10 } } as any);
+    setPrefs({ bpass: { ...P.passState(), xp: P.MAX_XP + 3 * P.LEVEL_XP + 10 } } as any);
     expect(P.passLevel().bonusEarned).toBe(3);
     const before = wallet().stdFates;
     P.claimAll();
@@ -119,11 +131,11 @@ describe('Moon’s Battle Pass I', () => {
   });
 
   it('moved skins: a level claimed before the move gives the skin that sits there now, and level 30 Moonstone is not paid twice', () => {
-    setPrefs({ owned: ['card-bp1'], moonstones: 0, bpass: { id: P.PASS_ID, xp: 59 * P.LEVEL_XP + 999, premium: true, free: [], prem: Array.from({ length: 30 }, (_, i) => i + 1), bonus: 0 } } as any);
+    setPrefs({ owned: ['card-bp1'], moonstones: 0, bpass: { id: P.PASS_ID, xp: P.MAX_XP + 999, premium: true, free: [], prem: Array.from({ length: 30 }, (_, i) => i + 1), bonus: 0 } } as any);
     P.passUpgrade();
     expect(wallet().owned).toEqual(expect.arrayContaining(['card-bp1', 'bp1-tide', 'bp1-crown']));
     expect(P.passState().paid30).toBe(true);
-    setPrefs({ bpass: { ...P.passState(), xp: 60 * P.LEVEL_XP } } as any);
+    setPrefs({ bpass: { ...P.passState(), xp: P.MAX_XP + P.LEVEL_XP } } as any);
     const before = wallet().moonstones;
     const r = P.claimLevel('premium', 60);
     expect(r?.ms).toBe(300);
@@ -170,7 +182,7 @@ describe('Moon’s Battle Pass II: Arcade 1987', () => {
 
   it('sends every unclaimed Pass I reward to the collection when Pass II starts, then starts Pass II fresh', () => {
     P.syncSeason(DAY1.getTime());
-    setPrefs({ bpass: { ...P.passState(DAY1.getTime()), xp: 35 * P.LEVEL_XP, premium: true, free: [20], prem: [1] } } as any);
+    setPrefs({ bpass: { ...P.passState(DAY1.getTime()), xp: P.levelStart(36), premium: true, free: [20], prem: [1] } } as any);
     const carry = P.settle(OPEN2);
     expect(carry).toBeTruthy();
     expect(carry!.id).toBe('moon1');
