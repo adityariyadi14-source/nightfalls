@@ -590,13 +590,12 @@ describe('rarity order', () => {
 });
 
 describe('wish tabs', () => {
-  it('drops the Standard profile banner when five or more are open', async () => {
+  it('always keeps the Standard profile banner, even when five are open', async () => {
     const { wishBanners } = await import('./cosmetics');
     const at = (s: string) => Date.parse(s);
     const busy = wishBanners('profile', at('2027-02-10T12:00:00+07:00'));
-    expect(busy.length).toBeGreaterThanOrEqual(4);
-    expect(busy).not.toContain('standard');
-    const quiet = wishBanners('profile', at('2027-06-10T12:00:00+07:00'));
-    if (quiet.length < 4) expect(quiet).toContain('standard');
+    expect(busy.length).toBeGreaterThanOrEqual(5);
+    expect(busy).toContain('standard');
+    expect(wishBanners('profile', at('2027-06-10T12:00:00+07:00'))).toContain('standard');
   });
 });
