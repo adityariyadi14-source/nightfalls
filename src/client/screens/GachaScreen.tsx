@@ -2,7 +2,7 @@ import { useCover } from '../lib/cover';
 import { MiniClue } from '../profiler/ClueSkins';
 import { StardustIcon } from '../components/Stardust';
 import { hasProfileTheme } from '../components/ProfileThemes';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import type { Target, TargetAndTransition, Transition, Variants } from 'framer-motion';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -1066,6 +1066,9 @@ function PassTasks({ open }: { open: boolean }) {
   usePrefs();
   const [period, setPeriod] = useState<Period>('daily');
   const calm = useCalm() || useSaverLevel() >= 3;
+  const periodBar = useRef<HTMLDivElement>(null);
+  const holdP = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => runHold(holdP), [period]);
   const prevP = useRef(period);
   const pDir = Math.sign(PERIODS.indexOf(period) - PERIODS.indexOf(prevP.current)) || 1;
   useEffect(() => { prevP.current = period; });
@@ -1073,12 +1076,12 @@ function PassTasks({ open }: { open: boolean }) {
   const ready = tasksReady(period) + (period === 'daily' && open && !checkedIn() ? 1 : 0);
   return (
     <div data-pass-tasks className="flex flex-col gap-2">
-      <div className="grid grid-cols-3 gap-1 rounded-[12px] p-1" style={{ background: 'rgba(255,255,255,0.05)' }}>
+      <div ref={periodBar} className="grid grid-cols-3 gap-1 rounded-[12px] p-1" style={{ background: 'rgba(255,255,255,0.05)' }}>
         {PERIODS.map((p) => {
           const on = p === period;
           const n = tasksReady(p) + (p === 'daily' && open && !checkedIn() ? 1 : 0);
           return (
-            <button key={p} type="button" data-pass-period={p} onClick={() => { if (on) return; sfx.select(); setPeriod(p); }} className="relative flex h-9 items-center justify-center gap-1.5 rounded-[9px] text-[13px] font-semibold" style={{ color: on ? '#fff' : 'rgba(235,235,245,0.6)', transition: 'color 0.25s ease' }}>
+            <button key={p} type="button" data-pass-period={p} onClick={() => { if (on) return; sfx.select(); holdP.current = holdInPlace(periodBar.current); setPeriod(p); }} className="relative flex h-9 items-center justify-center gap-1.5 rounded-[9px] text-[13px] font-semibold" style={{ color: on ? '#fff' : 'rgba(235,235,245,0.6)', transition: 'color 0.25s ease' }}>
               {on && <motion.span layoutId={calm ? undefined : 'pass-period-pill'} transition={TAB_SPRING} className="absolute inset-0 rounded-[9px]" style={{ background: 'linear-gradient(180deg, rgba(159,216,255,0.22), rgba(159,216,255,0.08))', boxShadow: 'inset 0 0 0 1px rgba(159,216,255,0.4)' }} />}
               <span className="relative">{t(PERIOD_NAME[p])}</span>
               {n > 0 && <span className="relative flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold" style={{ background: GOLD, color: '#1c1408' }}>{n}</span>}
@@ -1180,6 +1183,10 @@ function BattlePass() {
   const [party, setParty] = useState<null | boolean>(null);
   const calm = useCalm() || useSaverLevel() >= 3;
   const row = useRef<HTMLDivElement>(null);
+  // the Tasks / Rewards switch stays exactly where it was on screen when you switch
+  const tabBar = useRef<HTMLDivElement>(null);
+  const holdTab = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => runHold(holdTab), [tab]);
   useEffect(() => {
     if (tab !== 'rewards') return;
     const el = row.current?.querySelector<HTMLElement>(`[data-pass-level="${Math.max(1, level - 1)}"]`);
@@ -1201,7 +1208,7 @@ function BattlePass() {
   const skins = [...Object.entries(PASS_ITEMS.free).map(([n, id]) => ({ n: +n, id, prem: false })), ...Object.entries(PASS_ITEMS.premium).map(([n, id]) => ({ n: +n, id, prem: true }))].sort((a, b) => a.n - b.n);
   const btn = 'rounded-full px-4 py-2 text-[13px] font-bold sm:text-[14px]';
   const tabBtn = (id: 'rewards' | 'tasks', label: string, n: number) => (
-    <button type="button" data-pass-tab={id} onClick={() => { if (tab === id) return; sfx.select(); setTab(id); }} className="relative flex h-11 flex-1 items-center justify-center gap-2 rounded-[12px] text-[15px] font-bold" style={{ color: tab === id ? '#fff' : 'rgba(235,235,245,0.6)', transition: 'color 0.25s ease' }}>
+    <button type="button" data-pass-tab={id} onClick={() => { if (tab === id) return; sfx.select(); holdTab.current = holdInPlace(tabBar.current); setTab(id); }} className="relative flex h-11 flex-1 items-center justify-center gap-2 rounded-[12px] text-[15px] font-bold" style={{ color: tab === id ? '#fff' : 'rgba(235,235,245,0.6)', transition: 'color 0.25s ease' }}>
       {tab === id && <motion.span layoutId={calm ? undefined : 'pass-tab-pill'} transition={TAB_SPRING} className="absolute inset-0 rounded-[12px]" style={{ background: 'linear-gradient(180deg, rgba(232,194,122,0.25), rgba(232,194,122,0.08))', boxShadow: 'inset 0 0 0 1px rgba(232,194,122,0.55)' }} />}
       <span className="relative">{t(label)}</span>
       {n > 0 && <span className="relative flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold" style={{ background: GOLD, color: '#1c1408' }}>{n}</span>}
@@ -1255,7 +1262,7 @@ function BattlePass() {
         </div>
       </div>
 
-      <div className="flex gap-1 rounded-[14px] p-1" style={{ background: 'rgba(255,255,255,0.05)' }}>
+      <div ref={tabBar} data-pass-switch className="flex gap-1 rounded-[14px] p-1" style={{ background: 'rgba(255,255,255,0.05)' }}>
         {tabBtn('tasks', 'Tasks', taskCount)}
         {tabBtn('rewards', 'Rewards', waiting)}
       </div>
@@ -1990,6 +1997,51 @@ const CARD_SLIDE: Variants = {
 const CARD_FADE: Variants = { enter: { opacity: 0 }, center: { opacity: 1, transition: { duration: 0.2 } }, exit: { opacity: 0, transition: { duration: 0.15 } } };
 const CARD_ITEM: Variants = { enter: { opacity: 0, y: 14 }, center: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 320, damping: 30 } } };
 const CARD_HERO: Variants = { enter: { opacity: 0, x: 30, scale: 0.9 }, center: { opacity: 1, x: 0, scale: 1, transition: { type: 'spring', stiffness: 190, damping: 22, delay: 0.1 } } };
+
+/** The box that actually scrolls around an element: a scrolling parent, or else the page. */
+function scrollerOf(el: HTMLElement): HTMLElement | null {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY;
+    if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight + 1) return p;
+  }
+  return null;
+}
+/** Notes where an element sits on screen now, and gives back a function that scrolls so it sits there again. If the
+ *  page has become too short to scroll that far, it adds just enough room at the bottom first. */
+function holdInPlace(el: HTMLElement | null): (() => void) | null {
+  if (!el) return null;
+  document.querySelectorAll('[data-hold-pad]').forEach((x) => x.remove());
+  const before = el.getBoundingClientRect().top;
+  return () => {
+    const d = el.getBoundingClientRect().top - before;
+    if (Math.abs(d) < 0.5) return;
+    const box = scrollerOf(el);
+    const root = (box ?? document.scrollingElement ?? document.documentElement) as HTMLElement;
+    const view = box ? box.clientHeight : window.innerHeight;
+    const short = root.scrollTop + d + view - root.scrollHeight;
+    if (short > 0) {
+      const pad = document.createElement('div');
+      pad.setAttribute('data-hold-pad', '');
+      pad.style.height = `${Math.ceil(short)}px`;
+      (box ?? document.body).appendChild(pad);
+      // the room goes once you scroll up far enough not to need it, so it never pulls the page later
+      const target: HTMLElement | Window = box ?? window;
+      const done = () => { if (root.scrollTop + view <= root.scrollHeight - pad.offsetHeight - 1 || !el.isConnected) { pad.remove(); target.removeEventListener('scroll', done); } };
+      target.addEventListener('scroll', done, { passive: true });
+    }
+    if (box) box.scrollTop += d; else window.scrollBy(0, d);
+  };
+}
+/** Runs a pending hold now, on the next frame and once the slide-in is over, so the spot holds while it settles. */
+function runHold(ref: { current: (() => void) | null }) {
+  const fix = ref.current;
+  ref.current = null;
+  if (!fix) return;
+  fix();
+  requestAnimationFrame(fix);
+  setTimeout(fix, 120);
+  setTimeout(fix, 460);
+}
 
 /** Short names for the game strip on the Wish tab, so every game fits one line. */
 const GAME_SHORT: Partial<Record<WishGame, string>> = { profile: 'Frames', sk: 'Sketch', cases: 'Daily case' };
