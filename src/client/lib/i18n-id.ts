@@ -4833,5 +4833,6 @@ export const ID: Record<string, string> = {
   "Rate up!": "Peluang naik!",
   "Always open": "Selalu buka",
   "Time remaining": "Sisa waktu",
-  "No end date": "Tanpa batas waktu"
+  "No end date": "Tanpa batas waktu",
+  "Sketch": "Sketsa"
 };

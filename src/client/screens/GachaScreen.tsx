@@ -1943,6 +1943,9 @@ function WishHistory({ onClose, classic }: { onClose: () => void; classic?: bool
   );
 }
 
+/** Short names for the game strip on the Wish tab, so every game fits one line. */
+const GAME_SHORT: Partial<Record<WishGame, string>> = { profile: 'Frames', sk: 'Sketch', cases: 'Daily case' };
+
 const SLOT_NAME: Record<Slot, string> = { frame: 'Profile frame', card: 'Mafia card', polaroid: 'Undercover photo', dossier: 'Cold Case folder', sketchbook: 'Sketch Artist paper', casefile: 'Case of the Day notebook', moth: 'Luna', clue: 'Profiler clue card' };
 
 /** The wish tab: pick a banner, look at what it holds, and pull. */
@@ -1959,32 +1962,46 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
   useEffect(() => { const on = () => setWideCard(window.innerWidth >= 640); window.addEventListener('resize', on); return () => window.removeEventListener('resize', on); }, []);
   return (
     <div className="mt-4">
-      {/* first the game: one equal tile each, the icon over its name, 4 across in two rows on every screen */}
-      <div className="grid grid-cols-4 gap-2 pt-1">
-        {WISH_GAMES.map((g) => {
-          const on = g.id === game;
-          const lim = g.banners.some((b) => { const x = BANNERS.find((y) => y.id === b)!; return !!x.endsAt && bannerOpen(x); });
-          return (
-            <motion.button key={g.id} type="button" data-game-tab={g.id} whileTap={{ scale: 0.94 }} onClick={() => { sfx.select(); setGame(g.id); }}
-              className="relative flex flex-col items-center justify-center gap-1 rounded-[14px] px-1.5 text-center" style={{ height: 70, ...(on ? { background: '#fff', color: '#000' } : { background: 'rgba(118,118,128,0.2)', color: '#fff' }) }}>
-              <span className="text-[20px] leading-none">{g.icon}</span>
-              <span className="flex w-full items-center justify-center overflow-hidden break-words text-[12px] font-semibold leading-[1.15]" style={{ height: 28 }}>{t(g.name)}</span>
-              {lim && <span className="absolute right-1.5 top-1.5 h-2 w-2 animate-pulse rounded-full bg-[#ff5a7a]" />}
-            </motion.button>
-          );
-        })}
+      {/* first the game: one slim strip, every game the same width. All eight fit across a tablet or laptop;
+          on a phone the same items scroll sideways. The game you're on gets a soft glow and a short accent
+          line under it, the others stay quiet. Plain boxes, not <button>s, so Safari lays them out as written */}
+      <div className="scrollbar-thin -mx-4 overflow-x-auto px-4 pt-1 sm:mx-0 sm:overflow-visible sm:px-0">
+        <div data-game-strip className="flex w-max min-w-full gap-1 rounded-[16px] p-1 sm:grid sm:w-full sm:grid-cols-8" style={{ background: 'rgba(255,255,255,0.04)', boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.12)' }}>
+          {WISH_GAMES.map((g) => {
+            const on = g.id === game;
+            const lim = g.banners.some((b) => { const x = BANNERS.find((y) => y.id === b)!; return !!x.endsAt && bannerOpen(x); });
+            return (
+              <motion.div key={g.id} role="button" tabIndex={0} aria-pressed={on} data-game-tab={g.id} whileTap={{ scale: 0.94 }}
+                onClick={() => { sfx.select(); setGame(g.id); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sfx.select(); setGame(g.id); } }}
+                className="relative w-[78px] shrink-0 cursor-pointer overflow-hidden rounded-[12px] sm:w-auto sm:min-w-0" style={{ height: 58, background: on ? 'linear-gradient(180deg, rgba(167,139,250,0.10), rgba(167,139,250,0.22))' : 'transparent', boxShadow: on ? 'inset 0 0 0 0.5px rgba(196,181,253,0.35), 0 6px 18px -10px rgba(167,139,250,0.9)' : 'none' }}>
+                <span className="absolute inset-x-0 flex justify-center text-[18px] leading-none" style={{ top: 9, opacity: on ? 1 : 0.7 }}>{g.icon}</span>
+                <span className="absolute inset-x-1 overflow-hidden text-ellipsis whitespace-nowrap text-center text-[11.5px] font-semibold leading-none" style={{ top: 34, color: on ? '#fff' : 'rgba(255,255,255,0.55)' }}>{t(GAME_SHORT[g.id] ?? g.name)}</span>
+                {on && <span className="absolute left-1/2 rounded-full" style={{ bottom: 3, width: 22, height: 2.5, marginLeft: -11, background: 'linear-gradient(90deg, #a78bfa, #f0abfc)' }} />}
+                {lim && <span className="absolute rounded-full bg-[#ff5a7a]" style={{ top: 6, right: 7, width: 6, height: 6 }} />}
+              </motion.div>
+            );
+          })}
+        </div>
       </div>
-      {/* ...then its banners, as tiles of one size: the banner's colours and its name */}
-      <div className="scrollbar-thin -mx-4 mt-3 flex gap-2.5 overflow-x-auto px-4 pb-2 pt-1">
+      {/* ...then its banners, as tiles of one size: the banner's own colours with its Mythical on the right,
+          and the label and name on the left over a soft dark fade. A plain box, not a <button>: Safari lays out
+          what sits inside a button its own way */}
+      <div className="scrollbar-thin -mx-4 mt-3 flex gap-2.5 overflow-x-auto px-4 pb-3 pt-2">
         {wishBanners(game).map((id) => BANNERS.find((b) => b.id === id)!).map((b) => {
           const on = b.id === bannerId;
           const lk = BANNER_LOOK[b.id];
+          const hero = bannerMythicals(b)[0] ?? itemById(b.featured[0]);
           return (
-            <motion.button key={b.id} type="button" data-banner-tab={b.id} whileTap={{ scale: 0.95 }} onClick={() => { sfx.select(); setBannerId(b.id); }}
-              className="relative block shrink-0 overflow-hidden rounded-[12px] px-2.5 text-left" style={{ width: 150, height: 58, flex: '0 0 150px', background: lk.bg, opacity: on ? 1 : 0.6, boxShadow: on ? `0 0 0 2px ${lk.glow}, 0 8px 18px -8px ${lk.glow}` : '0 0 0 0.5px rgba(255,255,255,0.18)' }}>
-              <span className="block pt-2 text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: lk.glow }}>{bannerTag(b)}</span>
-              <span className="block truncate text-[14px] font-semibold leading-tight text-white">{t(b.name)}</span>
-            </motion.button>
+            <motion.div key={b.id} role="button" tabIndex={0} aria-pressed={on} data-banner-tab={b.id} whileTap={{ scale: 0.95 }} onClick={() => { sfx.select(); setBannerId(b.id); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sfx.select(); setBannerId(b.id); } }}
+              className="relative shrink-0 cursor-pointer overflow-hidden rounded-[14px]" style={{ width: 176, height: 76, flex: '0 0 176px', background: lk.bg, opacity: on ? 1 : 0.62, boxShadow: on ? `0 0 0 2px ${lk.glow}, 0 8px 20px -8px ${lk.glow}` : '0 0 0 0.5px rgba(255,255,255,0.18)' }}>
+              <span aria-hidden className="pointer-events-none absolute" style={{ right: -8, top: '50%', width: 84, height: 84, marginTop: -42, background: `radial-gradient(circle, ${lk.glow}55, transparent 65%)` }} />
+              {hero && <span aria-hidden className="pointer-events-none absolute flex items-center justify-center" style={{ right: 6, top: 12, width: 52, height: 52 }}><Still><Preview frame={hero} size={slotOf(hero) === 'frame' ? 30 : 40} /></Still></span>}
+              <span aria-hidden className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(90deg, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0.35) 55%, transparent 80%)' }} />
+              <span className="absolute inset-0 flex flex-col justify-end text-left" style={{ padding: '0 60px 10px 12px' }}>
+                <span className="block text-[9.5px] font-bold uppercase leading-none tracking-[0.16em]" style={{ color: lk.glow }}>{bannerTag(b)}</span>
+                <span className="mt-1 block overflow-hidden text-[14px] font-semibold leading-[1.15] text-white" style={{ maxHeight: '2.3em' }}>{t(b.name)}</span>
+              </span>
+            </motion.div>
           );
         })}
       </div>
