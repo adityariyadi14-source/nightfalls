@@ -3848,7 +3848,7 @@ export const ID: Record<string, string> = {
   "Max": "Maks",
   "Everything moves at full quality.": "Semua bergerak dengan kualitas penuh.",
   "Menus rest after 10 s without a touch; tiny skins hold still.": "Menu diam setelah 10 detik tanpa sentuhan; skin yang sangat kecil diam.",
-  "Small skins hold still; menus rest after 6 s.": "Skin kecil diam; menu diam setelah 6 detik.",
+  "Small skins hold still, no blur; menus rest after 6 s.": "Skin kecil diam, tanpa blur; menu diam setelah 6 detik.",
   "Only big skins move; no blur and no background music.": "Hanya skin besar yang bergerak; tanpa blur dan tanpa musik latar.",
   "Every skin holds still; snow, rain and other looping effects stop.": "Semua skin diam; salju, hujan dan efek berulang lainnya berhenti.",
   "Nothing moves on its own; wishes show their result at once.": "Tidak ada yang bergerak sendiri; wish langsung menampilkan hasilnya.",

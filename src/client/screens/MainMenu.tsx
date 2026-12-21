@@ -27,13 +27,14 @@ interface Command {
   main?: boolean;
 }
 
-function useClock() {
+/** The clock in the corner, ticking on its own: as a hook in MainMenu it redrew the whole menu every second. */
+function Clock() {
   const [t, setT] = useState(() => new Date());
   useEffect(() => {
     const i = setInterval(() => setT(new Date()), 1000);
     return () => clearInterval(i);
   }, []);
-  return t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+  return <>{t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })}</>;
 }
 
 export function MainMenu() {
@@ -43,7 +44,6 @@ export function MainMenu() {
   const [edit, setEdit] = useState(false);
   const [name, setName] = useState(prefs.name);
   const [focus, setFocus] = useState(0);
-  const clock = useClock();
   useEffect(() => connect(), []);
   const resumable = !!local && hasLocalGame();
 
@@ -146,7 +146,7 @@ export function MainMenu() {
           <button type="button" data-edge="left" onClick={() => { sfx.click(); navigate('/'); }} className="inline-flex items-center gap-1.5 border border-line px-2 py-1 text-fg hover:border-accent hover:text-accent"><Icon name="back" size={12} /> {t('Choose game')}</button>
           <span className="hidden sm:inline"><span className="text-accent">■</span> {t("Nightfalls terminal")}</span>
         </span>
-        <span className="flex items-center gap-3"><LangSwitch /><span className="tabular-nums">{clock} · <span className={statusColor}>{statusText}</span> · v{VERSION_LABEL}</span></span>
+        <span className="flex items-center gap-3"><LangSwitch /><span className="tabular-nums"><Clock /> · <span className={statusColor}>{statusText}</span> · v{VERSION_LABEL}</span></span>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-x-12">

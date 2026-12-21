@@ -7,7 +7,7 @@ import { sfx } from '../lib/audio';
 export const SAVER_STEPS: { name: string; what: string }[] = [
   { name: 'Off', what: 'Everything moves at full quality.' },
   { name: 'Low', what: 'Menus rest after 10 s without a touch; tiny skins hold still.' },
-  { name: 'Gentle', what: 'Small skins hold still; menus rest after 6 s.' },
+  { name: 'Gentle', what: 'Small skins hold still, no blur; menus rest after 6 s.' },
   { name: 'Balanced', what: 'Only big skins move; no blur and no background music.' },
   { name: 'High', what: 'Every skin holds still; snow, rain and other looping effects stop.' },
   { name: 'Max', what: 'Nothing moves on its own; wishes show their result at once.' },

@@ -221,14 +221,44 @@ function setOff(el: Element, off: boolean) {
 }
 
 let smilOn = true;
-function scan() {
-  for (const svg of document.querySelectorAll('svg')) {
-    if (svg.ownerSVGElement) continue;
-    const hasSmil = svg.querySelector(SMIL);
-    if (hasSmil && smilOn) convertSvg(svg);
-    if (!io || watched.has(svg)) continue;
-    if (hasSmil || svg.querySelector('[class*="skin-"],[class*="cons-"],[class*="luna-"],[class*="xmas-"],[style*="animation"]') || /skin-|cons-|luna-/.test(svg.getAttribute('class') ?? '')) { watched.add(svg); io.observe(svg); }
+function look(svg: SVGSVGElement) {
+  const hasSmil = svg.querySelector(SMIL);
+  if (hasSmil && smilOn) convertSvg(svg);
+  if (!io || watched.has(svg)) return;
+  if (hasSmil || svg.querySelector('[class*="skin-"],[class*="cons-"],[class*="luna-"],[class*="xmas-"],[style*="animation"]') || /skin-|cons-|luna-/.test(svg.getAttribute('class') ?? '')) { watched.add(svg); io.observe(svg); }
+}
+/** the outermost drawing an element sits in (itself when it is one), or null outside any drawing */
+function outerSvg(el: Element): SVGSVGElement | null {
+  let s = el.closest('svg');
+  while (s?.ownerSVGElement) s = s.ownerSVGElement;
+  return s;
+}
+/* Only what was just added is looked at. Going over every drawing in the page after each change (a toast, a tab,
+ * a countdown that adds a digit) cost a closet or a wish screen with hundreds of skins a few milliseconds each
+ * time, on the same thread that draws the frames. */
+function scanIn(roots: Element[]) {
+  const svgs = new Set<SVGSVGElement>();
+  const anim = new Set<Element>();
+  const skins = new Set<Element>();
+  for (const r of roots) {
+    if (!r.isConnected) continue;
+    const o = outerSvg(r);
+    if (o) svgs.add(o);
+    for (const s of r.querySelectorAll('svg')) if (!s.ownerSVGElement) svgs.add(s);
+    if (r.matches('[data-anim]')) anim.add(r);
+    for (const el of r.querySelectorAll('[data-anim]')) anim.add(el);
+    if (saver) {
+      if (r.matches('[data-skin]')) skins.add(r);
+      for (const el of r.querySelectorAll('[data-skin]')) skins.add(el);
+    }
   }
+  for (const s of svgs) look(s);
+  if (io) for (const el of anim) if (!watched.has(el)) { watched.add(el); io.observe(el); }
+  for (const el of skins) restSkin(el, lite || (Number(el.getAttribute('data-skin')) < SMALL[saverLevel()] && !el.closest('[data-live]')));
+  if (lite) freezeIn(roots, svgs);
+}
+function scan() {
+  for (const svg of document.querySelectorAll('svg')) if (!svg.ownerSVGElement) look(svg);
   if (io) for (const el of document.querySelectorAll('[data-anim]')) if (!watched.has(el)) { watched.add(el); io.observe(el); }
   // battery saver: small skins (thumbnails, lists, the little avatars) hold still; in lite mode every one does
   if (saver) for (const el of document.querySelectorAll('[data-skin]')) restSkin(el, lite || (Number(el.getAttribute('data-skin')) < SMALL[saverLevel()] && !el.closest('[data-live]')));
@@ -256,6 +286,19 @@ function freezeAll() {
     if (a.playState !== 'running') continue;
     if (a.effect?.getComputedTiming().iterations !== Infinity) continue;
     try { a.currentTime = 900; a.pause(); frozenAnims.add(a); } catch { /* finished or gone */ }
+  }
+}
+function freezeIn(roots: Element[], svgs: Set<SVGSVGElement>) {
+  for (const svg of svgs) {
+    if (frozenSvg.has(svg) || !svg.querySelector(SMIL)) continue;
+    try { svg.pauseAnimations(); svg.setCurrentTime(0.9); frozenSvg.add(svg); } catch { /* not animated */ }
+  }
+  for (const r of roots) {
+    if (!r.isConnected) continue;
+    for (const a of r.getAnimations({ subtree: true })) {
+      if (a.playState !== 'running' || a.effect?.getComputedTiming().iterations !== Infinity) continue;
+      try { a.currentTime = 900; a.pause(); frozenAnims.add(a); } catch { /* finished or gone */ }
+    }
   }
 }
 function thawAll() {
@@ -398,7 +441,9 @@ function applySaver() {
   const was = lite;
   applyLite();
   const lv = saverLevel();
-  document.documentElement.classList.toggle('noblur', lv >= 3);
+  // from the phones' default level up: a blur behind a sticky bar is worked out again on every scroll and every
+  // change under it, which in a game is all the time
+  document.documentElement.classList.toggle('noblur', lv >= 2);
   if (lv !== level && level !== -1) syncMusic(); // background music stops from Medium up
   if (on === saver && was === lite && lv === level) return;
   level = lv;
@@ -409,11 +454,18 @@ function applySaver() {
 }
 
 let queued = false;
+const added: Element[] = [];
 function queueScan() {
   if (queued) return;
   queued = true;
   // soon, but after React has finished the update
-  setTimeout(() => { queued = false; release(); scan(); }, 60);
+  setTimeout(() => {
+    queued = false;
+    release();
+    const roots = added.splice(0);
+    // a whole new screen is many roots at once: one pass over the page is quicker then
+    if (roots.length > 60) scan(); else if (roots.length) scanIn(roots);
+  }, 60);
 }
 
 /* ------------------------------------------------------------ letting go of what left the page
@@ -449,8 +501,11 @@ export function initPerf() {
   // entrance does not sit frozen
   new MutationObserver((ms) => {
     if (sleeping && ms.some((m) => m.addedNodes.length)) wake();
-    for (const m of ms) for (const n of m.removedNodes) if (n instanceof Element) gone.push(n);
-    queueScan();
+    for (const m of ms) {
+      for (const n of m.removedNodes) if (n instanceof Element) gone.push(n);
+      for (const n of m.addedNodes) if (n instanceof Element) added.push(n);
+    }
+    if (added.length || gone.length) queueScan();
   }).observe(document.documentElement, { childList: true, subtree: true });
   for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) window.addEventListener(ev, wake, { passive: true, capture: true });
   window.addEventListener('scroll', wake, { passive: true, capture: true });
