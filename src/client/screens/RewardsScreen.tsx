@@ -6,6 +6,7 @@ import { LayoutGroup } from 'framer-motion';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Icon } from '../components/Icon';
 import { usePrefs } from '../lib/prefs';
+import { useCalm, useSaverLevel } from '../lib/motion';
 import { navigate } from '../lib/router';
 import { sfx } from '../lib/audio';
 import { t } from '../lib/i18n';
@@ -87,6 +88,17 @@ type Tab = 'daily' | 'weekly' | 'milestones' | 'ach';
 const TAB_NAMES: Record<Tab, string> = { daily: 'Daily', weekly: 'Weekly', milestones: 'Milestones', ach: 'Achievements' };
 
 /** A little burst of what you just got, floating up from the middle of the screen. */
+/** Claimable first, then still going, then already claimed; ties keep their own order. */
+const rankOf = (s: { done: boolean; claimed: boolean }) => (s.done && !s.claimed ? 0 : !s.done ? 1 : 2);
+function byRank<T>(list: T[], st: (x: T) => { done: boolean; claimed: boolean }, tie?: (a: T, b: T) => number): T[] {
+  return list.map((x, i) => ({ x, i, r: rankOf(st(x)) })).sort((a, b) => a.r - b.r || (tie ? tie(a.x, b.x) : 0) || a.i - b.i).map((o) => o.x);
+}
+/** A row that glides to its new place when the list re-sorts: a claimed row slides down, the rest slide up. */
+function Moving({ id, calm, children }: { id: string; calm: boolean; children: React.ReactNode }) {
+  void id;
+  return <motion.div layout="position" transition={calm ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 36 }}>{children}</motion.div>;
+}
+
 function Popup({ r, id }: { r: Reward | null; id: number }) {
   return (
     <AnimatePresence>
@@ -114,24 +126,16 @@ export function RewardsScreen({ start }: { start?: Tab }) {
     setTimeout(() => setPop((p) => (p?.id === id ? null : p)), 1900);
   };
   const st = streakState();
-  const missions = todaysMissions();
+  const calm = useCalm() || useSaverLevel() >= 3;
+  // every list puts what you can claim on top and what you've claimed at the bottom, and re-sorts the moment
+  // you claim something, with the rows gliding to their new places
+  const missions = byRank(todaysMissions(), missionState);
   const all = allMissionsState();
-  // Order is fixed when the tab opens: claiming one updates it in place instead of making the list jump.
-  const sortAch = () => [...ACHIEVEMENTS].sort((a, b) => {
-    const A = achState(a), B = achState(b);
-    const rank = (s: typeof A) => (s.done && !s.claimed ? 0 : !s.done ? 1 : 2);
-    return rank(A) - rank(B);
-  }).map((a) => a.id);
-  const [order, setOrder] = useState<string[]>(sortAch);
-  const ach = order.map((id) => ACHIEVEMENTS.find((a) => a.id === id)!).filter(Boolean);
-  // complete collections: ready ones first, then the closest to done; fixed when the tab opens, like achievements
-  const sortSets = () => shownCollectionSets().map((s) => ({ s, st: collectionState(s) })).sort((a, b) => {
-    const rank = (x: typeof a) => (x.st.done && !x.st.claimed ? 0 : !x.st.done ? 1 : 2);
-    return rank(a) - rank(b) || b.st.have / b.s.items.length - a.st.have / a.s.items.length;
-  }).map((x) => x.s.id);
-  const [setOrder_, setSetOrder] = useState<string[]>(sortSets);
-  const sets = setOrder_.map((id) => shownCollectionSets().find((s) => s.id === id)).filter((s): s is CollectionSet => !!s);
-  const openTab = (k: Tab) => { if (k === tab) return; sfx.click(); if (k === 'ach') setOrder(sortAch()); if (k === 'milestones') setSetOrder(sortSets()); setTab(k); };
+  const ach = byRank(ACHIEVEMENTS, achState);
+  // complete collections: among those still going, the closest to done first
+  const sets: CollectionSet[] = byRank(shownCollectionSets(), collectionState, (a, b) => { const A = collectionState(a), B = collectionState(b); return B.have / b.items.length - A.have / a.items.length; });
+  const levels = byRank(LEVEL_MILESTONES, levelMilestoneState);
+  const openTab = (k: Tab) => { if (k === tab) return; sfx.click(); setTab(k); };
   const achDone = ACHIEVEMENTS.filter((a) => achState(a).claimed).length;
   const dots = claimableBy();
   const dotOf: Record<Tab, number> = { daily: dots.daily, weekly: dots.weekly, milestones: dots.milestones, ach: dots.ach };
@@ -210,7 +214,7 @@ export function RewardsScreen({ start }: { start?: Tab }) {
                 <div className="text-[11px] text-white/50">{t('New missions every day')}</div>
               </div>
               <div className="space-y-2">
-                {missions.map((m) => <GoalRow key={m.id} m={m} s={missionState(m)} onClaim={() => got(claimMission(m))} />)}
+                {missions.map((m) => <Moving key={m.id} id={m.id} calm={calm}><GoalRow m={m} s={missionState(m)} onClaim={() => got(claimMission(m))} /></Moving>)}
                 <BonusRow r={ALL_MISSIONS_BONUS} ready={all.ready} claimed={all.claimed} onClaim={() => got(claimAllMissionsBonus())} kind="standard" color="#4682dc" />
               </div>
             </section>
@@ -229,7 +233,7 @@ export function RewardsScreen({ start }: { start?: Tab }) {
                 {week.map((m) => { const s = weeklyState(m); return <span key={m.id} className="h-1.5 flex-1 rounded-full" style={{ background: s.claimed ? '#7ddc8c' : s.done ? '#f2b134' : 'rgba(255,255,255,0.12)' }} />; })}
               </div>
             </section>
-            {week.map((m) => <GoalRow key={m.id} m={m} s={weeklyState(m)} onClaim={() => got(claimWeekly(m))} />)}
+            {byRank(week, weeklyState).map((m) => <Moving key={m.id} id={m.id} calm={calm}><GoalRow m={m} s={weeklyState(m)} onClaim={() => got(claimWeekly(m))} /></Moving>)}
             <BonusRow r={WEEKLY_BONUS} ready={wb.ready} claimed={wb.claimed} onClaim={() => got(claimWeeklyBonus())} color="#a45cff" />
           </motion.div>
         ) : tab === 'milestones' ? (
@@ -252,11 +256,11 @@ export function RewardsScreen({ start }: { start?: Tab }) {
                 <div className="text-[11px] text-white/50">{t('Play, win and collect to level up')}</div>
               </div>
               <div className="space-y-2">
-                {LEVEL_MILESTONES.map((m) => {
+                {levels.map((m) => {
                   const s = levelMilestoneState(m);
                   const ready = s.done && !s.claimed;
                   return (
-                    <div key={m.id} data-level-milestone={m.level} className={`flex items-center gap-3 rounded-[12px] border p-3 ${s.claimed ? 'border-white/5 bg-white/[0.03] opacity-60' : ready ? 'border-[#f2b134]/60 bg-[#f2b134]/10' : 'border-white/10 bg-black/35'}`} style={ready ? { boxShadow: '0 0 18px -4px rgba(242,177,52,0.6)' } : undefined}>
+                    <motion.div layout="position" transition={calm ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 36 }} key={m.id} data-level-milestone={m.level} className={`flex items-center gap-3 rounded-[12px] border p-3 ${s.claimed ? 'border-white/5 bg-white/[0.03] opacity-60' : ready ? 'border-[#f2b134]/60 bg-[#f2b134]/10' : 'border-white/10 bg-black/35'}`} style={ready ? { boxShadow: '0 0 18px -4px rgba(242,177,52,0.6)' } : undefined}>
                       <div className={`flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-[10px] ${s.done ? 'bg-[#f2b134]/20 text-[#ffe08a]' : 'bg-white/5 text-white/45'}`}>
                         <span className="text-[8px] font-black uppercase leading-none">Lv</span><span className="font-['Anton'] text-[18px] leading-none">{m.level}</span>
                       </div>
@@ -265,7 +269,7 @@ export function RewardsScreen({ start }: { start?: Tab }) {
                         <div className="mt-1"><RewardChips r={m.reward} /></div>
                       </div>
                       <ClaimButton ready={s.done} claimed={s.claimed} onClaim={() => got(claimLevelMilestone(m))} />
-                    </div>
+                    </motion.div>
                   );
                 })}
               </div>
@@ -283,7 +287,7 @@ export function RewardsScreen({ start }: { start?: Tab }) {
                   const b = BANNERS.find((x) => x.id === c.banner);
                   const ended = !!b && !bannerOpen(b);
                   return (
-                    <div key={c.id} data-collection={c.banner} className={`flex items-center gap-3 rounded-[12px] border p-3 ${s.claimed ? 'border-white/5 bg-white/[0.03] opacity-60' : ready ? 'border-[#f2b134]/60 bg-[#f2b134]/10' : 'border-white/10 bg-black/35'}`} style={ready ? { boxShadow: '0 0 18px -4px rgba(242,177,52,0.6)' } : undefined}>
+                    <motion.div layout="position" transition={calm ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 36 }} key={c.id} data-collection={c.banner} className={`flex items-center gap-3 rounded-[12px] border p-3 ${s.claimed ? 'border-white/5 bg-white/[0.03] opacity-60' : ready ? 'border-[#f2b134]/60 bg-[#f2b134]/10' : 'border-white/10 bg-black/35'}`} style={ready ? { boxShadow: '0 0 18px -4px rgba(242,177,52,0.6)' } : undefined}>
                       <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] ${s.claimed ? 'bg-[#7ddc8c]/15 text-[#7ddc8c]' : s.done ? 'bg-[#f2b134]/20 text-[#ffe08a]' : 'bg-white/5 text-white/40'}`}><Icon name="photo" size={22} /></div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2"><span className="truncate font-['Anton'] text-[16px] uppercase tracking-wide text-white">{t(c.name)}</span>{ended && <span className="shrink-0 rounded-full bg-white/10 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white/55">{t('Ended')}</span>}</div>
@@ -291,7 +295,7 @@ export function RewardsScreen({ start }: { start?: Tab }) {
                         <div className="mt-1"><RewardChips r={c.reward} /></div>
                       </div>
                       <ClaimButton ready={s.done} claimed={s.claimed} onClaim={() => got(claimCollection(c))} />
-                    </div>
+                    </motion.div>
                   );
                 })}
               </div>
@@ -308,7 +312,7 @@ export function RewardsScreen({ start }: { start?: Tab }) {
                 const s = achState(a);
                 const ready = s.done && !s.claimed;
                 return (
-                  <motion.div key={a.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 8) * 0.03, duration: 0.3 }} className={`flex items-center gap-3 rounded-[12px] border p-3 transition-colors duration-500 ${s.claimed ? 'border-white/5 bg-white/[0.03]' : ready ? 'border-[#f2b134]/60 bg-[#f2b134]/10' : 'border-white/10 bg-black/35'}`} style={ready ? { boxShadow: '0 0 18px -4px rgba(242,177,52,0.6)' } : undefined}>
+                  <motion.div key={a.id} layout="position" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={calm ? { duration: 0 } : { delay: Math.min(i, 8) * 0.03, duration: 0.3, layout: { type: 'spring', stiffness: 380, damping: 36, delay: 0 } }} className={`flex items-center gap-3 rounded-[12px] border p-3 transition-colors duration-500 ${s.claimed ? 'border-white/5 bg-white/[0.03]' : ready ? 'border-[#f2b134]/60 bg-[#f2b134]/10' : 'border-white/10 bg-black/35'}`} style={ready ? { boxShadow: '0 0 18px -4px rgba(242,177,52,0.6)' } : undefined}>
                     <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] ${s.claimed ? 'bg-[#7ddc8c]/15 text-[#7ddc8c]' : s.done ? 'bg-[#f2b134]/20 text-[#ffe08a]' : 'bg-white/5 text-white/40'}`}><Icon name={a.icon} size={22} /></div>
                     <div className="min-w-0 flex-1">
                       <div className={`font-['Anton'] text-[16px] uppercase tracking-wide ${s.claimed ? 'text-white/60' : 'text-white'}`}>{t(a.name)}</div>

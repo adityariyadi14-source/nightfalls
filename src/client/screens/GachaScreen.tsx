@@ -1076,7 +1076,10 @@ function PassTasks({ open }: { open: boolean }) {
   if (prevP.current !== period) switched.current = true;
   useEffect(() => { prevP.current = period; });
   const listFx = !switched.current ? '' : calm ? 'pane-fade' : pDir > 0 ? 'pane-in-r' : 'pane-in-l';
-  const list = TASKS.filter((x) => x.period === period);
+  // what you can claim on top, then what's still going, then what's claimed; it re-sorts as you claim, and the
+  // rows glide to their new places
+  const rankT = (x: PassTask) => { const s = taskState(x); const ready = (s.done && !s.claimed) || (x.id === 'd-checkin' && open && !s.claimed); return ready ? 0 : !s.claimed ? 1 : 2; };
+  const list = TASKS.filter((x) => x.period === period).map((x, i) => ({ x, i, r: rankT(x) })).sort((a, b) => a.r - b.r || a.i - b.i).map((o) => o.x);
   const ready = tasksReady(period) + (period === 'daily' && open && !checkedIn() ? 1 : 0);
   return (
     <div data-pass-tasks className="flex flex-col gap-2">
@@ -1099,7 +1102,7 @@ function PassTasks({ open }: { open: boolean }) {
         {ready === 0 && <span>{t('{n} XP up for grabs', { n: num(list.reduce((a, x) => a + (taskState(x).claimed ? 0 : x.xp), 0)) })}</span>}
       </div>
       <div key={period} className={`flex flex-col gap-2 ${listFx}`}>
-        {list.map((x, i) => <div key={x.id} className={calm ? '' : 'pane-row'} style={calm ? undefined : { animationDelay: `${Math.min(i, 8) * 35}ms` }}><PassTaskRow task={x} open={open} /></div>)}
+        {list.map((x, i) => <motion.div key={x.id} layout="position" transition={calm ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 36 }}><div className={calm ? '' : 'pane-row'} style={calm ? undefined : { animationDelay: `${Math.min(i, 8) * 35}ms` }}><PassTaskRow task={x} open={open} /></div></motion.div>)}
       </div>
       <ShopStrip text={t('Every finished game also gives {g} XP ({w} for a win). An XP card doubles it.', { g: XP_GAME, w: XP_GAME + XP_WIN })} />
     </div>
