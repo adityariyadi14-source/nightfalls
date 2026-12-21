@@ -38,7 +38,7 @@ import type { PassTask, Period, Metric } from '../lib/pass';
 import type { PassReward as PassRewardT, Track } from '../lib/pass';
 import { starLegendaries, starMythicals, starLeft, buyStar, copyState, tradesLeft, tradeForGame, boosts, buyBoost, todaysDeals, dealBought, buyDeal, WHEEL, spunToday, spin, dayEnds, weekEnds, starRound, STAR_LEG_PRICE, STAR_LEG_LIMIT, STAR_MYTH_PRICE, STAR_MYTH_LIMIT, STAR_MYTHS, TRADE_LIMIT, XP_CARD_PRICE, COIN_CARD_PRICE, BOOST_GAMES } from '../lib/shop';
 import type { BuyResult, Deal } from '../lib/shop';
-import { Group, IOS, IosButton, IosPage, NavBar, Row, Segmented, SPRING } from '../components/ios';
+import { Group, IOS, IosButton, IosPage, NavBar, Row, Segmented, Sheet, SPRING } from '../components/ios';
 import { Still } from '../components/Still';
 import { CardPack, CocoonHatch } from '../components/WishOpeners';
 import { PhotoBooth } from '../components/PhotoBooth';
@@ -1117,12 +1117,12 @@ function PremiumOffer({ onBuy }: { onBuy: (plus: boolean) => void }) {
       <div className="relative text-center">
         <div className="text-[11px] font-bold uppercase tracking-[0.3em]"><SovereignText>{t('Sovereign · above Celestial')}</SovereignText></div>
         <div className="mt-1 font-['Anton'] text-[26px] uppercase leading-none tracking-wide sm:text-[32px]"><SovereignText>{t('Unlock Premium')}</SovereignText></div>
-        {/* each reward in a slot of its own, all the same size: two by two on a phone, one row on a wider screen.
-            The art is scaled into its slot and anything that reaches past it is cut at the slot's edge */}
-        <div data-pass-offer-show className="mx-auto mt-4 grid max-w-[520px] grid-cols-2 gap-2 sm:grid-cols-4">
-          {show.map((id) => (
+        {/* the two headline rewards side by side, each in a slot of the same size; anything that reaches past its
+            slot is cut at the edge */}
+        <div data-pass-offer-show className="mx-auto mt-4 grid max-w-[360px] grid-cols-2 gap-2">
+          {show.slice(0, 2).map((id) => (
             <span key={id} className="flex min-w-0 flex-col items-center rounded-[14px] px-1.5 pb-2 pt-1.5" style={{ background: 'rgba(255,255,255,0.05)', boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.08)' }}>
-              <span className="relative flex w-full items-center justify-center overflow-hidden rounded-[10px]" style={{ height: 104 }}><Preview frame={itemById(id)} size={58} /></span>
+              <span className="relative flex w-full items-center justify-center overflow-hidden rounded-[10px]" style={{ height: 112 }}><Preview frame={itemById(id)} size={64} /></span>
               <span className="mt-1 block w-full overflow-hidden text-center text-[11px] font-semibold text-white/75" style={{ height: 28, lineHeight: '14px' }}>{nameOf(itemById(id)!)}</span>
             </span>
           ))}
@@ -1192,6 +1192,7 @@ function BattlePass() {
   const taskCount = tasksReady() + (open && !checkedIn() ? 1 : 0);
   const [tab, setTab] = useState<'rewards' | 'tasks'>(() => (waiting === 0 && (tasksReady() > 0 || !checkedIn()) ? 'tasks' : 'rewards'));
   const [party, setParty] = useState<null | boolean>(null);
+  const [allSkins, setAllSkins] = useState(false);
   const calm = useCalm() || useSaverLevel() >= 3;
   const row = useRef<HTMLDivElement>(null);
   // the Tasks / Rewards switch stays exactly where it was on screen when you switch
@@ -1314,25 +1315,30 @@ function BattlePass() {
           </div>
         </div>
 
-        {/* the skins it holds */}
-        <div>
-          <div className="mb-2 text-[13px] font-semibold text-white/70 sm:text-[14px]">{t('Event-only skins in this pass')}</div>
-          <div className="grid grid-cols-3 gap-2 min-[480px]:grid-cols-4 md:grid-cols-6">
-            {skins.map(({ n, id, prem }) => {
-              const f = itemById(id)!;
-              const mine = w.owned.includes(id);
-              const sov = f.rarity === 'sovereign';
-              return (
-                <div key={id} className={`relative flex flex-col items-center gap-1 overflow-hidden rounded-[14px] px-1.5 pb-2 pt-3 text-center ${sov ? '' : 'border'}`} style={{ borderColor: SHOP_LINE, background: sov ? undefined : `radial-gradient(70% 55% at 50% 38%, ${RARITY[f.rarity].color}26, transparent 75%), ${SHOP_CARD}` }}>
-                  {sov && <GiltEdge radius={14} />}
-                  <span className="relative"><Preview frame={f} size={58} /></span>
-                  <span className="relative line-clamp-1 text-[11px] font-semibold text-white sm:text-[12px]">{t(f.name)}</span>
-                  <span className="relative text-[10px] font-semibold uppercase tracking-wide">{mine ? <span style={{ color: ICE }}>{t('Yours')}</span> : prem ? <SovereignText>{`Lv ${n} · Sovereign`}</SovereignText> : <span style={{ color: ICE }}>{`Lv ${n} · ${t('Free')}`}</span>}</span>
-                </div>
-              );
-            })}
+        {/* the skins it holds: one button, and the list (still pictures) only once you open it */}
+        <motion.button type="button" data-pass-skins whileTap={{ scale: 0.97 }} onClick={() => { sfx.click(); setAllSkins(true); }} className="flex h-12 items-center justify-between rounded-[14px] px-4 text-[14px] font-semibold text-white" style={{ background: 'rgba(255,255,255,0.05)', boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.1)' }}>
+          <span>{t('Event-only skins in this pass')}</span>
+          <span className="flex items-center gap-1.5 text-white/60">{t('See all skins ({n})', { n: skins.length })} <span aria-hidden>›</span></span>
+        </motion.button>
+        <Sheet open={allSkins} onClose={() => setAllSkins(false)} title={t('Event-only skins in this pass')}>
+          <div onClick={(e) => e.stopPropagation()}>
+          <div className="scrollbar-thin grid max-h-[62vh] grid-cols-3 gap-2 overflow-y-auto pb-1 min-[480px]:grid-cols-4">
+              {skins.map(({ n, id, prem }) => {
+                const f = itemById(id)!;
+                const mine = w.owned.includes(id);
+                const sov = f.rarity === 'sovereign';
+                return (
+                  <div key={id} className={`relative flex flex-col items-center gap-1 overflow-hidden rounded-[14px] px-1.5 pb-2 pt-3 text-center ${sov ? '' : 'border'}`} style={{ borderColor: SHOP_LINE, background: sov ? undefined : `radial-gradient(70% 55% at 50% 38%, ${RARITY[f.rarity].color}26, transparent 75%), ${SHOP_CARD}` }}>
+                    {sov && <GiltEdge radius={14} />}
+                    <span className="relative"><Still><Preview frame={f} size={58} /></Still></span>
+                    <span className="relative line-clamp-1 text-[11px] font-semibold text-white sm:text-[12px]">{t(f.name)}</span>
+                    <span className="relative text-[10px] font-semibold uppercase tracking-wide">{mine ? <span style={{ color: ICE }}>{t('Yours')}</span> : prem ? <SovereignText>{`Lv ${n} · Sovereign`}</SovereignText> : <span style={{ color: ICE }}>{`Lv ${n} · ${t('Free')}`}</span>}</span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        </Sheet>
       </>}
       </div>
     </div>

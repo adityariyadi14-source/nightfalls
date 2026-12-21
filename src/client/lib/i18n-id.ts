@@ -4834,5 +4834,6 @@ export const ID: Record<string, string> = {
   "Always open": "Selalu buka",
   "Time remaining": "Sisa waktu",
   "No end date": "Tanpa batas waktu",
-  "Sketch": "Sketsa"
+  "Sketch": "Sketsa",
+  "See all skins ({n})": "Lihat semua skin ({n})"
 };
