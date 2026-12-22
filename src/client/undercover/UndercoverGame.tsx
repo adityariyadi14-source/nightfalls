@@ -337,7 +337,7 @@ export function Scoreboard({ rows, points, total }: { rows: { id: string; name: 
           return (
             <motion.div key={p.id} initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.5 + i * 0.08 }} className={`flex items-center gap-3 rounded-[3px] px-2 py-1.5 ${gained ? 'bg-[#fff3a8]' : 'bg-white/60'}`}>
               <span className="w-5 text-center font-['Anton'] text-[16px] opacity-60">{i + 1}</span>
-              <div className={`h-11 w-11 shrink-0 border-[3px] border-white shadow ${p.alive ? '' : 'grayscale'}`}><Avatar index={p.avatar} photo={p.photo} frame={p.frame} size={38} ring={false} /></div>
+              <div className={`h-11 w-11 shrink-0 border-[3px] border-white shadow ${p.alive ? '' : 'grayscale'}`}><Avatar index={p.avatar} photo={p.photo} size={38} ring={false} /></div>
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[15px] font-bold">{p.name}</div>
                 {p.role && <div className="text-[11px] uppercase tracking-wider" style={{ color: UC_ROLE[p.role].color }}>{t(UC_ROLE[p.role].name)}</div>}
