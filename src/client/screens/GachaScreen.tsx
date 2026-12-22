@@ -1570,7 +1570,7 @@ function ShopMall() {
 /** One row of tabs that slides sideways at every size, never a second row: swipe it, use the trackpad, or turn the
  * mouse wheel over it. Soft fades show there is more, arrows appear where there is a pointer, and the tab you're on
  * (`active`, a selector) is slid into the middle when it changes. */
-function SlideStrip({ children, data, active, calm, className = '' }: { children: ReactNode; data: string; active: string; calm: boolean; className?: string }) {
+function SlideStrip({ children, data, active, calm, className = '', equal = false }: { children: ReactNode; data: string; active: string; calm: boolean; className?: string; equal?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ l: false, r: false });
   useEffect(() => {
@@ -1606,7 +1606,7 @@ function SlideStrip({ children, data, active, calm, className = '' }: { children
   return (
     <div className={`relative ${className}`}>
       <div ref={ref} data-slide-strip={data} className="no-scrollbar relative -mx-4 overflow-x-auto px-4 pt-1 lg:mx-0 lg:px-0" style={{ scrollSnapType: 'x proximity', scrollPaddingInline: 16, WebkitMaskImage: fade, maskImage: fade, overscrollBehaviorX: 'contain' }}>
-        <div className="flex w-max min-w-full gap-1 rounded-[16px] p-1" style={{ background: 'rgba(255,255,255,0.04)', boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.12)' }} {...{ [`data-${data}`]: '' }}>{children}</div>
+        <div className={`${equal ? 'grid grid-flow-col auto-cols-fr' : 'flex'} w-max min-w-full gap-1 rounded-[16px] p-1`} style={{ background: 'rgba(255,255,255,0.04)', boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.12)' }} {...{ [`data-${data}`]: '' }}>{children}</div>
       </div>
       {edge.l && <button type="button" aria-label={t('Back')} className={`${arrow} -left-2 lg:-left-3`} style={arrowStyle} onClick={() => { sfx.select(); nudge(-1); }}>‹</button>}
       {edge.r && <button type="button" aria-label={t('More')} className={`${arrow} -right-2 lg:-right-3`} style={arrowStyle} onClick={() => { sfx.select(); nudge(1); }}>›</button>}
@@ -2625,6 +2625,7 @@ function CountClassic({ icon, n }: { icon: JSX.Element; n: number }) {
 }
 
 function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'shop' }) {
+  const calmCloset = useCalm();
   const prefs = usePrefs();
   const w = wallet();
   const [tab, setTab] = useState<'wish' | 'closet' | 'shop'>(initial);
@@ -2703,11 +2704,6 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
         {tab === 'closet' && (
           <div className="mt-4 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-6">
             <div className="lg:sticky lg:top-3">
-            <div data-classic-slots className="mb-3 grid auto-rows-fr grid-cols-3 gap-1 rounded-[12px] bg-black/40 p-1">
-              {SLOTS.map((k) => (
-                <button key={k} type="button" data-slot-tab={k} aria-pressed={slot === k} onClick={() => { sfx.click(); setSlot(k); }} className={`min-h-11 min-w-0 rounded-[9px] px-1 py-2 font-sans text-[12px] [overflow-wrap:anywhere] font-bold leading-tight transition-colors ${slot === k ? 'bg-white/15 text-white' : 'text-[#9d93b4]'}`}>{t(SLOT_LABEL[k])}</button>
-              ))}
-            </div>
             <div className="mb-3 flex min-h-[100px] items-center gap-2 rounded-[12px] border border-white/10 bg-white/5 p-3">
               <div className="flex w-[84px] shrink-0 justify-center">
                 <Preview frame={worn} level={worn ? w.levels[worn.id] ?? 1 : 1} size={slot === 'frame' && worn ? 40 : 60} />
@@ -2722,6 +2718,15 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
             <p className="mb-3 text-[12px] text-[#c9bfe0] lg:hidden">{slot !== 'frame' && isSilentNight(wornIn(slot)) ? t('A Christmas skin from the Silent Night banner. In its game: +10% Stardust, +50% gingerbread, and Christmas all around, more with every constellation.') : slot === 'frame' ? (hasProfileTheme(wornIn('frame')) ? t('This Mythical frame also dresses your profile card, and friends see it too. Every constellation adds more: moving ornaments, a shine, its own pattern, and at C6 it fills your whole profile.') : t('Tap a frame to wear it. Spend shards to raise it to ★{n}: each star adds more light.', { n: MAX_LEVEL })) : slot === 'polaroid' ? t('Your photo on the Undercover board. Everyone at the table sees it. From the Under the Lup banner.') : t(SLOT_HELP[slot])}</p>
             </div>
             <div className="min-w-0">
+            <SlideStrip data="classic-slots" active={`[data-slot-tab="${slot}"]`} calm={calmCloset} equal className="mb-3">
+              {SLOTS.map(k => (
+                <button key={k} type="button" data-slot-tab={k} aria-pressed={slot === k}
+                  onClick={() => { sfx.select(); setSlot(k); }}
+                  className="h-11 snap-center whitespace-nowrap rounded-[12px] px-3 font-sans text-[12px] font-semibold text-white/75 transition-colors aria-pressed:bg-[#ffde98] aria-pressed:text-[#221731]">
+                  {t(SLOT_LABEL[k])}
+                </button>
+              ))}
+            </SlideStrip>
             {wardrobe.controls}
             {[...RARITY_ORDER].reverse().filter(r => wardrobe.matches.some(f => f.rarity === r)).map((r) => (
               <div key={r} className="mb-4">

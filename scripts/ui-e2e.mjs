@@ -78,7 +78,7 @@ try {
   await p.goto(BASE + '#coldcase');
   await sleep(800);
   assert((await p.locator('[data-tutorial]').count()) === 0, 'not shown again');
-  // Classic keeps its nine slots in equal cells, even with longer translated labels.
+  // The Classic category strip stays on one line and the last slot is reachable by scrolling.
   await p.evaluate(() => {
     const key = 'nightfall.prefs.v1';
     localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)), look: 'classic', lang: 'id' }));
@@ -90,8 +90,15 @@ try {
     await p.setViewportSize({ width, height: 820 });
     const cells = await p.locator('[data-classic-slots] button').evaluateAll(els =>
       els.map(e => ({ w: e.offsetWidth, h: e.offsetHeight, y: e.offsetTop, fits: e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight })));
-    assert(cells.length === 9 && new Set(cells.map(c => c.y)).size === 3
-      && cells.every(c => c.fits && Math.abs(c.w - cells[0].w) <= 1 && c.h === cells[0].h), `Classic has equal 3 by 3 tabs at ${width}px`);
+    assert(cells.length === 9 && new Set(cells.map(c => c.y)).size === 1
+      && cells.every(c => c.fits && Math.abs(c.w - cells[0].w) <= 1 && c.h === cells[0].h), `Classic has one row of equal tabs at ${width}px`);
+    const strip = p.locator('[data-slide-strip="classic-slots"]');
+    assert(await strip.evaluate(el => el.scrollWidth > el.clientWidth), 'the categories can slide horizontally');
+    await strip.evaluate(el => { el.scrollLeft = el.scrollWidth; });
+    await p.click('[data-slot-tab="board"]');
+    assert(await strip.evaluate(el => el.scrollLeft > 0 && !!el.querySelector('[data-slot-tab="board"][aria-pressed="true"]')), 'last category is selectable');
+    await strip.evaluate(el => { el.scrollLeft = 0; });
+    await p.click('[data-slot-tab="frame"]');
   }
   await p.fill('[data-skin-search]', 'gold');
   await p.click('[data-favourites]');
