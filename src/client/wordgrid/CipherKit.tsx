@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { sfx } from '../lib/audio';
 import { t } from '../lib/i18n';
 import { SIZE, buildTrie, wordScore, type Trie, type Try } from '../../wordgrid/engine';
@@ -118,15 +119,46 @@ export function Mark({ size = 84 }: { size?: number }) {
 }
 
 /** a red slab button; `ghost` is the dark one beside it */
+/** the spring every press and move uses: quick, with a little give, like iOS */
+export const SPRING = { type: 'spring', stiffness: 520, damping: 30, mass: 0.8 } as const;
+export const SOFT = { type: 'spring', stiffness: 260, damping: 26 } as const;
+/** press feedback for any button: it sinks under the finger and springs back */
+export const press = { whileTap: { scale: 0.94 }, transition: SPRING };
+/** an entrance for parts of a page that come in one after another (see `stagger`) */
+export const rise = { hide: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0, transition: SOFT } };
+export const stagger = (gap = 0.07, delay = 0) => ({ hide: {}, show: { transition: { staggerChildren: gap, delayChildren: delay } } });
+
+/** a number that counts up to its value instead of jumping */
+export function useCount(target: number, ms = 600, start = target) {
+  const [v, setV] = useState(start);
+  const from = useRef(start);
+  useEffect(() => {
+    const start = performance.now(), a = from.current, b = target;
+    if (a === b) return;
+    let id = 0;
+    const step = (now: number) => {
+      const k = Math.min(1, (now - start) / ms);
+      const x = Math.round(a + (b - a) * (1 - Math.pow(1 - k, 3)));
+      from.current = x;
+      setV(x);
+      if (k < 1) id = requestAnimationFrame(step);
+    };
+    id = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(id);
+  }, [target, ms]);
+  return v;
+}
+
 export function Slab({ children, onClick, disabled, ghost, id, className = '', type = 'button' }: { children: ReactNode; onClick?: () => void; disabled?: boolean; ghost?: boolean; id?: string; className?: string; type?: 'button' | 'submit' }) {
   return (
-    <button id={id} type={type} disabled={disabled} onClick={onClick}
-      className={`relative overflow-hidden rounded-[6px] px-4 py-3 text-center transition-transform active:translate-y-[2px] disabled:opacity-45 ${className}`}
+    <motion.button id={id} type={type} disabled={disabled} onClick={onClick} whileTap={disabled ? undefined : { scale: 0.95, y: 2 }} whileHover={disabled ? undefined : { scale: 1.015 }} transition={SPRING}
+      className={`relative overflow-hidden rounded-[6px] px-4 py-3 text-center disabled:opacity-45 ${className}`}
       style={ghost
         ? { background: 'rgba(10,5,6,0.7)', color: BONE, boxShadow: `inset 0 0 0 1px rgba(234,223,200,0.18), 0 3px 0 #000` }
         : { background: `linear-gradient(180deg, ${FRESH}, ${BLOOD})`, color: '#fff3ef', boxShadow: `inset 0 1px 0 rgba(255,255,255,0.18), 0 4px 0 #2a0205, 0 10px 24px -8px rgba(200,20,31,0.6)` }}>
-      {children}
-    </button>
+      {!ghost && !disabled && <span aria-hidden className="nc-sheen pointer-events-none absolute inset-0" />}
+      <span className="relative">{children}</span>
+    </motion.button>
   );
 }
 
@@ -195,6 +227,10 @@ function Splat({ seed }: { seed: number }) {
  */
 export function Board({ board, onTry, faceDown, disabled }: { board: string[]; onTry: (path: number[]) => Try; faceDown?: boolean; disabled?: boolean }) {
   const [path, setPath] = useState<number[]>([]);
+  // the stones flip over, one diagonal after another, whenever a board turns face up
+  const [flip, setFlip] = useState(() => (faceDown ? 0 : 1));
+  const wasDown = useRef(faceDown);
+  useEffect(() => { if (wasDown.current && !faceDown) setFlip((f) => f + 1); wasDown.current = faceDown; }, [faceDown]);
   const [flash, setFlash] = useState<Flash>(null);
   const [flashPath, setFlashPath] = useState<{ cells: number[]; kind: Tone; at: number; points?: number } | null>(null);
   const [shake, setShake] = useState(0);
@@ -342,7 +378,7 @@ export function Board({ board, onTry, faceDown, disabled }: { board: string[]; o
             const on = shown.includes(i);
             const hot = on && (tone === 'live' || tone === 'ok');
             return (
-              <div key={i} data-cell={i} className="relative flex items-center justify-center p-[6%]">
+              <div key={`${i}-${flip}`} data-cell={i} className={`relative flex items-center justify-center p-[6%] ${flip && !faceDown ? 'nc-flip' : ''}`} style={flip && !faceDown ? { animationDelay: `${(Math.floor(i / SIZE) + (i % SIZE)) * 45}ms` } : undefined}>
                 <div className="relative flex aspect-square w-full items-center justify-center rounded-[16%]"
                   style={{
                     background: hot ? 'linear-gradient(160deg, #4a0710, #1c0204)' : faceDown ? 'linear-gradient(160deg, #191214, #0c0809)' : 'linear-gradient(160deg, #3b3134, #17110f)',
@@ -375,9 +411,9 @@ export function Board({ board, onTry, faceDown, disabled }: { board: string[]; o
 }
 
 /** a found word, scratched into the wall with its points */
-export function Scratch({ w, dim }: { w: string; dim?: boolean }) {
+export function Scratch({ w, dim, delay }: { w: string; dim?: boolean; delay?: number }) {
   return (
-    <span className="pane-pop inline-flex items-baseline gap-1 rounded-[3px] px-2 py-1 text-[12px] font-bold uppercase" style={{ fontFamily: MONO, background: dim ? 'transparent' : 'rgba(0,0,0,0.5)', color: dim ? ASH : BONE, boxShadow: `inset 0 0 0 1px ${dim ? 'rgba(234,223,200,0.15)' : 'rgba(200,20,31,0.35)'}` }}>
+    <span className="pane-pop inline-flex items-baseline gap-1 rounded-[3px] px-2 py-1 text-[12px] font-bold uppercase" style={{ fontFamily: MONO, background: dim ? 'transparent' : 'rgba(0,0,0,0.5)', color: dim ? ASH : BONE, boxShadow: `inset 0 0 0 1px ${dim ? 'rgba(234,223,200,0.15)' : 'rgba(200,20,31,0.35)'}`, animationDelay: delay ? `${delay}ms` : undefined, animationFillMode: delay ? 'both' : undefined }}>
       {w}<span style={{ color: dim ? 'rgba(156,143,132,0.7)' : '#ff6b60' }}>{wordScore(w.length)}</span>
     </span>
   );
@@ -446,7 +482,8 @@ export function DemoBoard({ calm }: { calm?: boolean }) {
   );
 }
 
-/** A sheet over the page, for the rules: tap outside or the close button to go back. */
+/** A sheet over the page, iOS style: it springs up from the bottom, and a pull down, a tap outside or the close
+ *  button sends it away. */
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   useEffect(() => {
     if (!open) return;
@@ -454,16 +491,38 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [open, onClose]);
-  if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center" role="dialog" aria-modal aria-label={title} onClick={onClose} style={{ background: 'rgba(0,0,0,0.72)' }}>
-      <div className="pane-pop relative max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-[16px] px-5 pb-8 pt-5 sm:rounded-[16px]" onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(170deg, #241b1d, #0c0708)', color: BONE, boxShadow: '0 -10px 50px rgba(0,0,0,0.8), inset 0 0 0 1px rgba(200,20,31,0.3)', paddingBottom: 'calc(env(safe-area-inset-bottom) + 28px)' }}>
-        <div className="flex items-center justify-between">
-          <span className="text-[26px] uppercase leading-none" style={{ fontFamily: DISPLAY, color: FRESH, letterSpacing: '0.04em' }}>{title}</span>
-          <button type="button" onClick={onClose} aria-label={t('Close')} className="flex h-9 w-9 items-center justify-center rounded-full text-[18px]" style={{ background: 'rgba(255,255,255,0.06)', color: BONE }}>✕</button>
-        </div>
-        {children}
-      </div>
+    <AnimatePresence>
+      {open && (
+        <motion.div key="sheet" className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center" role="dialog" aria-modal aria-label={title} onClick={onClose}
+          initial={{ backgroundColor: 'rgba(0,0,0,0)' }} animate={{ backgroundColor: 'rgba(0,0,0,0.72)' }} exit={{ backgroundColor: 'rgba(0,0,0,0)' }} transition={{ duration: 0.25 }}>
+          <motion.div className="relative max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-[18px] px-5 pb-8 pt-3 sm:rounded-[18px]" onClick={(e) => e.stopPropagation()}
+            initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', stiffness: 380, damping: 36 }}
+            drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }} onDragEnd={(_, i) => { if (i.offset.y > 110 || i.velocity.y > 600) onClose(); }}
+            style={{ background: 'linear-gradient(170deg, #241b1d, #0c0708)', color: BONE, boxShadow: '0 -10px 50px rgba(0,0,0,0.8), inset 0 0 0 1px rgba(200,20,31,0.3)', paddingBottom: 'calc(env(safe-area-inset-bottom) + 28px)' }}>
+            <div className="mx-auto mb-3 h-1.5 w-10 rounded-full" style={{ background: 'rgba(234,223,200,0.25)' }} />
+            <div className="flex items-center justify-between">
+              <span className="text-[26px] uppercase leading-none" style={{ fontFamily: DISPLAY, color: FRESH, letterSpacing: '0.04em' }}>{title}</span>
+              <motion.button type="button" {...press} onClick={onClose} aria-label={t('Close')} className="flex h-9 w-9 items-center justify-center rounded-full text-[18px]" style={{ background: 'rgba(255,255,255,0.06)', color: BONE }}>✕</motion.button>
+            </div>
+            {children}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/** The big 3, 2, 1 before the stones turn over, with a tick on each number. */
+export function Countdown({ until, offset = 0 }: { until: number; offset?: number }) {
+  const [now, setNow] = useState(() => Date.now() + offset);
+  useEffect(() => { const id = setInterval(() => setNow(Date.now() + offset), 100); return () => clearInterval(id); }, [offset]);
+  const left = Math.ceil((until - now) / 1000);
+  useEffect(() => { if (left > 0 && left <= 3) sfx.tick(); }, [left]);
+  if (left <= 0) return null;
+  return (
+    <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center">
+      <span key={left} className="nc-count text-[130px] leading-none" style={{ fontFamily: DISPLAY, color: FRESH, textShadow: `0 5px 0 ${BLOOD}, 0 0 50px rgba(200,20,31,0.7)` }}>{Math.min(3, left)}</span>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { navigate } from '../lib/router';
 import { sfx } from '../lib/audio';
 import { t } from '../lib/i18n';
@@ -9,7 +10,8 @@ import { getPrefs, setPrefs } from '../lib/prefs';
 import { ROOMS_AVAILABLE } from '../lib/env';
 import { connect, send, useOnline } from '../online/socket';
 import { DEFAULT_ROUND, ROUNDS, daySeed, makeBoard, tryPath, wordScore } from '../../wordgrid/engine';
-import { ASH, BLOOD, BONE, BloodTitle, Board, Candle, DISPLAY, DemoBoard, FRESH, GLOW, Label, MONO, Scratch, Sheet, Slab, Wall, codebook, codebookNow, num } from './CipherKit';
+import { ASH, BLOOD, BONE, BloodTitle, Board, Candle, Countdown, DISPLAY, DemoBoard, FRESH, GLOW, Label, MONO, SOFT, SPRING, Scratch, Sheet, Slab, Wall, codebook, codebookNow, num, press, rise, stagger, useCount } from './CipherKit';
+import { isCalm } from '../lib/motion';
 import { useCalm } from '../lib/motion';
 
 /* ============================================================ Night Cipher (Sandi Malam)
@@ -29,7 +31,10 @@ const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1
 /** Stardust for the day's first round: a tenth of the score, at most 400 */
 export const dailyPay = (score: number) => Math.min(400, Math.round(score / 10));
 
-type Game = { daily: boolean; board: string[]; all: string[]; ends: number; secs: number };
+/** `starts`: when the stones turn over, after the countdown */
+type Game = { daily: boolean; board: string[]; all: string[]; starts: number; ends: number; secs: number };
+/** how long the countdown before a round lasts (none under Reduce motion and the Battery saver) */
+const COUNT_MS = 2400;
 type Done = { daily: boolean; score: number; found: string[]; all: string[]; best: boolean; paid: number };
 
 export function NightCipher() {
@@ -47,7 +52,8 @@ export function NightCipher() {
     sfx.click();
     setDone(null);
     setLow(false);
-    setGame({ daily, board, all: words, ends: Date.now() + secs * 1000, secs });
+    const starts = Date.now() + (isCalm() ? 0 : COUNT_MS);
+    setGame({ daily, board, all: words, starts, ends: starts + secs * 1000, secs });
   };
   const finish = (g: Game, found: string[], score: number) => {
     const s = load();
@@ -72,13 +78,26 @@ export function NightCipher() {
   return (
     <Wall low={!!game && low} wide={!game && !done}>
       <div className="flex items-center justify-between">
-        <button type="button" data-edge="left" onClick={back} className="rounded-[4px] px-3 py-1.5 text-[13px] font-bold uppercase tracking-[0.12em]" style={{ fontFamily: MONO, background: 'rgba(0,0,0,0.55)', color: BONE, boxShadow: 'inset 0 0 0 1px rgba(234,223,200,0.18)' }}>← {t('Back')}</button>
-        {!game && !done && <button type="button" data-cipher-howto onClick={() => { sfx.click(); setRules(true); }} className="rounded-[4px] px-3 py-1.5 text-[13px] font-bold uppercase tracking-[0.12em]" style={{ fontFamily: MONO, background: 'rgba(0,0,0,0.55)', color: BONE, boxShadow: 'inset 0 0 0 1px rgba(234,223,200,0.18)' }}>? {t('How to play')}</button>}
+        <motion.button type="button" {...press} data-edge="left" onClick={back} className="rounded-[4px] px-3 py-1.5 text-[13px] font-bold uppercase tracking-[0.12em]" style={{ fontFamily: MONO, background: 'rgba(0,0,0,0.55)', color: BONE, boxShadow: 'inset 0 0 0 1px rgba(234,223,200,0.18)' }}>← {t('Back')}</motion.button>
+        <AnimatePresence>{!game && !done && <motion.button key="howto" type="button" {...press} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 12 }} data-cipher-howto onClick={() => { sfx.click(); setRules(true); }} className="rounded-[4px] px-3 py-1.5 text-[13px] font-bold uppercase tracking-[0.12em]" style={{ fontFamily: MONO, background: 'rgba(0,0,0,0.55)', color: BONE, boxShadow: 'inset 0 0 0 1px rgba(234,223,200,0.18)' }}>? {t('How to play')}</motion.button>}</AnimatePresence>
       </div>
       <HowTo open={rules} onClose={() => setRules(false)} />
-      {game && book ? <Round g={game} dict={book.set} onEnd={finish} onLow={setLow} />
-        : done ? <Result d={done} save={save} onAgain={() => start(false)} onHub={() => setDone(null)} />
-          : <Hub save={save} ready={!!book} secs={secs} setSecs={(v) => { setSecs(v); store({ ...load(), round: v }); }} onStart={start} />}
+      {/* one screen at a time: the title screen leans in towards the wall, the round rises out of it, the result settles */}
+      <AnimatePresence mode="wait" initial={false}>
+        {game && book ? (
+          <motion.div key={`round-${game.starts}`} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} transition={SOFT}>
+            <Round g={game} dict={book.set} onEnd={finish} onLow={setLow} />
+          </motion.div>
+        ) : done ? (
+          <motion.div key="result" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={SOFT}>
+            <Result d={done} save={save} onAgain={() => start(false)} onHub={() => setDone(null)} />
+          </motion.div>
+        ) : (
+          <motion.div key="hub" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.08 }} transition={{ duration: 0.32, ease: [0.4, 0, 0.2, 1] }}>
+            <Hub save={save} ready={!!book} secs={secs} setSecs={(v) => { setSecs(v); store({ ...load(), round: v }); }} onStart={start} />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </Wall>
   );
 }
@@ -139,27 +158,27 @@ function Hub({ save, ready, secs, setSecs, onStart }: { save: Save; ready: boole
     [t('Rounds'), num(save.plays)]
   ];
   return (
-    <div className="mt-2 md:mt-8 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center md:gap-14" data-cipher-hub>
+    <motion.div variants={stagger(0.07)} initial="hide" animate="show" className="mt-2 md:mt-8 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center md:gap-14" data-cipher-hub>
       {/* the hook: the wall itself, words tracing across it in blood */}
-      <div className="mx-auto w-full max-w-[250px] sm:max-w-[300px] md:max-w-[440px]"><DemoBoard calm={calm} /></div>
+      <motion.div variants={{ hide: { opacity: 0, scale: 0.85, rotateX: 25 }, show: { opacity: 1, scale: 1, rotateX: 0, transition: { type: 'spring', stiffness: 140, damping: 18 } } }} className="mx-auto w-full max-w-[250px] sm:max-w-[300px] md:max-w-[440px]"><DemoBoard calm={calm} /></motion.div>
 
-      <div className="relative mt-6 text-center md:mt-0 md:text-left">
-        <Label>{t('Cipher #{n}', { n: cipherNo(day) })} · {t('Word game')}</Label>
-        <div className="mt-2"><BloodTitle text={t('Night Cipher')} size="clamp(3rem, 12vw, 4.8rem)" /></div>
-        <p className="mx-auto mt-9 max-w-sm text-[16px] leading-snug md:mx-0" style={{ color: 'rgba(234,223,200,0.85)' }}>{t('One wall. One candle. How many words can you pull out of the blood before the light dies?')}</p>
+      <motion.div variants={stagger(0.08, 0.15)} className="relative mt-6 text-center md:mt-0 md:text-left">
+        <motion.div variants={rise}><Label>{t('Cipher #{n}', { n: cipherNo(day) })} · {t('Word game')}</Label></motion.div>
+        <motion.div variants={{ hide: { opacity: 0, y: -24, scale: 1.15 }, show: { opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 200, damping: 16 } } }} className="mt-2"><BloodTitle text={t('Night Cipher')} size="clamp(3rem, 12vw, 4.8rem)" /></motion.div>
+        <motion.p variants={rise} className="mx-auto mt-9 max-w-sm text-[16px] leading-snug md:mx-0" style={{ color: 'rgba(234,223,200,0.85)' }}>{t('One wall. One candle. How many words can you pull out of the blood before the light dies?')}</motion.p>
 
         {/* what you have on this wall so far */}
-        <div className="mx-auto mt-5 grid max-w-sm grid-cols-3 overflow-hidden rounded-[10px] md:mx-0" style={{ background: 'rgba(0,0,0,0.45)', boxShadow: 'inset 0 0 0 1px rgba(234,223,200,0.08)' }}>
+        <motion.div variants={rise} className="mx-auto mt-5 grid max-w-sm grid-cols-3 overflow-hidden rounded-[10px] md:mx-0" style={{ background: 'rgba(0,0,0,0.45)', boxShadow: 'inset 0 0 0 1px rgba(234,223,200,0.08)' }}>
           {stats.map(([l, v], i) => (
             <div key={l} className="px-2 py-2.5 text-center" style={{ borderLeft: i ? '1px solid rgba(234,223,200,0.08)' : undefined }}>
               <div className="truncate text-[20px] leading-none tabular-nums" style={{ fontFamily: DISPLAY, color: i === 1 && played ? '#ff6b60' : BONE }}>{v}</div>
               <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.18em]" style={{ fontFamily: MONO, color: ASH }}>{l}</div>
             </div>
           ))}
-        </div>
+        </motion.div>
 
         {/* the main thing to do: today's board */}
-        <div className="mx-auto mt-6 max-w-sm md:mx-0">
+        <motion.div variants={rise} className="mx-auto mt-6 max-w-sm md:mx-0">
           <Slab id="cipher-daily" className="w-full !py-4" disabled={!ready} onClick={() => onStart(true)}>
             <span data-cipher-daily className="block text-[28px] uppercase leading-none tracking-[0.05em]" style={{ fontFamily: DISPLAY }}>{!ready ? t('Opening the codebook…') : played ? t('Play today’s cipher again') : t('Play today’s cipher')}</span>
             <span className="mt-1.5 block text-[12px] font-semibold opacity-85">{played ? t('Your best today: {n} points', { n: num(today!) }) : t('Same board for everyone · first round pays Stardust')}</span>
@@ -168,29 +187,38 @@ function Hub({ save, ready, secs, setSecs, onStart }: { save: Save; ready: boole
             <div className="flex items-center gap-1.5" role="group" aria-label={t('Time on the candle')}>
               <span className="mr-0.5 text-[11px] font-bold uppercase tracking-[0.18em]" style={{ fontFamily: MONO, color: ASH }}>{t('Candle')}</span>
               {ROUNDS.map((s) => (
-                <button key={s} type="button" data-cipher-time={s} aria-pressed={secs === s} onClick={() => { sfx.click(); setSecs(s); }} className="h-8 rounded-[5px] px-2.5 text-[14px]" style={{ fontFamily: DISPLAY, letterSpacing: '0.04em', background: secs === s ? 'rgba(200,20,31,0.3)' : 'rgba(0,0,0,0.45)', color: secs === s ? '#fff' : ASH, boxShadow: `inset 0 0 0 1px ${secs === s ? 'rgba(255,59,48,0.6)' : 'rgba(234,223,200,0.12)'}` }}>{t('{n} min', { n: s / 60 })}</button>
+                <motion.button key={s} type="button" {...press} data-cipher-time={s} aria-pressed={secs === s} onClick={() => { sfx.click(); setSecs(s); }} className="relative h-8 rounded-[5px] px-2.5 text-[14px]" style={{ fontFamily: DISPLAY, letterSpacing: '0.04em', background: 'rgba(0,0,0,0.45)', color: secs === s ? '#fff' : ASH, boxShadow: 'inset 0 0 0 1px rgba(234,223,200,0.12)' }}>
+                  {secs === s && <motion.span layoutId="nc-secs" transition={SPRING} className="absolute inset-0 rounded-[5px]" style={{ background: 'rgba(200,20,31,0.32)', boxShadow: 'inset 0 0 0 1px rgba(255,59,48,0.65)' }} />}
+                  <span className="relative">{t('{n} min', { n: s / 60 })}</span>
+                </motion.button>
               ))}
             </div>
             <span className="text-[11px]" style={{ fontFamily: MONO, color: ASH }}>{t('New wall in')} <span style={{ color: BONE }}><NextBoard /></span></span>
           </div>
-        </div>
+        </motion.div>
 
         {/* the other two ways in */}
-        <div className="mx-auto mt-6 grid max-w-sm grid-cols-2 gap-2.5 text-left md:mx-0">
+        <motion.div variants={rise} className="mx-auto mt-6 grid max-w-sm grid-cols-2 gap-2.5 text-left md:mx-0">
           <ModeCard id="cipher-practice" art="dice" title={t('Practice')} sub={t('A new wall every time')} disabled={!ready} onClick={() => onStart(false)} />
           <ModeCard id="cipher-together" art="candles" title={t('With friends')} sub={t('Same wall, live scores · 2–8')} on={together} onClick={() => { sfx.click(); setTogether((v) => !v); }} />
-        </div>
-        {together && <Together />}
-      </div>
-    </div>
+        </motion.div>
+        <AnimatePresence initial={false}>
+          {together && (
+            <motion.div key="together" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 32 }} style={{ overflow: 'hidden' }}>
+              <Together />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.div>
+    </motion.div>
   );
 }
 
 /** a way into the game, with its own small picture */
 function ModeCard({ id, art, title, sub, onClick, disabled, on }: { id: string; art: 'dice' | 'candles'; title: string; sub: string; onClick: () => void; disabled?: boolean; on?: boolean }) {
   return (
-    <button id={id} type="button" disabled={disabled} onClick={onClick} aria-expanded={art === 'candles' ? !!on : undefined}
-      className="relative overflow-hidden rounded-[12px] p-3 text-left transition-transform active:translate-y-[2px] disabled:opacity-45"
+    <motion.button id={id} type="button" disabled={disabled} onClick={onClick} aria-expanded={art === 'candles' ? !!on : undefined} whileTap={disabled ? undefined : { scale: 0.95 }} whileHover={disabled ? undefined : { y: -3 }} transition={SPRING}
+      className="relative overflow-hidden rounded-[12px] p-3 text-left disabled:opacity-45"
       style={{ background: on ? 'linear-gradient(160deg, rgba(200,20,31,0.3), rgba(30,3,6,0.95))' : 'linear-gradient(160deg, #2b2326, #110c0d)', boxShadow: `0 4px 0 #000, inset 0 0 0 1px ${on ? 'rgba(255,59,48,0.55)' : 'rgba(234,223,200,0.08)'}` }}>
       <svg width="46" height="34" viewBox="0 0 46 34" aria-hidden>
         {art === 'dice' ? (
@@ -215,8 +243,8 @@ function ModeCard({ id, art, title, sub, onClick, disabled, on }: { id: string; 
       </svg>
       <div className="mt-2 text-[20px] uppercase leading-none" style={{ fontFamily: DISPLAY, color: BONE, letterSpacing: '0.03em' }}>{title}</div>
       <div className="mt-1 text-[11px] leading-snug" style={{ color: ASH }}>{sub}</div>
-      <span aria-hidden className="absolute right-3 top-3 text-[14px]" style={{ color: on ? GLOW : 'rgba(234,223,200,0.35)' }}>{art === 'candles' && on ? '▾' : '▸'}</span>
-    </button>
+      <motion.span aria-hidden animate={{ rotate: art === 'candles' && on ? 90 : 0 }} transition={SPRING} className="absolute right-3 top-3 text-[14px]" style={{ color: on ? GLOW : 'rgba(234,223,200,0.35)' }}>▸</motion.span>
+    </motion.button>
   );
 }
 
@@ -238,7 +266,7 @@ function Together() {
   const join = () => { const c = code.trim().toUpperCase(); if (!nick.trim() || c.length < 4) return; saveNick(); sfx.click(); setBusy('join'); send({ t: 'joinRoom', code: c }); setTimeout(() => setBusy((b) => (b === 'join' ? '' : b)), 8000); };
   const field = { background: 'rgba(0,0,0,0.55)', color: BONE, boxShadow: 'inset 0 0 0 1px rgba(234,223,200,0.2)' };
   return (
-    <div className="pane-pop relative mx-auto mt-2.5 max-w-sm rounded-[12px] px-4 pb-4 pt-3 text-left md:mx-0" data-cipher-together style={{ background: 'linear-gradient(160deg, rgba(43,35,38,0.9), rgba(14,9,10,0.95))', boxShadow: '0 18px 40px -18px #000, inset 0 0 0 1px rgba(200,20,31,0.25)' }}>
+    <div className="relative mx-auto mt-2.5 max-w-sm rounded-[12px] px-4 pb-4 pt-3 text-left md:mx-0" data-cipher-together style={{ background: 'linear-gradient(160deg, rgba(43,35,38,0.9), rgba(14,9,10,0.95))', boxShadow: '0 18px 40px -18px #000, inset 0 0 0 1px rgba(200,20,31,0.25)' }}>
       <p className="text-[12px]" style={{ color: 'rgba(234,223,200,0.65)' }}>{t('Everyone gets the same board at once. Scores show live; the highest when the candle dies wins. 2–8 players.')}</p>
       {!getPrefs().name && <input value={nick} onChange={(e) => setNick(e.target.value)} maxLength={20} placeholder={t('Your name')} className="mt-3 h-11 w-full rounded-[6px] px-3 text-[16px] outline-none" style={field} />}
       <Slab id="cipher-create" className="mt-3 w-full text-[16px] font-black uppercase tracking-[0.08em]" disabled={!nick.trim() || !!busy} onClick={create}>{busy === 'create' ? t('Opening…') : t('Create room')}</Slab>
@@ -255,6 +283,10 @@ function Round({ g, dict, onEnd, onLow }: { g: Game; dict: Set<string>; onEnd: (
   const [score, setScore] = useState(0);
   const foundSet = useMemo(() => new Set(found), [found]);
   const live = { found, score };
+  // the countdown: the stones stay face down until the round starts
+  const [counting, setCounting] = useState(() => Date.now() < g.starts);
+  useEffect(() => { if (!counting) return; const id = setTimeout(() => { setCounting(false); sfx.whoosh(); }, Math.max(0, g.starts - Date.now())); return () => clearTimeout(id); }, [counting, g.starts]);
+  const shown = useCount(score, 450);
   const onTry = (p: number[]) => {
     const r = tryPath(g.board, p, dict, foundSet);
     if (r.ok) { setFound((f) => [r.word, ...f]); setScore((s) => s + r.points); }
@@ -265,11 +297,18 @@ function Round({ g, dict, onEnd, onLow }: { g: Game; dict: Set<string>; onEnd: (
       <div className="flex items-end justify-between">
         <div>
           <Label>{g.daily ? t('Today’s cipher') : t('Practice')}</Label>
-          <div className="mt-1 text-[40px] leading-none tabular-nums" style={{ fontFamily: DISPLAY, color: FRESH, textShadow: `0 2px 0 ${BLOOD}` }} data-cipher-score>{num(score)}</div>
+          <motion.div key={score} initial={score ? { scale: 1.18 } : false} animate={{ scale: 1 }} transition={SPRING} className="mt-1 origin-left text-[40px] leading-none tabular-nums" style={{ fontFamily: DISPLAY, color: FRESH, textShadow: `0 2px 0 ${BLOOD}` }} data-cipher-score>{num(shown)}</motion.div>
         </div>
-        <Candle ends={g.ends} secs={g.secs} onOut={() => onEnd(g, live.found, live.score)} onLow={onLow} />
+        <AnimatePresence mode="wait" initial={false}>
+          {counting
+            ? <motion.span key="ready" exit={{ opacity: 0, y: -8 }} className="pb-2 text-[13px] font-bold uppercase tracking-[0.2em]" style={{ fontFamily: MONO, color: ASH }}>{t('Get ready')}</motion.span>
+            : <motion.div key="candle" initial={{ opacity: 0, y: 10, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={SPRING}><Candle ends={g.ends} secs={g.secs} onOut={() => onEnd(g, live.found, live.score)} onLow={onLow} /></motion.div>}
+        </AnimatePresence>
       </div>
-      <div className="mt-1"><Board board={g.board} onTry={onTry} /></div>
+      <div className="relative mt-1">
+        <Board board={counting ? g.board.map(() => '') : g.board} onTry={onTry} faceDown={counting} />
+        {counting && <Countdown until={g.starts} />}
+      </div>
       <div className="mt-3 flex items-center justify-between text-[12px]" style={{ color: 'rgba(234,223,200,0.6)', fontFamily: MONO }}>
         <span>{t('{n} words found', { n: found.length })}</span>
         <button type="button" onClick={() => { if (confirm(t('End the round now?'))) onEnd(g, found, score); }} className="underline">{t('End round')}</button>
@@ -282,31 +321,39 @@ function Round({ g, dict, onEnd, onLow }: { g: Game; dict: Set<string>; onEnd: (
 function Result({ d, save, onAgain, onHub }: { d: Done; save: Save; onAgain: () => void; onHub: () => void }) {
   const longest = d.found.reduce((a, w) => (w.length > a.length ? w : a), '');
   const missed = d.all.filter((w) => !d.found.includes(w)).slice(0, 12);
+  // the score counts up from nothing, then the rest comes in under it
+  const score = useCount(d.score, isCalm() ? 0 : 1300, isCalm() ? d.score : 0);
   useEffect(() => { if (d.paid) toast(t('+{n} Stardust for today’s cipher', { n: d.paid }), 'success'); }, []);
   return (
-    <div className="mt-6 text-center" data-cipher-result>
-      <Label>{t('The candle went out')}</Label>
-      <div className="mt-2"><BloodTitle text={num(d.score)} size="clamp(3.4rem, 17vw, 5rem)" seed={d.score % 97} /></div>
-      <div className="mt-8 text-[13px]" style={{ color: 'rgba(234,223,200,0.7)' }}>{t('points')}{d.best && <span className="ml-2 rounded-[3px] px-2 py-0.5 text-[11px] font-black uppercase" style={{ background: FRESH, color: '#fff' }}>{t('New best!')}</span>}</div>
-      <div className="mx-auto mt-5 grid max-w-sm grid-cols-3 gap-2">
+    <motion.div variants={stagger(0.09, 0.2)} initial="hide" animate="show" className="mt-6 text-center" data-cipher-result>
+      <motion.div variants={rise}><Label>{t('The candle went out')}</Label></motion.div>
+      <motion.div variants={{ hide: { opacity: 0, scale: 0.6 }, show: { opacity: 1, scale: 1, transition: { type: 'spring', stiffness: 220, damping: 15 } } }} className="mt-2"><BloodTitle text={num(score)} size="clamp(3.4rem, 17vw, 5rem)" seed={d.score % 97} /></motion.div>
+      <motion.div variants={rise} className="mt-8 flex items-center justify-center gap-2 text-[13px]" style={{ color: 'rgba(234,223,200,0.7)' }}>
+        {t('points')}
+        {d.best && (
+          <motion.span initial={{ scale: 2.6, rotate: -24, opacity: 0 }} animate={{ scale: 1, rotate: -6, opacity: 1 }} transition={{ delay: 1.45, type: 'spring', stiffness: 520, damping: 14 }} onAnimationComplete={() => sfx.gavel()}
+            className="inline-block rounded-[3px] px-2 py-0.5 text-[12px] font-black uppercase" style={{ background: FRESH, color: '#fff', boxShadow: `0 0 18px ${GLOW}` }}>{t('New best!')}</motion.span>
+        )}
+      </motion.div>
+      <motion.div variants={stagger(0.08)} className="mx-auto mt-5 grid max-w-sm grid-cols-3 gap-2">
         {[[num(d.found.length), t('words')], [longest ? longest.toUpperCase() : '—', t('longest')], [num(save.best), t('best score')]].map(([v, l], i) => (
-          <div key={i} className="rounded-[8px] px-2 py-2" style={{ background: 'linear-gradient(160deg, #2b2326, #120d0e)', boxShadow: '0 2px 0 #000' }}>
+          <motion.div key={i} variants={{ hide: { opacity: 0, y: 24, rotateX: -60 }, show: { opacity: 1, y: 0, rotateX: 0, transition: SPRING } }} className="rounded-[8px] px-2 py-2" style={{ background: 'linear-gradient(160deg, #2b2326, #120d0e)', boxShadow: '0 2px 0 #000' }}>
             <div className="truncate text-[20px] leading-tight" style={{ fontFamily: DISPLAY, color: BONE }}>{v}</div>
             <div className="text-[11px]" style={{ color: ASH }}>{l}</div>
-          </div>
+          </motion.div>
         ))}
-      </div>
-      <div className="mt-2 text-[12px]" style={{ color: 'rgba(234,223,200,0.6)' }}>{t('{n} of {m} words on this board', { n: d.found.length, m: d.all.length })}</div>
+      </motion.div>
+      <motion.div variants={rise} className="mt-2 text-[12px]" style={{ color: 'rgba(234,223,200,0.6)' }}>{t('{n} of {m} words on this board', { n: d.found.length, m: d.all.length })}</motion.div>
       {missed.length > 0 && (
-        <div className="mx-auto mt-5 max-w-sm rounded-[10px] p-3 text-left" style={{ background: 'rgba(0,0,0,0.45)', boxShadow: 'inset 0 0 0 1px rgba(234,223,200,0.1)' }}>
+        <motion.div variants={rise} className="mx-auto mt-5 max-w-sm rounded-[10px] p-3 text-left" style={{ background: 'rgba(0,0,0,0.45)', boxShadow: 'inset 0 0 0 1px rgba(234,223,200,0.1)' }}>
           <Label>{t('Words you missed')}</Label>
-          <div className="mt-2 flex flex-wrap gap-1.5">{missed.map((w) => <Scratch key={w} w={w} dim />)}</div>
-        </div>
+          <div className="mt-2 flex flex-wrap gap-1.5">{missed.map((w, i) => <Scratch key={w} w={w} dim delay={900 + i * 50} />)}</div>
+        </motion.div>
       )}
-      <div className="mx-auto mt-6 flex max-w-sm gap-2">
+      <motion.div variants={rise} className="mx-auto mt-6 flex max-w-sm gap-2">
         <Slab className="flex-1 text-[16px] font-black uppercase tracking-[0.06em]" onClick={onAgain}>{t('Practice again')}</Slab>
         <Slab ghost className="flex-1 text-[15px] font-bold" onClick={() => { sfx.click(); onHub(); }}>{t('Done')}</Slab>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
