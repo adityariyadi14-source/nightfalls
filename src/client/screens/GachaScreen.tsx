@@ -781,7 +781,8 @@ const ITEM_LABEL: Record<Slot, string> = { frame: 'Avatar frame', card: 'Mafia c
 
 // ------------------------------------------------------------------ screen
 /* ------------------------------------------------------------ the Shop, a night market
- * All ten categories fit in two rows on phones, and a side rail on larger screens. */
+ * Keep the masthead in place. Categories scroll across on phones and down beside the catalogue on tablets. */
+const SHOP_VIEWPORT = 'flex h-screen h-[100dvh] flex-col pb-[max(0.75rem,env(safe-area-inset-bottom))]';
 type MallCat = 'hot' | 'pass' | 'deals' | 'moon' | 'fates' | 'star' | 'trade' | 'boost' | 'wheel' | 'rewards';
 type MallItem = { key: string; name: string; art: ReactNode; price: ReactNode; tone: 'warm' | 'violet' | 'ice' | 'rose' | 'gold' | 'green'; badge?: string; sub?: string; count?: number; disabled?: boolean; soldOut?: string; onBuy: () => void };
 /** each kind of item glows in one colour behind its art; the card itself stays dark */
@@ -1479,6 +1480,20 @@ function ShopMall() {
     { id: 'wheel', label: 'Daily Roulette', icon: '🎡', dot: !spun, tabs: [{ label: 'Daily Roulette', body: <Roulette /> }] },
     { id: 'rewards', label: 'Rewards', icon: '🎁', tabs: [{ label: 'Rewards', items: [rewardsItem] }] }
   ];
+  const catalog = useRef<HTMLElement>(null);
+  const categories = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (catalog.current) catalog.current.scrollTop = 0;
+  }, [cat, sub]);
+  useLayoutEffect(() => {
+    // Also reveal the selection after a wallet shortcut or a change of orientation.
+    const reveal = () => categories.current?.querySelector('[aria-pressed="true"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    reveal();
+    window.addEventListener('resize', reveal);
+    return () => window.removeEventListener('resize', reveal);
+  }, [cat]);
+
   const selectCategory = (id: MallCat) => {
     sfx.select();
     setCat(id);
@@ -1487,11 +1502,11 @@ function ShopMall() {
   const cur = CATS.find((c) => c.id === cat)!;
   const tab = cur.tabs[Math.min(sub, cur.tabs.length - 1)];
   return (
-    <div data-shop-mall className="mt-3 text-white" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
-      <header className="relative isolate overflow-hidden rounded-[20px] border border-white/15 bg-gradient-to-br from-[#211735] via-[#402865] to-[#8d589b]">
+    <div data-shop-mall className="mt-3 flex min-h-0 flex-1 flex-col text-white" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
+      <header className="relative isolate shrink-0 overflow-hidden rounded-[20px] border border-white/15 bg-gradient-to-br from-[#211735] via-[#402865] to-[#8d589b]">
         <MarketSky />
-        <div className="relative flex min-h-[122px] flex-col items-start justify-center gap-3 bg-gradient-to-r from-[#140e26] via-[#211532]/50 via-40% to-transparent to-80% px-3 py-3 sm:min-h-[156px] sm:px-7">
-          <h2 className="text-[26px] font-bold capitalize leading-tight tracking-tight min-[375px]:text-[30px] text-[#ffedc9] sm:text-[42px]" style={{ fontFamily: 'Georgia, serif', textShadow: '0 2px 10px #130b23' }}>{t('Night market')}</h2>
+        <div className="relative flex min-h-[122px] flex-col items-start justify-center gap-3 bg-gradient-to-r from-[#140e26] via-[#211532]/50 via-40% to-transparent to-80% px-3 py-3 sm:min-h-[156px] sm:px-7 [@media(max-height:700px)]:!min-h-0 [@media(max-height:700px)]:gap-1 [@media(max-height:700px)]:py-1.5">
+          <h2 className="text-[26px] font-bold capitalize leading-tight tracking-tight min-[375px]:text-[30px] text-[#ffedc9] sm:text-[42px] [@media(max-height:560px)]:hidden" style={{ fontFamily: 'Georgia, serif', textShadow: '0 2px 10px #130b23' }}>{t('Night market')}</h2>
           <div className="flex max-w-full flex-wrap items-center gap-1.5 text-[12px] font-semibold tabular-nums sm:gap-2 sm:text-[14px]">
             <span className={PURSE_CLASS}><span className="sr-only">{t('Stardust')} </span><CoinIcon size={17} />{num(w.coins)}</span>
             <span className={PURSE_CLASS}><span className="sr-only">{t('shards')} </span><ShardIcon size={16} />{num(w.shards)}</span>
@@ -1500,21 +1515,24 @@ function ShopMall() {
         </div>
       </header>
 
-      <div className="mt-3 flex flex-col gap-4 md:mt-5 md:flex-row md:gap-5">
-        <nav aria-label={t('Shop')} className="grid shrink-0 grid-cols-5 gap-1 rounded-[16px] border border-white/10 bg-[#151120]/90 p-1 max-[359px]:-mx-2 max-[359px]:gap-0.5 md:w-[184px] md:grid-cols-1 md:self-start md:p-2 lg:w-[204px]">
+      <div className="mt-2 flex min-h-0 flex-1 flex-col gap-3 md:mt-4 md:flex-row md:gap-5">
+        <nav ref={categories} aria-label={t('Shop')}
+          className="no-scrollbar -mx-4 flex shrink-0 gap-4 overflow-x-auto overscroll-contain border-b border-white/10 px-4 [mask-image:linear-gradient(to_right,transparent,black_20px,black_calc(100%_-_24px),transparent)] md:mx-0 md:w-[184px] md:px-0 md:[mask-image:none] md:flex-col md:gap-0 md:overflow-x-hidden md:overflow-y-auto md:border-b-0 md:border-r lg:w-[204px]">
           {CATS.map((c) => {
             const on = cat === c.id;
             return (
               <button key={c.id} type="button" data-mall-cat={c.id} aria-pressed={on} onClick={() => selectCategory(c.id)}
-                className={`relative flex min-h-[63px] flex-col items-center gap-1 rounded-[11px] pt-2 text-[10px] font-semibold leading-tight transition-colors [overflow-wrap:anywhere] min-[375px]:text-[11px] sm:text-[12px] md:min-h-[44px] md:flex-row md:gap-2.5 md:px-2.5 md:py-2 md:text-left md:text-[13px] lg:text-[14px] ${on ? 'bg-[#ffdda0] text-[#28182d]' : 'text-[#ccc4de] hover:bg-white/10 hover:text-white'}`}>
-                <CatIcon id={c.id} size={19} /><span className="text-balance">{t(c.label)}</span>
-                {c.id === 'rewards' && claimable() > 0 && <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#c63358] px-1 text-[10px] text-white md:static md:ml-auto">{claimable()}</span>}
-                {c.dot && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-[#ff627e] md:static md:ml-auto" />}
+                className={`relative flex min-h-[60px] shrink-0 flex-col items-center justify-center gap-1.5 whitespace-nowrap px-1 text-[12px] font-semibold transition-colors focus-visible:outline-offset-[-2px] md:min-h-11 md:grow md:flex-row md:justify-start md:gap-2.5 md:px-3 md:text-[13px] lg:text-[14px] ${on ? 'text-[#ffda94]' : 'text-[#bdb4cf] hover:text-white'}`}>
+                <CatIcon id={c.id} size={19} /><span>{t(c.label)}</span>
+                {on && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] rounded-full bg-current md:inset-x-auto md:inset-y-2 md:left-0 md:h-auto md:w-[3px]" />}
+                {c.id === 'rewards' && claimable() > 0 && <span className="absolute right-0 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#c63358] px-1 text-[10px] text-white md:static md:ml-auto">{claimable()}</span>}
+                {c.dot && <span className="absolute left-1/2 top-1 ml-3 h-1.5 w-1.5 rounded-full bg-[#ff627e] md:static md:ml-auto" />}
               </button>
             );
           })}
         </nav>
-        <div className="min-w-0 flex-1">
+        <section data-shop-catalog ref={catalog} aria-label={t(cur.label)} tabIndex={0}
+          className={`min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain pb-4 [scrollbar-width:thin] [scrollbar-color:#786891_transparent] focus-visible:outline-offset-[-2px] ${tab.items ? '[mask-image:linear-gradient(black_calc(100%_-_16px),transparent)]' : ''}`}>
           <div className="flex flex-wrap items-center gap-2.5">
             <CatIcon id={cat} size={22} />
             <h3 className="mr-auto text-[20px] font-bold tracking-tight sm:text-[23px]">{t(cur.label)}</h3>
@@ -1539,11 +1557,11 @@ function ShopMall() {
                 </div>
               )}
           </div>
-        </div>
-      </div>
-      <div className="mt-5 flex flex-col gap-1 border-t py-3 text-[12px] text-white/65 sm:flex-row sm:items-center sm:justify-between" style={{ borderColor: SHOP_LINE }}>
-        <span>{t('Earn Stardust: +20 for every game you finish, +40 more when you win, and a daily bonus.')}</span>
-        <span className="shrink-0">{t('Duplicates turn into shards.')}</span>
+          <div className="mt-5 flex flex-col gap-1 border-t py-3 text-[12px] text-white/65 sm:flex-row sm:items-center sm:justify-between" style={{ borderColor: SHOP_LINE }}>
+            <span>{t('Earn Stardust: +20 for every game you finish, +40 more when you win, and a daily bonus.')}</span>
+            <span className="shrink-0">{t('Duplicates turn into shards.')}</span>
+          </div>
+        </section>
       </div>
     </div>
   );
@@ -1655,9 +1673,9 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
   const owned = new Set(w.owned);
 
   return (
-    <div className={`ios relative min-h-screen overflow-x-clip pb-12 ${tab === 'closet' ? 'lg:flex lg:h-[100dvh] lg:flex-col lg:overflow-hidden lg:pb-0' : ''}`} style={{ fontFamily: IOS.font, color: IOS.label, background: tab === 'wish' ? 'radial-gradient(70% 45% at 50% 0%, rgba(160,110,255,0.22), transparent 70%), linear-gradient(180deg, #0d0a16, #000 70%)' : tab === 'closet' ? 'radial-gradient(70% 45% at 50% 0%, rgba(255,255,255,0.06), transparent 70%), linear-gradient(180deg, #0c0c0f, #000 70%)' : 'radial-gradient(70% 45% at 50% 0%, rgba(149,99,219,0.2), transparent 70%), linear-gradient(180deg, #110d1c, #07050b 70%)' }}>
+    <div className={`ios relative overflow-x-clip ${tab === 'shop' ? '' : 'min-h-screen pb-12'} ${tab === 'closet' ? 'lg:flex lg:h-[100dvh] lg:flex-col lg:overflow-hidden lg:pb-0' : ''}`} style={{ fontFamily: IOS.font, color: IOS.label, background: tab === 'wish' ? 'radial-gradient(70% 45% at 50% 0%, rgba(160,110,255,0.22), transparent 70%), linear-gradient(180deg, #0d0a16, #000 70%)' : tab === 'closet' ? 'radial-gradient(70% 45% at 50% 0%, rgba(255,255,255,0.06), transparent 70%), linear-gradient(180deg, #0c0c0f, #000 70%)' : 'radial-gradient(70% 45% at 50% 0%, rgba(149,99,219,0.2), transparent 70%), linear-gradient(180deg, #110d1c, #07050b 70%)' }}>
       {Array.from({ length: 30 }, (_, k) => <span key={k} className="pointer-events-none absolute h-[2px] w-[2px] rounded-full bg-white" style={{ left: `${(k * 37) % 100}%`, top: `${(k * 53) % 50}%`, opacity: 0.1 + ((k * 7) % 10) / 40 }} />)}
-      <div className={`relative mx-auto px-4 ${tab === 'closet' || tab === 'shop' ? 'max-w-3xl lg:max-w-6xl' : 'max-w-3xl'} ${tab === 'closet' ? 'lg:flex lg:min-h-0 lg:w-full lg:flex-1 lg:flex-col' : ''}`}>
+      <div className={`relative mx-auto px-4 ${tab === 'closet' || tab === 'shop' ? 'max-w-3xl lg:max-w-6xl' : 'max-w-3xl'} ${tab === 'shop' ? SHOP_VIEWPORT : tab === 'closet' ? 'lg:flex lg:min-h-0 lg:w-full lg:flex-1 lg:flex-col' : ''}`}>
         <NavBar back="/" backLabel="Nightfalls" title={tab === 'wish' ? 'WISH' : tab === 'closet' ? t('Closet') : t('Shop')} tint="#c9a2ff" right={
           <div className="flex gap-1.5">
             {([['closet', '👔', t('Closet')], ['wish', '✨', 'WISH'], ['shop', '🛍️', t('Shop')]] as const).filter(([k]) => k !== tab).map(([k, icon, label]) => (
@@ -2587,9 +2605,9 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
   const owned = new Set(w.owned);
 
   return (
-    <div className="relative min-h-screen overflow-hidden pb-12" style={{ background: 'radial-gradient(70% 50% at 50% 0%, rgba(160,110,255,0.18), transparent 70%), radial-gradient(120% 90% at 50% 40%, #171024, #07050b 80%)' }}>
+    <div className={`relative overflow-hidden ${tab === 'shop' ? '' : 'min-h-screen pb-12'}`} style={{ background: 'radial-gradient(70% 50% at 50% 0%, rgba(160,110,255,0.18), transparent 70%), radial-gradient(120% 90% at 50% 40%, #171024, #07050b 80%)' }}>
       {Array.from({ length: 40 }, (_, k) => <span key={k} className="pointer-events-none absolute h-[2px] w-[2px] rounded-full bg-white" style={{ left: `${(k * 37) % 100}%`, top: `${(k * 53) % 70}%`, opacity: 0.15 + ((k * 7) % 10) / 25 }} />)}
-      <div className={`relative mx-auto px-4 pt-4 ${tab === 'closet' || tab === 'shop' ? 'max-w-3xl lg:max-w-6xl' : 'max-w-3xl'}`}>
+      <div className={`relative mx-auto px-4 pt-4 ${tab === 'shop' ? SHOP_VIEWPORT : ''} ${tab === 'closet' || tab === 'shop' ? 'max-w-3xl lg:max-w-6xl' : 'max-w-3xl'}`}>
         <div className="flex items-center justify-between gap-2">
           <button type="button" data-edge="left" onClick={() => { sfx.click(); history.length > 1 ? history.back() : navigate('/'); }} className="flex h-11 w-11 items-center justify-center rounded-full bg-[#efe9df] text-[#1c1816] shadow-[0_4px_0_rgba(0,0,0,0.5)]" aria-label={t('Back')}><Icon name="back" size={18} /></button>
           <span data-edge="right"><AccountChip /></span>
