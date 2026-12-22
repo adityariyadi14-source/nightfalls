@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import type { Reward } from '../lib/progress';
 import { AnimatePresence, motion } from 'framer-motion';
 import { navigate } from '../lib/router';
 import { setPrefs, usePrefs } from '../lib/prefs';
-import { EXCHANGE, EVE_FRAME, MIDNIGHT, NY_GIFT, NY_GIFT_FRAME, NY_YEAR, claimEve, eveOn, eveReady, ownsFrame, claimGift, exBought, exchange, exchangeOn, giftReady, nyOn, nyState, nyStruck, useNy, yearRecap, type YearRecap } from '../lib/newyear';
+import { EXCHANGE, EVE_FRAME, MIDNIGHT, NIGHTS, NIGHTS_FRAME, NIGHT_REWARDS, NY_GIFT, NY_GIFT_FRAME, NY_YEAR, daysToNewYear, launch, launched, nightsOn, nightsOpen, claimEve, eveOn, eveReady, ownsFrame, claimGift, exBought, exchange, exchangeOn, giftReady, nyOn, nyState, nyStruck, useNy, yearRecap, type YearRecap } from '../lib/newyear';
 import { useXmas } from '../lib/xmas';
 import { itemById, RARITY, RARITY_GRADIENT, SPECIAL_GRADIENT, myFrame } from '../lib/cosmetics';
 import { Avatar } from '../components/Avatar';
@@ -18,6 +19,76 @@ import { t } from '../lib/i18n';
 
 const GOLD = '#ffd98a';
 const two = (n: number) => String(Math.max(0, n)).padStart(2, '0');
+
+const giftText = (r: Reward) => [r.coins && `🌟 ${r.coins}`, r.std && `✧ ${r.std}`, r.enh && `✦ ${r.enh}`].filter(Boolean).join(' · ');
+
+/** A small rocket: waiting (dim, with its night's number), ready (its fuse sparking), or launched (a burst of light). */
+function Rocket({ state, n }: { state: 'locked' | 'ready' | 'done'; n: number }) {
+  if (state === 'done') return (
+    <svg width="44" height="52" viewBox="0 0 44 52" aria-hidden>
+      {Array.from({ length: 10 }, (_, k) => { const a = (k * 36 * Math.PI) / 180; return <line key={k} x1={22 + Math.cos(a) * 5} y1={22 + Math.sin(a) * 5} x2={22 + Math.cos(a) * (k % 2 ? 13 : 17)} y2={22 + Math.sin(a) * (k % 2 ? 13 : 17)} stroke={k % 3 ? '#ffd98a' : '#ff8ac8'} strokeWidth="2" strokeLinecap="round" />; })}
+      <circle cx="22" cy="22" r="4" fill="#fff7d6" />
+      <text x="22" y="49" textAnchor="middle" fontSize="9" fontWeight="700" fill="#ffd98a">✓</text>
+    </svg>
+  );
+  const on = state === 'ready';
+  return (
+    <svg width="44" height="52" viewBox="0 0 44 52" aria-hidden className={on ? 'float' : ''} style={{ opacity: on ? 1 : 0.4 }}>
+      <path d="M22 4 C29 11 30 22 28 33 L16 33 C14 22 15 11 22 4 Z" fill={on ? '#e9e2ff' : '#8f88b0'} stroke={on ? '#b48cff' : '#5a5478'} strokeWidth="1.2" />
+      <path d="M22 4 C25.5 7.5 27 10.5 27.6 13 L16.4 13 C17 10.5 18.5 7.5 22 4 Z" fill={on ? '#ff6f9f' : '#6a6488'} />
+      <circle cx="22" cy="21" r="3.6" fill={on ? '#6fe3ff' : '#4a4466'} stroke="#ffffff" strokeOpacity="0.6" strokeWidth="0.8" />
+      <path d="M16 26 L10 35 L16 33 Z M28 26 L34 35 L28 33 Z" fill={on ? '#ffd36b' : '#6a6488'} />
+      <text x="22" y="31" textAnchor="middle" fontSize="6.5" fontWeight="800" fill={on ? '#3a2a7a' : '#2a2540'}>{n}</text>
+      {on && <path d="M19 34 Q22 46 25 34 Z" fill="#ffb347"><animate attributeName="d" values="M19 34 Q22 44 25 34 Z;M19 34 Q22 49 25 34 Z;M19 34 Q22 44 25 34 Z" dur="0.4s" repeatCount="indefinite" /></path>}
+    </svg>
+  );
+}
+
+/** Nine Nights to the new year: a rocket opens each night; launching it gives its gift, and the ninth the Eternal frame. */
+function NineNights({ now, onLaunch }: { now: number; onLaunch: () => void }) {
+  const prefs = usePrefs();
+  useNy();
+  const open = nightsOpen(now);
+  return (
+    <section data-ny-nights className="mt-8 rounded-[22px] border p-4" style={{ borderColor: '#b48cff66', background: 'radial-gradient(80% 90% at 100% 0%, rgba(255,138,200,0.18), transparent 70%), linear-gradient(160deg, rgba(58,42,122,0.6), rgba(10,8,32,0.65))' }}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-[11px] font-bold uppercase tracking-[0.35em]" style={{ color: GOLD }}>{t('Nine Nights to {y}', { y: NY_YEAR })}</div>
+          <p className="mt-1 text-[12px] text-white/70">{t('A rocket opens every night until the 30th. Launch it for a gift; a missed night waits until midnight on the 31st.')}</p>
+        </div>
+        <span className="shrink-0 rounded-full border border-[#ffd98a]/50 bg-black/40 px-3 py-1 text-[12px] font-bold" data-ny-days>{t('{n} days to go', { n: daysToNewYear(now) })}</span>
+      </div>
+      <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-9">
+        {Array.from({ length: NIGHTS }, (_, i) => {
+          const n = i + 1, done = launched(n), ready = n <= open && !done;
+          const r = NIGHT_REWARDS[i];
+          return (
+            <button key={n} type="button" data-rocket={n} disabled={!ready} onClick={() => {
+              const got = launch(n);
+              if (!got) return;
+              sfx.success();
+              onLaunch();
+              toast(n === NIGHTS ? t('Eternal frame received: {item}', { item: t(itemById(NIGHTS_FRAME)!.name) }) : t('Night {n}: {gift}', { n, gift: giftText(got) }), 'success');
+            }} className="flex flex-col items-center rounded-[14px] border px-1 pb-2 pt-1 text-center transition-transform active:scale-95" style={{ borderColor: ready ? '#ffd98a99' : 'rgba(255,255,255,0.1)', background: ready ? 'rgba(255,217,138,0.12)' : 'rgba(0,0,0,0.3)' }}>
+              <Rocket state={done ? 'done' : ready ? 'ready' : 'locked'} n={n} />
+              <span className="text-[11px] font-bold">{t('Night {n}', { n })}</span>
+              <span className="text-[10px] leading-tight text-white/60">{n === NIGHTS ? `${giftText(r)} · ${t('frame')}` : giftText(r)}</span>
+              {ready && <span className="mt-1 rounded-full px-2 py-[1px] text-[10px] font-black text-[#1a0f2a]" style={{ background: GOLD }}>{t('Launch')}</span>}
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-3 flex items-center gap-2 rounded-[16px] bg-black/30 p-2 pr-3">
+        <span className="relative mx-6 my-6 flex h-[56px] w-[56px] shrink-0 items-center justify-center"><Avatar index={prefs.avatar} photo={prefs.photo} frame={NIGHTS_FRAME} size={56} ring={false} /></span>
+        <div className="min-w-0">
+          <div className="text-[10px] font-bold uppercase tracking-[0.25em]" style={{ background: RARITY_GRADIENT.eternal, WebkitBackgroundClip: 'text', color: 'transparent' }}>{t(RARITY.eternal.name)} · {t('night 9')}</div>
+          <div className="title text-[1.25rem] leading-tight">{t(itemById(NIGHTS_FRAME)!.name)}</div>
+          <div className="text-[12px] text-white/70">{ownsFrame(NIGHTS_FRAME) ? t('Owned') : t('Nine sparklers light one by one, then flare together for 2027. Only in this run-up.')}</div>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 function useNow(ms = 1000) {
   const [now, setNow] = useState(Date.now());
@@ -36,10 +107,10 @@ export function NewYear() {
   const [burst, setBurst] = useState(0);
   // the moment it strikes midnight with the screen open
   useEffect(() => { if (struck && left > -2000) { setBurst((b) => b + 1); sfx.wishFanfare?.(4); } }, [struck]);
-  const h = Math.floor(left / 3600000), m = Math.floor((left % 3600000) / 60000), s = Math.floor((left % 60000) / 1000);
+  const days = Math.floor(left / 86400000), h = Math.floor((left % 86400000) / 3600000), m = Math.floor((left % 3600000) / 60000), s = Math.floor((left % 60000) / 1000);
   return (
     <div className="relative min-h-full overflow-hidden pb-16 text-white" style={{ background: 'radial-gradient(80% 50% at 50% 0%, rgba(120,90,255,0.35), transparent 70%), radial-gradient(70% 50% at 50% 100%, rgba(255,140,60,0.18), transparent 70%), linear-gradient(180deg, #0a0820, #05040e)' }}>
-      <Fireworks key={burst} rate={struck ? 0.8 : left < 60000 ? 0.6 : 0.25} burst={struck ? 4 : 0} z={1} className="fixed inset-0" />
+      <Fireworks key={burst} rate={struck ? 0.8 : left < 60000 ? 0.6 : 0.25} burst={struck ? 4 : burst > 0 ? 3 : 0} z={1} className="fixed inset-0" />
       <div className="relative z-10 mx-auto max-w-3xl px-4 pt-12">
         <button type="button" data-edge="left" onClick={() => { sfx.click(); navigate('/'); }} className="rounded-full border border-white/20 bg-black/40 px-3 py-1.5 text-[13px]">← {t('Back')}</button>
         <div className="mt-8 text-center" data-ny-head>
@@ -52,10 +123,16 @@ export function NewYear() {
             <>
               <div className="text-[12px] font-bold uppercase tracking-[0.5em]" style={{ color: GOLD }}>{t('Countdown to {y}', { y: NY_YEAR })}</div>
               <div className="title mt-3 flex items-end justify-center gap-2 text-[clamp(3rem,15vw,6rem)] leading-none tabular-nums" data-countdown>
+                {days > 0 && (
+                  <span className="flex items-end gap-1" data-countdown-days>
+                    <span className="inline-block min-w-[1.3em] rounded-[14px] bg-white/10 px-2 py-1" style={{ boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.15)' }}>{days}</span>
+                    <span className="pb-2 text-[0.3em] font-bold uppercase tracking-[0.2em] opacity-70">{t('days')}</span>
+                  </span>
+                )}
                 {[two(h), two(m), two(s)].map((v, i) => (
                   <span key={i} className="flex items-end gap-2">
                     {i > 0 && <span className="pb-2 text-[0.5em] opacity-60">:</span>}
-                    <motion.span key={v} initial={{ y: -12, opacity: 0.3 }} animate={{ y: 0, opacity: 1 }} className="inline-block min-w-[1.3em] rounded-[14px] bg-white/10 px-2 py-1" style={{ boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.15)' }}>{h > 99 && i === 0 ? '99+' : v}</motion.span>
+                    <motion.span key={v} initial={{ y: -12, opacity: 0.3 }} animate={{ y: 0, opacity: 1 }} className="inline-block min-w-[1.3em] rounded-[14px] bg-white/10 px-2 py-1" style={{ boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.15)' }}>{v}</motion.span>
                   </span>
                 ))}
               </div>
@@ -63,6 +140,9 @@ export function NewYear() {
             </>
           )}
         </div>
+
+        {/* the run-up: a rocket for each of the nine nights before New Year's Eve */}
+        {nightsOn(now) && <NineNights now={now} onLaunch={() => setBurst((b) => b + 1)} />}
 
         {/* New Year's Eve: a Special frame for whoever is here on the last night of the year */}
         {eveOn(now) && (

@@ -4932,5 +4932,16 @@ export const ID: Record<string, string> = {
   "You crack cases and hearts. Mostly cases.": "Kamu memecahkan kasus dan hati. Tapi kebanyakan kasus.",
   "{n} days until Valentine’s Day": "{n} hari lagi sampai Hari Valentine",
   "{n} of {m} opened": "{n} dari {m} dibuka",
-  "The rainy season set: the Mythical Misted Glass photo for Undercover and the Mythical Rainy Detective Office for Profiler, with three Legendary photos (Yellow Umbrella, Neon Puddle, Warm Coffee). Pick the Mythical you want; win the 50/50 and it is yours.": "Set musim hujan: foto Mythical Kaca Berembun untuk Undercover dan Mythical Kantor Detektif Hujan untuk Profiler, plus tiga foto Legendary (Payung Kuning, Genangan Neon, Kopi Hangat). Pilih Mythical yang kamu mau; menang 50/50 dan itu jadi milikmu."
+  "The rainy season set: the Mythical Misted Glass photo for Undercover and the Mythical Rainy Detective Office for Profiler, with three Legendary photos (Yellow Umbrella, Neon Puddle, Warm Coffee). Pick the Mythical you want; win the 50/50 and it is yours.": "Set musim hujan: foto Mythical Kaca Berembun untuk Undercover dan Mythical Kantor Detektif Hujan untuk Profiler, plus tiga foto Legendary (Payung Kuning, Genangan Neon, Kopi Hangat). Pilih Mythical yang kamu mau; menang 50/50 dan itu jadi milikmu.",
+  "Nine Nights to {y}": "Sembilan Malam Menuju {y}",
+  "A rocket opens every night until the 30th. Launch it for a gift; a missed night waits until midnight on the 31st.": "Satu roket terbuka tiap malam sampai tanggal 30. Luncurkan buat dapat hadiah; malam yang kelewat masih bisa diluncurkan sampai tengah malam tanggal 31.",
+  "{n} days to go": "{n} hari lagi",
+  "Night {n}: {gift}": "Malam {n}: {gift}",
+  "Eternal frame received: {item}": "Bingkai Eternal didapat: {item}",
+  "Launch": "Luncurkan",
+  "night 9": "malam 9",
+  "Nine Nights": "Sembilan Malam",
+  "Nine sparklers light one by one, then flare together for 2027. Only in this run-up.": "Sembilan kembang api tangan menyala satu per satu, lalu berpijar bareng buat 2027. Cuma ada di masa menjelang tahun baru ini.",
+  "A rocket is ready to launch": "Ada roket yang siap diluncurkan",
+  "A rocket every night until the 30th": "Satu roket tiap malam sampai tanggal 30",
 };

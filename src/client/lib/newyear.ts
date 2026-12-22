@@ -7,7 +7,9 @@ import { xmasState } from './xmas';
  *  - 31 December: a countdown to midnight on the event screen, fireworks when it strikes
  *  - 1 to 7 January: a New Year gift (2,027 coins and two Fates), fireworks the first time the app opens
  *  - 26 December to 7 January: the year-end exchange, so leftover candy canes are never wasted
- *  - "Your 2026 in Nightfalls": a recap of the year, told as a story, with a picture to share */
+ *  - "Your 2026 in Nightfalls": a recap of the year, told as a story, with a picture to share
+ *  - 22 to 30 December: Nine Nights to 2027, one rocket to launch each night (missed ones wait until midnight on the
+ *    31st), the ninth giving the Eternal frame Nine Nights */
 
 export const NY_YEAR = 2027;
 const at = (y: number, m: number, d: number) => new Date(y, m, d).getTime();
@@ -20,7 +22,7 @@ export const nyStruck = (now = Date.now()) => now >= MIDNIGHT();
 /** The year-end exchange is open from Boxing Day until the event ends. */
 export const exchangeOn = (now = Date.now()) => now >= at(NY_YEAR - 1, 11, 26) && now < at(NY_YEAR, 0, 8);
 
-export interface NyState { gift?: boolean; bought?: string[]; seenFireworks?: boolean; eve?: boolean }
+export interface NyState { gift?: boolean; bought?: string[]; seenFireworks?: boolean; eve?: boolean; rockets?: number[] }
 export const nyState = (): NyState => ({ bought: [], ...(getPrefs().ny ?? {}) });
 export function useNy() { usePrefs(); return nyState(); }
 
@@ -76,6 +78,42 @@ export function exchange(it: ExItem): string | null {
   if (it.item) giveFrame(it.item);
   return null;
 }
+
+/* ------------------------------------------------------------ Nine Nights to 2027
+ * The run-up to the new year: from 22 December a rocket opens each night, nine in all, the last on the 30th. A
+ * night that was missed can still be launched until midnight on the 31st, when the countdown takes over. */
+export const NIGHTS = 9;
+const NIGHTS_FROM = () => at(NY_YEAR - 1, 11, 22);
+/** the nine rockets: Stardust and Fates, and the ninth gives the Eternal frame Nine Nights */
+export const NIGHT_REWARDS: Reward[] = [
+  { coins: 150 }, { std: 1 }, { coins: 250 }, { enh: 1 }, { coins: 300, std: 1 }, { std: 2 }, { coins: 400 }, { enh: 1 }, { enh: 1 }
+];
+export const NIGHTS_FRAME = 'ny-nights';
+/** the run-up is on: 22 December until midnight on New Year's Eve */
+export const nightsOn = (now = Date.now()) => now >= NIGHTS_FROM() && now < MIDNIGHT();
+/** how many rockets have opened so far (0 before the 22nd, 9 from the 30th) */
+export function nightsOpen(now = Date.now()): number {
+  if (now < NIGHTS_FROM()) return 0;
+  const d = new Date(now);
+  const days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - NIGHTS_FROM()) / 86400000);
+  return Math.max(0, Math.min(NIGHTS, days + 1));
+}
+export const launched = (n: number) => (nyState().rockets ?? []).includes(n);
+/** rockets open and not yet launched */
+export const rocketsReady = (now = Date.now()) => (nightsOn(now) ? Array.from({ length: nightsOpen(now) }, (_, i) => i + 1).filter((n) => !launched(n)).length : 0);
+/** days until the new year, counting today (10 on the 22nd, 1 on the 31st) */
+export const daysToNewYear = (now = Date.now()) => Math.max(0, Math.ceil((MIDNIGHT() - now) / 86400000));
+/** Launch rocket `n` (1..9): it must be open, not launched yet, and the run-up still on. */
+export function launch(n: number, now = Date.now()): Reward | null {
+  if (!nightsOn(now) || n < 1 || n > nightsOpen(now) || launched(n)) return null;
+  const r = NIGHT_REWARDS[n - 1];
+  setPrefs({ ny: { ...nyState(), rockets: [...(nyState().rockets ?? []), n] } });
+  grant(r);
+  if (n === NIGHTS) giveFrame(NIGHTS_FRAME);
+  return r;
+}
+/** anything of the New Year to show on Home: the run-up, the event, or the exchange */
+export const nyEventOn = (now = Date.now()) => nightsOn(now) || nyOn(now) || exchangeOn(now);
 
 /* ------------------------------------------------------------ the year in numbers */
 export interface YearRecap {
