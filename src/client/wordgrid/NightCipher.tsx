@@ -83,21 +83,13 @@ export function NightCipher() {
       </div>
       <HowTo open={rules} onClose={() => setRules(false)} />
       {/* one screen at a time: the title screen leans in towards the wall, the round rises out of it, the result settles */}
-      <AnimatePresence mode="wait" initial={false}>
-        {game && book ? (
-          <motion.div key={`round-${game.starts}`} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} transition={SOFT}>
-            <Round g={game} dict={book.set} onEnd={finish} onLow={setLow} />
-          </motion.div>
-        ) : done ? (
-          <motion.div key="result" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={SOFT}>
-            <Result d={done} save={save} onAgain={() => start(false)} onHub={() => setDone(null)} />
-          </motion.div>
-        ) : (
-          <motion.div key="hub" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.08 }} transition={{ duration: 0.32, ease: [0.4, 0, 0.2, 1] }}>
-            <Hub save={save} ready={!!book} secs={secs} setSecs={(v) => { setSecs(v); store({ ...load(), round: v }); }} onStart={start} />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {game && book ? (
+        <div key={`round-${game.starts}`} className="nc-screen-zoom"><Round g={game} dict={book.set} onEnd={finish} onLow={setLow} /></div>
+      ) : done ? (
+        <div key="result" className="nc-screen"><Result d={done} save={save} onAgain={() => start(false)} onHub={() => setDone(null)} /></div>
+      ) : (
+        <div key="hub" className="nc-screen"><Hub save={save} ready={!!book} secs={secs} setSecs={(v) => { setSecs(v); store({ ...load(), round: v }); }} onStart={start} /></div>
+      )}
     </Wall>
   );
 }
@@ -158,17 +150,17 @@ function Hub({ save, ready, secs, setSecs, onStart }: { save: Save; ready: boole
     [t('Rounds'), num(save.plays)]
   ];
   return (
-    <motion.div variants={stagger(0.07)} initial="hide" animate="show" className="mt-2 md:mt-8 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center md:gap-14" data-cipher-hub>
+    <motion.div className="mt-2 md:mt-8 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center md:gap-14" data-cipher-hub>
       {/* the hook: the wall itself, words tracing across it in blood */}
-      <motion.div variants={{ hide: { opacity: 0, scale: 0.85, rotateX: 25 }, show: { opacity: 1, scale: 1, rotateX: 0, transition: { type: 'spring', stiffness: 140, damping: 18 } } }} className="mx-auto w-full max-w-[250px] sm:max-w-[300px] md:max-w-[440px]"><DemoBoard calm={calm} /></motion.div>
+      <motion.div className="nc-in-tilt nc-d1 mx-auto w-full max-w-[250px] sm:max-w-[300px] md:max-w-[440px]"><DemoBoard calm={calm} /></motion.div>
 
-      <motion.div variants={stagger(0.08, 0.15)} className="relative mt-6 text-center md:mt-0 md:text-left">
-        <motion.div variants={rise}><Label>{t('Cipher #{n}', { n: cipherNo(day) })} · {t('Word game')}</Label></motion.div>
-        <motion.div variants={{ hide: { opacity: 0, y: -24, scale: 1.15 }, show: { opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 200, damping: 16 } } }} className="mt-2"><BloodTitle text={t('Night Cipher')} size="clamp(3rem, 12vw, 4.8rem)" /></motion.div>
-        <motion.p variants={rise} className="mx-auto mt-9 max-w-sm text-[16px] leading-snug md:mx-0" style={{ color: 'rgba(234,223,200,0.85)' }}>{t('One wall. One candle. How many words can you pull out of the blood before the light dies?')}</motion.p>
+      <motion.div className="relative mt-6 text-center md:mt-0 md:text-left">
+        <motion.div className="nc-in nc-d2"><Label>{t('Cipher #{n}', { n: cipherNo(day) })} · {t('Word game')}</Label></motion.div>
+        <motion.div className="nc-in-zoom nc-d3 mt-2"><BloodTitle text={t('Night Cipher')} size="clamp(3rem, 12vw, 4.8rem)" /></motion.div>
+        <motion.p className="nc-in nc-d4 mx-auto mt-9 max-w-sm text-[16px] leading-snug md:mx-0" style={{ color: 'rgba(234,223,200,0.85)' }}>{t('One wall. One candle. How many words can you pull out of the blood before the light dies?')}</motion.p>
 
         {/* what you have on this wall so far */}
-        <motion.div variants={rise} className="mx-auto mt-5 grid max-w-sm grid-cols-3 overflow-hidden rounded-[10px] md:mx-0" style={{ background: 'rgba(0,0,0,0.45)', boxShadow: 'inset 0 0 0 1px rgba(234,223,200,0.08)' }}>
+        <motion.div className="nc-in nc-d5 mx-auto mt-5 grid max-w-sm grid-cols-3 overflow-hidden rounded-[10px] md:mx-0" style={{ background: 'rgba(0,0,0,0.45)', boxShadow: 'inset 0 0 0 1px rgba(234,223,200,0.08)' }}>
           {stats.map(([l, v], i) => (
             <div key={l} className="px-2 py-2.5 text-center" style={{ borderLeft: i ? '1px solid rgba(234,223,200,0.08)' : undefined }}>
               <div className="truncate text-[20px] leading-none tabular-nums" style={{ fontFamily: DISPLAY, color: i === 1 && played ? '#ff6b60' : BONE }}>{v}</div>
@@ -178,7 +170,7 @@ function Hub({ save, ready, secs, setSecs, onStart }: { save: Save; ready: boole
         </motion.div>
 
         {/* the main thing to do: today's board */}
-        <motion.div variants={rise} className="mx-auto mt-6 max-w-sm md:mx-0">
+        <motion.div className="nc-in nc-d6 mx-auto mt-6 max-w-sm md:mx-0">
           <Slab id="cipher-daily" className="w-full !py-4" disabled={!ready} onClick={() => onStart(true)}>
             <span data-cipher-daily className="block text-[28px] uppercase leading-none tracking-[0.05em]" style={{ fontFamily: DISPLAY }}>{!ready ? t('Opening the codebook…') : played ? t('Play today’s cipher again') : t('Play today’s cipher')}</span>
             <span className="mt-1.5 block text-[12px] font-semibold opacity-85">{played ? t('Your best today: {n} points', { n: num(today!) }) : t('Same board for everyone · first round pays Stardust')}</span>
@@ -198,7 +190,7 @@ function Hub({ save, ready, secs, setSecs, onStart }: { save: Save; ready: boole
         </motion.div>
 
         {/* the other two ways in */}
-        <motion.div variants={rise} className="mx-auto mt-6 grid max-w-sm grid-cols-2 gap-2.5 text-left md:mx-0">
+        <motion.div className="nc-in nc-d7 mx-auto mt-6 grid max-w-sm grid-cols-2 gap-2.5 text-left md:mx-0">
           <ModeCard id="cipher-practice" art="dice" title={t('Practice')} sub={t('A new wall every time')} disabled={!ready} onClick={() => onStart(false)} />
           <ModeCard id="cipher-together" art="candles" title={t('With friends')} sub={t('Same wall, live scores · 2–8')} on={together} onClick={() => { sfx.click(); setTogether((v) => !v); }} />
         </motion.div>
@@ -299,11 +291,9 @@ function Round({ g, dict, onEnd, onLow }: { g: Game; dict: Set<string>; onEnd: (
           <Label>{g.daily ? t('Today’s cipher') : t('Practice')}</Label>
           <motion.div key={score} initial={score ? { scale: 1.18 } : false} animate={{ scale: 1 }} transition={SPRING} className="mt-1 origin-left text-[40px] leading-none tabular-nums" style={{ fontFamily: DISPLAY, color: FRESH, textShadow: `0 2px 0 ${BLOOD}` }} data-cipher-score>{num(shown)}</motion.div>
         </div>
-        <AnimatePresence mode="wait" initial={false}>
-          {counting
-            ? <motion.span key="ready" exit={{ opacity: 0, y: -8 }} className="pb-2 text-[13px] font-bold uppercase tracking-[0.2em]" style={{ fontFamily: MONO, color: ASH }}>{t('Get ready')}</motion.span>
-            : <motion.div key="candle" initial={{ opacity: 0, y: 10, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={SPRING}><Candle ends={g.ends} secs={g.secs} onOut={() => onEnd(g, live.found, live.score)} onLow={onLow} /></motion.div>}
-        </AnimatePresence>
+        {counting
+          ? <span key="ready" className="pb-2 text-[13px] font-bold uppercase tracking-[0.2em]" style={{ fontFamily: MONO, color: ASH }}>{t('Get ready')}</span>
+          : <div key="candle" className="nc-in-pop"><Candle ends={g.ends} secs={g.secs} onOut={() => onEnd(g, live.found, live.score)} onLow={onLow} /></div>}
       </div>
       <div className="relative mt-1">
         <Board board={counting ? g.board.map(() => '') : g.board} onTry={onTry} faceDown={counting} />
@@ -325,32 +315,32 @@ function Result({ d, save, onAgain, onHub }: { d: Done; save: Save; onAgain: () 
   const score = useCount(d.score, isCalm() ? 0 : 1300, isCalm() ? d.score : 0);
   useEffect(() => { if (d.paid) toast(t('+{n} Stardust for today’s cipher', { n: d.paid }), 'success'); }, []);
   return (
-    <motion.div variants={stagger(0.09, 0.2)} initial="hide" animate="show" className="mt-6 text-center" data-cipher-result>
-      <motion.div variants={rise}><Label>{t('The candle went out')}</Label></motion.div>
-      <motion.div variants={{ hide: { opacity: 0, scale: 0.6 }, show: { opacity: 1, scale: 1, transition: { type: 'spring', stiffness: 220, damping: 15 } } }} className="mt-2"><BloodTitle text={num(score)} size="clamp(3.4rem, 17vw, 5rem)" seed={d.score % 97} /></motion.div>
-      <motion.div variants={rise} className="mt-8 flex items-center justify-center gap-2 text-[13px]" style={{ color: 'rgba(234,223,200,0.7)' }}>
+    <motion.div className="mt-6 text-center" data-cipher-result>
+      <motion.div className="nc-in nc-d1"><Label>{t('The candle went out')}</Label></motion.div>
+      <motion.div className="nc-in-pop nc-d2 mt-2"><BloodTitle text={num(score)} size="clamp(3.4rem, 17vw, 5rem)" seed={d.score % 97} /></motion.div>
+      <motion.div className="nc-in nc-d3 mt-8 flex items-center justify-center gap-2 text-[13px]" style={{ color: 'rgba(234,223,200,0.7)' }}>
         {t('points')}
         {d.best && (
           <motion.span initial={{ scale: 2.6, rotate: -24, opacity: 0 }} animate={{ scale: 1, rotate: -6, opacity: 1 }} transition={{ delay: 1.45, type: 'spring', stiffness: 520, damping: 14 }} onAnimationComplete={() => sfx.gavel()}
             className="inline-block rounded-[3px] px-2 py-0.5 text-[12px] font-black uppercase" style={{ background: FRESH, color: '#fff', boxShadow: `0 0 18px ${GLOW}` }}>{t('New best!')}</motion.span>
         )}
       </motion.div>
-      <motion.div variants={stagger(0.08)} className="mx-auto mt-5 grid max-w-sm grid-cols-3 gap-2">
+      <motion.div className="mx-auto mt-5 grid max-w-sm grid-cols-3 gap-2">
         {[[num(d.found.length), t('words')], [longest ? longest.toUpperCase() : '—', t('longest')], [num(save.best), t('best score')]].map(([v, l], i) => (
-          <motion.div key={i} variants={{ hide: { opacity: 0, y: 24, rotateX: -60 }, show: { opacity: 1, y: 0, rotateX: 0, transition: SPRING } }} className="rounded-[8px] px-2 py-2" style={{ background: 'linear-gradient(160deg, #2b2326, #120d0e)', boxShadow: '0 2px 0 #000' }}>
+          <motion.div key={i} className="nc-in-flipup rounded-[8px] px-2 py-2" style={{ background: 'linear-gradient(160deg, #2b2326, #120d0e)', boxShadow: '0 2px 0 #000', animationDelay: `${520 + i * 90}ms` }}>
             <div className="truncate text-[20px] leading-tight" style={{ fontFamily: DISPLAY, color: BONE }}>{v}</div>
             <div className="text-[11px]" style={{ color: ASH }}>{l}</div>
           </motion.div>
         ))}
       </motion.div>
-      <motion.div variants={rise} className="mt-2 text-[12px]" style={{ color: 'rgba(234,223,200,0.6)' }}>{t('{n} of {m} words on this board', { n: d.found.length, m: d.all.length })}</motion.div>
+      <motion.div className="nc-in nc-d4 mt-2 text-[12px]" style={{ color: 'rgba(234,223,200,0.6)' }}>{t('{n} of {m} words on this board', { n: d.found.length, m: d.all.length })}</motion.div>
       {missed.length > 0 && (
-        <motion.div variants={rise} className="mx-auto mt-5 max-w-sm rounded-[10px] p-3 text-left" style={{ background: 'rgba(0,0,0,0.45)', boxShadow: 'inset 0 0 0 1px rgba(234,223,200,0.1)' }}>
+        <motion.div className="nc-in nc-d5 mx-auto mt-5 max-w-sm rounded-[10px] p-3 text-left" style={{ background: 'rgba(0,0,0,0.45)', boxShadow: 'inset 0 0 0 1px rgba(234,223,200,0.1)' }}>
           <Label>{t('Words you missed')}</Label>
           <div className="mt-2 flex flex-wrap gap-1.5">{missed.map((w, i) => <Scratch key={w} w={w} dim delay={900 + i * 50} />)}</div>
         </motion.div>
       )}
-      <motion.div variants={rise} className="mx-auto mt-6 flex max-w-sm gap-2">
+      <motion.div className="nc-in nc-d6 mx-auto mt-6 flex max-w-sm gap-2">
         <Slab className="flex-1 text-[16px] font-black uppercase tracking-[0.06em]" onClick={onAgain}>{t('Practice again')}</Slab>
         <Slab ghost className="flex-1 text-[15px] font-bold" onClick={() => { sfx.click(); onHub(); }}>{t('Done')}</Slab>
       </motion.div>

@@ -1025,10 +1025,29 @@ html.calm .xg-swing, html.calm .xg-aurora, html.calm .xg-spark, html.calm .xg-sl
 html.calm .nc-flicker, html.calm .nc-sway, html.calm .nc-drip, html.calm .nc-grow, html.calm .nc-flame, html.calm .nc-pulse { animation: none !important; }
 html.calm .nc-drip { opacity: 0; }
 .nc-flip { animation: nc-flip 0.6s cubic-bezier(0.2, 1.25, 0.4, 1) both; }
-@keyframes nc-flip { from { transform: perspective(500px) rotateY(-110deg) scale(0.8); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes nc-flip { from { transform: scale(0.2, 0.9); opacity: 0; } 60% { transform: scale(1.08, 1); opacity: 1; } to { transform: none; opacity: 1; } }
 .nc-sheen { background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.22) 50%, transparent 65%); background-size: 250% 100%; animation: nc-sheen 4.5s ease-in-out infinite; }
 @keyframes nc-sheen { 0%, 60% { background-position: 130% 0; } 100% { background-position: -30% 0; } }
 .nc-count { animation: nc-count 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 @keyframes nc-count { from { transform: scale(2.2); opacity: 0; } 25% { opacity: 1; } 70% { transform: scale(1); opacity: 1; } to { transform: scale(0.85); opacity: 0; } }
 html.calm .nc-flip, html.calm .nc-sheen, html.calm .nc-count { animation: none !important; }
 html.calm .nc-count { opacity: 1; }
+/* Night Cipher entrances: CSS, so a page is always readable even if an animation never runs (they only add the way in) */
+.nc-in { animation: nc-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes nc-in { from { opacity: 0; transform: translate3d(0, 16px, 0); } }
+.nc-in-zoom { animation: nc-in-zoom 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+@keyframes nc-in-zoom { from { opacity: 0; transform: translate3d(0, -20px, 0) scale(1.14); } }
+.nc-in-pop { animation: nc-in-pop 0.6s cubic-bezier(0.2, 1.35, 0.4, 1) both; }
+@keyframes nc-in-pop { from { opacity: 0; transform: scale(0.6); } }
+.nc-in-tilt { animation: nc-in-tilt 0.85s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+@keyframes nc-in-tilt { from { opacity: 0; transform: translate3d(0, 30px, 0) scale(0.86); } }
+.nc-in-flipup { animation: nc-in-flipup 0.6s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+@keyframes nc-in-flipup { from { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.8, 0.4); } }
+.nc-in-slide { animation: nc-in-slide 0.55s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+@keyframes nc-in-slide { from { opacity: 0; transform: translate3d(-30px, 0, 0) scale(0.96); } }
+.nc-screen { animation: nc-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.nc-screen-zoom { animation: nc-screen-zoom 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes nc-screen-zoom { from { opacity: 0; transform: scale(0.92); } }
+.nc-d1 { animation-delay: 0.05s; } .nc-d2 { animation-delay: 0.12s; } .nc-d3 { animation-delay: 0.19s; } .nc-d4 { animation-delay: 0.26s; } .nc-d5 { animation-delay: 0.33s; }
+.nc-d6 { animation-delay: 0.4s; } .nc-d7 { animation-delay: 0.47s; } .nc-d8 { animation-delay: 0.54s; } .nc-d9 { animation-delay: 0.61s; } .nc-d10 { animation-delay: 0.68s; }
+html.calm .nc-in, html.calm .nc-in-zoom, html.calm .nc-in-pop, html.calm .nc-in-tilt, html.calm .nc-in-flipup, html.calm .nc-in-slide, html.calm .nc-screen, html.calm .nc-screen-zoom { animation: none !important; }

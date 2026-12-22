@@ -37,11 +37,9 @@ export function CipherRoom() {
         <motion.button type="button" {...press} onClick={() => { sfx.click(); if (!playing || confirm(t('Leave this round? Its score will be lost.'))) leave(); }} className="rounded-[4px] px-3 py-1.5 text-[13px] font-bold uppercase tracking-[0.12em]" style={{ fontFamily: MONO, background: 'rgba(0,0,0,0.55)', color: BONE, boxShadow: 'inset 0 0 0 1px rgba(234,223,200,0.18)' }}>← {t('Leave')}</motion.button>
         <span className="text-[12px] font-bold uppercase tracking-[0.3em]" style={{ fontFamily: MONO, color: 'rgba(234,223,200,0.5)' }}>{room.code}</span>
       </div>
-      <AnimatePresence mode="wait" initial={false}>
-        {room.status === 'lobby' || !nc ? <motion.div key="lobby" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 1.06 }} transition={SOFT}><Lobby /></motion.div>
-          : nc.phase === 'gameOver' ? <motion.div key={`end-${nc.startsAt}`} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={SOFT}><Results view={nc} me={me} isHost={room.hostId === me} /></motion.div>
-            : <motion.div key={`play-${nc.startsAt}`} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} transition={SOFT}><Play view={nc} me={me} offset={online.clockOffset} onLow={setLow} /></motion.div>}
-      </AnimatePresence>
+      {room.status === 'lobby' || !nc ? <div key="lobby" className="nc-screen"><Lobby /></div>
+        : nc.phase === 'gameOver' ? <div key={`end-${nc.startsAt}`} className="nc-screen"><Results view={nc} me={me} isHost={room.hostId === me} /></div>
+          : <div key={`play-${nc.startsAt}`} className="nc-screen-zoom"><Play view={nc} me={me} offset={online.clockOffset} onLow={setLow} /></div>}
     </Wall>
   );
 }
@@ -61,9 +59,9 @@ function Lobby() {
   const copy = async () => { try { await navigator.clipboard.writeText(link); toast(t('Invite link copied'), 'success'); } catch { toast(link, 'info', 6000); } };
   const canStart = isHost && connected >= MIN && connected <= MAX;
   return (
-    <motion.div variants={stagger(0.08)} initial="hide" animate="show" className="mt-4 text-center" data-cipher-lobby>
-      <motion.div variants={{ hide: { opacity: 0, y: -20, scale: 1.12 }, show: { opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 200, damping: 16 } } }}><BloodTitle text={t('Night Cipher')} size="clamp(2.2rem, 10vw, 3.2rem)" seed={3} /></motion.div>
-      <motion.div variants={rise} className="relative mx-auto mt-10 max-w-sm">
+    <motion.div className="mt-4 text-center" data-cipher-lobby>
+      <motion.div className="nc-in-zoom nc-d1"><BloodTitle text={t('Night Cipher')} size="clamp(2.2rem, 10vw, 3.2rem)" seed={3} /></motion.div>
+      <motion.div className="nc-in nc-d2 relative mx-auto mt-10 max-w-sm">
         {/* the room code, cut into a stone */}
         <div className="rounded-[10px] px-5 pb-4 pt-3" style={{ background: 'linear-gradient(160deg, #3b3134, #17110f)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.07), 0 4px 0 #040203, 0 20px 40px -20px #000' }}>
           <Label>{t('Room code')}</Label>
@@ -81,7 +79,7 @@ function Lobby() {
         <Label>{t('Players · {n}/{max}', { n: room.players.length, max: MAX })}</Label>
         {connected < MIN && <span className="text-[12px]" style={{ color: 'rgba(234,223,200,0.6)' }}>{t('Waiting for at least one more player.')}</span>}
       </div>
-      <motion.div variants={rise} className="mx-auto mt-3 grid max-w-xl grid-cols-2 gap-3 sm:grid-cols-4">
+      <motion.div className="nc-in nc-d3 mx-auto mt-3 grid max-w-xl grid-cols-2 gap-3 sm:grid-cols-4">
         {Array.from({ length: Math.max(4, room.players.length) }, (_, k) => {
           const p = room.players[k];
           return (
@@ -223,12 +221,12 @@ function Results({ view, me, isHost }: { view: NcView; me: string; isHost: boole
     <div className="mx-auto mt-5 max-w-xl text-center" data-cipher-room-result>
       <Label>{t('The candle went out')}</Label>
       <motion.div initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 14, delay: 0.1 }} className="mt-2"><BloodTitle text={won ? t('You win') : t('{name} wins', { name: winner?.name ?? '' })} size="clamp(2.4rem, 11vw, 3.6rem)" seed={view.startsAt % 89} /></motion.div>
-      <motion.div variants={stagger(0.09, 0.35)} initial="hide" animate="show" className="mt-10 grid gap-2 text-left">
-        {view.players.map((p) => {
+      <motion.div className="mt-10 grid gap-2 text-left">
+        {view.players.map((p, idx) => {
           const you = p.id === me;
           const isOpen = open === p.id;
           return (
-            <motion.button key={p.id} type="button" layout variants={{ hide: { opacity: 0, x: -30, scale: 0.95 }, show: { opacity: 1, x: 0, scale: 1, transition: SPRING } }} whileTap={{ scale: 0.98 }} onClick={() => setOpen(isOpen ? null : p.id)} className="rounded-[10px] px-3 py-2.5 text-left" style={{ background: you ? 'linear-gradient(160deg, rgba(200,20,31,0.28), rgba(30,3,6,0.9))' : 'linear-gradient(160deg, rgba(43,35,38,0.92), rgba(14,9,10,0.95))', boxShadow: `0 3px 0 #000, inset 0 0 0 1px ${you ? 'rgba(255,59,48,0.5)' : 'rgba(234,223,200,0.08)'}` }}>
+            <motion.button key={p.id} type="button" layout whileTap={{ scale: 0.98 }} onClick={() => setOpen(isOpen ? null : p.id)} className="nc-in-slide rounded-[10px] px-3 py-2.5 text-left" style={{ animationDelay: `${350 + idx * 90}ms`, background: you ? 'linear-gradient(160deg, rgba(200,20,31,0.28), rgba(30,3,6,0.9))' : 'linear-gradient(160deg, rgba(43,35,38,0.92), rgba(14,9,10,0.95))', boxShadow: `0 3px 0 #000, inset 0 0 0 1px ${you ? 'rgba(255,59,48,0.5)' : 'rgba(234,223,200,0.08)'}` }}>
               <div className="flex items-center gap-3">
                 <span className="w-6 text-center text-[24px] leading-none" style={{ fontFamily: DISPLAY, color: p.rank === 1 ? GLOW : ASH }}>{p.rank}</span>
                 <Avatar index={p.avatar} photo={p.photo} frame={p.frame} size={38} ring={false} />

@@ -34,7 +34,7 @@ const seeded = (seed: number) => { let a = seed >>> 0; return () => { a = (Math.
 export function Backdrop({ low }: { low?: boolean }) {
   const drops = useMemo(() => { const r = seeded(91); return Array.from({ length: 5 }, (_, i) => ({ x: 8 + i * 21 + r() * 8, d: 7 + r() * 6, w: r() * 8, fall: 35 + r() * 45 })); }, []);
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 z-0 overflow-hidden" style={{ background: `radial-gradient(120% 70% at 50% 120%, rgba(125,9,18,0.38), transparent 60%), linear-gradient(180deg, #140709, ${NIGHT})` }}>
+    <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden" style={{ zIndex: -1, background: `radial-gradient(120% 70% at 50% 120%, rgba(125,9,18,0.38), transparent 60%), linear-gradient(180deg, #140709, ${NIGHT})` }}>
       {/* plaster: faint cracks and scratches */}
       <svg className="absolute inset-0 h-full w-full opacity-[0.16]" preserveAspectRatio="xMidYMid slice" viewBox="0 0 400 800">
         <g fill="none" stroke="#d9c7b0" strokeWidth="0.8" strokeLinecap="round">
@@ -75,9 +75,10 @@ export function Backdrop({ low }: { low?: boolean }) {
 /** a full-screen page for the game: the backdrop and a scrolling column on top of it */
 export function Wall({ children, low, wide }: { children: ReactNode; low?: boolean; wide?: boolean }) {
   return (
-    <div className="fixed inset-0 z-[5] overflow-y-auto overflow-x-hidden" style={{ color: BONE, background: NIGHT }}>
+    <div className="fixed inset-0 z-[5] overflow-y-auto overflow-x-hidden" style={{ color: BONE, background: NIGHT, isolation: 'isolate' }}>
       <Backdrop low={low} />
-      <div className={`relative z-10 mx-auto px-4 pb-24 ${wide ? 'max-w-5xl' : 'max-w-xl'}`} style={{ paddingTop: 'calc(env(safe-area-inset-top) + 18px)' }}>{children}</div>
+      {/* the page sits on a layer of its own, above the wall, so nothing on the wall can ever be drawn over it */}
+      <div className={`relative z-10 mx-auto px-4 pb-24 ${wide ? 'max-w-5xl' : 'max-w-xl'}`} style={{ paddingTop: 'calc(env(safe-area-inset-top) + 18px)', isolation: 'isolate', transform: 'translateZ(0)' }}>{children}</div>
     </div>
   );
 }
@@ -458,7 +459,7 @@ export function DemoBoard({ calm }: { calm?: boolean }) {
       <div className="mb-2 flex h-10 items-center justify-center">
         <span className="text-[34px] leading-none tracking-[0.2em]" style={{ fontFamily: DISPLAY, color: FRESH, textShadow: `0 2px 0 ${BLOOD}, 0 0 22px rgba(200,20,31,0.5)` }}>{word || '\u00a0'}</span>
       </div>
-      <div className="rounded-[16px] p-2.5" style={{ transform: 'perspective(900px) rotateX(10deg)', transformOrigin: '50% 100%', background: 'linear-gradient(160deg, #1c1416, #0a0607)', boxShadow: '0 40px 70px -30px rgba(0,0,0,1), 0 0 80px -20px rgba(200,20,31,0.35), inset 0 0 0 1px rgba(234,223,200,0.06), inset 0 0 40px rgba(125,9,18,0.3)' }}>
+      <div className="rounded-[16px] p-2.5" style={{ background: 'linear-gradient(160deg, #1c1416, #0a0607)', boxShadow: '0 40px 70px -30px rgba(0,0,0,1), 0 0 80px -20px rgba(200,20,31,0.35), inset 0 0 0 1px rgba(234,223,200,0.06), inset 0 0 40px rgba(125,9,18,0.3)' }}>
         <div className="relative grid aspect-square grid-cols-5">
           <svg className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible" viewBox="0 0 100 100">
             {path.length > 1 && <><polyline points={pts} fill="none" stroke={BLOOD} strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" /><polyline points={pts} fill="none" stroke={FRESH} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /></>}
