@@ -1544,6 +1544,57 @@ function ShopMall() {
   );
 }
 
+/** One row of tabs that slides sideways at every size, never a second row: swipe it, use the trackpad, or turn the
+ * mouse wheel over it. Soft fades show there is more, arrows appear where there is a pointer, and the tab you're on
+ * (`active`, a selector) is slid into the middle when it changes. */
+function SlideStrip({ children, data, active, calm, className = '' }: { children: ReactNode; data: string; active: string; calm: boolean; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ l: false, r: false });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const look = () => setEdge((o) => { const l = el.scrollLeft > 2, r = el.scrollLeft + el.clientWidth < el.scrollWidth - 2; return o.l === l && o.r === r ? o : { l, r }; });
+    const wheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || el.scrollWidth <= el.clientWidth + 1) return;
+      const max = el.scrollWidth - el.clientWidth;
+      if ((e.deltaY < 0 && el.scrollLeft <= 0) || (e.deltaY > 0 && el.scrollLeft >= max - 1)) return; // at the end the page scrolls on
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    };
+    look();
+    el.addEventListener('scroll', look, { passive: true });
+    el.addEventListener('wheel', wheel, { passive: false });
+    window.addEventListener('resize', look);
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(look);
+    ro?.observe(el);
+    return () => { el.removeEventListener('scroll', look); el.removeEventListener('wheel', wheel); window.removeEventListener('resize', look); ro?.disconnect(); };
+  }, []);
+  useEffect(() => {
+    const el = ref.current;
+    const tab = el?.querySelector<HTMLElement>(active);
+    if (!el || !tab) return;
+    const left = Math.max(0, tab.offsetLeft - (el.clientWidth - tab.offsetWidth) / 2);
+    if (Math.abs(left - el.scrollLeft) > 2) el.scrollTo?.({ left, behavior: calm ? 'auto' : 'smooth' });
+  }, [active, calm]);
+  const nudge = (d: number) => { const el = ref.current; if (el) el.scrollBy?.({ left: d * el.clientWidth * 0.7, behavior: calm ? 'auto' : 'smooth' }); };
+  const fade = `linear-gradient(to right, ${edge.l ? 'transparent 0, #000 36px' : '#000 0'}, ${edge.r ? '#000 calc(100% - 36px), transparent 100%' : '#000 100%'})`;
+  const arrow = 'absolute top-1/2 z-[2] hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[15px] font-bold text-white/85 [@media(hover:hover)]:flex';
+  const arrowStyle: CSSProperties = { background: 'rgba(30,30,36,0.92)', boxShadow: '0 2px 10px rgba(0,0,0,0.5), inset 0 0 0 0.5px rgba(255,255,255,0.2)' };
+  return (
+    <div className={`relative ${className}`}>
+      <div ref={ref} data-slide-strip={data} className="no-scrollbar relative -mx-4 overflow-x-auto px-4 pt-1 lg:mx-0 lg:px-0" style={{ scrollSnapType: 'x proximity', scrollPaddingInline: 16, WebkitMaskImage: fade, maskImage: fade, overscrollBehaviorX: 'contain' }}>
+        <div className="flex w-max min-w-full gap-1 rounded-[16px] p-1" style={{ background: 'rgba(255,255,255,0.04)', boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.12)' }} {...{ [`data-${data}`]: '' }}>{children}</div>
+      </div>
+      {edge.l && <button type="button" aria-label={t('Back')} className={`${arrow} -left-2 lg:-left-3`} style={arrowStyle} onClick={() => { sfx.select(); nudge(-1); }}>‹</button>}
+      {edge.r && <button type="button" aria-label={t('More')} className={`${arrow} -right-2 lg:-right-3`} style={arrowStyle} onClick={() => { sfx.select(); nudge(1); }}>›</button>}
+    </div>
+  );
+}
+
+/** a tab in a SlideStrip: the same size everywhere, and on wider screens they share out any spare room */
+const STRIP_TAB = 'relative w-[78px] shrink-0 cursor-pointer rounded-[12px] sm:w-auto sm:min-w-[104px] sm:flex-1';
+const STRIP_SNAP: CSSProperties = { height: 58, scrollSnapAlign: 'center' };
+
 export function GachaScreen({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
   return useLook() === 'classic' ? <GachaClassic initial={tab} /> : <GachaModern tab={tab} />;
 }
@@ -1653,15 +1704,14 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
 
             {/* which slot */}
             {/* the same slim strip as on WISH: one game per column, every column the same width */}
-            <div className="scrollbar-thin -mx-4 mt-4 overflow-x-auto px-4 lg:mx-0 lg:overflow-visible lg:px-0">
-              <div data-slot-strip className="flex w-max min-w-full gap-1 rounded-[16px] p-1 sm:grid sm:w-full sm:grid-cols-8" style={{ background: 'rgba(255,255,255,0.04)', boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.12)' }}>
+            <SlideStrip data="slot-strip" active={`[data-slot-tab="${slot}"]`} calm={closetCalm} className="mt-4">
                 {SLOTS.map((k) => {
                   const on = slot === k;
                   const g = WISH_GAMES.find((x) => x.id === SLOT_GAME[k]);
                   return (
                     <motion.div key={k} role="button" tabIndex={0} aria-pressed={on} data-slot-tab={k} whileTap={{ scale: 0.94 }}
                       onClick={() => { sfx.select(); setSlot(k); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sfx.select(); setSlot(k); } }}
-                      className="relative w-[78px] shrink-0 cursor-pointer rounded-[12px] sm:w-auto sm:min-w-0" style={{ height: 58 }}>
+                      className={STRIP_TAB} style={STRIP_SNAP}>
                       {on && <motion.span layoutId={closetCalm ? undefined : 'closet-slot-pill'} transition={TAB_SPRING} className="absolute inset-0 rounded-[12px]" style={{ background: 'rgba(255,255,255,0.09)', boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.16)' }} />}
                       <motion.span className="absolute inset-x-0 flex justify-center text-[18px] leading-none" style={{ top: 9 }} animate={closetCalm ? { opacity: on ? 1 : 0.7 } : { opacity: on ? 1 : 0.7, scale: on ? 1.14 : 1, y: on ? -1 : 0 }} transition={TAB_SPRING}>{g?.icon ?? slotIcon[k]}</motion.span>
                       <span className="absolute inset-x-1 overflow-hidden text-ellipsis whitespace-nowrap text-center text-[11.5px] font-semibold leading-none" style={{ top: 34, color: on ? '#fff' : 'rgba(255,255,255,0.55)', transition: 'color 0.3s ease' }}>{t(g ? GAME_SHORT[g.id] ?? g.name : SLOT_LABEL[k])}</span>
@@ -1669,8 +1719,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
                     </motion.div>
                   );
                 })}
-              </div>
-            </div>
+            </SlideStrip>
 
             {/* progress and filter */}
             <div className="mt-4 flex items-center gap-3">
@@ -2105,27 +2154,23 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
   if (gameIdx !== prevPos.current.g) gameDir.current = Math.sign(gameIdx - prevPos.current.g) || 1;
   const dir = gameIdx !== prevPos.current.g || prevPos.current.b < 0 ? gameDir.current : Math.sign(bIdx - prevPos.current.b) || 1;
   useEffect(() => { prevPos.current = { g: gameIdx, b: bIdx }; });
-  const stripRef = useRef<HTMLDivElement>(null);
   const tilesRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const how: ScrollBehavior = calm ? 'auto' : 'smooth';
-    stripRef.current?.querySelector(`[data-game-tab="${game}"]`)?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: how });
     tilesRef.current?.querySelector(`[data-banner-tab="${bannerId}"]`)?.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: how });
   }, [game, bannerId, calm]);
   return (
     <div className="mt-4">
-      {/* first the game: one slim strip, every game the same width. All eight fit across a tablet or laptop;
-          on a phone the same items scroll sideways. The game you're on gets a soft glow and a short accent
+      {/* first the game: one slim strip, every game the same width, in one row that slides sideways at every size. The game you're on gets a soft glow and a short accent
           line under it, the others stay quiet. Plain boxes, not <button>s, so Safari lays them out as written */}
-      <div ref={stripRef} className="scrollbar-thin -mx-4 overflow-x-auto px-4 pt-1 sm:mx-0 sm:overflow-visible sm:px-0">
-        <div data-game-strip className="flex w-max min-w-full gap-1 rounded-[16px] p-1 sm:grid sm:w-full sm:grid-cols-8" style={{ background: 'rgba(255,255,255,0.04)', boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.12)' }}>
+      <SlideStrip data="game-strip" active={`[data-game-tab="${game}"]`} calm={calm}>
           {WISH_GAMES.map((g) => {
             const on = g.id === game;
             const lim = g.banners.some((b) => { const x = BANNERS.find((y) => y.id === b)!; return !!x.endsAt && bannerOpen(x); });
             return (
               <motion.div key={g.id} role="button" tabIndex={0} aria-pressed={on} data-game-tab={g.id} whileTap={{ scale: 0.94 }}
                 onClick={() => { sfx.select(); setGame(g.id); }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sfx.select(); setGame(g.id); } }}
-                className="relative w-[78px] shrink-0 cursor-pointer rounded-[12px] sm:w-auto sm:min-w-0" style={{ height: 58 }}>
+                className={STRIP_TAB} style={STRIP_SNAP}>
                 {/* the light behind the game you're on glides over to the next one */}
                 {on && <motion.span layoutId={calm ? undefined : 'wish-game-pill'} transition={TAB_SPRING} className="absolute inset-0 rounded-[12px]" style={{ background: 'rgba(255,255,255,0.09)', boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.16)' }} />}
                 <motion.span className="absolute inset-x-0 flex justify-center text-[18px] leading-none" style={{ top: 9 }} animate={calm ? { opacity: on ? 1 : 0.7 } : { opacity: on ? 1 : 0.7, scale: on ? 1.14 : 1, y: on ? -1 : 0 }} transition={TAB_SPRING}>{g.icon}</motion.span>
@@ -2135,8 +2180,7 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
               </motion.div>
             );
           })}
-        </div>
-      </div>
+      </SlideStrip>
       {/* ...then its banners, as tiles of one size: the banner's own colours with its Mythical on the right,
           and the label and name on the left over a soft dark fade. A plain box, not a <button>: Safari lays out
           what sits inside a button its own way */}

@@ -102,6 +102,8 @@ button { touch-action: manipulation; }
 @keyframes blink { 50% { opacity: 0; } }
 .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
 .scrollbar-thin::-webkit-scrollbar-thumb { background: rgb(var(--c-line)); }
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 
 /* ------------------------------------------------------------------ scene */
 .scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: rgb(var(--c-bg)); transition: background 1.2s ease; }
