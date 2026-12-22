@@ -11,6 +11,12 @@ const STORE = 'nf-profiler-v1';
 export const loadDays = (): Record<string, Day> => { try { return JSON.parse(localStorage.getItem(STORE) ?? '{}'); } catch { return {}; } };
 export const saveDay = (key: string, d: Day) => { try { localStorage.setItem(STORE, JSON.stringify({ ...loadDays(), [key]: d })); } catch { /* private mode */ } };
 export const profilerToday = (): Day | undefined => loadDays()[todayKey()];
+/** the daily cases played on this device, in numbers: days finished, cases solved, all stars, the best day and 5-star days */
+export function profilerTotals() {
+  const days = Object.values(loadDays()).filter((d) => d && d.done);
+  const stars = days.map((d) => starsOf(d.chain?.length ?? 1, d.hints ?? 0, !!d.gaveUp));
+  return { days: days.length, solved: days.filter((d) => !d.gaveUp).length, stars: stars.reduce((a, s) => a + s, 0), best: Math.max(0, ...stars), perfect: stars.filter((s) => s === 5).length };
+}
 
 /* the cases this device has played (daily and practice), oldest first: practice never deals one of the last 90% */
 const SEEN = 'nf-profiler-seen';

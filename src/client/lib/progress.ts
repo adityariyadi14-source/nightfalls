@@ -3,6 +3,7 @@ import { BANNERS, FRAMES, bannerOpen, countedOwned, isEventTier, itemById, walle
 import type { Prefs } from './prefs';
 import { boostXp } from './shop';
 import { passGame, passTrack } from './pass';
+import { profilerTotals } from '../profiler/store';
 
 /* Everything that pays out for playing: a 7-day login streak, three daily missions, and achievements.
    Stats are counted once per finished game (the game id guards against double counting). */
@@ -318,6 +319,13 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'cases5', name: 'Junior detective', text: 'Solve 5 daily cases in Case of the Day', icon: 'detective', goal: 5, value: () => Object.keys(getPrefs().cases?.daily ?? {}).length, reward: { coins: 300 } },
   { id: 'cases30', name: 'Inspector', text: 'Solve 30 daily cases in Case of the Day', icon: 'detective', goal: 30, value: () => Object.keys(getPrefs().cases?.daily ?? {}).length, reward: { coins: 800, std: 1 } },
   { id: 'stars18', name: 'Case closed', text: 'Earn 18 stars in the Case of the Day story', icon: 'book', goal: 18, value: () => Object.values(getPrefs().cases?.story ?? {}).reduce((a, n) => a + n, 0), reward: { coins: 600 } },
+  // Profiler, the daily case
+  { id: 'pf1', name: 'First profile', text: 'Solve your first Profiler daily case', icon: 'eye', goal: 1, value: () => profilerTotals().solved, reward: { coins: 200 } },
+  { id: 'pfperfect', name: 'Clean read', text: 'Earn 5 stars on a Profiler daily case', icon: 'crown', goal: 1, value: () => profilerTotals().perfect, reward: { coins: 400 } },
+  { id: 'pfdays7', name: 'Case file', text: 'Play the Profiler daily on 7 days', icon: 'book', goal: 7, value: () => profilerTotals().days, reward: { coins: 400 } },
+  { id: 'pfstars50', name: 'Star profiler', text: 'Earn 50 stars in Profiler daily cases', icon: 'moon', goal: 50, value: () => profilerTotals().stars, reward: { coins: 600, std: 1 } },
+  { id: 'pfperfect10', name: 'Mind reader', text: 'Earn 5 stars on 10 Profiler daily cases', icon: 'bolt', goal: 10, value: () => profilerTotals().perfect, reward: { coins: 800, enh: 1 } },
+  { id: 'pfdays30', name: 'Criminal psychologist', text: 'Play the Profiler daily on 30 days', icon: 'detective', goal: 30, value: () => profilerTotals().days, reward: { coins: 1000, enh: 1 } },
   // collecting
   { id: 'wishes200', name: 'Wish upon a star', text: 'Make 200 wishes', icon: 'moon', goal: 200, value: () => wallet().pulls, reward: { coins: 600, enh: 1 } },
   { id: 'wishes500', name: 'Starfall', text: 'Make 500 wishes', icon: 'bolt', goal: 500, value: () => wallet().pulls, reward: { coins: 1000, enh: 2, ms: 60 } },

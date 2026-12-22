@@ -8,6 +8,28 @@ const { itemById, wallet } = await import('./cosmetics');
 const { setPrefs } = await import('./prefs');
 const at = (m: number, d: number, h = 12) => new Date(m === 0 ? 2027 : 2026, m, d, h).getTime();
 
+describe('Profiler in the year recap and the achievements', () => {
+  it('counts daily cases, the best day, all stars and 5-star days', async () => {
+    const { ACHIEVEMENTS, achState } = await import('./progress');
+    store.set('nf-profiler-v1', JSON.stringify({
+      '2026-12-01': { done: true, chain: ['a'], tries: 1 },
+      '2026-12-02': { done: true, chain: ['a', 'b', 'c'], tries: 3, hints: 1 },
+      '2026-12-03': { done: true, chain: ['a', 'b'], tries: 4, gaveUp: true },
+      '2026-12-04': { done: false, chain: [], tries: 0 }
+    }));
+    const y = N.yearRecap();
+    expect(y.pfDays).toBe(3);
+    expect(y.pfBest).toBe(5);
+    expect(y.pfStars).toBe(7.5);
+    expect(y.pfPerfect).toBe(1);
+    const st = (id: string) => achState(ACHIEVEMENTS.find((a) => a.id === id)!);
+    expect(st('pf1').done).toBe(true);
+    expect(st('pfperfect').done).toBe(true);
+    expect(st('pfdays7').v).toBe(3);
+    store.delete('nf-profiler-v1');
+  });
+});
+
 describe('Nine Nights to 2027', () => {
   beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); setPrefs({ ny: {}, owned: [] } as any); });
   afterAll(() => vi.useRealTimers());

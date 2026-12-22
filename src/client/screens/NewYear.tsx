@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Reward } from '../lib/progress';
+import { starText } from '../profiler/store';
 import { AnimatePresence, motion } from 'framer-motion';
 import { navigate } from '../lib/router';
 import { setPrefs, usePrefs } from '../lib/prefs';
@@ -364,6 +365,21 @@ function YearStory({ onClose, name, avatar, photo, frame }: { onClose: () => voi
           {y.heists > 0 && <Chip d={2.2}>💰 {t('{n} heists', { n: y.heists })}</Chip>}
         </div>
       </div>) },
+    ...(r.pfDays > 0 ? [{ key: 'profiler', a: '#8a5a2a', b: '#f2c46b', base: '#120a04', render: (y: YearRecap) => (
+      <div className="text-center">
+        <Hook>{t('Your best Profiler case earned')}</Hook>
+        <Big c="#f2c46b" d={0.7}>{starText(y.pfBest)}<span className="text-[0.45em]"> ★</span></Big>
+        <div className="mx-auto mt-4 flex w-fit gap-1.5">
+          {Array.from({ length: 5 }, (_, i) => (
+            <motion.span key={i} className="text-[2rem] leading-none" style={{ color: i < Math.floor(y.pfBest) ? '#f2c46b' : i < y.pfBest ? '#c9a24e' : 'rgba(255,255,255,0.15)', textShadow: i < y.pfBest ? '0 0 14px rgba(242,196,107,0.7)' : undefined }} initial={{ scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 1.1 + i * 0.15, type: 'spring', stiffness: 200, damping: 12 }}>{i < y.pfBest ? '★' : '☆'}</motion.span>
+          ))}
+        </div>
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <Chip d={2}>🕵️ {t('{n} daily cases', { n: y.pfDays })}</Chip>
+          <Chip d={2.2}>★ {t('{n} stars in all', { n: starText(y.pfStars) })}</Chip>
+          {y.pfPerfect > 0 && <Chip d={2.4}>🏆 {t('{n} perfect reads', { n: y.pfPerfect })}</Chip>}
+        </div>
+      </div>) }] : []),
     { key: 'advent', a: '#1f8a3a', b: '#d0142c', base: '#04100a', render: (y) => (
       <div className="text-center">
         <Hook>{t('This December you opened')}</Hook>
@@ -394,7 +410,7 @@ function YearStory({ onClose, name, avatar, photo, frame }: { onClose: () => voi
             </div>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2">
-            {([[y.games, t('games played')], [y.wins, t('wins')], [y.pulls, t('wishes made')], [y.owned, t('skins collected')], [`${y.deepBest.toLocaleString('id-ID')} m`, t('Luna’s highest flight')], [`${y.advent}/25`, t('advent doors opened')]] as [number | string, string][]).map(([n, l], i) => (
+            {([[y.games, t('games played')], [y.wins, t('wins')], [y.pulls, t('wishes made')], [y.owned, t('skins collected')], [`${y.deepBest.toLocaleString('id-ID')} m`, t('Luna’s highest flight')], [`${y.advent}/25`, t('advent doors opened')], [`${starText(y.pfBest)} ★`, t('best Profiler case')], [y.pfDays, t('Profiler daily cases')]] as [number | string, string][]).map(([n, l], i) => (
               <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 + i * 0.08 }} className="rounded-[14px] bg-black/25 px-3 py-2">
                 <div className="title text-[1.6rem] leading-none tabular-nums">{typeof n === 'number' ? n.toLocaleString('id-ID') : n}</div>
                 <div className="mt-0.5 text-[11px] text-white/65">{l}</div>
@@ -474,14 +490,16 @@ async function shareYear(y: YearRecap, name: string) {
   g.fillStyle = '#fff'; g.font = '900 110px system-ui, sans-serif'; g.fillText(String(NY_YEAR - 1), W / 2, 710);
   const rows: [string, string][] = [
     [y.games.toLocaleString('id-ID'), t('games played')], [y.wins.toLocaleString('id-ID'), t('wins')], [y.pulls.toLocaleString('id-ID'), t('wishes made')],
-    [y.owned.toLocaleString('id-ID'), t('skins collected')], [`${y.deepBest.toLocaleString('id-ID')} m`, t('Luna’s highest flight')], [`${y.advent}/25`, t('advent doors opened')]
+    [y.owned.toLocaleString('id-ID'), t('skins collected')], [`${y.deepBest.toLocaleString('id-ID')} m`, t('Luna’s highest flight')], [`${y.advent}/25`, t('advent doors opened')],
+    [`${starText(y.pfBest)} ★`, t('best Profiler case')], [y.pfDays.toLocaleString('id-ID'), t('Profiler daily cases')]
   ];
   const round = (x: number, yy: number, w: number, h: number, rad: number) => { g.beginPath(); g.moveTo(x + rad, yy); g.arcTo(x + w, yy, x + w, yy + h, rad); g.arcTo(x + w, yy + h, x, yy + h, rad); g.arcTo(x, yy + h, x, yy, rad); g.arcTo(x, yy, x + w, yy, rad); g.closePath(); };
   rows.forEach(([n, l], i) => {
-    const cx = i % 2 ? W * 0.735 : W * 0.265, top = 800 + Math.floor(i / 2) * 230;
-    g.fillStyle = 'rgba(255,255,255,0.09)'; round(cx - 220, top, 440, 200, 36); g.fill();
-    g.fillStyle = '#fff'; g.font = '900 86px system-ui, sans-serif'; g.fillText(n, cx, top + 110);
-    g.fillStyle = 'rgba(255,255,255,0.7)'; g.font = '500 30px system-ui, sans-serif'; g.fillText(l, cx, top + 160);
+    // four rows of two: they end above the title at 1560
+    const cx = i % 2 ? W * 0.735 : W * 0.265, top = 760 + Math.floor(i / 2) * 185;
+    g.fillStyle = 'rgba(255,255,255,0.09)'; round(cx - 220, top, 440, 165, 32); g.fill();
+    g.fillStyle = '#fff'; g.font = '900 76px system-ui, sans-serif'; g.fillText(n, cx, top + 92);
+    g.fillStyle = 'rgba(255,255,255,0.7)'; g.font = '500 28px system-ui, sans-serif'; g.fillText(l, cx, top + 136);
   });
   g.fillStyle = 'rgba(255,255,255,0.6)'; g.font = '700 32px system-ui, sans-serif'; g.fillText(t('Your title for {y}', { y: NY_YEAR - 1 }).toUpperCase(), W / 2, 1560);
   g.fillStyle = '#ffd98a'; g.font = '900 80px system-ui, sans-serif'; g.fillText(t(y.title), W / 2, 1655);

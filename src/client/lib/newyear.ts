@@ -2,6 +2,7 @@ import { getPrefs, setPrefs, usePrefs } from './prefs';
 import { grant, stats, type Reward } from './progress';
 import { FRAMES, RARITY_ORDER, wallet } from './cosmetics';
 import { xmasState } from './xmas';
+import { profilerTotals } from '../profiler/store';
 
 /* ============================================================ New Year 2027
  *  - 31 December: a countdown to midnight on the event screen, fireworks when it strikes
@@ -120,6 +121,8 @@ export interface YearRecap {
   games: number; wins: number; mafia: number; uc: number; online: number; roles: number; bestStreak: number;
   pulls: number; owned: number; rarest: { id: string; name: string; rarity: string } | null; mythicals: number;
   advent: number; candy: number; deepBest: number; deepDays: number; cases: number; heists: number;
+  /** Profiler's daily case: days played, the best day's stars, all stars, 5-star days */
+  pfDays: number; pfBest: number; pfStars: number; pfPerfect: number;
   title: string;
 }
 export function yearRecap(): YearRecap {
@@ -131,12 +134,13 @@ export function yearRecap(): YearRecap {
   const x = xmasState();
   const dc = p.deepcover;
   const cases = p.cases ? Object.keys(p.cases.story ?? {}).length + Object.values(p.cases.daily ?? {}).reduce((a, d) => a + Object.keys(d).length, 0) : 0;
+  const pf = profilerTotals();
   const r: YearRecap = {
     games: s.games, wins: s.wins, mafia: s.mafiaGames, uc: s.ucGames, online: s.onlineGames, roles: s.roles.length, bestStreak: s.bestStreak,
     pulls: p.pulls ?? 0, owned: ownedDefs.length, rarest: rarest ? { id: rarest.id, name: rarest.name, rarity: rarest.rarity } : null,
     mythicals: ownedDefs.filter((f) => f.rarity === 'mythical').length,
     advent: x.advent.length, candy: x.candy, deepBest: dc?.best ?? 0, deepDays: dc ? Object.keys(dc.daily ?? {}).length : 0,
-    cases, heists: p.casino?.heists ?? 0, title: ''
+    cases, heists: p.casino?.heists ?? 0, pfDays: pf.days, pfBest: pf.best, pfStars: pf.stars, pfPerfect: pf.perfect, title: ''
   };
   r.title = yearTitle(r);
   return r;
@@ -146,6 +150,7 @@ function yearTitle(r: YearRecap) {
   if (r.mafia >= 10 && r.mafia >= r.uc) return 'The Godfather of 2026';
   if (r.uc >= 10) return 'The Master of Disguise';
   if (r.deepDays >= 10) return 'Luna’s Best Friend';
+  if (r.pfDays >= 10) return 'The Profiler';
   if (r.mythicals >= 2) return 'The Collector';
   if (r.cases >= 10) return 'The Great Detective';
   if (r.pulls >= 100) return 'The Wishmaker';
