@@ -1,3 +1,4 @@
+import { MarketSky } from '../components/MarketSky';
 import { useCover } from '../lib/cover';
 import { MiniClue } from '../profiler/ClueSkins';
 import { MiniBoard } from '../wordgrid/BoardSets';
@@ -780,16 +781,13 @@ const ITEM_LABEL: Record<Slot, string> = { frame: 'Avatar frame', card: 'Mafia c
 
 // ------------------------------------------------------------------ screen
 /* ------------------------------------------------------------ the Shop, a night market
- * Dark like the rest of the app: charcoal cards with a hairline edge, the art on a soft glow in its own colour,
- * one warm gold accent for prices, timers and the chosen tab, and red only for discounts.
- * Categories down the left (a row of chips on a phone), tabs along the top, a grid of cards that grows with the
- * screen: two a row on a phone, three on a big phone, four on a tablet, five on a laptop. */
+ * All ten categories fit in two rows on phones, and a side rail on larger screens. */
 type MallCat = 'hot' | 'pass' | 'deals' | 'moon' | 'fates' | 'star' | 'trade' | 'boost' | 'wheel' | 'rewards';
 type MallItem = { key: string; name: string; art: ReactNode; price: ReactNode; tone: 'warm' | 'violet' | 'ice' | 'rose' | 'gold' | 'green'; badge?: string; sub?: string; count?: number; disabled?: boolean; soldOut?: string; onBuy: () => void };
 /** each kind of item glows in one colour behind its art; the card itself stays dark */
 const TONE: Record<MallItem['tone'], string> = { warm: '#f0a35e', violet: '#9d8cff', ice: '#7cc4ff', rose: '#ff7f8f', gold: '#e8c27a', green: '#5fd4a0' };
 const GOLD = '#e8c27a';
-const SHOP_BG = '#0e0d12';
+const PURSE_CLASS = 'flex min-h-10 items-center gap-1 rounded-full border border-white/15 bg-[#100b20]/90 px-2 sm:gap-1.5 sm:px-3';
 const SHOP_CARD = '#17161d';
 const SHOP_LINE = 'rgba(255,255,255,0.07)';
 const SHOP_GAME_KINDS = ['moon', 'lup', 'dusk', 'ink', 'lamp', 'luna', 'lens', 'blood'] as const;
@@ -818,20 +816,23 @@ function MallCard({ it, k }: { it: MallItem; k: number }) {
   const off = it.disabled || !!it.soldOut;
   const sale = it.badge?.startsWith('−');
   return (
-    <motion.button type="button" data-mall-item={it.key} data-buy={it.key} whileTap={off ? undefined : { scale: 0.96 }} disabled={off}
-      onClick={it.onBuy} className="pane-row group flex min-w-0 flex-col overflow-hidden rounded-[16px] border text-left transition-colors duration-200 hover:border-white/20" style={{ background: SHOP_CARD, borderColor: SHOP_LINE, opacity: off ? 0.55 : 1, animationDelay: `${Math.min(25 * k, 250)}ms` }}>
-      {/* the art on its glow */}
-      <span className="relative flex aspect-[1/0.78] w-full items-center justify-center overflow-hidden" style={{ background: `radial-gradient(58% 58% at 50% 46%, ${glow}38, ${glow}0d 60%, transparent 75%)` }}>
-        {it.badge && <span className="absolute left-2 top-2 z-[1] max-w-[72%] truncate rounded-[6px] px-1.5 py-[2px] text-[10px] font-bold tracking-wide sm:text-[11px]" style={sale ? { background: '#ff453a', color: '#fff' } : { background: 'rgba(232,194,122,0.16)', color: GOLD, boxShadow: 'inset 0 0 0 1px rgba(232,194,122,0.35)' }}>{it.badge}</span>}
-        {it.count !== undefined && it.count > 1 && <span className="absolute right-2 top-2 z-[1] rounded-[6px] bg-white/10 px-1.5 py-[2px] text-[11px] font-semibold tabular-nums text-white/85 sm:text-[12px]">×{it.count}</span>}
-        <span className="scale-[0.82] transition-transform duration-300 group-hover:scale-90 min-[420px]:scale-[0.92] min-[420px]:group-hover:scale-100 lg:scale-100 lg:group-hover:scale-[1.07]" style={{ filter: 'drop-shadow(0 8px 14px rgba(0,0,0,0.5))' }}>{it.art}</span>
-        {it.soldOut && <span className="absolute inset-x-0 bottom-0 bg-black/65 py-1 text-center text-[11px] font-semibold tracking-wide text-white/85 backdrop-blur-sm">{it.soldOut}</span>}
+    <motion.button type="button" data-mall-item={it.key} data-buy={it.key} whileTap={off ? undefined : { scale: 0.97 }} disabled={off}
+      onClick={it.onBuy} className="pane-row group flex min-w-0 flex-col overflow-hidden rounded-[17px] border border-white/10 bg-[#191524] text-left transition-colors enabled:hover:border-white/40 disabled:opacity-60"
+      style={{ animationDelay: `${Math.min(25 * k, 250)}ms` }}>
+      <span className="relative flex min-h-[122px] w-full items-center justify-center overflow-hidden pt-4 sm:min-h-[137px]"
+        style={{ background: `radial-gradient(ellipse at 50% 55%, ${glow}55, transparent 68%), linear-gradient(160deg, ${glow}29, transparent)` }}>
+        <span aria-hidden className="absolute h-[88px] w-[88px] rounded-full border border-white/10 ring-1 ring-white/5 ring-offset-[7px] ring-offset-transparent" />
+        <span aria-hidden className="absolute left-[15%] top-[42%] text-[10px]" style={{ color: glow }}>✦</span>
+        <span aria-hidden className="absolute right-[14%] top-[64%] text-[13px]" style={{ color: glow }}>✧</span>
+        <span className="scale-[0.84] motion-safe:transition-transform motion-safe:duration-300 sm:scale-95 sm:motion-safe:group-[:enabled:hover]:scale-100" style={{ filter: 'drop-shadow(0 6px 10px #0c071990)' }}>{it.art}</span>
+        {it.badge && <span className={`absolute left-2 top-2 max-w-[90%] rounded-[6px] px-1.5 py-0.5 text-[10px] font-bold leading-tight ${sale ? 'bg-[#ae2949] text-white' : 'bg-[#181125]/95 text-[#ffdc97] ring-1 ring-[#ffdc97]/30'}`}>{it.badge}</span>}
+        {it.count !== undefined && it.count > 1 && <span className="absolute bottom-1 right-2 rounded-[6px] bg-black/50 px-1.5 py-0.5 text-[11px] font-bold">×{it.count}</span>}
+        {it.soldOut && <span className="absolute inset-x-0 bottom-0 bg-black/80 py-1 text-center text-[12px] font-semibold">{it.soldOut}</span>}
       </span>
-      {/* the name, one line, the price */}
-      <span className="flex flex-1 flex-col gap-0.5 px-2.5 pb-2.5 pt-2 sm:px-3">
-        <span className="line-clamp-2 text-[13px] font-semibold leading-snug text-white sm:text-[14px]">{it.name}</span>
-        {it.sub && <span className="truncate text-[11px] text-white/45 sm:text-[12px]">{it.sub}</span>}
-        <span className="mt-auto flex items-center gap-1.5 pt-2 text-[14px] font-bold tabular-nums sm:text-[15px]" style={{ color: GOLD }}>{it.price}</span>
+      <span className="flex w-full flex-1 flex-col gap-1 px-2.5 pb-2.5 pt-2 sm:px-3 sm:pb-3">
+        <span className="text-[14px] font-bold leading-snug [overflow-wrap:anywhere] sm:text-[15px]">{it.name}</span>
+        {it.sub && <span className="mb-1.5 text-[12px] leading-snug text-[#bbb4cb] [overflow-wrap:anywhere]">{it.sub}</span>}
+        <span className="mt-auto flex min-h-9 flex-wrap items-center justify-center gap-1 rounded-[10px] bg-[#ffda94]/10 px-1 py-1 text-center text-[13px] font-bold tabular-nums text-[#ffda94] transition-colors group-[:enabled:hover]:bg-[#ffda94]/20 sm:text-[14px]">{it.price}</span>
       </span>
     </motion.button>
   );
@@ -1361,7 +1362,7 @@ function ShopMall() {
   const buy = (n: 1 | 10, kind: FateKind) => () => {
     if (buyFates(n, kind)) { sfx.coin(); toast(t('+{n} {item}', { n, item: t(fateName(kind)) }), 'success'); } else poor('coins');
   };
-  const coin = (n: number, old?: number) => <><CoinIcon size={16} />{num(n)}{old && <span className="ml-1 text-[11px] font-medium text-white/30 line-through">{num(old)}</span>}</>;
+  const coin = (n: number, old?: number) => <><CoinIcon size={16} />{num(n)}{old && <span className="ml-1 text-[11px] font-medium text-white/65 line-through">{num(old)}</span>}</>;
   const shard = (n: number) => <><ShardIcon size={15} />{num(n)}</>;
   const moon = (n: number) => <><MoonstoneIcon size={16} />{num(n)}</>;
   const fateItem = (kind: FateKind, n: 1 | 10, tone: MallItem['tone']): MallItem => {
@@ -1478,46 +1479,50 @@ function ShopMall() {
     { id: 'wheel', label: 'Daily Roulette', icon: '🎡', dot: !spun, tabs: [{ label: 'Daily Roulette', body: <Roulette /> }] },
     { id: 'rewards', label: 'Rewards', icon: '🎁', tabs: [{ label: 'Rewards', items: [rewardsItem] }] }
   ];
+  const selectCategory = (id: MallCat) => {
+    sfx.select();
+    setCat(id);
+    setSub(0);
+  };
   const cur = CATS.find((c) => c.id === cat)!;
   const tab = cur.tabs[Math.min(sub, cur.tabs.length - 1)];
   return (
-    <div data-shop-mall className="mt-3 overflow-hidden rounded-[22px] border" style={{ background: SHOP_BG, borderColor: SHOP_LINE }}>
-      {/* the bar: name and purse */}
-      <div className="flex flex-wrap items-center gap-2 border-b px-3 py-3 sm:px-5 sm:py-4" style={{ borderColor: SHOP_LINE, background: 'linear-gradient(180deg, rgba(232,194,122,0.07), transparent)' }}>
-        <span className="mr-auto flex flex-col leading-tight">
-          {/* the bar at the top already says Shop */}
-          <span className="text-[13px] font-semibold uppercase tracking-[0.16em] sm:text-[14px]" style={{ color: GOLD }}>{t('Night market')}</span>
-        </span>
-        {([[<CoinIcon key="c" size={15} />, w.coins], [<ShardIcon key="s" size={13} />, w.shards]] as [ReactNode, number][]).map(([ic, n], i) => (
-          <span key={i} className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold tabular-nums text-white sm:text-[15px]" style={{ background: IOS.fill2 }}>{ic}{num(n)}</span>
-        ))}
-        <button type="button" data-moon-purse onClick={() => { sfx.select(); setCat('moon'); setSub(0); }} className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold tabular-nums text-white sm:text-[15px]" style={{ background: 'rgba(124,196,255,0.12)', boxShadow: 'inset 0 0 0 1px rgba(124,196,255,0.3)' }}><MoonstoneIcon size={15} />{num(w.moonstones)}<span className="ml-0.5 text-[13px] leading-none text-[#9fd8ff]">+</span></button>
-      </div>
-      <div className="flex flex-col gap-3 p-3 md:flex-row md:gap-5 md:p-5">
-        {/* categories */}
-        <nav className="-mx-3 flex shrink-0 gap-1.5 overflow-x-auto px-3 [scrollbar-width:none] md:mx-0 md:w-[184px] md:flex-col md:self-start md:overflow-visible md:px-0 lg:w-[200px]">
+    <div data-shop-mall className="mt-3 text-white" style={{ fontFamily: 'Inter, system-ui, sans-serif' }}>
+      <header className="relative isolate overflow-hidden rounded-[20px] border border-white/15 bg-gradient-to-br from-[#211735] via-[#402865] to-[#8d589b]">
+        <MarketSky />
+        <div className="relative flex min-h-[122px] flex-col items-start justify-center gap-3 bg-gradient-to-r from-[#140e26] via-[#211532]/50 via-40% to-transparent to-80% px-3 py-3 sm:min-h-[156px] sm:px-7">
+          <h2 className="text-[26px] font-bold capitalize leading-tight tracking-tight min-[375px]:text-[30px] text-[#ffedc9] sm:text-[42px]" style={{ fontFamily: 'Georgia, serif', textShadow: '0 2px 10px #130b23' }}>{t('Night market')}</h2>
+          <div className="flex max-w-full flex-wrap items-center gap-1.5 text-[12px] font-semibold tabular-nums sm:gap-2 sm:text-[14px]">
+            <span className={PURSE_CLASS}><span className="sr-only">{t('Stardust')} </span><CoinIcon size={17} />{num(w.coins)}</span>
+            <span className={PURSE_CLASS}><span className="sr-only">{t('shards')} </span><ShardIcon size={16} />{num(w.shards)}</span>
+            <button type="button" data-moon-purse onClick={() => selectCategory('moon')} className={PURSE_CLASS + ' hover:bg-[#332b59]'}><span className="sr-only">{t('Moonstone')} </span><MoonstoneIcon size={17} />{num(w.moonstones)}<span aria-hidden className="text-[16px] text-[#acdfff]">+</span></button>
+          </div>
+        </div>
+      </header>
+
+      <div className="mt-3 flex flex-col gap-4 md:mt-5 md:flex-row md:gap-5">
+        <nav aria-label={t('Shop')} className="grid shrink-0 grid-cols-5 gap-1 rounded-[16px] border border-white/10 bg-[#151120]/90 p-1 max-[359px]:-mx-2 max-[359px]:gap-0.5 md:w-[184px] md:grid-cols-1 md:self-start md:p-2 lg:w-[204px]">
           {CATS.map((c) => {
             const on = cat === c.id;
             return (
-              <button key={c.id} type="button" data-mall-cat={c.id} onClick={() => { sfx.select(); setCat(c.id); setSub(0); }}
-                className="relative flex shrink-0 items-center gap-2.5 rounded-[10px] px-3 py-2 text-left text-[13px] font-medium transition-colors md:py-2.5 lg:text-[14px]" style={on ? { background: 'rgba(232,194,122,0.12)', color: GOLD } : { background: 'rgba(255,255,255,0.035)', color: 'rgba(235,235,245,0.7)' }}>
-                {on && <span className="absolute inset-y-2 left-0 hidden w-[3px] rounded-full md:block" style={{ background: GOLD }} />}
-                <CatIcon id={c.id} /><span className="whitespace-nowrap">{t(c.label)}</span>
-                {c.id === 'rewards' && claimable() > 0 && <span className="ml-auto flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#ff453a] px-1 text-[11px] font-semibold text-white">{claimable()}</span>}
-                {c.dot && <span className="ml-auto h-2 w-2 rounded-full bg-[#ff453a]" />}
+              <button key={c.id} type="button" data-mall-cat={c.id} aria-pressed={on} onClick={() => selectCategory(c.id)}
+                className={`relative flex min-h-[63px] flex-col items-center gap-1 rounded-[11px] pt-2 text-[10px] font-semibold leading-tight transition-colors [overflow-wrap:anywhere] min-[375px]:text-[11px] sm:text-[12px] md:min-h-[44px] md:flex-row md:gap-2.5 md:px-2.5 md:py-2 md:text-left md:text-[13px] lg:text-[14px] ${on ? 'bg-[#ffdda0] text-[#28182d]' : 'text-[#ccc4de] hover:bg-white/10 hover:text-white'}`}>
+                <CatIcon id={c.id} size={19} /><span className="text-balance">{t(c.label)}</span>
+                {c.id === 'rewards' && claimable() > 0 && <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#c63358] px-1 text-[10px] text-white md:static md:ml-auto">{claimable()}</span>}
+                {c.dot && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-[#ff627e] md:static md:ml-auto" />}
               </button>
             );
           })}
         </nav>
         <div className="min-w-0 flex-1">
-          {/* the category's name and its tabs */}
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <h3 className="text-[18px] font-bold tracking-tight text-white sm:text-[20px]" style={{ fontFamily: IOS.display }}>{t(cur.label)}</h3>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <CatIcon id={cat} size={22} />
+            <h3 className="mr-auto text-[20px] font-bold tracking-tight sm:text-[23px]">{t(cur.label)}</h3>
             {cur.tabs.length > 1 && (
-              <div className="flex gap-0.5 rounded-[9px] p-0.5" style={{ background: IOS.fill2 }}>
+              <div className="flex max-w-full flex-wrap gap-0.5 rounded-[12px] p-0.5" style={{ background: IOS.fill2 }}>
                 {cur.tabs.map((tb, k) => (
-                  <button key={tb.label} type="button" data-mall-tab={k} onClick={() => { sfx.click(); setSub(k); }} className="relative shrink-0 rounded-[7px] px-3 py-1 text-[13px] font-semibold text-white/85 lg:text-[14px]">
-                    {tab === tb && <motion.span layoutId="mall-tab" transition={SPRING} className="absolute inset-0 rounded-[7px]" style={{ background: '#3a3a40', boxShadow: '0 1px 3px rgba(0,0,0,0.4)' }} />}
+                  <button key={tb.label} type="button" data-mall-tab={k} aria-pressed={tab === tb} onClick={() => { sfx.click(); setSub(k); }} className="relative min-h-10 rounded-[10px] px-2.5 py-1 text-[13px] font-semibold text-white/90 lg:text-[14px]">
+                    {tab === tb && <motion.span layoutId="mall-tab" transition={SPRING} className="absolute inset-0 rounded-[7px]" style={{ background: '#584175', boxShadow: '0 1px 3px rgba(0,0,0,0.4)' }} />}
                     <span className="relative">{t(tb.label)}</span>
                   </button>
                 ))}
@@ -1529,14 +1534,14 @@ function ShopMall() {
           {/* a plain box that fades in by CSS: if the animation never runs, the goods are simply there */}
           <div key={`${cat}-${sub}`} className="pane-fade">
               {tab.body ?? (
-                <div className="mt-3 grid grid-cols-2 gap-2.5 min-[520px]:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5">
+                <div className="mt-3 grid grid-cols-2 gap-2.5 min-[520px]:grid-cols-3 sm:gap-3 lg:grid-cols-4">
                   {tab.items!.map((it, k) => <MallCard key={it.key} it={it} k={k} />)}
                 </div>
               )}
           </div>
         </div>
       </div>
-      <div className="flex flex-col gap-1 border-t px-4 py-3 text-[11px] text-white/40 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:text-[12px]" style={{ borderColor: SHOP_LINE }}>
+      <div className="mt-5 flex flex-col gap-1 border-t py-3 text-[12px] text-white/65 sm:flex-row sm:items-center sm:justify-between" style={{ borderColor: SHOP_LINE }}>
         <span>{t('Earn Stardust: +20 for every game you finish, +40 more when you win, and a daily bonus.')}</span>
         <span className="shrink-0">{t('Duplicates turn into shards.')}</span>
       </div>
@@ -1650,7 +1655,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
   const owned = new Set(w.owned);
 
   return (
-    <div className={`ios relative min-h-screen overflow-x-clip pb-12 ${tab === 'closet' ? 'lg:flex lg:h-[100dvh] lg:flex-col lg:overflow-hidden lg:pb-0' : ''}`} style={{ fontFamily: IOS.font, color: IOS.label, background: tab === 'wish' ? 'radial-gradient(70% 45% at 50% 0%, rgba(160,110,255,0.22), transparent 70%), linear-gradient(180deg, #0d0a16, #000 70%)' : tab === 'closet' ? 'radial-gradient(70% 45% at 50% 0%, rgba(255,255,255,0.06), transparent 70%), linear-gradient(180deg, #0c0c0f, #000 70%)' : 'radial-gradient(70% 45% at 50% 0%, rgba(255,159,10,0.18), transparent 70%), linear-gradient(180deg, #120d06, #000 70%)' }}>
+    <div className={`ios relative min-h-screen overflow-x-clip pb-12 ${tab === 'closet' ? 'lg:flex lg:h-[100dvh] lg:flex-col lg:overflow-hidden lg:pb-0' : ''}`} style={{ fontFamily: IOS.font, color: IOS.label, background: tab === 'wish' ? 'radial-gradient(70% 45% at 50% 0%, rgba(160,110,255,0.22), transparent 70%), linear-gradient(180deg, #0d0a16, #000 70%)' : tab === 'closet' ? 'radial-gradient(70% 45% at 50% 0%, rgba(255,255,255,0.06), transparent 70%), linear-gradient(180deg, #0c0c0f, #000 70%)' : 'radial-gradient(70% 45% at 50% 0%, rgba(149,99,219,0.2), transparent 70%), linear-gradient(180deg, #110d1c, #07050b 70%)' }}>
       {Array.from({ length: 30 }, (_, k) => <span key={k} className="pointer-events-none absolute h-[2px] w-[2px] rounded-full bg-white" style={{ left: `${(k * 37) % 100}%`, top: `${(k * 53) % 50}%`, opacity: 0.1 + ((k * 7) % 10) / 40 }} />)}
       <div className={`relative mx-auto px-4 ${tab === 'closet' || tab === 'shop' ? 'max-w-3xl lg:max-w-6xl' : 'max-w-3xl'} ${tab === 'closet' ? 'lg:flex lg:min-h-0 lg:w-full lg:flex-1 lg:flex-col' : ''}`}>
         <NavBar back="/" backLabel="Nightfalls" title={tab === 'wish' ? 'WISH' : tab === 'closet' ? t('Closet') : t('Shop')} tint="#c9a2ff" right={
@@ -2589,11 +2594,13 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
           <button type="button" data-edge="left" onClick={() => { sfx.click(); history.length > 1 ? history.back() : navigate('/'); }} className="flex h-11 w-11 items-center justify-center rounded-full bg-[#efe9df] text-[#1c1816] shadow-[0_4px_0_rgba(0,0,0,0.5)]" aria-label={t('Back')}><Icon name="back" size={18} /></button>
           <span data-edge="right"><AccountChip /></span>
         </div>
-        <div className="mt-3 flex flex-wrap justify-center gap-2">
-          {(tab === 'wish' ? gameKinds : (['enhanced', 'standard'] as FateKind[])).map((k) => <CountClassic key={k} icon={<FateIcon size={20} kind={k} />} n={fatesOf(k)} />)}
-          <CountClassic icon={<CoinIcon />} n={w.coins} />
-          <CountClassic icon={<ShardIcon />} n={w.shards} />
-        </div>
+        {tab !== 'shop' && (
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
+            {(tab === 'wish' ? gameKinds : (['enhanced', 'standard'] as FateKind[])).map((k) => <CountClassic key={k} icon={<FateIcon size={20} kind={k} />} n={fatesOf(k)} />)}
+            <CountClassic icon={<CoinIcon />} n={w.coins} />
+            <CountClassic icon={<ShardIcon />} n={w.shards} />
+          </div>
+        )}
 
         <div className="mt-4 grid grid-cols-3 gap-1 rounded-full bg-black/45 p-1">
           {(['wish', 'closet', 'shop'] as const).map((k) => (
