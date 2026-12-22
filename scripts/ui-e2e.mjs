@@ -78,6 +78,24 @@ try {
   await p.goto(BASE + '#coldcase');
   await sleep(800);
   assert((await p.locator('[data-tutorial]').count()) === 0, 'not shown again');
+  // Classic keeps its nine slots in equal cells, even with longer translated labels.
+  await p.evaluate(() => {
+    const key = 'nightfall.prefs.v1';
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)), look: 'classic', lang: 'id' }));
+  });
+  await p.goto(BASE + '#closet');
+  await p.reload();
+  await p.waitForSelector('[data-classic-slots]');
+  for (const width of [1180, 390]) {
+    await p.setViewportSize({ width, height: 820 });
+    const cells = await p.locator('[data-classic-slots] button').evaluateAll(els =>
+      els.map(e => ({ w: e.offsetWidth, h: e.offsetHeight, y: e.offsetTop, fits: e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight })));
+    assert(cells.length === 9 && new Set(cells.map(c => c.y)).size === 3
+      && cells.every(c => c.fits && Math.abs(c.w - cells[0].w) <= 1 && c.h === cells[0].h), `Classic has equal 3 by 3 tabs at ${width}px`);
+  }
+  await p.fill('[data-skin-search]', 'gold');
+  await p.click('[data-favourites]');
+  assert(await p.locator('[data-item="gold"]').count() === 1 && await p.locator('[data-item]').count() === 1, 'Classic search and saved favourites work together');
   assert(errs.length === 0, 'no page errors ' + JSON.stringify(errs));
 } catch (e) {
   failed = true;

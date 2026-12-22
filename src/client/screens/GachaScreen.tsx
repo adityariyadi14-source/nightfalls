@@ -1632,7 +1632,7 @@ function useWardrobe(slot: Slot) {
   const matches = all.filter(f => (!rarity || f.rarity === rarity) && (!pinned || stars.has(f.id))
     && (t(f.name) + ' ' + f.name).toLowerCase().includes(term));
   const controls = (
-    <div className="mb-3 mt-4 font-sans text-[13px]">
+    <div className="mb-3 font-sans text-[13px]">
       <div className="flex gap-2">
         <input data-skin-search type="search" value={query} onChange={e => setQuery(e.target.value)}
           aria-label={t('Search collection')} placeholder={t('Search collection')}
@@ -1795,7 +1795,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
               </div>
             </div>
 
-            {wardrobe.controls}
+            <div className="mt-4">{wardrobe.controls}</div>
             <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-4 xl:grid-cols-5">
               {shown.map((f, k) => {
                 const mine = owned.has(f.id);
@@ -2625,7 +2625,6 @@ function CountClassic({ icon, n }: { icon: JSX.Element; n: number }) {
 }
 
 function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'shop' }) {
-  const calmCloset = useCalm();
   const prefs = usePrefs();
   const w = wallet();
   const [tab, setTab] = useState<'wish' | 'closet' | 'shop'>(initial);
@@ -2704,25 +2703,25 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
         {tab === 'closet' && (
           <div className="mt-4 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-6">
             <div className="lg:sticky lg:top-3">
-            <div className="relative mb-3 flex flex-col items-center overflow-hidden rounded-[22px] border border-white/10 px-4 pb-4 text-center font-sans"
-              style={{ background: `radial-gradient(ellipse at 50% 25%, ${worn ? RARITY[worn.rarity].color : '#b99af7'}36, transparent 65%), #151121` }}>
-              <div className="flex h-[182px] items-center justify-center">
-                <Preview frame={worn} level={worn ? w.levels[worn.id] ?? 1 : 1} size={slot === 'frame' ? 104 : 108} />
+            <div data-classic-slots className="mb-3 grid auto-rows-fr grid-cols-3 gap-1 rounded-[12px] bg-black/40 p-1">
+              {SLOTS.map((k) => (
+                <button key={k} type="button" data-slot-tab={k} aria-pressed={slot === k} onClick={() => { sfx.click(); setSlot(k); }} className={`min-h-11 min-w-0 rounded-[9px] px-1 py-2 font-sans text-[12px] [overflow-wrap:anywhere] font-bold leading-tight transition-colors ${slot === k ? 'bg-white/15 text-white' : 'text-[#9d93b4]'}`}>{t(SLOT_LABEL[k])}</button>
+              ))}
+            </div>
+            <div className="mb-3 flex min-h-[100px] items-center gap-2 rounded-[12px] border border-white/10 bg-white/5 p-3">
+              <div className="flex w-[84px] shrink-0 justify-center">
+                <Preview frame={worn} level={worn ? w.levels[worn.id] ?? 1 : 1} size={slot === 'frame' && worn ? 40 : 60} />
               </div>
-              <div className="text-[11px] font-bold uppercase tracking-[.17em]" style={{ color: worn ? RARITY[worn.rarity].color : '#cabbe7' }}>{worn ? t(RARITY[worn.rarity].name) : t('Wearing')}</div>
-              <h2 className="mt-1 text-xl font-bold">{worn ? t(worn.name) : prefs.name}</h2>
-              {worn && <button type="button" onClick={() => { equip(undefined, slot); sfx.click(); }} className="mt-2 rounded-full border border-white/20 px-4 py-2 text-[13px]">{t(NONE_LABEL[slot])}</button>}
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-['Anton'] text-[18px] uppercase tracking-wide text-[#f3ece0]">{prefs.name}</div>
+                <div className="text-[12px] text-[#c9bfe0]">{worn ? <><span style={{ color: RARITY[worn.rarity].color }}>{t(RARITY[worn.rarity].name)}</span> · {t(worn.name)} {slot === 'frame' ? '★'.repeat(w.levels[worn.id] ?? 1) : ''}</> : t(NONE_LABEL[slot])}</div>
+              </div>
+              <button type="button" onClick={() => { equip(undefined, slot); sfx.click(); }} className="min-h-10 max-w-[32%] rounded-full border border-white/20 px-2 py-1 font-sans text-[12px] text-[#c9bfe0]">{t(NONE_LABEL[slot])}</button>
             </div>
             {slot === 'frame' && <ColourPick classic id={wornIn('frame')} owned={owned} />}
             <p className="mb-3 text-[12px] text-[#c9bfe0] lg:hidden">{slot !== 'frame' && isSilentNight(wornIn(slot)) ? t('A Christmas skin from the Silent Night banner. In its game: +10% Stardust, +50% gingerbread, and Christmas all around, more with every constellation.') : slot === 'frame' ? (hasProfileTheme(wornIn('frame')) ? t('This Mythical frame also dresses your profile card, and friends see it too. Every constellation adds more: moving ornaments, a shine, its own pattern, and at C6 it fills your whole profile.') : t('Tap a frame to wear it. Spend shards to raise it to ★{n}: each star adds more light.', { n: MAX_LEVEL })) : slot === 'polaroid' ? t('Your photo on the Undercover board. Everyone at the table sees it. From the Under the Lup banner.') : t(SLOT_HELP[slot])}</p>
             </div>
             <div className="min-w-0">
-            <SlideStrip data="classic-slots" active={`[data-slot-tab="${slot}"]`} calm={calmCloset}>
-              {SLOTS.map(k => (
-                <button type="button" key={k} aria-pressed={slot === k} data-slot-tab={k} onClick={() => { sfx.click(); setSlot(k); }}
-                  className="min-h-11 shrink-0 rounded-[12px] px-4 font-sans text-[13px] font-semibold text-white/75 aria-pressed:bg-[#ffde98] aria-pressed:text-[#221731]">{t(SLOT_LABEL[k])}</button>
-              ))}
-            </SlideStrip>
             {wardrobe.controls}
             {[...RARITY_ORDER].reverse().filter(r => wardrobe.matches.some(f => f.rarity === r)).map((r) => (
               <div key={r} className="mb-4">

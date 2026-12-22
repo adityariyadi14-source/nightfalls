@@ -16,7 +16,9 @@ export function AccountChip() {
   const prefs = usePrefs();
   return (
     <button type="button" onClick={() => { sfx.click(); navigate('/profile'); }} className="flex items-center gap-2 rounded-full border border-white/15 bg-black/50 py-1 pl-1 pr-3 text-[12px] text-[#f3ece0]">
-      <Avatar index={prefs.avatar} photo={prefs.photo} frame={myFrame()} size={28} ring={false} />
+      <span className={prefs.frame ? 'flex h-7 w-11 shrink-0 items-center justify-center' : 'flex'}>
+        <Avatar index={prefs.avatar} photo={prefs.photo} frame={myFrame()} size={prefs.frame ? 21 : 28} ring={false} />
+      </span>
       <span className="max-w-[7rem] truncate">{prefs.name}</span>
       {!prefs.cloudUid && <span className="rounded-full bg-[#d9a21b] px-1.5 text-[10px] font-bold uppercase text-[#2a1805]">{t('Sign in')}</span>}
     </button>
