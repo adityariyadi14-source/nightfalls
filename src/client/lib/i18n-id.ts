@@ -4990,5 +4990,6 @@ export const ID: Record<string, string> = {
   "{n} words found": "{n} kata ketemu",
   "{w}: already found": "{w}: udah ketemu",
   "{w}: not in the codebook": "{w}: nggak ada di buku sandi",
-  "A board of letters and a ticking clock. Trace words in any direction; the longer the word, the bigger the score.": "Papan huruf dan waktu yang terus jalan. Susun kata ke arah mana aja; makin panjang katanya, makin gede skornya."
+  "A board of letters and a ticking clock. Trace words in any direction; the longer the word, the bigger the score.": "Papan huruf dan waktu yang terus jalan. Susun kata ke arah mana aja; makin panjang katanya, makin gede skornya.",
+  "Drag across the keys, or tap them one by one and tap the last one again to send.": "Seret jari di atas huruf, atau ketuk satu per satu lalu ketuk huruf terakhir sekali lagi buat kirim."
 };

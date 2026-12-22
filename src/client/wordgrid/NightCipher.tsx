@@ -164,12 +164,22 @@ function Round({ g, dict, onEnd }: { g: Game; dict: Set<string>; onEnd: (g: Game
   const [flashPath, setFlashPath] = useState<{ cells: number[]; kind: 'ok' | 'found' | 'bad' } | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const down = useRef(false);
-  const live = useRef({ found, score });
-  live.current = { found, score };
   const foundSet = useMemo(() => new Set(found), [found]);
+  const live = useRef({ found, score, foundSet });
+  live.current = { found, score, foundSet };
 
-  /** the key under a point, only when the point is near its middle (so diagonals are easy to draw) */
-  const cellAt = (x: number, y: number): number | null => {
+  // the path lives in a ref too: the touch listeners below are attached once and must see the latest path
+  const pathRef = useRef<number[]>([]);
+  const setP = (p: number[]) => { pathRef.current = p; setPath(p); };
+  const moved = useRef(false);
+  /* Two ways to spell a word: drag a finger across the keys, or tap them one by one (a key that was touched and
+   * let go without moving starts tapping); tapping the last key again, or Send, submits. */
+  const [tapping, setTapping] = useState(false);
+  const tapRef = useRef(false);
+  const setTap = (v: boolean) => { tapRef.current = v; setTapping(v); };
+
+  /** the key under a point; while dragging only near its middle, so diagonals are easy to draw */
+  const cellAt = (x: number, y: number, loose = false): number | null => {
     const el = boardRef.current;
     if (!el) return null;
     const r = el.getBoundingClientRect();
@@ -177,25 +187,25 @@ function Round({ g, dict, onEnd }: { g: Game; dict: Set<string>; onEnd: (g: Game
     const c = Math.floor((x - r.left) / cw), row = Math.floor((y - r.top) / ch);
     if (c < 0 || c >= SIZE || row < 0 || row >= SIZE) return null;
     const dx = x - (r.left + (c + 0.5) * cw), dy = y - (r.top + (row + 0.5) * ch);
-    return Math.hypot(dx, dy) <= cw * 0.42 ? row * SIZE + c : null;
+    return loose || Math.hypot(dx, dy) <= cw * 0.42 ? row * SIZE + c : null;
   };
-  const extend = (i: number) => setPath((p) => {
+  const near = (a: number, b: number) => Math.abs(Math.floor(a / SIZE) - Math.floor(b / SIZE)) <= 1 && Math.abs((a % SIZE) - (b % SIZE)) <= 1;
+  /** the path with key `i` added (or the last key taken back when `i` is the one before it) */
+  const grow = (p: number[], i: number): number[] => {
     if (!p.length) return [i];
     const last = p[p.length - 1];
     if (i === last) return p;
-    if (p.length >= 2 && i === p[p.length - 2]) return p.slice(0, -1); // back along the thread
-    if (p.includes(i)) return p;
-    const lr = Math.floor(last / SIZE), lc = last % SIZE, ir = Math.floor(i / SIZE), ic = i % SIZE;
-    if (Math.abs(lr - ir) > 1 || Math.abs(lc - ic) > 1) return p;
+    if (p.length >= 2 && i === p[p.length - 2]) return p.slice(0, -1);
+    if (p.includes(i) || !near(last, i)) return p;
     sfx.type();
     return [...p, i];
-  });
-  const submit = () => {
+  };
+  const submit = (p = pathRef.current) => {
     down.current = false;
-    const p = path;
-    setPath([]);
+    setTap(false);
+    setP([]);
     if (p.length < 1) return;
-    const r = tryPath(g.board, p, dict, foundSet);
+    const r = tryPath(g.board, p, dict, live.current.foundSet);
     const at = Date.now();
     if (r.ok) {
       setFound((f) => [r.word, ...f]);
@@ -209,6 +219,62 @@ function Round({ g, dict, onEnd }: { g: Game; dict: Set<string>; onEnd: (g: Game
       sfx.nomatch();
     }
   };
+  const press = (x: number, y: number) => {
+    const i = cellAt(x, y, true);
+    if (i === null) return;
+    moved.current = false;
+    const p = pathRef.current;
+    if (tapRef.current && p.length) {
+      if (i === p[p.length - 1]) { if (p.length >= 3) submit(p); else { setTap(false); setP([]); } return; }
+      const q = grow(p, i);
+      if (q !== p) { setP(q); return; }
+    }
+    setTap(false);
+    down.current = true;
+    sfx.type();
+    setP([i]);
+  };
+  const drag = (x: number, y: number) => {
+    if (!down.current) return;
+    const i = cellAt(x, y);
+    if (i === null) return;
+    const p = pathRef.current;
+    if (i !== p[p.length - 1]) moved.current = true;
+    const q = grow(p, i);
+    if (q !== p) setP(q);
+  };
+  const lift = () => {
+    if (!down.current) return;
+    down.current = false;
+    if (!moved.current && pathRef.current.length === 1) { setTap(true); return; } // a tap: wait for the next key
+    submit();
+  };
+  const handlers = useRef({ press, drag, lift });
+  handlers.current = { press, drag, lift };
+  /* Native listeners, not React's: on iPhone and iPad a touch has to be claimed (preventDefault, passive: false)
+   * or the page, or the sheet the game sits in, takes it for a scroll and the keys never see the drag. */
+  useEffect(() => {
+    const el = boardRef.current;
+    if (!el) return;
+    const h = () => handlers.current;
+    const ts = (e: TouchEvent) => { e.preventDefault(); const p = e.changedTouches[0]; if (p) h().press(p.clientX, p.clientY); };
+    const tm = (e: TouchEvent) => { e.preventDefault(); const p = e.touches[0]; if (p) h().drag(p.clientX, p.clientY); };
+    const te = (e: TouchEvent) => { e.preventDefault(); h().lift(); };
+    const md = (e: MouseEvent) => { if (e.button === 0) { e.preventDefault(); h().press(e.clientX, e.clientY); } };
+    const mm = (e: MouseEvent) => h().drag(e.clientX, e.clientY);
+    const mu = () => h().lift();
+    el.addEventListener('touchstart', ts, { passive: false });
+    el.addEventListener('touchmove', tm, { passive: false });
+    el.addEventListener('touchend', te, { passive: false });
+    el.addEventListener('touchcancel', te, { passive: false });
+    el.addEventListener('mousedown', md);
+    window.addEventListener('mousemove', mm);
+    window.addEventListener('mouseup', mu);
+    return () => {
+      el.removeEventListener('touchstart', ts); el.removeEventListener('touchmove', tm); el.removeEventListener('touchend', te); el.removeEventListener('touchcancel', te);
+      el.removeEventListener('mousedown', md); window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu);
+    };
+  }, []);
   useEffect(() => { if (!flashPath) return; const id = setTimeout(() => setFlashPath(null), 450); return () => clearTimeout(id); }, [flashPath]);
   useEffect(() => { if (!flash) return; const id = setTimeout(() => setFlash((f) => (f?.at === flash.at ? null : f)), 1400); return () => clearTimeout(id); }, [flash]);
 
@@ -233,10 +299,7 @@ function Round({ g, dict, onEnd }: { g: Game; dict: Set<string>; onEnd: (g: Game
       </div>
       {/* the board: a sheet of typewriter keys on the desk */}
       <div className="mx-auto mt-2 w-full max-w-[420px] rounded-[22px] p-3" style={{ background: 'linear-gradient(160deg, #2a1f17, #17110c)', boxShadow: '0 20px 40px -20px rgba(0,0,0,0.9), inset 0 0 0 1px rgba(255,255,255,0.06)' }}>
-        <div ref={boardRef} data-cipher-board className="relative grid aspect-square touch-none select-none grid-cols-5 gap-0"
-          onPointerDown={(e) => { down.current = true; (e.target as Element).releasePointerCapture?.(e.pointerId); const i = cellAt(e.clientX, e.clientY); if (i !== null) { setPath([i]); sfx.type(); } }}
-          onPointerMove={(e) => { if (!down.current) return; const i = cellAt(e.clientX, e.clientY); if (i !== null) extend(i); }}
-          onPointerUp={submit} onPointerCancel={submit} onPointerLeave={() => { if (down.current) submit(); }}>
+        <div ref={boardRef} data-cipher-board className="relative grid aspect-square touch-none select-none grid-cols-5 gap-0" style={{ WebkitUserSelect: 'none', WebkitTouchCallout: 'none', touchAction: 'none' }}>
           <svg className="pointer-events-none absolute inset-0 z-10 h-full w-full" viewBox="0 0 100 100" aria-hidden>
             {shown.length > 1 && <polyline points={shown.map((i) => centre(i).join(',')).join(' ')} fill="none" stroke={lineCol} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" opacity="0.9" />}
           </svg>
@@ -251,6 +314,15 @@ function Round({ g, dict, onEnd }: { g: Game; dict: Set<string>; onEnd: (g: Game
             );
           })}
         </div>
+      </div>
+      {/* tapping, one key at a time: send or clear */}
+      <div className="mt-2 flex h-9 items-center justify-center gap-2">
+        {tapping && path.length > 0 ? (
+          <>
+            <button type="button" data-cipher-send disabled={path.length < 3} onClick={() => submit()} className="rounded-full px-4 py-1.5 text-[14px] font-black text-[#1a120c] disabled:opacity-40" style={{ background: LAMP }}>{t('Send')}</button>
+            <button type="button" onClick={() => { setTap(false); setP([]); }} className="rounded-full border border-white/20 bg-black/40 px-4 py-1.5 text-[14px] font-bold">{t('Clear')}</button>
+          </>
+        ) : <span className="text-[11px] text-white/50">{t('Drag across the keys, or tap them one by one and tap the last one again to send.')}</span>}
       </div>
       {/* what has been found */}
       <div className="mt-4 flex items-center justify-between text-[12px] text-white/60"><span>{t('{n} words found', { n: found.length })}</span><button type="button" onClick={() => { if (confirm(t('End the round now?'))) onEnd(g, found, score); }} className="underline">{t('End round')}</button></div>
