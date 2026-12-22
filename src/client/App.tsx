@@ -68,6 +68,7 @@ import { CorkBoard } from './undercover/kit';
 import { bootCloud } from './lib/cloud';
 import { ROOMS_AVAILABLE } from './lib/env';
 import { LobbyDemo } from './components/LobbySeats';
+import { LevelUpHost } from './components/LevelUp';
 
 export default function App() {
   // friends can see you online, add you by your code and invite you, whenever the app is open
@@ -156,6 +157,7 @@ export default function App() {
       <InvitePopup />
       <FriendRequestPopup />
       <ProfileHost />
+      <LevelUpHost />
       {route.name === 'undercover-local' && <XmasGameFx game="uc" />}
       {route.name === 'cipher' && <XmasGameFx game="nc" />}
       {initialRoute === 'landing' && <><Intro /><XmasIntroLayer /></>}

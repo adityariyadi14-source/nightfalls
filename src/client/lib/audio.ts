@@ -314,6 +314,15 @@ export const sfx = {
     [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.9, { type: 'triangle', gain: 0.06, when: i * 0.1, wet: 0.5 }));
     for (let i = 0; i < 4; i++) tone(3200 + Math.random() * 800, 0.06, { gain: 0.02, when: 0.6 + i * 0.12, slide: 4200, wet: 0.4 }); // birds
   },
+  /** Level up: a quick climb, then the pop and a shimmer. */
+  levelUp: () => {
+    noise(0.05, { gain: 0.3, type: 'bandpass', freq: 2400, q: 1.2, wet: 0.1 });
+    thump(120, 0.3, 0.45, 0, 4);
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => pluck(f, i * 0.06, 0.07, 0.5));
+    tone(1046.5, 1.2, { type: 'triangle', gain: 0.06, when: 0.24, wet: 0.6 });
+    tone(1568, 1.2, { type: 'sine', gain: 0.04, when: 0.28, wet: 0.7 });
+    glints(6, 0.2);
+  },
   /** Night Cipher's jumpscare: a roar that tears upward into a screech, with static stuttering over it. Synthesised here, nobody else's. */
   scream: () => {
     if (!on()) return;
@@ -544,7 +553,7 @@ const HAPTIC: Partial<Record<keyof typeof sfx, number | number[]>> = {
   click: 6, select: 12, notify: [30, 60, 30], vote: 20, gavel: [45], tick: 5, stamp: 30, scan: [8, 40, 8],
   stab: [60, 30, 120], knife: [40, 20, 80], gunshot: [90], gunCock: [12, 30, 12], explosion: [220, 60, 220],
   death: [250, 80, 400], heartbreak: [40, 90, 40], shield: [30, 40, 60], angel: [15, 60, 15, 60, 15], lock: 25,
-  glitch: [10, 20, 10], scream: [140, 50, 220, 40, 300], night: [20], day: [20], reveal: [30, 50, 80], dice: [8, 30, 8, 30, 8],
+  glitch: [10, 20, 10], scream: [140, 50, 220, 40, 300], levelUp: [20, 40, 20, 40, 60], night: [20], day: [20], reveal: [30, 50, 80], dice: [8, 30, 8, 30, 8],
   success: [10, 40, 10, 40, 25], chip: 6, cardDeal: 5, reelStop: 12, jackpot: [30, 40, 30, 40, 60], tumbler: 18, vault: [60, 60, 120], pop: 8, yes: [12, 50, 12], no: [35], maybe: [8, 30, 8], unlock: [10, 50, 20], shutter: [6, 60, 6], match: [10, 40, 25], nomatch: [30, 60, 30], error: [25, 40, 25],
   wishFanfare: [40, 60, 40, 60, 140], wishItem: [18], coin: 10, whoosh: [12]
 };

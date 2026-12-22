@@ -6,15 +6,15 @@
  * else from whichever side changed it. So a second phone with an old balance can never put spent
  * coins back, and signing in on a new phone can never copy one account's coins into another. */
 
-export const SAVED = ['name', 'avatar', 'photo', 'photoPixel', 'coins', 'owned', 'frame', 'cases', 'stellas', 'cardSkin', 'polaroid', 'moonShards', 'lupShards', 'duskShards', 'inkShards', 'lampShards', 'lensShards', 'clueSkin', 'bloodShards', 'boardSkin', 'ccSkin', 'skSkin', 'caseSkin', 'casino', 'deepcover', 'lunaSkin', 'lunaShards', 'bannerPity', 'pity', 'pulls', 'lastDaily', 'paidGames', 'fates', 'shards', 'levels', 'firstTenUsed', 'mythicPity', 'mythicPityStd', 'mythicGuaranteed', 'stdFates', 'cons', 'stats', 'daily', 'streak', 'achClaimed', 'mileClaimed', 'weekly', 'mythicTargets', 'xmas', 'ny', 'lantern', 'ramadan', 'valentine', 'friendId', 'friendSecret', 'friends', 'social', 'redeemed', 'luckyAt', 'luckyDone', 'shopLog', 'boosts', 'moonstones', 'moonPacks', 'weekPack', 'bpass', 'friendRequests', 'sentRequests', 'wishLog'] as const;
+export const SAVED = ['name', 'avatar', 'photo', 'photoPixel', 'coins', 'owned', 'frame', 'cases', 'stellas', 'cardSkin', 'polaroid', 'moonShards', 'lupShards', 'duskShards', 'inkShards', 'lampShards', 'lensShards', 'clueSkin', 'bloodShards', 'boardSkin', 'cipher', 'ccSkin', 'skSkin', 'caseSkin', 'casino', 'deepcover', 'lunaSkin', 'lunaShards', 'bannerPity', 'pity', 'pulls', 'lastDaily', 'paidGames', 'fates', 'shards', 'levels', 'firstTenUsed', 'mythicPity', 'mythicPityStd', 'mythicGuaranteed', 'stdFates', 'cons', 'stats', 'daily', 'streak', 'achClaimed', 'mileClaimed', 'weekly', 'mythicTargets', 'xmas', 'ny', 'lantern', 'ramadan', 'valentine', 'friendId', 'friendSecret', 'friends', 'social', 'redeemed', 'luckyAt', 'luckyDone', 'shopLog', 'boosts', 'moonstones', 'moonPacks', 'weekPack', 'bpass', 'friendRequests', 'sentRequests', 'wishLog'] as const;
 export type Save = Record<string, unknown>;
 
 /** Counters: the device's change is added to the cloud's value. */
 const NUMBERS = new Set(['coins', 'moonstones', 'moonShards', 'lupShards', 'duskShards', 'inkShards', 'lampShards', 'lunaShards', 'lensShards', 'bloodShards', 'fates', 'shards', 'stdFates', 'pulls', 'pity', 'mythicPity', 'mythicPityStd']);
 /** Maps of counters (skin id -> number): the same, key by key. */
-const NUMBER_MAPS = new Set(['stellas', 'cons', 'levels']);
+const NUMBER_MAPS = new Set(['stellas', 'cons', 'levels', 'cipher']);
 /** Maps that only ever go up (constellations, frame stars): never lower than either side. */
-const NEVER_DOWN = new Set(['cons', 'levels']);
+const NEVER_DOWN = new Set(['cons', 'levels', 'cipher']);
 /** Lists that only grow: everything from both sides. */
 const SETS = new Set(['owned', 'achClaimed', 'mileClaimed', 'paidGames', 'redeemed', 'wishLog']);
 

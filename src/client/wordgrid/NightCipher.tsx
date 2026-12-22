@@ -14,6 +14,7 @@ import { ASH, BLOOD, BONE, BloodTitle, Board, Candle, Countdown, DISPLAY, DemoBo
 import { isCalm } from '../lib/motion';
 import { Jumpscare } from './Jumpscare';
 import { giveFates, type BoardSkin } from '../lib/cosmetics';
+import { noteCipher } from '../lib/cipherStats';
 import { useCalm } from '../lib/motion';
 
 /* ============================================================ Night Cipher (Sandi Malam)
@@ -76,6 +77,7 @@ export function NightCipher() {
     const shards = first ? 2 : 1;
     giveFates('blood', shards);
     eventPay();
+    noteCipher({ plays: 1, words: found.length, days: first ? 1 : 0 }, score);
     setTimeout(() => toast(t('+{n} Shards of Blood', { n: shards }), 'success'), 1800);
     sfx.success();
     setGame(null);

@@ -1107,6 +1107,25 @@ html.calm .nc-in, html.calm .nc-in-zoom, html.calm .nc-in-pop, html.calm .nc-in-
 @keyframes nb-wisp { from { transform: translate3d(0, 10px, 0) scale(0.5); opacity: 0; } 30% { opacity: 0.9; } to { transform: translate3d(0, -40px, 0) scale(1.1); opacity: 0; } }
 .nb-trail-dash { animation: nb-trail-dash 0.8s linear infinite; }
 @keyframes nb-trail-dash { to { stroke-dashoffset: -12; } }
+/* level up: the screen dims, the bar fills, then the new number bursts out */
+.lvup-dim { animation: lvup-dim 0.3s ease-out both; }
+@keyframes lvup-dim { from { opacity: 0; } }
+.lvup-fill { transform-origin: 0 50%; animation: lvup-fill 0.9s cubic-bezier(0.5, 0, 0.3, 1) both; }
+@keyframes lvup-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.lvup-shine { left: -30%; animation: lvup-shine 0.6s ease-out both; }
+@keyframes lvup-shine { to { left: 110%; } }
+.lvup-num { animation: lvup-num 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+@keyframes lvup-num { from { transform: scale(0.3); opacity: 0; filter: brightness(3); } 60% { opacity: 1; } to { transform: none; filter: none; } }
+.lvup-ring { animation: lvup-ring 0.7s cubic-bezier(0.1, 0.8, 0.3, 1) both; }
+@keyframes lvup-ring { from { transform: translate(-50%, -50%) scale(0.2); opacity: 1; } to { transform: translate(-50%, -50%) scale(1.3); opacity: 0; } }
+.lvup-bit { margin: -4px 0 0 -4px; animation: lvup-bit 0.8s cubic-bezier(0.1, 0.8, 0.3, 1) both; }
+@keyframes lvup-bit { from { transform: translate(0, 0) scale(1.4); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; } }
+.lvup-title { animation: lvup-up 0.45s cubic-bezier(0.2, 1.2, 0.4, 1) 0.08s both; }
+.lvup-sub { animation: lvup-up 0.45s ease-out 0.16s both; }
+@keyframes lvup-up { from { transform: translateY(14px); opacity: 0; } }
+.lvup-calm .lvup-dim, html.calm .lvup-dim { animation: lvup-dim 0.3s ease-out both !important; }
+html.calm .lvup-fill, html.calm .lvup-shine, html.calm .lvup-num, html.calm .lvup-ring, html.calm .lvup-bit, html.calm .lvup-title, html.calm .lvup-sub { animation: none !important; }
+
 /* the event board sets: snow, petals, stars and a heartbeat */
 .nb-snow { top: -3%; animation: nb-snow 7s linear infinite; }
 @keyframes nb-snow { from { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(14px, 55vh, 0); } to { transform: translate3d(-6px, 110vh, 0); } }

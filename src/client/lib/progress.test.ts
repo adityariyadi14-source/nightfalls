@@ -133,3 +133,21 @@ describe('complete collections', () => {
     expect(new Set(out.mileClaimed as string[])).toEqual(new Set(['lv5', 'set-abyss']));
   });
 });
+
+describe('Night Cipher achievements', () => {
+  beforeEach(() => { fresh(); setPrefs({ cipher: undefined } as any); });
+  it('count solo and room rounds, words, the best score, days, wins and scares', async () => {
+    const { noteCipher, cipherStats } = await import('./cipherStats');
+    noteCipher({ plays: 1, words: 12, days: 1 }, 2400);
+    noteCipher({ room: 1, roomWins: 1, words: 8, scares: 3 }, 1800);
+    expect(cipherStats()).toMatchObject({ plays: 1, room: 1, roomWins: 1, words: 20, days: 1, scares: 3, best: 2400 });
+    const a = (id: string) => P.achState(P.ACHIEVEMENTS.find((x) => x.id === id)!);
+    expect(a('nc1').done).toBe(true);
+    expect(a('ncbest').v).toBe(2400);
+    expect(a('ncwall').done).toBe(false);
+  });
+  it('a synced save never lowers them', () => {
+    const out = mergeSave({ cipher: { plays: 2 } } as any, { cipher: { plays: 1 } } as any, { cipher: { plays: 5 } } as any);
+    expect((out.cipher as any).plays).toBe(5);
+  });
+});

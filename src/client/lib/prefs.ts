@@ -133,6 +133,8 @@ export interface Prefs {
   /** Casino Heist: chips (never coins), heat, records */
   casino?: { chips: number; day: string; heat: number; best: number; heists: number; caught: number; spins: number };
   /** Deep Cover: results by date (depth and the answers given) and the deepest day */
+  /** Night Cipher's counters for the achievements (lib/cipherStats.ts) */
+  cipher?: Record<string, number>;
   deepcover?: { daily: Record<string, { depth: number; picks: (string | null)[]; tiers: number[]; typed?: (string | null)[]; placed?: { rank: number | null; total: number } }>; best: number; ascent?: Record<string, number> };
   /** reduce motion: looping effects stop (unset = follow the phone's own setting) */
   calm?: boolean;

@@ -4,6 +4,8 @@ import type { Prefs } from './prefs';
 import { boostXp } from './shop';
 import { passGame, passTrack } from './pass';
 import { profilerTotals } from '../profiler/store';
+import { BOARD_SETS, WALL_SETS } from './boardSkins';
+import { cipherStats } from './cipherStats';
 
 /* Everything that pays out for playing: a 7-day login streak, three daily missions, and achievements.
    Stats are counted once per finished game (the game id guards against double counting). */
@@ -341,6 +343,18 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'advent25', name: 'Christmas morning', text: 'Open all 25 advent calendar doors', icon: 'door', goal: 25, value: () => getPrefs().xmas?.advent.length ?? 0, reward: { coins: 2512, enh: 3 } },
   { id: 'friends5', name: 'Good company', text: 'Add 5 friends', icon: 'citizen', goal: 5, value: () => getPrefs().friends?.length ?? 0, reward: { coins: 400 } },
   { id: 'met20', name: 'Social butterfly', text: 'Play with 20 different people', icon: 'globe', goal: 20, value: () => getPrefs().recent?.length ?? 0, reward: { coins: 500 } },
+  // Night Cipher
+  { id: 'nc1', name: 'First word in blood', text: 'Finish your first Night Cipher round', icon: 'key', goal: 1, value: () => cipherStats().plays + cipherStats().room, reward: { coins: 200 } },
+  { id: 'nc25', name: 'Night reader', text: 'Finish 25 Night Cipher rounds', icon: 'book', goal: 25, value: () => cipherStats().plays + cipherStats().room, reward: { coins: 400 } },
+  { id: 'ncwords', name: 'Blood lexicon', text: 'Find 500 words in Night Cipher', icon: 'eye', goal: 500, value: () => cipherStats().words, reward: { coins: 600, std: 1 } },
+  { id: 'ncbest', name: 'Wall breaker', text: 'Score 5,000 points in one Night Cipher round', icon: 'bolt', goal: 5000, value: () => cipherStats().best, reward: { coins: 600 } },
+  { id: 'ncdays7', name: 'Seven seals', text: 'Play the Night Cipher daily on 7 days', icon: 'sun', goal: 7, value: () => cipherStats().days, reward: { coins: 400 } },
+  { id: 'ncdays30', name: 'Keeper of the wall', text: 'Play the Night Cipher daily on 30 days', icon: 'moon', goal: 30, value: () => cipherStats().days, reward: { coins: 1000, enh: 1 } },
+  { id: 'ncroom10', name: 'Circle of candles', text: 'Finish 10 Night Cipher rounds in rooms', icon: 'globe', goal: 10, value: () => cipherStats().room, reward: { coins: 400 } },
+  { id: 'ncwins5', name: 'Last one standing', text: 'Win 5 Night Cipher rounds in rooms', icon: 'crown', goal: 5, value: () => cipherStats().roomWins, reward: { coins: 600, enh: 1 } },
+  { id: 'ncscare', name: 'Still breathing', text: 'Live through 10 jumpscares in Jumpscare mode', icon: 'lock', goal: 10, value: () => cipherStats().scares, reward: { coins: 300 } },
+  { id: 'ncsets5', name: 'Stonemason', text: 'Own 5 Night Cipher board sets', icon: 'photo', goal: 5, value: () => BOARD_SETS.filter((f) => wallet().owned.includes(f.id)).length, reward: { coins: 500 } },
+  { id: 'ncwall', name: 'The whole wall', text: 'Own every board set from the Blood Wall', icon: 'crown', goal: WALL_SETS.length, value: () => WALL_SETS.filter((f) => wallet().owned.includes(f.id)).length, reward: { coins: 1500, enh: 2 } },
   { id: 'streak30', name: 'Never miss a night', text: 'Claim the login bonus 30 days in a row', icon: 'sun', goal: 30, value: () => stats().bestStreak, reward: { coins: 1500, enh: 2 } }
 ];
 

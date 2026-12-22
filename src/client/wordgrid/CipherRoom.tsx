@@ -17,6 +17,7 @@ import { ASH, BLOOD, BONE, BloodTitle, Board, Candle, Countdown, DISPLAY, FRESH,
 import { Jumpscare } from './Jumpscare';
 import { MiniBoard } from './BoardSets';
 import { RARITY, giveFates, itemById, type BoardSkin } from '../lib/cosmetics';
+import { noteCipher } from '../lib/cipherStats';
 
 /* ============================================================ Night Cipher with friends
  * One board for the whole room, turned over at the same moment after a short countdown, and one candle for everyone.
@@ -243,6 +244,7 @@ function Results({ view, me, isHost }: { view: NcView; me: string; isHost: boole
     passGame({ won, game: 'cipher', online: true });
     giveFates('blood', 1);
     eventPay();
+    noteCipher({ room: 1, roomWins: won ? 1 : 0, words: mine?.found?.length ?? 0, scares: view.mode === 'jumpscare' ? mine?.scares ?? 0 : 0 }, mine?.score ?? 0);
     setTimeout(() => toast(t('+{n} Shards of Blood', { n: 1 }), 'success'), 1500);
     won ? sfx.jackpot() : sfx.success();
   }, [view.startsAt]); // eslint-disable-line react-hooks/exhaustive-deps
