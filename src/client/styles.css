@@ -1129,6 +1129,12 @@ html.calm .nb-fly, html.calm .nb-drift, html.calm .nb-float, html.calm .nb-bubbl
   92% { transform: translate3d(-3px, -2px, 0); }
   100% { transform: none; background: #000; }
 }
+/* the thing fills the screen at every size. Its box (200×320) holds the dropped jaw too, and at its biggest (the lunge
+ * ends at 1.3×) it still fits: 1.3 × height ≤ screen height, 1.3 × width ≤ screen width. */
+.nc-scare-face { display: block; width: auto; height: min(76vh, 118vw); height: min(76dvh, 118vw); max-width: none; flex: none; }
+.nc-freeze-word { font-size: clamp(3.25rem, min(22vw, 22vh), 9rem); }
+.nc-freeze-count { font-size: clamp(2.5rem, min(14vw, 11vh), 5rem); }
+.nc-freeze-note { font-size: clamp(11px, min(3.4vw, 2.4vh), 15px); }
 .nc-scare-lunge { animation: nc-scare-lunge 1.15s cubic-bezier(0.12, 0.9, 0.2, 1) both; }
 @keyframes nc-scare-lunge {
   0% { transform: scale(0.25) rotate(-6deg); filter: brightness(2.4); }
@@ -1136,9 +1142,9 @@ html.calm .nb-fly, html.calm .nb-drift, html.calm .nb-float, html.calm .nb-bubbl
   13% { transform: scale(0.98) rotate(-3deg); }
   22% { transform: scale(1.2) rotate(4deg); }
   30% { transform: scale(1.16) rotate(-5deg); }
-  45% { transform: scale(1.3) rotate(3deg); }
-  60% { transform: scale(1.28) rotate(-2deg); }
-  100% { transform: scale(1.62) rotate(1deg); filter: brightness(0.85); }
+  45% { transform: scale(1.22) rotate(3deg); }
+  60% { transform: scale(1.2) rotate(-2deg); }
+  100% { transform: scale(1.3) rotate(1deg); filter: brightness(0.85); }
 }
 .nc-scare-face { animation: nc-scare-twitch 1.15s steps(1, end) both; }
 @keyframes nc-scare-twitch { 0%, 100% { transform: none; } 17% { transform: translate3d(6px, -4px, 0) skewX(-6deg); } 19% { transform: none; } 37% { transform: translate3d(-8px, 2px, 0) skewX(8deg) scaleY(1.04); } 40% { transform: none; } 66% { transform: translate3d(5px, 3px, 0) skewX(-4deg); } 68% { transform: none; } 83% { transform: translate3d(-4px, -6px, 0) skewX(10deg); } 86% { transform: none; } }

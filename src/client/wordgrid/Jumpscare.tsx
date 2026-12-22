@@ -16,7 +16,7 @@ function Face({ plain, uid }: { plain?: boolean; uid: string }) {
   const up = Array.from({ length: 13 }, (_, i) => 44 + i * 9.4);
   const down = Array.from({ length: 11 }, (_, i) => 52 + i * 9.6);
   return (
-    <svg viewBox="0 0 200 270" className="nc-scare-face h-[88vh] max-h-[760px] w-auto overflow-visible" aria-hidden>
+    <svg viewBox="0 0 200 320" className="nc-scare-face overflow-visible" aria-hidden>
       <defs>
         <radialGradient id={id('skin')} cx="50%" cy="34%" r="72%"><stop offset="0" stopColor="#eeeadc" /><stop offset="0.5" stopColor="#a9a596" /><stop offset="0.82" stopColor="#4c473e" /><stop offset="1" stopColor="#121110" /></radialGradient>
         <radialGradient id={id('hollow')} cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#3a3630" stopOpacity="0.9" /><stop offset="1" stopColor="#3a3630" stopOpacity="0" /></radialGradient>
@@ -85,7 +85,7 @@ function Scare() {
       ))}
       <div className="nc-scan pointer-events-none absolute inset-0" />
       <div className="nc-blocks pointer-events-none absolute inset-0" />
-      <div className="pointer-events-none absolute inset-0" style={{ boxShadow: 'inset 0 0 160px 60px #000' }} />
+      <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse 75% 70% at 50% 48%, transparent 55%, rgba(0,0,0,0.85) 100%)' }} />
     </div>
   );
 }
@@ -111,7 +111,7 @@ export function Jumpscare({ until, onDone }: { until: number; onDone: () => void
       {scare ? (
         <Scare />
       ) : (
-        <div className="nc-freeze absolute inset-0 flex flex-col items-center justify-center text-center" style={{ background: 'radial-gradient(70% 60% at 50% 50%, rgba(200,10,20,0.35), rgba(90,0,6,0.78))' }}>
+        <div className="nc-freeze absolute inset-0 flex flex-col items-center justify-center text-center" style={{ padding: 'env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)', background: 'radial-gradient(70% 60% at 50% 50%, rgba(200,10,20,0.35), rgba(90,0,6,0.78))' }}>
           {/* red ice creeping in from the edges, and a crack across the glass */}
           <div className="pointer-events-none absolute inset-0" style={{ boxShadow: 'inset 0 0 120px 40px rgba(255,90,90,0.45), inset 0 0 0 6px rgba(255,170,170,0.35)' }} />
           <svg viewBox="0 0 400 800" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full opacity-70" aria-hidden>
@@ -120,9 +120,9 @@ export function Jumpscare({ until, onDone }: { until: number; onDone: () => void
               <path d="M120 250 L60 270 M300 300 L360 330 M260 520 L330 540 M90 470 L30 440" strokeWidth="1.2" />
             </g>
           </svg>
-          <div className="relative text-[clamp(4rem,22vw,9rem)] uppercase leading-none" style={{ fontFamily: DISPLAY, color: '#ffe4e4', textShadow: '0 4px 0 #5a0006, 0 0 40px rgba(255,60,60,0.8)', letterSpacing: '0.06em' }}>{t('Frozen')}</div>
-          <div className="relative mt-3 text-[64px] leading-none tabular-nums" style={{ fontFamily: DISPLAY, color: '#fff' }}>{left}</div>
-          <div className="relative mt-3 max-w-xs px-6 text-[14px] font-bold uppercase tracking-[0.14em]" style={{ fontFamily: MONO, color: 'rgba(255,228,228,0.85)' }}>{t('Wrong word. The wall holds you for a moment.')}</div>
+          <div className="relative nc-freeze-word uppercase leading-none" style={{ fontFamily: DISPLAY, color: '#ffe4e4', textShadow: '0 4px 0 #5a0006, 0 0 40px rgba(255,60,60,0.8)', letterSpacing: '0.06em' }}>{t('Frozen')}</div>
+          <div className="nc-freeze-count relative mt-[1.5vh] leading-none tabular-nums" style={{ fontFamily: DISPLAY, color: '#fff' }}>{left}</div>
+          <div className="nc-freeze-note relative mt-[1.5vh] max-w-[min(22rem,86vw)] px-6 font-bold uppercase tracking-[0.14em]" style={{ fontFamily: MONO, color: 'rgba(255,228,228,0.85)' }}>{t('Wrong word. The wall holds you for a moment.')}</div>
         </div>
       )}
     </div>
