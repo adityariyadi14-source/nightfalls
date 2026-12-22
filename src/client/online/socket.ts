@@ -44,9 +44,9 @@ let link: Link | null = null;
 let p2pReady = false;
 
 /** what the Deep Cover lobby shows of me: the Luna I wear and my highest Daily */
-export function profileExtra(): { luna: string | null; clue: string | null; best: number | null } {
+export function profileExtra(): { luna: string | null; clue: string | null; board: string | null; best: number | null } {
   const p = getPrefs();
-  return { luna: p.lunaSkin ?? null, clue: p.clueSkin ?? null, best: p.deepcover?.best ?? null };
+  return { luna: p.lunaSkin ?? null, clue: p.clueSkin ?? null, board: p.boardSkin ?? null, best: p.deepcover?.best ?? null };
 }
 
 function helloMsg(): C2S {

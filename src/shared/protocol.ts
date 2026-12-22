@@ -36,6 +36,8 @@ export interface LobbyPlayerInfo {
   luna?: string;
   /** the Profiler clue card skin they wear, so the Profiler lobby can dress their seat */
   clue?: string;
+  /** the Night Cipher board set they wear (shown with the winner's results) */
+  board?: string;
   best?: number;
 }
 
@@ -105,7 +107,7 @@ export interface MatchRecord {
 }
 
 export type C2S =
-  | { t: 'hello'; guestId: string | null; secret: string | null; name: string; avatar: number; photo?: string | null; frame?: string | null; fid?: string | null; luna?: string | null; clue?: string | null; best?: number | null; v?: number }
+  | { t: 'hello'; guestId: string | null; secret: string | null; name: string; avatar: number; photo?: string | null; frame?: string | null; fid?: string | null; luna?: string | null; clue?: string | null; board?: string | null; best?: number | null; v?: number }
   | { t: 'createRoom'; isPublic: boolean; settings?: Partial<GameSettings> }
   | { t: 'joinRoom'; code: string }
   | { t: 'quickJoin' }
@@ -125,7 +127,7 @@ export type C2S =
   | { t: 'pf'; action: PfAction }
   | { t: 'updateNcSettings'; settings: Partial<NcSettings> }
   | { t: 'nc'; action: NcAction }
-  | { t: 'updateProfile'; name: string; avatar: number; photo?: string | null; frame?: string | null; fid?: string | null; luna?: string | null; clue?: string | null; best?: number | null }
+  | { t: 'updateProfile'; name: string; avatar: number; photo?: string | null; frame?: string | null; fid?: string | null; luna?: string | null; clue?: string | null; board?: string | null; best?: number | null }
   | { t: 'kick'; playerId: string }
   | { t: 'startGame' }
   | { t: 'tutorial'; on: boolean }

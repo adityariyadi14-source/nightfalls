@@ -10,8 +10,10 @@ import { getPrefs, setPrefs } from '../lib/prefs';
 import { ROOMS_AVAILABLE } from '../lib/env';
 import { connect, send, useOnline } from '../online/socket';
 import { DEFAULT_ROUND, ROUNDS, daySeed, makeBoard, tryPath, wordScore } from '../../wordgrid/engine';
-import { ASH, BLOOD, BONE, BloodTitle, Board, Candle, Countdown, DISPLAY, DemoBoard, FRESH, GLOW, Label, MONO, SOFT, SPRING, Scratch, Sheet, Slab, Wall, codebook, codebookNow, num, press, rise, stagger, useCount } from './CipherKit';
+import { ASH, BLOOD, BONE, BloodTitle, Board, Candle, Countdown, DISPLAY, DemoBoard, FRESH, GLOW, Label, MONO, SOFT, SPRING, Scratch, Sheet, Slab, Wall, codebook, codebookNow, num, useBoardSkin, press, rise, stagger, useCount } from './CipherKit';
 import { isCalm } from '../lib/motion';
+import { Jumpscare } from './Jumpscare';
+import { giveFates, type BoardSkin } from '../lib/cosmetics';
 import { useCalm } from '../lib/motion';
 
 /* ============================================================ Night Cipher (Sandi Malam)
@@ -44,6 +46,7 @@ export function NightCipher() {
   const [save, setSave] = useState(load);
   const [secs, setSecs] = useState<number>(save.round ?? DEFAULT_ROUND);
   const [low, setLow] = useState(false);
+  const skin = useBoardSkin();
   useEffect(() => { if (!book) void codebook().then(setBook); }, []);
   const start = (daily: boolean) => {
     if (!book) return;
@@ -59,7 +62,8 @@ export function NightCipher() {
     const s = load();
     const today = dayKey();
     let paid = 0;
-    if (g.daily && s.daily[today] === undefined) { paid = dailyPay(score); if (paid) grant({ coins: paid }); }
+    const first = g.daily && s.daily[today] === undefined;
+    if (first) { paid = dailyPay(score); if (paid) grant({ coins: paid }); }
     if (g.daily) s.daily[today] = Math.max(s.daily[today] ?? 0, score);
     const best = score > s.best;
     s.best = Math.max(s.best, score);
@@ -68,6 +72,10 @@ export function NightCipher() {
     store(s);
     setSave(s);
     passGame({ won: false });
+    // Shards of Blood for the board-set banner: two for the day's first cipher, one for any other round
+    const shards = first ? 2 : 1;
+    giveFates('blood', shards);
+    setTimeout(() => toast(t('+{n} Shards of Blood', { n: shards }), 'success'), 1800);
     sfx.success();
     setGame(null);
     setLow(false);
@@ -76,7 +84,7 @@ export function NightCipher() {
   const [rules, setRules] = useState(false);
   const back = () => { sfx.click(); if (game) { if (confirm(t('Leave this round? Its score will be lost.'))) { setGame(null); setLow(false); } } else if (done) setDone(null); else navigate('/'); };
   return (
-    <Wall low={!!game && low} wide={!game && !done}>
+    <Wall low={!!game && low} wide={!game && !done} skin={skin}>
       <div className="flex items-center justify-between">
         <motion.button type="button" {...press} data-edge="left" onClick={back} className="rounded-[4px] px-3 py-1.5 text-[13px] font-bold uppercase tracking-[0.12em]" style={{ fontFamily: MONO, background: 'rgba(0,0,0,0.55)', color: BONE, boxShadow: 'inset 0 0 0 1px rgba(234,223,200,0.18)' }}>← {t('Back')}</motion.button>
         <AnimatePresence>{!game && !done && <motion.button key="howto" type="button" {...press} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 12 }} data-cipher-howto onClick={() => { sfx.click(); setRules(true); }} className="rounded-[4px] px-3 py-1.5 text-[13px] font-bold uppercase tracking-[0.12em]" style={{ fontFamily: MONO, background: 'rgba(0,0,0,0.55)', color: BONE, boxShadow: 'inset 0 0 0 1px rgba(234,223,200,0.18)' }}>? {t('How to play')}</motion.button>}</AnimatePresence>
@@ -84,11 +92,11 @@ export function NightCipher() {
       <HowTo open={rules} onClose={() => setRules(false)} />
       {/* one screen at a time: the title screen leans in towards the wall, the round rises out of it, the result settles */}
       {game && book ? (
-        <div key={`round-${game.starts}`} className="nc-screen-zoom"><Round g={game} dict={book.set} onEnd={finish} onLow={setLow} /></div>
+        <div key={`round-${game.starts}`} className="nc-screen-zoom"><Round g={game} dict={book.set} onEnd={finish} onLow={setLow} skin={skin} /></div>
       ) : done ? (
         <div key="result" className="nc-screen"><Result d={done} save={save} onAgain={() => start(false)} onHub={() => setDone(null)} /></div>
       ) : (
-        <div key="hub" className="nc-screen"><Hub save={save} ready={!!book} secs={secs} setSecs={(v) => { setSecs(v); store({ ...load(), round: v }); }} onStart={start} /></div>
+        <div key="hub" className="nc-screen"><Hub skin={skin} save={save} ready={!!book} secs={secs} setSecs={(v) => { setSecs(v); store({ ...load(), round: v }); }} onStart={start} /></div>
       )}
     </Wall>
   );
@@ -138,7 +146,7 @@ export function HowTo({ open, onClose }: { open: boolean; onClose: () => void })
   );
 }
 
-function Hub({ save, ready, secs, setSecs, onStart }: { save: Save; ready: boolean; secs: number; setSecs: (v: number) => void; onStart: (daily: boolean) => void }) {
+function Hub({ skin, save, ready, secs, setSecs, onStart }: { skin?: BoardSkin; save: Save; ready: boolean; secs: number; setSecs: (v: number) => void; onStart: (daily: boolean) => void }) {
   const calm = useCalm();
   const day = dayKey();
   const today = save.daily[day];
@@ -152,7 +160,7 @@ function Hub({ save, ready, secs, setSecs, onStart }: { save: Save; ready: boole
   return (
     <motion.div className="mt-2 md:mt-8 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center md:gap-14" data-cipher-hub>
       {/* the hook: the wall itself, words tracing across it in blood */}
-      <motion.div className="nc-in-tilt nc-d1 mx-auto w-full max-w-[250px] sm:max-w-[300px] md:max-w-[440px]"><DemoBoard calm={calm} /></motion.div>
+      <motion.div className="nc-in-tilt nc-d1 mx-auto w-full max-w-[250px] sm:max-w-[300px] md:max-w-[440px]"><DemoBoard calm={calm} skin={skin} /></motion.div>
 
       <motion.div className="relative mt-6 text-center md:mt-0 md:text-left">
         <motion.div className="nc-in nc-d2"><Label>{t('Cipher #{n}', { n: cipherNo(day) })} · {t('Word game')}</Label></motion.div>
@@ -194,6 +202,8 @@ function Hub({ save, ready, secs, setSecs, onStart }: { save: Save; ready: boole
           <ModeCard id="cipher-practice" art="dice" title={t('Practice')} sub={t('A new wall every time')} disabled={!ready} onClick={() => onStart(false)} />
           <ModeCard id="cipher-together" art="candles" title={t('With friends')} sub={t('Same wall, live scores · 2–8')} on={together} onClick={() => { sfx.click(); setTogether((v) => !v); }} />
         </motion.div>
+        {/* the preview can't open rooms, so it offers the room's jumpscare on its own */}
+        {(window as unknown as { __nfPreview?: boolean }).__nfPreview && <PreviewScare />}
         <AnimatePresence initial={false}>
           {together && (
             <motion.div key="together" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 32 }} style={{ overflow: 'hidden' }}>
@@ -203,6 +213,17 @@ function Hub({ save, ready, secs, setSecs, onStart }: { save: Save; ready: boole
         </AnimatePresence>
       </motion.div>
     </motion.div>
+  );
+}
+
+/** preview only: try the jumpscare from rooms (rooms don't open in the preview) */
+function PreviewScare() {
+  const [until, setUntil] = useState(0);
+  return (
+    <div className="mx-auto mt-3 max-w-sm md:mx-0">
+      <Slab ghost className="w-full !py-2 text-[13px] font-bold" onClick={() => setUntil(Date.now() + 3700)}>👁️ {t('Try the jumpscare (preview)')}</Slab>
+      {until > 0 && <Jumpscare until={until} onDone={() => setUntil(0)} />}
+    </div>
   );
 }
 
@@ -270,7 +291,7 @@ function Together() {
   );
 }
 
-function Round({ g, dict, onEnd, onLow }: { g: Game; dict: Set<string>; onEnd: (g: Game, found: string[], score: number) => void; onLow: (low: boolean) => void }) {
+function Round({ g, dict, onEnd, onLow, skin }: { g: Game; dict: Set<string>; onEnd: (g: Game, found: string[], score: number) => void; onLow: (low: boolean) => void; skin?: BoardSkin }) {
   const [found, setFound] = useState<string[]>([]);
   const [score, setScore] = useState(0);
   const foundSet = useMemo(() => new Set(found), [found]);
@@ -296,7 +317,7 @@ function Round({ g, dict, onEnd, onLow }: { g: Game; dict: Set<string>; onEnd: (
           : <div key="candle" className="nc-in-pop"><Candle ends={g.ends} secs={g.secs} onOut={() => onEnd(g, live.found, live.score)} onLow={onLow} /></div>}
       </div>
       <div className="relative mt-1">
-        <Board board={counting ? g.board.map(() => '') : g.board} onTry={onTry} faceDown={counting} />
+        <Board board={counting ? g.board.map(() => '') : g.board} onTry={onTry} faceDown={counting} skin={skin} />
         {counting && <Countdown until={g.starts} />}
       </div>
       <div className="mt-3 flex items-center justify-between text-[12px]" style={{ color: 'rgba(234,223,200,0.6)', fontFamily: MONO }}>

@@ -3,6 +3,12 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { sfx } from '../lib/audio';
 import { t } from '../lib/i18n';
 import { SIZE, buildTrie, wordScore, type Trie, type Try } from '../../wordgrid/engine';
+import { itemById, type BoardSkin } from '../lib/cosmetics';
+import { usePrefs } from '../lib/prefs';
+import { PARTS, SetSplash } from './BoardSets';
+
+/** the board set this player wears, or none (the standard blood wall) */
+export function useBoardSkin(): BoardSkin | undefined { const p = usePrefs(); return p.boardSkin ? itemById(p.boardSkin)?.board : undefined; }
 
 /* ============================================================ Night Cipher's look
  * A message written in blood on the wall of an empty house, lit by one bare bulb that sways and stutters. The keys
@@ -31,7 +37,19 @@ const seeded = (seed: number) => { let a = seed >>> 0; return () => { a = (Math.
 /* ---------------------------------------------------------------- the room around the board */
 
 /** The wall, the bulb, the blood running down from the top, and a red pulse in the last seconds (`low`). */
-export function Backdrop({ low }: { low?: boolean }) {
+export function Backdrop({ low, skin }: { low?: boolean; skin?: BoardSkin }) {
+  if (skin) return (
+    <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden" style={{ zIndex: -1, background: skin.wall }}>
+      {PARTS[skin.art].wall?.(skin)}
+      <div className="absolute inset-0" style={{ background: 'radial-gradient(75% 65% at 50% 45%, transparent 55%, rgba(0,0,0,0.78))' }} />
+      {low && <div className="nc-pulse absolute inset-0" style={{ background: 'radial-gradient(80% 70% at 50% 50%, transparent 40%, rgba(200,20,31,0.32))' }} />}
+    </div>
+  );
+  return <BloodWall low={low} />;
+}
+
+/** the standard wall: the bulb, the blood running from the top, the cracks */
+function BloodWall({ low }: { low?: boolean }) {
   const drops = useMemo(() => { const r = seeded(91); return Array.from({ length: 5 }, (_, i) => ({ x: 8 + i * 21 + r() * 8, d: 7 + r() * 6, w: r() * 8, fall: 35 + r() * 45 })); }, []);
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden" style={{ zIndex: -1, background: `radial-gradient(120% 70% at 50% 120%, rgba(125,9,18,0.38), transparent 60%), linear-gradient(180deg, #140709, ${NIGHT})` }}>
@@ -73,10 +91,10 @@ export function Backdrop({ low }: { low?: boolean }) {
 }
 
 /** a full-screen page for the game: the backdrop and a scrolling column on top of it */
-export function Wall({ children, low, wide }: { children: ReactNode; low?: boolean; wide?: boolean }) {
+export function Wall({ children, low, wide, skin }: { children: ReactNode; low?: boolean; wide?: boolean; skin?: BoardSkin }) {
   return (
     <div className="fixed inset-0 z-[5] overflow-y-auto overflow-x-hidden" style={{ color: BONE, background: NIGHT, isolation: 'isolate' }}>
-      <Backdrop low={low} />
+      <Backdrop low={low} skin={skin} />
       {/* the page sits on a layer of its own, above the wall, so nothing on the wall can ever be drawn over it */}
       <div className={`relative z-10 mx-auto px-4 pb-24 ${wide ? 'max-w-5xl' : 'max-w-xl'}`} style={{ paddingTop: 'calc(env(safe-area-inset-top) + 18px)', isolation: 'isolate', transform: 'translateZ(0)' }}>{children}</div>
     </div>
@@ -226,7 +244,8 @@ function Splat({ seed }: { seed: number }) {
  * that was touched and let go without moving starts tapping); tapping the last key again, or Send, submits.
  * `onTry` judges a finished path and says how it went. `faceDown`: the stones are turned over (a room's countdown).
  */
-export function Board({ board, onTry, faceDown, disabled }: { board: string[]; onTry: (path: number[]) => Try; faceDown?: boolean; disabled?: boolean }) {
+export function Board({ board, onTry, faceDown, disabled, skin }: { board: string[]; onTry: (path: number[]) => Try; faceDown?: boolean; disabled?: boolean; skin?: BoardSkin }) {
+  const part = skin ? PARTS[skin.art] : undefined;
   const [path, setPath] = useState<number[]>([]);
   // the stones flip over, one diagonal after another, whenever a board turns face up
   const [flip, setFlip] = useState(() => (faceDown ? 0 : 1));
@@ -361,7 +380,8 @@ export function Board({ board, onTry, faceDown, disabled }: { board: string[]; o
   const shown = path.length ? path : flashPath?.cells ?? [];
   const tone: 'live' | Tone | undefined = path.length ? 'live' : flashPath?.kind;
   const word = path.map((i) => board[i]).join('').toUpperCase();
-  const smear = tone === 'bad' ? '#5a5250' : tone === 'found' ? '#8c7a62' : FRESH;
+  const outer = skin ? skin.trail[0] : BLOOD, inner = skin ? skin.trail[1] : FRESH;
+  const smear = tone === 'bad' ? '#5a5250' : tone === 'found' ? '#8c7a62' : inner;
   const centre = (i: number) => [((i % SIZE) + 0.5) * (100 / SIZE), (Math.floor(i / SIZE) + 0.5) * (100 / SIZE)];
   const pts = shown.map((i) => centre(i).join(',')).join(' ');
   const lastCell = flashPath?.kind === 'ok' ? flashPath.cells[flashPath.cells.length - 1] : undefined;
@@ -373,17 +393,19 @@ export function Board({ board, onTry, faceDown, disabled }: { board: string[]; o
           : flash && <span key={flash.at} className="pane-pop rounded-[4px] px-3 py-1 text-[14px] font-bold uppercase tracking-[0.06em]" style={{ fontFamily: MONO, background: flash.kind === 'ok' ? 'rgba(200,20,31,0.22)' : 'rgba(0,0,0,0.55)', color: flash.kind === 'ok' ? '#ff8a80' : flash.kind === 'found' ? '#d9c49a' : ASH, boxShadow: `inset 0 0 0 1px ${flash.kind === 'ok' ? 'rgba(255,59,48,0.45)' : 'rgba(234,223,200,0.15)'}` }}>{flash.text}</span>}
       </div>
       {/* the board: stones set into the wall */}
-      <div ref={shakeRef} onAnimationEnd={(e) => { if (e.target === e.currentTarget) e.currentTarget.classList.remove('nc-shake'); }} className="mx-auto mt-1 w-full max-w-[430px] rounded-[14px] p-2.5" style={{ background: 'linear-gradient(160deg, #1c1416, #0a0607)', boxShadow: '0 24px 50px -20px rgba(0,0,0,0.95), inset 0 0 0 1px rgba(234,223,200,0.06), inset 0 0 40px rgba(125,9,18,0.25)' }}>
+      <div ref={shakeRef} onAnimationEnd={(e) => { if (e.target === e.currentTarget) e.currentTarget.classList.remove('nc-shake'); }} className="mx-auto mt-1 w-full max-w-[430px] rounded-[14px] p-2.5" style={skin ? { background: 'rgba(0,0,0,0.38)', boxShadow: `0 24px 50px -20px rgba(0,0,0,0.95), inset 0 0 0 1px ${skin.rim}44, inset 0 0 40px ${skin.glow}22` } : { background: 'linear-gradient(160deg, #1c1416, #0a0607)', boxShadow: '0 24px 50px -20px rgba(0,0,0,0.95), inset 0 0 0 1px rgba(234,223,200,0.06), inset 0 0 40px rgba(125,9,18,0.25)' }}>
         <div ref={boardRef} data-cipher-board className="relative grid aspect-square select-none grid-cols-5" style={{ WebkitUserSelect: 'none', WebkitTouchCallout: 'none', touchAction: 'none' }}>
           <svg className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible" viewBox="0 0 100 100" aria-hidden>
             {shown.length > 1 && (
               <g opacity={tone === 'live' || tone === 'ok' ? 0.95 : 0.8}>
-                <polyline points={pts} fill="none" stroke={tone === 'bad' ? '#2a2526' : BLOOD} strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" />
-                <polyline points={pts} fill="none" stroke={smear} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={tone === 'bad' ? '2 3' : undefined} />
+                {part?.trail === 'glow' && tone !== 'bad' && <polyline points={pts} fill="none" stroke={skin!.glow} strokeWidth="14" strokeLinecap="round" strokeLinejoin="round" opacity="0.18" />}
+                <polyline points={pts} fill="none" stroke={tone === 'bad' ? '#2a2526' : outer} strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" />
+                <polyline points={pts} fill="none" stroke={smear} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={tone === 'bad' ? '2 3' : part?.trail === 'dash' ? '6 6' : undefined} className={part?.trail === 'dash' && tone !== 'bad' ? 'nb-trail-dash' : undefined} />
+                {part?.trail === 'beads' && tone !== 'bad' && shown.map((c) => { const [x, y] = centre(c); return <circle key={c} cx={x} cy={y} r="2.6" fill={skin!.rim} stroke={outer} strokeWidth="1" />; })}
               </g>
             )}
             {/* a drop hanging from the newest key while tracing */}
-            {tone === 'live' && shown.length > 0 && (() => { const [x, y] = centre(shown[shown.length - 1]); return <g><rect x={x - 0.9} y={y} width="1.8" height="6" rx="0.9" fill={FRESH} /><circle cx={x} cy={y + 6.2} r="1.5" fill={FRESH} /></g>; })()}
+            {tone === 'live' && shown.length > 0 && (() => { const [x, y] = centre(shown[shown.length - 1]); return <g><rect x={x - 0.9} y={y} width="1.8" height="6" rx="0.9" fill={inner} /><circle cx={x} cy={y + 6.2} r="1.5" fill={inner} /></g>; })()}
           </svg>
           {board.map((l, i) => {
             const on = shown.includes(i);
@@ -392,15 +414,18 @@ export function Board({ board, onTry, faceDown, disabled }: { board: string[]; o
               <div key={`${i}-${flip}`} data-cell={i} className={`relative flex items-center justify-center p-[6%] ${flip && !faceDown ? 'nc-flip' : ''}`} style={flip && !faceDown ? { animationDelay: `${(Math.floor(i / SIZE) + (i % SIZE)) * 45}ms` } : undefined}>
                 <div className="relative flex aspect-square w-full items-center justify-center rounded-[16%]"
                   style={{
-                    background: hot ? 'linear-gradient(160deg, #4a0710, #1c0204)' : faceDown ? 'linear-gradient(160deg, #191214, #0c0809)' : 'linear-gradient(160deg, #3b3134, #17110f)',
-                    boxShadow: hot ? `0 0 18px rgba(255,59,48,0.45), inset 0 0 0 1.5px ${FRESH}` : 'inset 0 1px 0 rgba(255,255,255,0.07), inset 0 -3px 0 rgba(0,0,0,0.45), 0 3px 0 #040203',
+                    background: skin ? (hot ? skin.hot : faceDown ? 'rgba(0,0,0,0.5)' : skin.stone) : hot ? 'linear-gradient(160deg, #4a0710, #1c0204)' : faceDown ? 'linear-gradient(160deg, #191214, #0c0809)' : 'linear-gradient(160deg, #3b3134, #17110f)',
+                    ...part?.shape,
+                    boxShadow: skin ? (hot ? `0 0 18px ${skin.glow}77, inset 0 0 0 1.5px ${skin.rim}` : 'inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -3px 0 rgba(0,0,0,0.4), 0 3px 0 rgba(0,0,0,0.6)') : hot ? `0 0 18px rgba(255,59,48,0.45), inset 0 0 0 1.5px ${FRESH}` : 'inset 0 1px 0 rgba(255,255,255,0.07), inset 0 -3px 0 rgba(0,0,0,0.45), 0 3px 0 #040203',
                     transform: hot ? 'translateY(1px) scale(0.97)' : undefined, transition: 'transform 0.08s, background 0.12s'
                   }}>
-                  {faceDown ? <span className="text-[clamp(1rem,5vw,1.5rem)]" style={{ fontFamily: DISPLAY, color: 'rgba(200,20,31,0.35)' }}>✕</span>
-                    : <span className="text-[clamp(1.5rem,8vw,2.4rem)] uppercase leading-none" style={{ fontFamily: DISPLAY, color: hot ? '#ffe1da' : BONE, textShadow: hot ? '0 0 12px rgba(255,59,48,0.9)' : '0 -1px 0 rgba(0,0,0,0.85), 0 1px 0 rgba(255,255,255,0.06)' }}>{l}</span>}
+                  {/* the set's own drawing cut into the stone */}
+                  {skin && !faceDown && part?.deco && <span className="pointer-events-none absolute inset-0 overflow-hidden" style={{ borderRadius: 'inherit' }}>{part.deco({ i, hot, s: skin })}</span>}
+                  {faceDown ? <span className="text-[clamp(1rem,5vw,1.5rem)]" style={{ fontFamily: DISPLAY, color: skin ? `${skin.rim}66` : 'rgba(200,20,31,0.35)' }}>✕</span>
+                    : <span className="relative text-[clamp(1.5rem,8vw,2.4rem)] uppercase leading-none" style={{ fontFamily: DISPLAY, color: skin ? (hot ? skin.inkHot : skin.ink) : hot ? '#ffe1da' : BONE, textShadow: skin ? (hot ? `0 0 12px ${skin.glow}` : '0 1px 0 rgba(0,0,0,0.35)') : hot ? '0 0 12px rgba(255,59,48,0.9)' : '0 -1px 0 rgba(0,0,0,0.85), 0 1px 0 rgba(255,255,255,0.06)' }}>{l}</span>}
                   {/* old stains on a few stones, always the same ones */}
-                  {!faceDown && (i * 7) % 11 === 3 && <span aria-hidden className="pointer-events-none absolute bottom-[8%] right-[10%] h-[18%] w-[18%] rounded-full" style={{ background: 'rgba(125,9,18,0.55)' }} />}
-                  {flashPath?.kind === 'ok' && flashPath.cells.includes(i) && <Splat key={flashPath.at} seed={i + flashPath.at} />}
+                  {!skin && !faceDown && (i * 7) % 11 === 3 && <span aria-hidden className="pointer-events-none absolute bottom-[8%] right-[10%] h-[18%] w-[18%] rounded-full" style={{ background: 'rgba(125,9,18,0.55)' }} />}
+                  {flashPath?.kind === 'ok' && flashPath.cells.includes(i) && (skin ? <SetSplash key={flashPath.at} s={skin} seed={i + flashPath.at} /> : <Splat key={flashPath.at} seed={i + flashPath.at} />)}
                   {lastCell === i && flashPath?.points && <span key={`p${flashPath.at}`} className="nc-rise pointer-events-none absolute -top-2 z-30 whitespace-nowrap text-[18px]" style={{ fontFamily: DISPLAY, color: '#fff', textShadow: `0 2px 0 ${BLOOD}, 0 0 10px ${GLOW}` }}>+{num(flashPath.points)}</span>}
                 </div>
               </div>
@@ -443,7 +468,9 @@ const DEMO_WORDS = [[0, 1, 2, 3, 4], [18, 17, 12, 7, 6], [3, 9, 13, 19, 14]];
 
 /** The board on the title screen: words trace themselves across the stones, splash and fade, over and over. Still
  *  under Reduce motion and the Battery saver (the first word stays drawn). */
-export function DemoBoard({ calm }: { calm?: boolean }) {
+export function DemoBoard({ calm, skin }: { calm?: boolean; skin?: BoardSkin }) {
+  const part = skin ? PARTS[skin.art] : undefined;
+  const outer = skin?.trail[0] ?? BLOOD, inner = skin?.trail[1] ?? FRESH;
   const [w, setW] = useState(0);
   const [n, setN] = useState(calm ? 5 : 0);
   const [hit, setHit] = useState(0);
@@ -467,21 +494,24 @@ export function DemoBoard({ calm }: { calm?: boolean }) {
   return (
     <div className="relative" aria-hidden data-cipher-demo>
       <div className="mb-2 flex h-10 items-center justify-center">
-        <span className="text-[34px] leading-none tracking-[0.2em]" style={{ fontFamily: DISPLAY, color: FRESH, textShadow: `0 2px 0 ${BLOOD}, 0 0 22px rgba(200,20,31,0.5)` }}>{word || '\u00a0'}</span>
+        <span className="text-[34px] leading-none tracking-[0.2em]" style={{ fontFamily: DISPLAY, color: inner, textShadow: `0 2px 0 ${outer}, 0 0 22px ${skin ? skin.glow + '88' : 'rgba(200,20,31,0.5)'}` }}>{word || '\u00a0'}</span>
       </div>
-      <div className="rounded-[16px] p-2.5" style={{ background: 'linear-gradient(160deg, #1c1416, #0a0607)', boxShadow: '0 40px 70px -30px rgba(0,0,0,1), 0 0 80px -20px rgba(200,20,31,0.35), inset 0 0 0 1px rgba(234,223,200,0.06), inset 0 0 40px rgba(125,9,18,0.3)' }}>
+      <div className="rounded-[16px] p-2.5" style={skin ? { background: 'rgba(0,0,0,0.38)', boxShadow: `0 40px 70px -30px rgba(0,0,0,1), 0 0 80px -20px ${skin.glow}55, inset 0 0 0 1px ${skin.rim}44` } : { background: 'linear-gradient(160deg, #1c1416, #0a0607)', boxShadow: '0 40px 70px -30px rgba(0,0,0,1), 0 0 80px -20px rgba(200,20,31,0.35), inset 0 0 0 1px rgba(234,223,200,0.06), inset 0 0 40px rgba(125,9,18,0.3)' }}>
         <div className="relative grid aspect-square grid-cols-5">
           <svg className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible" viewBox="0 0 100 100">
-            {path.length > 1 && <><polyline points={pts} fill="none" stroke={BLOOD} strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" /><polyline points={pts} fill="none" stroke={FRESH} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /></>}
-            {path.length > 0 && !hit && (() => { const [x, y] = centre(last); return <g><rect x={x - 0.9} y={y} width="1.8" height="6" rx="0.9" fill={FRESH} /><circle cx={x} cy={y + 6.2} r="1.5" fill={FRESH} /></g>; })()}
+            {path.length > 1 && <>{part?.trail === 'glow' && <polyline points={pts} fill="none" stroke={skin!.glow} strokeWidth="14" strokeLinecap="round" strokeLinejoin="round" opacity="0.18" />}<polyline points={pts} fill="none" stroke={outer} strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" /><polyline points={pts} fill="none" stroke={inner} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={part?.trail === 'dash' ? '6 6' : undefined} className={part?.trail === 'dash' ? 'nb-trail-dash' : undefined} />{part?.trail === 'beads' && path.map((c) => { const [x, y] = centre(c); return <circle key={c} cx={x} cy={y} r="2.6" fill={skin!.rim} stroke={outer} strokeWidth="1" />; })}</>}
+            {path.length > 0 && !hit && (() => { const [x, y] = centre(last); return <g><rect x={x - 0.9} y={y} width="1.8" height="6" rx="0.9" fill={inner} /><circle cx={x} cy={y + 6.2} r="1.5" fill={inner} /></g>; })()}
           </svg>
           {DEMO.map((l, i) => {
             const on = path.includes(i);
             return (
               <div key={i} className="relative flex items-center justify-center p-[6%]">
-                <div className="relative flex aspect-square w-full items-center justify-center rounded-[16%]" style={{ background: on ? 'linear-gradient(160deg, #4a0710, #1c0204)' : 'linear-gradient(160deg, #3b3134, #17110f)', boxShadow: on ? `0 0 18px rgba(255,59,48,0.45), inset 0 0 0 1.5px ${FRESH}` : 'inset 0 1px 0 rgba(255,255,255,0.07), inset 0 -3px 0 rgba(0,0,0,0.45), 0 3px 0 #040203', transition: 'background 0.15s, box-shadow 0.15s' }}>
-                  <span className="text-[clamp(1.3rem,6.5vw,2.3rem)] leading-none" style={{ fontFamily: DISPLAY, color: on ? '#ffe1da' : BONE, textShadow: on ? '0 0 12px rgba(255,59,48,0.9)' : '0 -1px 0 rgba(0,0,0,0.85)' }}>{l}</span>
-                  {!!hit && on && <Splat key={hit} seed={i + hit} />}
+                <div className="relative flex aspect-square w-full items-center justify-center rounded-[16%]" style={skin
+                  ? { background: on ? skin.hot : skin.stone, ...part?.shape, boxShadow: on ? `0 0 18px ${skin.glow}77, inset 0 0 0 1.5px ${skin.rim}` : 'inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -3px 0 rgba(0,0,0,0.4), 0 3px 0 rgba(0,0,0,0.6)', transition: 'background 0.15s, box-shadow 0.15s' }
+                  : { background: on ? 'linear-gradient(160deg, #4a0710, #1c0204)' : 'linear-gradient(160deg, #3b3134, #17110f)', boxShadow: on ? `0 0 18px rgba(255,59,48,0.45), inset 0 0 0 1.5px ${FRESH}` : 'inset 0 1px 0 rgba(255,255,255,0.07), inset 0 -3px 0 rgba(0,0,0,0.45), 0 3px 0 #040203', transition: 'background 0.15s, box-shadow 0.15s' }}>
+                  {skin && part?.deco && <span className="pointer-events-none absolute inset-0 overflow-hidden" style={{ borderRadius: 'inherit' }}>{part.deco({ i, hot: on, s: skin })}</span>}
+                  <span className="relative text-[clamp(1.3rem,6.5vw,2.3rem)] leading-none" style={{ fontFamily: DISPLAY, color: skin ? (on ? skin.inkHot : skin.ink) : on ? '#ffe1da' : BONE, textShadow: skin ? (on ? `0 0 12px ${skin.glow}` : 'none') : on ? '0 0 12px rgba(255,59,48,0.9)' : '0 -1px 0 rgba(0,0,0,0.85)' }}>{l}</span>
+                  {!!hit && on && (skin ? <SetSplash key={hit} s={skin} seed={i + hit} /> : <Splat key={hit} seed={i + hit} />)}
                   {!!hit && i === last && <span key={`p${hit}`} className="nc-rise pointer-events-none absolute -top-2 z-30 text-[18px]" style={{ fontFamily: DISPLAY, color: '#fff', textShadow: `0 2px 0 ${BLOOD}, 0 0 10px ${GLOW}` }}>+400</span>}
                 </div>
               </div>

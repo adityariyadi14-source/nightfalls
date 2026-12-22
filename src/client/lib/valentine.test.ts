@@ -72,7 +72,7 @@ describe("Valentine's Week", () => {
     expect(bannerOpen(b, at('2027-02-06T23:59:00+07:00'))).toBe(false);
     expect(bannerOpen(b, at('2027-02-07T00:00:00+07:00'))).toBe(true);
     expect(bannerOpen(b, at('2027-02-21T00:00:00+07:00'))).toBe(false);
-    for (const g of WISH_GAMES.filter((x) => x.id !== 'profile')) expect(g.banners).toContain('valentine');
+    for (const g of WISH_GAMES.filter((x) => x.id !== 'profile' && x.id !== 'nc')) expect(g.banners).toContain('valentine'); // Night Cipher came after Valentine's Night was drawn
     expect(WISH_GAMES.find((x) => x.id === 'profile')!.banners).not.toContain('valentine');
   });
   it('a won 50/50 is one of its two Mythicals, and no frame ever drops', async () => {

@@ -12,7 +12,10 @@ import { passGame } from '../lib/pass';
 import { send, useOnline } from '../online/socket';
 import { ROUNDS, solve, tryPath, wordScore } from '../../wordgrid/engine';
 import type { NcPlayerView, NcView } from '../../wordgrid/multi';
-import { ASH, BLOOD, BONE, BloodTitle, Board, Candle, Countdown, DISPLAY, FRESH, GLOW, Label, MONO, SOFT, SPRING, Scratch, Slab, Wall, codebook, codebookNow, num, press, rise, stagger, useCount } from './CipherKit';
+import { ASH, BLOOD, BONE, BloodTitle, Board, Candle, Countdown, DISPLAY, FRESH, GLOW, Label, MONO, SOFT, SPRING, Scratch, Slab, Wall, codebook, codebookNow, num, press, rise, stagger, useBoardSkin, useCount } from './CipherKit';
+import { Jumpscare } from './Jumpscare';
+import { MiniBoard } from './BoardSets';
+import { RARITY, giveFates, itemById, type BoardSkin } from '../lib/cosmetics';
 
 /* ============================================================ Night Cipher with friends
  * One board for the whole room, turned over at the same moment after a short countdown, and one candle for everyone.
@@ -31,15 +34,16 @@ export function CipherRoom() {
   const [low, setLow] = useState(false);
   const nc = room.nc;
   const playing = room.status !== 'lobby' && nc && nc.phase !== 'gameOver';
+  const skin = useBoardSkin();
   return (
-    <Wall low={!!playing && low} wide={!!nc && room.status !== 'lobby'}>
+    <Wall low={!!playing && low} wide={!!nc && room.status !== 'lobby'} skin={skin}>
       <div className="flex items-center justify-between">
         <motion.button type="button" {...press} onClick={() => { sfx.click(); if (!playing || confirm(t('Leave this round? Its score will be lost.'))) leave(); }} className="rounded-[4px] px-3 py-1.5 text-[13px] font-bold uppercase tracking-[0.12em]" style={{ fontFamily: MONO, background: 'rgba(0,0,0,0.55)', color: BONE, boxShadow: 'inset 0 0 0 1px rgba(234,223,200,0.18)' }}>← {t('Leave')}</motion.button>
         <span className="text-[12px] font-bold uppercase tracking-[0.3em]" style={{ fontFamily: MONO, color: 'rgba(234,223,200,0.5)' }}>{room.code}</span>
       </div>
       {room.status === 'lobby' || !nc ? <div key="lobby" className="nc-screen"><Lobby /></div>
         : nc.phase === 'gameOver' ? <div key={`end-${nc.startsAt}`} className="nc-screen"><Results view={nc} me={me} isHost={room.hostId === me} /></div>
-          : <div key={`play-${nc.startsAt}`} className="nc-screen-zoom"><Play view={nc} me={me} offset={online.clockOffset} onLow={setLow} /></div>}
+          : <div key={`play-${nc.startsAt}`} className="nc-screen-zoom"><Play view={nc} me={me} offset={online.clockOffset} onLow={setLow} skin={skin} /></div>}
     </Wall>
   );
 }
@@ -53,6 +57,7 @@ function Lobby() {
   const isHost = room.hostId === me;
   const connected = room.players.filter((p) => p.connected).length;
   const secs = room.ncSettings?.seconds ?? 120;
+  const mode = room.ncSettings?.mode ?? 'classic';
   const [inviting, setInviting] = useState(false);
   useFriends();
   const link = `${location.origin}${location.pathname}#join-${room.code}`;
@@ -98,7 +103,22 @@ function Lobby() {
         })}
       </motion.div>
 
-      <Label className="mt-8">{t('Time on the candle')}</Label>
+      <Label className="mt-8">{t('Mode')}</Label>
+      <div className="mx-auto mt-2 grid max-w-sm grid-cols-2 gap-2 text-left">
+        {(['classic', 'jumpscare'] as const).map((m) => {
+          const on = mode === m;
+          return (
+            <motion.button key={m} type="button" id={`nc-mode-${m}`} {...(isHost ? press : {})} disabled={!isHost} aria-pressed={on} onClick={() => { if (isHost) { sfx.click(); send({ t: 'updateNcSettings', settings: { mode: m } }); } }}
+              className="relative overflow-hidden rounded-[10px] p-3 disabled:cursor-default" style={{ background: on ? 'linear-gradient(160deg, rgba(200,20,31,0.32), rgba(30,3,6,0.95))' : 'linear-gradient(160deg, #2b2326, #110c0d)', boxShadow: `0 3px 0 #000, inset 0 0 0 1px ${on ? 'rgba(255,59,48,0.6)' : 'rgba(234,223,200,0.08)'}`, opacity: !isHost && !on ? 0.5 : 1 }}>
+              <div className="text-[18px] uppercase leading-none" style={{ fontFamily: DISPLAY, color: BONE }}>{m === 'classic' ? t('Classic') : t('Jumpscare')}</div>
+              <div className="mt-1 text-[11px] leading-snug" style={{ color: ASH }}>{m === 'classic' ? t('Just the race for words.') : t('A wrong word scares you and freezes you for 3 seconds.')}</div>
+              {m === 'jumpscare' && <span aria-hidden className="absolute right-2 top-2 text-[16px]">👁️</span>}
+            </motion.button>
+          );
+        })}
+      </div>
+
+      <Label className="mt-6">{t('Time on the candle')}</Label>
       <div className="mt-2 flex justify-center gap-2">
         {ROUNDS.map((s) => (
           <motion.button key={s} type="button" {...(isHost ? press : {})} id={`nc-secs-${s}`} disabled={!isHost} onClick={() => { if (isHost) { sfx.click(); send({ t: 'updateNcSettings', settings: { seconds: s } }); } }} className="rounded-[4px] px-4 py-1.5 text-[15px] disabled:cursor-default" style={{ fontFamily: DISPLAY, letterSpacing: '0.06em', background: secs === s ? `linear-gradient(180deg, ${FRESH}, ${BLOOD})` : 'rgba(0,0,0,0.5)', color: secs === s ? '#fff' : BONE, boxShadow: secs === s ? '0 3px 0 #2a0205' : 'inset 0 0 0 1px rgba(234,223,200,0.18)', opacity: !isHost && secs !== s ? 0.5 : 1 }}>{t('{n} min', { n: s / 60 })}</motion.button>
@@ -115,7 +135,7 @@ function Lobby() {
 /* ---------------------------------------------------------------- the live top three */
 
 /** The top three and, when you are lower down, your own place. A column on an iPad or a laptop, a row on a phone. */
-function Leaders({ players, me, mine }: { players: NcPlayerView[]; me: string; mine: number }) {
+function Leaders({ players, me, mine, offset = 0 }: { players: NcPlayerView[]; me: string; mine: number; offset?: number }) {
   const shown = players.map((p) => (p.id === me ? { ...p, score: Math.max(p.score, mine) } : p)).sort((a, b) => b.score - a.score || a.rank - b.rank).map((p, i) => ({ ...p, rank: i + 1 }));
   const top = shown.slice(0, 3);
   const self = shown.find((p) => p.id === me);
@@ -138,6 +158,7 @@ function Leaders({ players, me, mine }: { players: NcPlayerView[]; me: string; m
             </div>
             <div className="min-w-0 max-w-full text-center md:flex-1 md:text-left">
               <div className="truncate text-[11px] font-bold uppercase md:text-[13px]" style={{ fontFamily: MONO, color: you ? '#ffd7d0' : BONE }}>{you ? t('You') : p.name}</div>
+              {(p.frozenUntil ?? 0) > Date.now() + offset && <span className="nc-pulse absolute -top-1.5 left-1/2 -translate-x-1/2 rounded-[3px] px-1 text-[9px] font-black uppercase md:left-auto md:right-2 md:top-1 md:translate-x-0" style={{ fontFamily: MONO, background: '#c8141f', color: '#fff' }}>{t('Frozen')}</span>}
               <div className="hidden text-[11px] md:block" style={{ color: ASH }}>{t('{n} words', { n: p.words })}</div>
             </div>
             <motion.div key={p.score} initial={p.score ? { scale: 1.3 } : false} animate={{ scale: 1 }} transition={SPRING} className="text-[15px] leading-none tabular-nums md:text-[22px]" style={{ fontFamily: DISPLAY, color: you ? '#fff' : '#ff6b60' }}>{num(p.score)}</motion.div>
@@ -150,7 +171,7 @@ function Leaders({ players, me, mine }: { players: NcPlayerView[]; me: string; m
 
 /* ---------------------------------------------------------------- the round */
 
-function Play({ view, me, offset, onLow }: { view: NcView; me: string; offset: number; onLow: (low: boolean) => void }) {
+function Play({ view, me, offset, onLow, skin }: { view: NcView; me: string; offset: number; onLow: (low: boolean) => void; skin?: BoardSkin }) {
   const [book, setBook] = useState(codebookNow);
   useEffect(() => { if (!book) void codebook().then(setBook); }, []);
   const [now, setNow] = useState(() => Date.now() + offset);
@@ -169,15 +190,22 @@ function Play({ view, me, offset, onLow }: { view: NcView; me: string; offset: n
   const foundSet = useMemo(() => new Set(found), [found]);
   const score = found.reduce((a, w) => a + wordScore(w.length), 0);
   const shownScore = useCount(score, 450);
+  /* jumpscare mode: a word that isn't in the codebook scares you and freezes you (this device's clock) */
+  const [frozen, setFrozen] = useState(0);
+  const [, rerender] = useState(0);
+  const serverFrozen = (mineView?.frozenUntil ?? 0) - offset;
+  const freezeEnd = Math.max(frozen, serverFrozen);
+  const isFrozen = freezeEnd > Date.now();
   const onTry = (p: number[]) => {
     const r = tryPath(view.board, p, book?.set ?? new Set(), foundSet);
     if (r.ok) { setLocal((f) => [r.word, ...f]); send({ t: 'nc', action: { a: 'word', path: p } }); }
+    else if (r.why === 'unknown' && view.mode === 'jumpscare' && !isFrozen) { setFrozen(Date.now() + 3000); send({ t: 'nc', action: { a: 'miss' } }); }
     return r;
   };
   const board = counting ? view.board.map(() => '') : view.board;
   return (
     <div className="mt-3 md:grid md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-8" data-cipher-room-round>
-      <div className="md:sticky md:top-4 md:pt-12"><Leaders players={view.players} me={me} mine={score} /></div>
+      <div className="md:sticky md:top-4 md:pt-12"><Leaders players={view.players} me={me} mine={score} offset={offset} /></div>
       <div className="mx-auto w-full max-w-[460px]">
         <div className="mt-3 flex items-end justify-between md:mt-0">
           <div>
@@ -188,8 +216,9 @@ function Play({ view, me, offset, onLow }: { view: NcView; me: string; offset: n
             : <Candle ends={view.endsAt} secs={view.seconds} offset={offset} onLow={onLow} />}
         </div>
         <div className="relative mt-1">
-          <Board board={board} onTry={onTry} faceDown={counting} disabled={!book} />
+          <Board board={board} onTry={onTry} faceDown={counting} disabled={!book || isFrozen} skin={skin} />
           {counting && <Countdown until={view.startsAt} offset={offset} />}
+          {isFrozen && <Jumpscare key={freezeEnd} until={freezeEnd} onDone={() => { setFrozen(0); rerender((n) => n + 1); }} />}
         </div>
         <div className="mt-3 text-[12px]" style={{ color: 'rgba(234,223,200,0.6)', fontFamily: MONO }}>{t('{n} words found', { n: found.length })}</div>
         <div className="mt-2 flex flex-wrap gap-1.5" data-cipher-found>{found.map((w) => <Scratch key={w} w={w} />)}</div>
@@ -211,16 +240,31 @@ function Results({ view, me, isHost }: { view: NcView; me: string; isHost: boole
     if (paid.current === view.startsAt) return;
     paid.current = view.startsAt;
     passGame({ won, game: 'cipher', online: true });
+    giveFates('blood', 1);
+    setTimeout(() => toast(t('+{n} Shards of Blood', { n: 1 }), 'success'), 1500);
     won ? sfx.jackpot() : sfx.success();
   }, [view.startsAt]); // eslint-disable-line react-hooks/exhaustive-deps
   const all = useMemo(() => (book ? solve(view.board, book.trie) : []), [book, view.board]);
   const missed = all.filter((w) => !(mine?.found ?? []).includes(w)).slice(0, 12);
   const [open, setOpen] = useState<string | null>(me);
   const winner = view.players[0];
+  // the winner's board set, shown off under the title
+  const online = useOnline();
+  const winSet = itemById(online.room?.players.find((p) => p.id === winner?.id)?.board);
   return (
     <div className="mx-auto mt-5 max-w-xl text-center" data-cipher-room-result>
       <Label>{t('The candle went out')}</Label>
       <motion.div initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 14, delay: 0.1 }} className="mt-2"><BloodTitle text={won ? t('You win') : t('{name} wins', { name: winner?.name ?? '' })} size="clamp(2.4rem, 11vw, 3.6rem)" seed={view.startsAt % 89} /></motion.div>
+      {winSet?.board && (
+        <div className="nc-in-pop nc-d5 mx-auto mt-10 flex max-w-xs items-center gap-3 rounded-[12px] p-2.5 text-left" style={{ background: 'rgba(0,0,0,0.45)', boxShadow: `inset 0 0 0 1px ${winSet.board.rim}55, 0 0 40px -10px ${winSet.board.glow}` }}>
+          <MiniBoard def={winSet} size={64} />
+          <div className="min-w-0">
+            <Label>{t('Winning board')}</Label>
+            <div className="truncate text-[18px] uppercase leading-tight" style={{ fontFamily: DISPLAY, color: BONE }}>{t(winSet.name)}</div>
+            <div className="text-[11px] uppercase tracking-[0.12em]" style={{ fontFamily: MONO, color: winSet.board.glow }}>{t(RARITY[winSet.rarity].name)}</div>
+          </div>
+        </div>
+      )}
       <motion.div className="mt-10 grid gap-2 text-left">
         {view.players.map((p, idx) => {
           const you = p.id === me;
@@ -232,7 +276,7 @@ function Results({ view, me, isHost }: { view: NcView; me: string; isHost: boole
                 <Avatar index={p.avatar} photo={p.photo} frame={p.frame} size={38} ring={false} />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[16px] uppercase" style={{ fontFamily: DISPLAY, color: BONE, letterSpacing: '0.04em' }}>{p.name}{you ? ` · ${t('you')}` : ''}</div>
-                  <div className="text-[11px]" style={{ color: ASH }}>{t('{n} words', { n: p.words })}{p.found?.length ? ` · ${t('longest')}: ${p.found.reduce((a, w) => (w.length > a.length ? w : a), '').toUpperCase()}` : ''}</div>
+                  <div className="text-[11px]" style={{ color: ASH }}>{t('{n} words', { n: p.words })}{view.mode === 'jumpscare' && p.scares ? ` · ${t('scared {n}×', { n: p.scares })}` : ''}{p.found?.length ? ` · ${t('longest')}: ${p.found.reduce((a, w) => (w.length > a.length ? w : a), '').toUpperCase()}` : ''}</div>
                 </div>
                 <span className="text-[26px] leading-none tabular-nums" style={{ fontFamily: DISPLAY, color: '#ff6b60' }}>{num(p.score)}</span>
               </div>

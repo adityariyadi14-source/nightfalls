@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildTrie, drawBoard, makeBoard, solve, wordScore, SIZE } from './engine';
 import { SEEDS } from './seeds';
 import { WORDS } from './words';
-import { buildNcView, createNcGame, ncAct, ncRemovePlayer, ncTick, NC_COUNT_MS, sanitizeNcSettings, validateNc } from './multi';
+import { buildNcView, createNcGame, ncAct, ncRemovePlayer, ncTick, NC_COUNT_MS, NC_FREEZE_MS, sanitizeNcSettings, validateNc } from './multi';
 
 const trie = buildTrie(WORDS.split('\n'));
 const seat = (id: string) => ({ id, name: id, avatar: 0, isHost: id === 'a', connected: true });
@@ -19,6 +19,27 @@ function pathFor(board: string[], word: string): number[] {
 }
 
 describe('Night Cipher rooms', () => {
+  it('jumpscare mode: a miss freezes the player for 3 seconds, then words count again', () => {
+    const g = createNcGame([seat('a'), seat('b')], { seconds: 60, mode: 'jumpscare' }, 0, [], () => 0);
+    ncTick(g, NC_COUNT_MS);
+    const t = NC_COUNT_MS;
+    const word = solve(g.board, trie)[0];
+    const path = pathFor(g.board, word);
+    expect(ncAct(g, 'a', { a: 'miss' }, t)).toBeNull();
+    expect(g.players[0].frozenUntil).toBe(t + NC_FREEZE_MS);
+    expect(ncAct(g, 'a', { a: 'miss' }, t + 100)).toBeNull(); // no stacking while frozen
+    expect(g.players[0].frozenUntil).toBe(t + NC_FREEZE_MS);
+    expect(ncAct(g, 'a', { a: 'word', path }, t + 1000)).toMatch(/Frozen/);
+    expect(ncAct(g, 'b', { a: 'word', path }, t + 1000)).toBeNull(); // the others play on
+    expect(ncAct(g, 'a', { a: 'word', path }, t + NC_FREEZE_MS)).toBeNull();
+    expect(buildNcView(g, 'b').players.find((p) => p.id === 'a')!.scares).toBe(1);
+    // classic mode ignores misses
+    const c = createNcGame([seat('a'), seat('b')], { seconds: 60 }, 0, [], () => 0);
+    ncTick(c, NC_COUNT_MS);
+    ncAct(c, 'a', { a: 'miss' }, NC_COUNT_MS);
+    expect(c.players[0].frozenUntil).toBeUndefined();
+  });
+
   it('only uses seeds whose first board is the same rich board solo would make', () => {
     for (const s of SEEDS.slice(0, 20)) {
       expect(makeBoard(s, trie).board).toEqual(drawBoard(s));
@@ -60,8 +81,10 @@ describe('Night Cipher rooms', () => {
   });
 
   it('keeps settings in range, checks player counts and avoids recent boards', () => {
-    expect(sanitizeNcSettings({ seconds: 120 }, { seconds: 999 })).toEqual({ seconds: 120 });
-    expect(sanitizeNcSettings({ seconds: 120 }, { seconds: 60 })).toEqual({ seconds: 60 });
+    expect(sanitizeNcSettings({ seconds: 120 }, { seconds: 999 })).toEqual({ seconds: 120, mode: 'classic' });
+    expect(sanitizeNcSettings({ seconds: 120 }, { seconds: 60 })).toEqual({ seconds: 60, mode: 'classic' });
+    expect(sanitizeNcSettings({ seconds: 120 }, { mode: 'jumpscare' })).toEqual({ seconds: 120, mode: 'jumpscare' });
+    expect(sanitizeNcSettings({ seconds: 120, mode: 'jumpscare' }, { mode: 'nope' as never })).toEqual({ seconds: 120, mode: 'jumpscare' });
     expect(validateNc(1)).toMatch(/at least/);
     expect(validateNc(9)).toMatch(/at most/);
     expect(validateNc(4)).toBeNull();

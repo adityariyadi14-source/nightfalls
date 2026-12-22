@@ -52,6 +52,7 @@ export interface Client {
   fid?: string;
   luna?: string;
   clue?: string;
+  board?: string;
   best?: number;
   roomCode: string | null;
   alive: boolean; // ping/pong liveness
@@ -66,6 +67,8 @@ interface Seat {
   fid?: string;
   luna?: string;
   clue?: string;
+  /** the Night Cipher board set they wear */
+  board?: string;
   best?: number;
   connected: boolean;
   socket: WebSocket | null;
@@ -207,7 +210,7 @@ export class Room {
     if (this.gameType === 'deepcover' && this.seats.length >= DC_MAX_PLAYERS ) return 'This room is full.';
     if (this.gameType === 'profiler' && this.seats.length >= PF_MAX_PLAYERS) return 'This room is full.';
     if (this.gameType === 'cipher' && this.seats.length >= NC_MAX_PLAYERS) return 'This room is full.';
-    this.seats.push({ id: c.guestId, name: c.name, avatar: c.avatar, photo: c.photo, frame: c.frame, fid: c.fid, luna: c.luna, clue: c.clue, best: c.best, connected: true, socket: c.ws, disconnectedAt: null });
+    this.seats.push({ id: c.guestId, name: c.name, avatar: c.avatar, photo: c.photo, frame: c.frame, fid: c.fid, luna: c.luna, clue: c.clue, board: c.board, best: c.best, connected: true, socket: c.ws, disconnectedAt: null });
     this.touch();
     this.systemToast(`${c.name} joined the room.`, 'info', c.guestId);
     return null;
@@ -225,7 +228,7 @@ export class Room {
     s.connected = true;
     s.disconnectedAt = null;
     s.name = c.name || s.name;
-    if (this.status !== 'playing') { s.photo = c.photo; s.frame = c.frame; s.luna = c.luna ?? s.luna; s.clue = c.clue ?? s.clue; s.best = c.best ?? s.best; }
+    if (this.status !== 'playing') { s.photo = c.photo; s.frame = c.frame; s.luna = c.luna ?? s.luna; s.clue = c.clue ?? s.clue; s.board = c.board ?? s.board; s.best = c.best ?? s.best; }
     s.fid = c.fid ?? s.fid;
     const gp = this.game?.players.find((p) => p.id === c.guestId);
     if (gp) gp.connected = true;
@@ -489,7 +492,7 @@ export class Room {
     return err;
   }
 
-  updateProfile(id: string, name: string, avatar: number, photo?: string, frame?: string, fid?: string, extra?: { luna?: string; clue?: string; best?: number }) {
+  updateProfile(id: string, name: string, avatar: number, photo?: string, frame?: string, fid?: string, extra?: { luna?: string; clue?: string; board?: string; best?: number }) {
     const s = this.seat(id);
     if (s && fid) s.fid = fid;
     if (!s || this.status === 'playing') return;
@@ -499,6 +502,7 @@ export class Room {
     s.frame = frame;
     if (extra?.luna) s.luna = extra.luna;
     if (extra?.clue) s.clue = extra.clue;
+    if (extra?.board) s.board = extra.board;
     if (extra?.best != null) s.best = extra.best;
     this.touch();
   }
@@ -821,7 +825,7 @@ export class Room {
   }
 
   view(forId: string): RoomView {
-    const players: LobbyPlayerInfo[] = this.seats.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, fid: s.fid, luna: s.luna, clue: s.clue, best: s.best, isHost: s.id === this.hostId, connected: s.connected }));
+    const players: LobbyPlayerInfo[] = this.seats.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, fid: s.fid, luna: s.luna, clue: s.clue, board: s.board, best: s.best, isHost: s.id === this.hostId, connected: s.connected }));
     const game = this.game ? buildView(this.game, forId) : null;
     const spectators: LobbyPlayerInfo[] = this.spectators.filter((s) => s.connected).map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, fid: s.fid, isHost: false, connected: true }));
     return {

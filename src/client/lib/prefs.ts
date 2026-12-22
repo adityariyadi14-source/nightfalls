@@ -56,6 +56,9 @@ export interface Prefs {
   caseSkin?: string;
   /** the Profiler clue card skin worn */
   clueSkin?: string;
+  /** the Night Cipher board set worn, and Shards of Blood (its banner's currency) */
+  boardSkin?: string;
+  bloodShards?: number;
   bannerPity?: Record<string, { leg: number; myth: number }>;
   /** per limited banner: the featured Mythical the player chose to get when they win the 50/50 */
   mythicTargets?: Record<string, string>;

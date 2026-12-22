@@ -1,5 +1,6 @@
 import { useCover } from '../lib/cover';
 import { MiniClue } from '../profiler/ClueSkins';
+import { MiniBoard } from '../wordgrid/BoardSets';
 import { StardustIcon } from '../components/Stardust';
 import { hasProfileTheme } from '../components/ProfileThemes';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -48,7 +49,7 @@ import { PassRewardHost, showPassReward } from '../components/PassRewardFx';
 /** The wish tiers, for a wish's stars, sounds and reveal; an event tier counts as the wish tier just above it. */
 const WISH_ORDER: Rarity[] = ['common', 'rare', 'epic', 'legendary', 'mythical'];
 const WISH_BASE: Partial<Record<Rarity, Rarity>> = { special: 'epic', eternal: 'legendary', celestial: 'mythical', sovereign: 'mythical' };
-const KIND_COLOR: Record<FateKind, string> = { enhanced: '#d9c6ff', standard: '#a8d4ff', moon: '#c6d6ff', lup: '#ffc27a', dusk: '#c9a8ff', ink: '#7fe0cf', lamp: '#ffd27a', luna: '#cfe3ff', lens: '#e8b45a' };
+const KIND_COLOR: Record<FateKind, string> = { enhanced: '#d9c6ff', standard: '#a8d4ff', moon: '#c6d6ff', lup: '#ffc27a', dusk: '#c9a8ff', ink: '#7fe0cf', lamp: '#ffd27a', luna: '#cfe3ff', lens: '#e8b45a', blood: '#ff5a5a' };
 const rank = (r: Rarity) => WISH_ORDER.indexOf(WISH_BASE[r] ?? r);
 /** Where a skin sorts in the Closet, every tier included. */
 const sortRank = (r: Rarity) => RARITY_ORDER.indexOf(r);
@@ -92,8 +93,8 @@ function MoonLupIcon({ size, kind }: { size: number; kind: Exclude<FateKind, 'en
 }
 
 /** Shards of Dusk (a violet crystal with a folder), Ink (teal, a pen nib) and Lamp (gold, a bulb). */
-function GameShardIcon({ size, kind }: { size: number; kind: 'dusk' | 'ink' | 'lamp' | 'luna' | 'lens' }) {
-  const c = { dusk: ['#f1e6ff', '#a47aff', '#3b1a7a', '#1f0d45'], ink: ['#e6fff9', '#3fc9b0', '#0d5a50', '#06302a'], lamp: ['#fff6d6', '#f2b134', '#8a5a10', '#4a2e05'], luna: ['#ffffff', '#b8c6ff', '#3a4280', '#1a1f45'], lens: ['#fff6e0', '#e8b45a', '#7a4a12', '#3a2208'] }[kind];
+function GameShardIcon({ size, kind }: { size: number; kind: 'dusk' | 'ink' | 'lamp' | 'luna' | 'lens' | 'blood' }) {
+  const c = { dusk: ['#f1e6ff', '#a47aff', '#3b1a7a', '#1f0d45'], ink: ['#e6fff9', '#3fc9b0', '#0d5a50', '#06302a'], lamp: ['#fff6d6', '#f2b134', '#8a5a10', '#4a2e05'], luna: ['#ffffff', '#b8c6ff', '#3a4280', '#1a1f45'], lens: ['#fff6e0', '#e8b45a', '#7a4a12', '#3a2208'], blood: ['#ffe0dc', '#e0242f', '#6a0610', '#2a0206'] }[kind];
   const id = `gs-${kind}`;
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden className="shrink-0" style={{ filter: `drop-shadow(0 0 5px ${c[1]}cc)` }}>
@@ -103,6 +104,7 @@ function GameShardIcon({ size, kind }: { size: number; kind: 'dusk' | 'ink' | 'l
       {kind === 'dusk' && <><path d="M13 18 h5 l1.5 2 H27 v9 H13 Z" fill={c[3]} /></>}
       {kind === 'ink' && <><path d="M20 15 L25 23 L20 31 L15 23 Z" fill={c[3]} /><circle cx="20" cy="23" r="1.6" fill={c[0]} /></>}
       {kind === 'lamp' && <><circle cx="20" cy="21" r="5" fill={c[3]} /><rect x="17.5" y="26" width="5" height="4" rx="1" fill={c[3]} /></>}
+      {kind === 'blood' && <path d="M20 12 C24 18 27 22 27 26 a7 7 0 0 1 -14 0 C13 22 16 18 20 12 Z" fill={c[3]} opacity="0.85" />}
       {kind === 'lens' && <><circle cx="18.5" cy="21" r="5" fill="none" stroke={c[3]} strokeWidth="2.4" /><path d="M22 24.5 L27 29.5" stroke={c[3]} strokeWidth="3" strokeLinecap="round" /></>}
       {kind === 'luna' && <><path d="M20 21 C14 13 9 15 10 20 C11 24 16 23 20 22 C24 23 29 24 30 20 C31 15 26 13 20 21 Z" fill={c[3]} /><path d="M20 22 L20 29" stroke={c[3]} strokeWidth="2" strokeLinecap="round" /></>}
     </svg>
@@ -158,6 +160,7 @@ function PreviewInner({ frame, level = 1, size = 72 }: { frame?: FrameDef; level
   if (frame?.moth) return <div className="flex items-center justify-center" style={{ width: size, height: size }}><MiniMoth def={frame} size={size} /></div>;
   if (frame?.doc) return <div className="flex items-center justify-center" style={{ width: size, height: size }}><MiniDoc def={frame} size={size} /></div>;
   if (frame?.clue) return <div className="flex items-center justify-center" style={{ width: size, height: size }}><MiniClue def={frame} size={size} /></div>;
+  if (frame?.board) return <div className="flex items-center justify-center" style={{ width: size, height: size }}><MiniBoard def={frame} size={size * 0.92} /></div>;
   if (frame && slotOf(frame) === 'polaroid') return <div className="flex items-center justify-center" style={{ width: size, height: size }}><MiniPolaroid def={frame} size={size} /></div>;
   return (
     <div data-skin={size} className="relative" style={{ width: size, height: size }}>
@@ -773,7 +776,7 @@ function RarityName({ r }: { r: Rarity }) {
     : <span style={{ color: tierColor(r) }}>{t(RARITY[r].name)}</span>;
 }
 
-const ITEM_LABEL: Record<Slot, string> = { frame: 'Avatar frame', card: 'Mafia card', polaroid: 'Undercover photo', dossier: 'Cold Case folder', sketchbook: 'Sketch Artist paper', casefile: 'Case of the Day notebook', moth: 'Luna skin', clue: 'Profiler clue card' };
+const ITEM_LABEL: Record<Slot, string> = { frame: 'Avatar frame', card: 'Mafia card', polaroid: 'Undercover photo', dossier: 'Cold Case folder', sketchbook: 'Sketch Artist paper', casefile: 'Case of the Day notebook', moth: 'Luna skin', clue: 'Profiler clue card', board: 'Night Cipher board set' };
 
 // ------------------------------------------------------------------ screen
 /* ------------------------------------------------------------ the Shop, a night market
@@ -789,8 +792,8 @@ const GOLD = '#e8c27a';
 const SHOP_BG = '#0e0d12';
 const SHOP_CARD = '#17161d';
 const SHOP_LINE = 'rgba(255,255,255,0.07)';
-const SHOP_GAME_KINDS = ['moon', 'lup', 'dusk', 'ink', 'lamp', 'luna', 'lens'] as const;
-const KIND_FOR: Record<FateKind, string> = { enhanced: 'Limited banners', standard: 'Standard banner', moon: 'Mafia cards', lup: 'Undercover photos', dusk: 'Cold Case folders', ink: 'Sketch papers', lamp: 'Case notebooks', luna: 'Luna skins', lens: 'Profiler clue cards' };
+const SHOP_GAME_KINDS = ['moon', 'lup', 'dusk', 'ink', 'lamp', 'luna', 'lens', 'blood'] as const;
+const KIND_FOR: Record<FateKind, string> = { enhanced: 'Limited banners', standard: 'Standard banner', moon: 'Mafia cards', lup: 'Undercover photos', dusk: 'Cold Case folders', ink: 'Sketch papers', lamp: 'Case notebooks', luna: 'Luna skins', lens: 'Profiler clue cards', blood: 'Night Cipher boards' };
 const num = (n: number) => n.toLocaleString('id-ID');
 
 /** the shop's category icons: thin line drawings, like the rest of the app's icons */
@@ -1555,15 +1558,16 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
   const [upgraded, setUpgraded] = useState<{ id: string; level: number } | null>(null);
   const [slot, setSlot] = useState<Slot>('frame');
   const worn = itemById(wornIn(slot));
-  const SLOT_LABEL: Record<Slot, string> = { frame: 'Frames', card: 'Mafia cards', polaroid: 'Undercover photos', dossier: 'Cold Case folders', sketchbook: 'Sketch papers', casefile: 'Case notebooks', moth: 'Luna', clue: 'Profiler cards' };
-  const NONE_LABEL: Record<Slot, string> = { frame: 'No frame', card: 'Default card', polaroid: 'Default photo', dossier: 'Default folder', sketchbook: 'Default paper', casefile: 'Default notebook', moth: 'Classic Luna', clue: 'Default card' };
+  const SLOT_LABEL: Record<Slot, string> = { frame: 'Frames', card: 'Mafia cards', polaroid: 'Undercover photos', dossier: 'Cold Case folders', sketchbook: 'Sketch papers', casefile: 'Case notebooks', moth: 'Luna', clue: 'Profiler cards', board: 'Night Cipher boards' };
+  const NONE_LABEL: Record<Slot, string> = { frame: 'No frame', card: 'Default card', polaroid: 'Default photo', dossier: 'Default folder', sketchbook: 'Default paper', casefile: 'Default notebook', moth: 'Classic Luna', clue: 'Default card', board: 'Blood wall' };
   const SLOT_HELP: Record<Slot, string> = {
     frame: '', card: 'The back of your role card when Mafia deals the roles. From the Moonlit Deck banner.', polaroid: '',
     dossier: 'The case folder that holds the secret in Cold Case. From the Classified banner.',
     sketchbook: 'The paper you draw on in Sketch Artist. From the Ink & Paper banner.',
     casefile: 'Your notebook and case file in Case of the Day. From the Lamplight Archive banner.',
     moth: 'Luna the moth, who flies to the moon in Deep Cover. From the Moonward Wings banner.',
-    clue: 'Your clue cards in Profiler. From the Case Board banner.'
+    clue: 'Your clue cards in Profiler. From the Case Board banner.',
+    board: 'The whole board in Night Cipher: stones, wall, trail and splash. From the Blood Wall banner.'
   };
   const today = new Date().toISOString().slice(0, 10);
   const dailyReady = prefs.lastDaily !== today;
@@ -1619,7 +1623,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
 
         {tab === 'closet' && (() => {
           const closetCalm = calmCloset;
-          const slotIcon: Record<Slot, string> = { frame: '👤', card: '🃏', polaroid: '📸', dossier: '🗂️', sketchbook: '✏️', casefile: '📒', moth: '🦋', clue: '🔎' };
+          const slotIcon: Record<Slot, string> = { frame: '👤', card: '🃏', polaroid: '📸', dossier: '🗂️', sketchbook: '✏️', casefile: '📒', moth: '🦋', clue: '🔎', board: '🩸' };
           // a frame's second colour is picked on the frame, not shown or counted on its own
           const items = FRAMES.filter((f) => !f.tone && slotOf(f) === slot && (owned.has(f.id) || isReleased(f)));
           const have = items.filter((f) => owned.has(f.id)).length;
@@ -1824,16 +1828,18 @@ const BANNER_LOOK: Record<BannerId, { bg: string; glow: string; accent: string }
   dream: { bg: 'radial-gradient(60% 60% at 75% 25%, rgba(255,214,234,0.45), transparent 60%), radial-gradient(70% 70% at 15% 85%, rgba(184,200,255,0.40), transparent 65%), linear-gradient(160deg, #3a2a5a, #241a40 60%, #120c24)', glow: '#ffb8d8', accent: '#b8c8ff' },
   oath: { bg: 'radial-gradient(60% 60% at 75% 25%, rgba(241,223,180,0.30), transparent 60%), radial-gradient(70% 70% at 15% 85%, rgba(179,0,27,0.45), transparent 65%), linear-gradient(160deg, #2a0a10, #120306 60%, #050102)', glow: '#ff3045', accent: '#e9c46a' },
   lamp: { bg: 'radial-gradient(60% 60% at 75% 25%, rgba(255,210,122,0.38), transparent 60%), radial-gradient(70% 70% at 15% 85%, rgba(208,20,44,0.30), transparent 65%), linear-gradient(160deg, #1a2430, #0c1118 60%, #040608)', glow: '#ffd27a', accent: '#d0142c' },
+  wall: { bg: 'radial-gradient(55% 45% at 50% 0%, rgba(255,214,160,0.22), transparent 70%), radial-gradient(80% 60% at 50% 110%, rgba(200,20,31,0.45), transparent 65%), linear-gradient(170deg, #1c0a0c, #070304)', glow: '#ff3b30', accent: '#c8141f' },
   lens: { bg: 'radial-gradient(55% 50% at 50% 35%, rgba(255,196,120,0.38), transparent 70%), repeating-linear-gradient(0deg, rgba(20,10,4,0.4) 0 2px, transparent 2px 90px), linear-gradient(170deg, #7a4e2a, #3e2410)', glow: '#e8b45a', accent: '#c0392b' }
 };
-const SLOT_BANNER_LABEL: Record<Slot, string> = { frame: 'Standard banner', card: 'Mafia card banner', polaroid: 'Undercover photo banner', dossier: 'Cold Case banner', sketchbook: 'Sketch Artist banner', casefile: 'Case of the Day banner', moth: 'Deep Cover banner', clue: 'Profiler banner' };
+const SLOT_BANNER_LABEL: Record<Slot, string> = { frame: 'Standard banner', card: 'Mafia card banner', polaroid: 'Undercover photo banner', dossier: 'Cold Case banner', sketchbook: 'Sketch Artist banner', casefile: 'Case of the Day banner', moth: 'Deep Cover banner', clue: 'Profiler banner', board: 'Night Cipher banner' };
 const SLOT_BLURB: Record<Slot, string> = {
   frame: 'Avatar frames for your profile, seen in every game.', card: 'Skins for the back of your Mafia role card. Paid with Shards of Moon.', polaroid: '',
   dossier: 'Folders for Cold Case: the file that holds the secret. Paid with Shards of Dusk.',
   sketchbook: 'Paper for Sketch Artist: what you draw on. Paid with Shards of Ink.',
   casefile: 'Notebooks for Case of the Day: your notes and the case file. Paid with Shards of Lamp.',
   moth: 'Skins for Luna, the moth who flies to the moon in Deep Cover. Paid with Shards of Luna.',
-  clue: 'Clue cards for Profiler: the paper each clue is written on. Paid with Shards of Lens.'
+  clue: 'Clue cards for Profiler: the paper each clue is written on. Paid with Shards of Lens.',
+  board: 'Board sets for Night Cipher: the stones, the wall, the trail and the splash, as one. Paid with Shards of Blood.'
 };
 
 /** The banner's Mythicals at the top. With two or more, the player taps the one they want: winning the 50/50 gives that one. */
@@ -2011,7 +2017,7 @@ function NearView({ children, className = '', style }: { children: ReactNode; cl
 }
 
 /** Which WISH game each closet slot belongs to, so both screens use one icon and one short name. */
-const SLOT_GAME: Record<Slot, WishGame> = { frame: 'profile', card: 'mafia', polaroid: 'uc', dossier: 'cc', sketchbook: 'sk', casefile: 'cases', moth: 'dc', clue: 'pf' };
+const SLOT_GAME: Record<Slot, WishGame> = { frame: 'profile', card: 'mafia', polaroid: 'uc', dossier: 'cc', sketchbook: 'sk', casefile: 'cases', moth: 'dc', clue: 'pf', board: 'nc' };
 
 /** The Wish tab's motion. Springs for anything that moves, so it settles the way iOS does. */
 const TAB_SPRING = { type: 'spring', stiffness: 520, damping: 40, mass: 0.9 } as const;
@@ -2073,7 +2079,7 @@ function runHold(ref: { current: (() => void) | null }) {
 /** Short names for the game strip on the Wish tab, so every game fits one line. */
 const GAME_SHORT: Partial<Record<WishGame, string>> = { profile: 'Frames', sk: 'Sketch', cases: 'Daily case' };
 
-const SLOT_NAME: Record<Slot, string> = { frame: 'Profile frame', card: 'Mafia card', polaroid: 'Undercover photo', dossier: 'Cold Case folder', sketchbook: 'Sketch Artist paper', casefile: 'Case of the Day notebook', moth: 'Luna', clue: 'Profiler clue card' };
+const SLOT_NAME: Record<Slot, string> = { frame: 'Profile frame', card: 'Mafia card', polaroid: 'Undercover photo', dossier: 'Cold Case folder', sketchbook: 'Sketch Artist paper', casefile: 'Case of the Day notebook', moth: 'Luna', clue: 'Profiler clue card', board: 'Night Cipher board' };
 
 /** The wish tab: pick a banner, look at what it holds, and pull. */
 function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed, fates, firstTenUsed, onPull }: { game: WishGame; setGame: (g: WishGame) => void; bannerId: BannerId; setBannerId: (b: BannerId) => void; pity: number; mpity: number; guaranteed: boolean; fates: number; firstTenUsed: boolean; onPull: (n: 1 | 10) => void }) {
@@ -2492,15 +2498,16 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
   const [upgraded, setUpgraded] = useState<{ id: string; level: number } | null>(null);
   const [slot, setSlot] = useState<Slot>('frame');
   const worn = itemById(wornIn(slot));
-  const SLOT_LABEL: Record<Slot, string> = { frame: 'Frames', card: 'Mafia cards', polaroid: 'Undercover photos', dossier: 'Cold Case folders', sketchbook: 'Sketch papers', casefile: 'Case notebooks', moth: 'Luna', clue: 'Profiler cards' };
-  const NONE_LABEL: Record<Slot, string> = { frame: 'No frame', card: 'Default card', polaroid: 'Default photo', dossier: 'Default folder', sketchbook: 'Default paper', casefile: 'Default notebook', moth: 'Classic Luna', clue: 'Default card' };
+  const SLOT_LABEL: Record<Slot, string> = { frame: 'Frames', card: 'Mafia cards', polaroid: 'Undercover photos', dossier: 'Cold Case folders', sketchbook: 'Sketch papers', casefile: 'Case notebooks', moth: 'Luna', clue: 'Profiler cards', board: 'Night Cipher boards' };
+  const NONE_LABEL: Record<Slot, string> = { frame: 'No frame', card: 'Default card', polaroid: 'Default photo', dossier: 'Default folder', sketchbook: 'Default paper', casefile: 'Default notebook', moth: 'Classic Luna', clue: 'Default card', board: 'Blood wall' };
   const SLOT_HELP: Record<Slot, string> = {
     frame: '', card: 'The back of your role card when Mafia deals the roles. From the Moonlit Deck banner.', polaroid: '',
     dossier: 'The case folder that holds the secret in Cold Case. From the Classified banner.',
     sketchbook: 'The paper you draw on in Sketch Artist. From the Ink & Paper banner.',
     casefile: 'Your notebook and case file in Case of the Day. From the Lamplight Archive banner.',
     moth: 'Luna the moth, who flies to the moon in Deep Cover. From the Moonward Wings banner.',
-    clue: 'Your clue cards in Profiler. From the Case Board banner.'
+    clue: 'Your clue cards in Profiler. From the Case Board banner.',
+    board: 'The whole board in Night Cipher: stones, wall, trail and splash. From the Blood Wall banner.'
   };
   const today = new Date().toISOString().slice(0, 10);
   const dailyReady = prefs.lastDaily !== today;
