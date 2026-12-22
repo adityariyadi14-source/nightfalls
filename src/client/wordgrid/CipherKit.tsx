@@ -387,3 +387,83 @@ export function Scratch({ w, dim }: { w: string; dim?: boolean }) {
 export const Label = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
   <div className={`text-[11px] font-bold uppercase tracking-[0.32em] ${className}`} style={{ color: 'rgba(234,223,200,0.6)', fontFamily: MONO }}>{children}</div>
 );
+
+/* ---------------------------------------------------------------- the title screen's board */
+
+/* a fixed board with three words hidden in it, traced in blood one after another */
+const DEMO = 'SANDIKMALAUALRHTRAMAEDARH'.split('');
+const DEMO_WORDS = [[0, 1, 2, 3, 4], [18, 17, 12, 7, 6], [3, 9, 13, 19, 14]];
+
+/** The board on the title screen: words trace themselves across the stones, splash and fade, over and over. Still
+ *  under Reduce motion and the Battery saver (the first word stays drawn). */
+export function DemoBoard({ calm }: { calm?: boolean }) {
+  const [w, setW] = useState(0);
+  const [n, setN] = useState(calm ? 5 : 0);
+  const [hit, setHit] = useState(0);
+  useEffect(() => {
+    if (calm) { setW(0); setN(5); return; }
+    let k = 0, word = 0, id = 0;
+    const step = () => {
+      k++;
+      if (k <= 5) { setN(k); id = window.setTimeout(step, k === 5 ? 120 : 240); }
+      else if (k === 6) { setHit(Date.now()); id = window.setTimeout(step, 1500); }
+      else { word = (word + 1) % DEMO_WORDS.length; k = 0; setW(word); setN(0); setHit(0); id = window.setTimeout(step, 450); }
+    };
+    id = window.setTimeout(step, 600);
+    return () => clearTimeout(id);
+  }, [calm]);
+  const path = DEMO_WORDS[w].slice(0, n);
+  const centre = (i: number) => [((i % SIZE) + 0.5) * 20, (Math.floor(i / SIZE) + 0.5) * 20];
+  const pts = path.map((i) => centre(i).join(',')).join(' ');
+  const word = path.map((i) => DEMO[i]).join('');
+  const last = path[path.length - 1];
+  return (
+    <div className="relative" aria-hidden data-cipher-demo>
+      <div className="mb-2 flex h-10 items-center justify-center">
+        <span className="text-[34px] leading-none tracking-[0.2em]" style={{ fontFamily: DISPLAY, color: FRESH, textShadow: `0 2px 0 ${BLOOD}, 0 0 22px rgba(200,20,31,0.5)` }}>{word || '\u00a0'}</span>
+      </div>
+      <div className="rounded-[16px] p-2.5" style={{ transform: 'perspective(900px) rotateX(10deg)', transformOrigin: '50% 100%', background: 'linear-gradient(160deg, #1c1416, #0a0607)', boxShadow: '0 40px 70px -30px rgba(0,0,0,1), 0 0 80px -20px rgba(200,20,31,0.35), inset 0 0 0 1px rgba(234,223,200,0.06), inset 0 0 40px rgba(125,9,18,0.3)' }}>
+        <div className="relative grid aspect-square grid-cols-5">
+          <svg className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible" viewBox="0 0 100 100">
+            {path.length > 1 && <><polyline points={pts} fill="none" stroke={BLOOD} strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" /><polyline points={pts} fill="none" stroke={FRESH} strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /></>}
+            {path.length > 0 && !hit && (() => { const [x, y] = centre(last); return <g><rect x={x - 0.9} y={y} width="1.8" height="6" rx="0.9" fill={FRESH} /><circle cx={x} cy={y + 6.2} r="1.5" fill={FRESH} /></g>; })()}
+          </svg>
+          {DEMO.map((l, i) => {
+            const on = path.includes(i);
+            return (
+              <div key={i} className="relative flex items-center justify-center p-[6%]">
+                <div className="relative flex aspect-square w-full items-center justify-center rounded-[16%]" style={{ background: on ? 'linear-gradient(160deg, #4a0710, #1c0204)' : 'linear-gradient(160deg, #3b3134, #17110f)', boxShadow: on ? `0 0 18px rgba(255,59,48,0.45), inset 0 0 0 1.5px ${FRESH}` : 'inset 0 1px 0 rgba(255,255,255,0.07), inset 0 -3px 0 rgba(0,0,0,0.45), 0 3px 0 #040203', transition: 'background 0.15s, box-shadow 0.15s' }}>
+                  <span className="text-[clamp(1.3rem,6.5vw,2.3rem)] leading-none" style={{ fontFamily: DISPLAY, color: on ? '#ffe1da' : BONE, textShadow: on ? '0 0 12px rgba(255,59,48,0.9)' : '0 -1px 0 rgba(0,0,0,0.85)' }}>{l}</span>
+                  {!!hit && on && <Splat key={hit} seed={i + hit} />}
+                  {!!hit && i === last && <span key={`p${hit}`} className="nc-rise pointer-events-none absolute -top-2 z-30 text-[18px]" style={{ fontFamily: DISPLAY, color: '#fff', textShadow: `0 2px 0 ${BLOOD}, 0 0 10px ${GLOW}` }}>+400</span>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A sheet over the page, for the rules: tap outside or the close button to go back. */
+export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  useEffect(() => {
+    if (!open) return;
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center" role="dialog" aria-modal aria-label={title} onClick={onClose} style={{ background: 'rgba(0,0,0,0.72)' }}>
+      <div className="pane-pop relative max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-[16px] px-5 pb-8 pt-5 sm:rounded-[16px]" onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(170deg, #241b1d, #0c0708)', color: BONE, boxShadow: '0 -10px 50px rgba(0,0,0,0.8), inset 0 0 0 1px rgba(200,20,31,0.3)', paddingBottom: 'calc(env(safe-area-inset-bottom) + 28px)' }}>
+        <div className="flex items-center justify-between">
+          <span className="text-[26px] uppercase leading-none" style={{ fontFamily: DISPLAY, color: FRESH, letterSpacing: '0.04em' }}>{title}</span>
+          <button type="button" onClick={onClose} aria-label={t('Close')} className="flex h-9 w-9 items-center justify-center rounded-full text-[18px]" style={{ background: 'rgba(255,255,255,0.06)', color: BONE }}>✕</button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}

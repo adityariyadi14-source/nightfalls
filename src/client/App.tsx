@@ -150,7 +150,7 @@ export default function App() {
       <Toasts />
       {(window as unknown as { __nfPreview?: boolean }).__nfPreview && <LobbyDemo />}
       {/* no snow over the closet: its collection scrolls in a box of its own, and a falling layer above it is drawn again on every frame of the scroll */}
-      <XmasLayer route={route.name} inGame={inGame || route.name === 'profiler' || route.name === 'closet'} />
+      <XmasLayer route={route.name} inGame={inGame || route.name === 'profiler' || route.name === 'cipher' || route.name === 'closet'} />
       <FpsMeter />
       <NewYearLayer inGame={inGame} />
       <InvitePopup />

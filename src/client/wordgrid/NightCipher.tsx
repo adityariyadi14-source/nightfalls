@@ -9,7 +9,8 @@ import { getPrefs, setPrefs } from '../lib/prefs';
 import { ROOMS_AVAILABLE } from '../lib/env';
 import { connect, send, useOnline } from '../online/socket';
 import { DEFAULT_ROUND, ROUNDS, daySeed, makeBoard, tryPath, wordScore } from '../../wordgrid/engine';
-import { ASH, BLOOD, BONE, BloodTitle, Board, Candle, DISPLAY, FRESH, Label, MONO, Mark, Scratch, Slab, Wall, codebook, codebookNow, num } from './CipherKit';
+import { ASH, BLOOD, BONE, BloodTitle, Board, Candle, DISPLAY, DemoBoard, FRESH, GLOW, Label, MONO, Scratch, Sheet, Slab, Wall, codebook, codebookNow, num } from './CipherKit';
+import { useCalm } from '../lib/motion';
 
 /* ============================================================ Night Cipher (Sandi Malam)
  * A message written in blood on the wall of an empty house: a 5×5 board of stones with letters cut into them.
@@ -66,10 +67,15 @@ export function NightCipher() {
     setLow(false);
     setDone({ daily: g.daily, score, found, all: g.all, best, paid });
   };
+  const [rules, setRules] = useState(false);
   const back = () => { sfx.click(); if (game) { if (confirm(t('Leave this round? Its score will be lost.'))) { setGame(null); setLow(false); } } else if (done) setDone(null); else navigate('/'); };
   return (
-    <Wall low={!!game && low}>
-      <button type="button" data-edge="left" onClick={back} className="rounded-[4px] px-3 py-1.5 text-[13px] font-bold uppercase tracking-[0.12em]" style={{ fontFamily: MONO, background: 'rgba(0,0,0,0.55)', color: BONE, boxShadow: 'inset 0 0 0 1px rgba(234,223,200,0.18)' }}>← {t('Back')}</button>
+    <Wall low={!!game && low} wide={!game && !done}>
+      <div className="flex items-center justify-between">
+        <button type="button" data-edge="left" onClick={back} className="rounded-[4px] px-3 py-1.5 text-[13px] font-bold uppercase tracking-[0.12em]" style={{ fontFamily: MONO, background: 'rgba(0,0,0,0.55)', color: BONE, boxShadow: 'inset 0 0 0 1px rgba(234,223,200,0.18)' }}>← {t('Back')}</button>
+        {!game && !done && <button type="button" data-cipher-howto onClick={() => { sfx.click(); setRules(true); }} className="rounded-[4px] px-3 py-1.5 text-[13px] font-bold uppercase tracking-[0.12em]" style={{ fontFamily: MONO, background: 'rgba(0,0,0,0.55)', color: BONE, boxShadow: 'inset 0 0 0 1px rgba(234,223,200,0.18)' }}>? {t('How to play')}</button>}
+      </div>
+      <HowTo open={rules} onClose={() => setRules(false)} />
       {game && book ? <Round g={game} dict={book.set} onEnd={finish} onLow={setLow} />
         : done ? <Result d={done} save={save} onAgain={() => start(false)} onHub={() => setDone(null)} />
           : <Hub save={save} ready={!!book} secs={secs} setSecs={(v) => { setSecs(v); store({ ...load(), round: v }); }} onStart={start} />}
@@ -77,40 +83,140 @@ export function NightCipher() {
   );
 }
 
-function Hub({ save, ready, secs, setSecs, onStart }: { save: Save; ready: boolean; secs: number; setSecs: (v: number) => void; onStart: (daily: boolean) => void }) {
-  const today = save.daily[dayKey()];
-  return (
-    <div className="mt-4 text-center" data-cipher-hub>
-      <div className="flex justify-center"><Mark size={70} /></div>
-      <div className="mt-1"><BloodTitle text={t('Night Cipher')} /></div>
-      <p className="mx-auto mt-9 max-w-sm text-[14px] leading-relaxed" style={{ color: 'rgba(234,223,200,0.75)' }}>{t('A message was left on the wall, written in blood. Trace its words through neighbouring letters, any direction, diagonals too, before the candle burns out.')}</p>
+/** the day's cipher number, counted from the first one */
+const cipherNo = (day: string) => Math.max(1, Math.round((Date.parse(`${day}T12:00:00`) - Date.parse('2026-12-21T12:00:00')) / 864e5) + 1);
 
-      <div className="mx-auto mt-5 grid max-w-sm grid-cols-3 gap-2">
-        {[3, 4, 5, 6, 7, 8].map((n) => (
-          <div key={n} className="rounded-[8px] px-2 py-2" style={{ background: 'linear-gradient(160deg, #2b2326, #120d0e)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.06), 0 2px 0 #000' }}>
-            <div className="text-[17px] leading-none" style={{ fontFamily: DISPLAY, color: BONE }}>{n === 8 ? '8+' : n} <span className="text-[12px]" style={{ fontFamily: MONO, color: ASH }}>{t('letters')}</span></div>
-            <div className="mt-1 text-[12px] font-bold" style={{ fontFamily: MONO, color: '#ff6b60' }}>{num(wordScore(n))}{n === 8 ? '+' : ''}</div>
+/** how long until the next day's board, ticking each second */
+function NextBoard() {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
+  const end = new Date(now); end.setHours(24, 0, 0, 0);
+  const s = Math.max(0, Math.floor((end.getTime() - now) / 1000));
+  const hh = String(Math.floor(s / 3600)).padStart(2, '0'), mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0'), ss = String(s % 60).padStart(2, '0');
+  return <span className="tabular-nums">{hh}:{mm}:{ss}</span>;
+}
+
+/** the rules, kept out of the way in a sheet */
+export function HowTo({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const steps: [string, string][] = [
+    ['1', t('Drag across neighbouring letters, any of the eight directions, diagonals too. Or tap them one by one.')],
+    ['2', t('Each letter once per word, at least 3 letters. Only real Indonesian words count.')],
+    ['3', t('Find as many as you can before the candle burns out. Long words are worth far more.')]
+  ];
+  return (
+    <Sheet open={open} onClose={onClose} title={t('How to play')}>
+      <div className="mt-4 grid gap-3">
+        {steps.map(([n, txt]) => (
+          <div key={n} className="flex gap-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] text-[18px]" style={{ fontFamily: DISPLAY, background: `linear-gradient(180deg, ${FRESH}, ${BLOOD})`, color: '#fff' }}>{n}</span>
+            <p className="text-[14px] leading-snug" style={{ color: 'rgba(234,223,200,0.85)' }}>{txt}</p>
           </div>
         ))}
       </div>
-
-      <Label className="mt-6">{t('Time on the candle')}</Label>
-      <div className="mt-2 flex justify-center gap-2">
-        {ROUNDS.map((s) => (
-          <button key={s} type="button" data-cipher-time={s} onClick={() => { sfx.click(); setSecs(s); }} className="rounded-[4px] px-4 py-1.5 text-[15px]" style={{ fontFamily: DISPLAY, letterSpacing: '0.06em', background: secs === s ? `linear-gradient(180deg, ${FRESH}, ${BLOOD})` : 'rgba(0,0,0,0.5)', color: secs === s ? '#fff' : BONE, boxShadow: secs === s ? '0 3px 0 #2a0205' : 'inset 0 0 0 1px rgba(234,223,200,0.18)' }}>{t('{n} min', { n: s / 60 })}</button>
+      <Label className="mt-6">{t('Points per word')}</Label>
+      <div className="mt-2 grid grid-cols-3 gap-1.5">
+        {[3, 4, 5, 6, 7, 8].map((n) => (
+          <div key={n} className="flex items-baseline justify-between rounded-[6px] px-2.5 py-2" style={{ background: 'rgba(0,0,0,0.4)', boxShadow: 'inset 0 0 0 1px rgba(234,223,200,0.08)' }}>
+            <span className="text-[16px] leading-none" style={{ fontFamily: DISPLAY, color: BONE }}>{n === 8 ? '8+' : n}</span>
+            <span className="text-[12px] font-bold" style={{ fontFamily: MONO, color: '#ff6b60' }}>{num(wordScore(n))}{n === 8 ? '+' : ''}</span>
+          </div>
         ))}
       </div>
+      <p className="mt-4 text-[12px]" style={{ color: ASH }}>{t('Today’s cipher is the same board for everyone, and your first round each day pays Stardust. Every round counts for the battle pass.')}</p>
+    </Sheet>
+  );
+}
 
-      <div className="mx-auto mt-6 flex max-w-sm flex-col gap-2.5">
-        <Slab id="cipher-daily" disabled={!ready} onClick={() => onStart(true)}>
-          <span data-cipher-daily className="block text-[22px] uppercase leading-none tracking-[0.06em]" style={{ fontFamily: DISPLAY }}>{ready ? t('Today’s cipher') : t('Opening the codebook…')}</span>
-          <span className="mt-1 block text-[11px] font-semibold opacity-80">{today !== undefined ? t('Your best today: {n} points', { n: num(today) }) : t('Same board for everyone today · first round pays Stardust')}</span>
-        </Slab>
-        <Slab ghost disabled={!ready} onClick={() => onStart(false)}><span data-cipher-practice className="text-[15px] font-bold">{t('Practice: a new board')}</span></Slab>
+function Hub({ save, ready, secs, setSecs, onStart }: { save: Save; ready: boolean; secs: number; setSecs: (v: number) => void; onStart: (daily: boolean) => void }) {
+  const calm = useCalm();
+  const day = dayKey();
+  const today = save.daily[day];
+  const played = today !== undefined;
+  const [together, setTogether] = useState(false);
+  const stats: [string, string][] = [
+    [t('Best score'), save.best ? num(save.best) : '—'],
+    [t('Today'), played ? num(today!) : t('Not yet')],
+    [t('Rounds'), num(save.plays)]
+  ];
+  return (
+    <div className="mt-2 md:mt-8 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center md:gap-14" data-cipher-hub>
+      {/* the hook: the wall itself, words tracing across it in blood */}
+      <div className="mx-auto w-full max-w-[250px] sm:max-w-[300px] md:max-w-[440px]"><DemoBoard calm={calm} /></div>
+
+      <div className="relative mt-6 text-center md:mt-0 md:text-left">
+        <Label>{t('Cipher #{n}', { n: cipherNo(day) })} · {t('Word game')}</Label>
+        <div className="mt-2"><BloodTitle text={t('Night Cipher')} size="clamp(3rem, 12vw, 4.8rem)" /></div>
+        <p className="mx-auto mt-9 max-w-sm text-[16px] leading-snug md:mx-0" style={{ color: 'rgba(234,223,200,0.85)' }}>{t('One wall. One candle. How many words can you pull out of the blood before the light dies?')}</p>
+
+        {/* what you have on this wall so far */}
+        <div className="mx-auto mt-5 grid max-w-sm grid-cols-3 overflow-hidden rounded-[10px] md:mx-0" style={{ background: 'rgba(0,0,0,0.45)', boxShadow: 'inset 0 0 0 1px rgba(234,223,200,0.08)' }}>
+          {stats.map(([l, v], i) => (
+            <div key={l} className="px-2 py-2.5 text-center" style={{ borderLeft: i ? '1px solid rgba(234,223,200,0.08)' : undefined }}>
+              <div className="truncate text-[20px] leading-none tabular-nums" style={{ fontFamily: DISPLAY, color: i === 1 && played ? '#ff6b60' : BONE }}>{v}</div>
+              <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.18em]" style={{ fontFamily: MONO, color: ASH }}>{l}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* the main thing to do: today's board */}
+        <div className="mx-auto mt-6 max-w-sm md:mx-0">
+          <Slab id="cipher-daily" className="w-full !py-4" disabled={!ready} onClick={() => onStart(true)}>
+            <span data-cipher-daily className="block text-[28px] uppercase leading-none tracking-[0.05em]" style={{ fontFamily: DISPLAY }}>{!ready ? t('Opening the codebook…') : played ? t('Play today’s cipher again') : t('Play today’s cipher')}</span>
+            <span className="mt-1.5 block text-[12px] font-semibold opacity-85">{played ? t('Your best today: {n} points', { n: num(today!) }) : t('Same board for everyone · first round pays Stardust')}</span>
+          </Slab>
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5" role="group" aria-label={t('Time on the candle')}>
+              <span className="mr-0.5 text-[11px] font-bold uppercase tracking-[0.18em]" style={{ fontFamily: MONO, color: ASH }}>{t('Candle')}</span>
+              {ROUNDS.map((s) => (
+                <button key={s} type="button" data-cipher-time={s} aria-pressed={secs === s} onClick={() => { sfx.click(); setSecs(s); }} className="h-8 rounded-[5px] px-2.5 text-[14px]" style={{ fontFamily: DISPLAY, letterSpacing: '0.04em', background: secs === s ? 'rgba(200,20,31,0.3)' : 'rgba(0,0,0,0.45)', color: secs === s ? '#fff' : ASH, boxShadow: `inset 0 0 0 1px ${secs === s ? 'rgba(255,59,48,0.6)' : 'rgba(234,223,200,0.12)'}` }}>{t('{n} min', { n: s / 60 })}</button>
+              ))}
+            </div>
+            <span className="text-[11px]" style={{ fontFamily: MONO, color: ASH }}>{t('New wall in')} <span style={{ color: BONE }}><NextBoard /></span></span>
+          </div>
+        </div>
+
+        {/* the other two ways in */}
+        <div className="mx-auto mt-6 grid max-w-sm grid-cols-2 gap-2.5 text-left md:mx-0">
+          <ModeCard id="cipher-practice" art="dice" title={t('Practice')} sub={t('A new wall every time')} disabled={!ready} onClick={() => onStart(false)} />
+          <ModeCard id="cipher-together" art="candles" title={t('With friends')} sub={t('Same wall, live scores · 2–8')} on={together} onClick={() => { sfx.click(); setTogether((v) => !v); }} />
+        </div>
+        {together && <Together />}
       </div>
-      {save.best > 0 && <div className="mt-4 text-[13px]" style={{ color: 'rgba(234,223,200,0.65)' }}>{t('Best score')}: <span style={{ fontFamily: DISPLAY, color: '#ff6b60', fontSize: 17 }}>{num(save.best)}</span></div>}
-      <Together />
     </div>
+  );
+}
+
+/** a way into the game, with its own small picture */
+function ModeCard({ id, art, title, sub, onClick, disabled, on }: { id: string; art: 'dice' | 'candles'; title: string; sub: string; onClick: () => void; disabled?: boolean; on?: boolean }) {
+  return (
+    <button id={id} type="button" disabled={disabled} onClick={onClick} aria-expanded={art === 'candles' ? !!on : undefined}
+      className="relative overflow-hidden rounded-[12px] p-3 text-left transition-transform active:translate-y-[2px] disabled:opacity-45"
+      style={{ background: on ? 'linear-gradient(160deg, rgba(200,20,31,0.3), rgba(30,3,6,0.95))' : 'linear-gradient(160deg, #2b2326, #110c0d)', boxShadow: `0 4px 0 #000, inset 0 0 0 1px ${on ? 'rgba(255,59,48,0.55)' : 'rgba(234,223,200,0.08)'}` }}>
+      <svg width="46" height="34" viewBox="0 0 46 34" aria-hidden>
+        {art === 'dice' ? (
+          <g>
+            <rect x="2" y="8" width="20" height="20" rx="4" fill="#3b3134" stroke="#000" />
+            <text x="12" y="23" textAnchor="middle" fontFamily={DISPLAY} fontSize="13" fill={BONE}>K</text>
+            <g transform="rotate(12 30 13)">
+              <rect x="20" y="3" width="20" height="20" rx="4" fill="#4a0710" stroke={FRESH} />
+              <text x="30" y="18" textAnchor="middle" fontFamily={DISPLAY} fontSize="13" fill="#ffe1da">A</text>
+            </g>
+          </g>
+        ) : (
+          <g>
+            {[8, 22, 36].map((x, k) => (
+              <g key={x}>
+                <rect x={x - 3.5} y={14 + (k % 2) * 4} width="7" height={18 - (k % 2) * 4} rx="1.5" fill="#e6dcc8" />
+                <path d={`M${x} ${4 + (k % 2) * 4} c3 4 3 7 0 9 c-3 -2 -3 -5 0 -9z`} fill={k === 1 ? GLOW : '#ffb347'} className="nc-flame" style={{ transformOrigin: `${x}px ${13 + (k % 2) * 4}px` }} />
+              </g>
+            ))}
+          </g>
+        )}
+      </svg>
+      <div className="mt-2 text-[20px] uppercase leading-none" style={{ fontFamily: DISPLAY, color: BONE, letterSpacing: '0.03em' }}>{title}</div>
+      <div className="mt-1 text-[11px] leading-snug" style={{ color: ASH }}>{sub}</div>
+      <span aria-hidden className="absolute right-3 top-3 text-[14px]" style={{ color: on ? GLOW : 'rgba(234,223,200,0.35)' }}>{art === 'candles' && on ? '▾' : '▸'}</span>
+    </button>
   );
 }
 
@@ -132,10 +238,8 @@ function Together() {
   const join = () => { const c = code.trim().toUpperCase(); if (!nick.trim() || c.length < 4) return; saveNick(); sfx.click(); setBusy('join'); send({ t: 'joinRoom', code: c }); setTimeout(() => setBusy((b) => (b === 'join' ? '' : b)), 8000); };
   const field = { background: 'rgba(0,0,0,0.55)', color: BONE, boxShadow: 'inset 0 0 0 1px rgba(234,223,200,0.2)' };
   return (
-    <div className="relative mx-auto mt-10 max-w-sm rounded-[10px] px-4 pb-4 pt-5 text-left" data-cipher-together style={{ background: 'linear-gradient(160deg, rgba(43,35,38,0.9), rgba(14,9,10,0.95))', boxShadow: '0 18px 40px -18px #000, inset 0 0 0 1px rgba(200,20,31,0.25)' }}>
-      <Label>{t('With friends')}</Label>
-      <div className="mt-1 text-[22px] uppercase leading-none" style={{ fontFamily: DISPLAY, color: BONE }}>{t('Same wall, same candle')}</div>
-      <p className="mt-1.5 text-[13px]" style={{ color: 'rgba(234,223,200,0.65)' }}>{t('Everyone gets the same board at once. Scores show live; the highest when the candle dies wins. 2–8 players.')}</p>
+    <div className="pane-pop relative mx-auto mt-2.5 max-w-sm rounded-[12px] px-4 pb-4 pt-3 text-left md:mx-0" data-cipher-together style={{ background: 'linear-gradient(160deg, rgba(43,35,38,0.9), rgba(14,9,10,0.95))', boxShadow: '0 18px 40px -18px #000, inset 0 0 0 1px rgba(200,20,31,0.25)' }}>
+      <p className="text-[12px]" style={{ color: 'rgba(234,223,200,0.65)' }}>{t('Everyone gets the same board at once. Scores show live; the highest when the candle dies wins. 2–8 players.')}</p>
       {!getPrefs().name && <input value={nick} onChange={(e) => setNick(e.target.value)} maxLength={20} placeholder={t('Your name')} className="mt-3 h-11 w-full rounded-[6px] px-3 text-[16px] outline-none" style={field} />}
       <Slab id="cipher-create" className="mt-3 w-full text-[16px] font-black uppercase tracking-[0.08em]" disabled={!nick.trim() || !!busy} onClick={create}>{busy === 'create' ? t('Opening…') : t('Create room')}</Slab>
       <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); join(); }}>
