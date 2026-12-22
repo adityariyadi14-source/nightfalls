@@ -5062,4 +5062,8 @@ export const ID: Record<string, string> = {
   "Winning board": "Papan pemenang",
   "scared {n}×": "kena jumpscare {n}×",
   "Try the jumpscare (preview)": "Coba jumpscare (pratinjau)",
+  "Frozen Carol": "Kidung Beku",
+  "Red Lantern Seal": "Segel Lentera Merah",
+  "Crescent Night": "Malam Hilal",
+  "Bleeding Heart": "Hati Berdarah",
 };

@@ -13,7 +13,7 @@ import { send, useOnline } from '../online/socket';
 import { ROUNDS, solve, tryPath, wordScore } from '../../wordgrid/engine';
 import type { NcPlayerView, NcView } from '../../wordgrid/multi';
 import { NC_FREEZE_MS } from '../../wordgrid/multi';
-import { ASH, BLOOD, BONE, BloodTitle, Board, Candle, Countdown, DISPLAY, FRESH, GLOW, Label, MONO, SOFT, SPRING, Scratch, Slab, Wall, codebook, codebookNow, num, press, rise, stagger, useBoardSkin, useCount } from './CipherKit';
+import { ASH, BLOOD, BONE, BloodTitle, Board, Candle, Countdown, DISPLAY, FRESH, GLOW, Label, MONO, SOFT, SPRING, Scratch, Slab, Wall, codebook, codebookNow, eventPay, num, press, rise, stagger, useBoardSkin, useCount } from './CipherKit';
 import { Jumpscare } from './Jumpscare';
 import { MiniBoard } from './BoardSets';
 import { RARITY, giveFates, itemById, type BoardSkin } from '../lib/cosmetics';
@@ -242,6 +242,7 @@ function Results({ view, me, isHost }: { view: NcView; me: string; isHost: boole
     paid.current = view.startsAt;
     passGame({ won, game: 'cipher', online: true });
     giveFates('blood', 1);
+    eventPay();
     setTimeout(() => toast(t('+{n} Shards of Blood', { n: 1 }), 'success'), 1500);
     won ? sfx.jackpot() : sfx.success();
   }, [view.startsAt]); // eslint-disable-line react-hooks/exhaustive-deps

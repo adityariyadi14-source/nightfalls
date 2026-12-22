@@ -68,11 +68,11 @@ describe("Valentine's Week", () => {
     expect(b.slots).not.toContain('frame');
     const f = b.featured.map((id) => itemById(id)!);
     expect(f.filter((x) => x.rarity === 'mythical').map((x) => x.slot).sort()).toEqual(['clue', 'moth']);
-    expect(f.filter((x) => x.rarity === 'legendary').map((x) => x.slot).sort()).toEqual(['card', 'casefile', 'dossier', 'polaroid', 'sketchbook']);
+    expect(f.filter((x) => x.rarity === 'legendary').map((x) => x.slot).sort()).toEqual(['board', 'card', 'casefile', 'dossier', 'polaroid', 'sketchbook']);
     expect(bannerOpen(b, at('2027-02-06T23:59:00+07:00'))).toBe(false);
     expect(bannerOpen(b, at('2027-02-07T00:00:00+07:00'))).toBe(true);
     expect(bannerOpen(b, at('2027-02-21T00:00:00+07:00'))).toBe(false);
-    for (const g of WISH_GAMES.filter((x) => x.id !== 'profile' && x.id !== 'nc')) expect(g.banners).toContain('valentine'); // Night Cipher came after Valentine's Night was drawn
+    for (const g of WISH_GAMES.filter((x) => x.id !== 'profile')) expect(g.banners).toContain('valentine');
     expect(WISH_GAMES.find((x) => x.id === 'profile')!.banners).not.toContain('valentine');
   });
   it('a won 50/50 is one of its two Mythicals, and no frame ever drops', async () => {

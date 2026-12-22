@@ -6,6 +6,22 @@ import { SIZE, buildTrie, wordScore, type Trie, type Try } from '../../wordgrid/
 import { itemById, type BoardSkin } from '../lib/cosmetics';
 import { usePrefs } from '../lib/prefs';
 import { PARTS, SetSplash } from './BoardSets';
+import { toast } from '../lib/toast';
+import { candyForGame, snBonus, snCoins } from '../lib/xmas';
+import { orangesForGame } from '../lib/lantern';
+import { datesForGame } from '../lib/ramadan';
+import { chocsForGame } from '../lib/valentine';
+
+/** The events pay Night Cipher like every other game: a few of their sweets for a finished round, half as many again
+ * in that event's own board set (Silent Night's also adds 10% to the Stardust). Each does nothing outside its event. */
+export function eventPay() {
+  candyForGame('nc');
+  orangesForGame('nc');
+  datesForGame('nc');
+  chocsForGame('nc');
+  if (snBonus('nc')) setTimeout(() => toast(t('Silent Night: +10% Stardust, +50% gingerbread'), 'success'), 2600);
+}
+export const eventCoins = (n: number) => snCoins('nc', n);
 
 /** the board set this player wears, or none (the standard blood wall) */
 export function useBoardSkin(): BoardSkin | undefined { const p = usePrefs(); return p.boardSkin ? itemById(p.boardSkin)?.board : undefined; }

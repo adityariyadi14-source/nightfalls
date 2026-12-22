@@ -157,6 +157,7 @@ export default function App() {
       <FriendRequestPopup />
       <ProfileHost />
       {route.name === 'undercover-local' && <XmasGameFx game="uc" />}
+      {route.name === 'cipher' && <XmasGameFx game="nc" />}
       {initialRoute === 'landing' && <><Intro /><XmasIntroLayer /></>}
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.28, ease: 'easeOut' }} key={route.name + ('table' in route ? route.table ?? '' : '') + ('mode' in route ? `${route.mode ?? ''}${'n' in route ? route.n ?? '' : ''}` : '')} className={`min-h-full ${ucRoute ? 'uc' : ''}`}>
           {ucRoute ? <CorkBoard>{routes()}</CorkBoard> : routes()}

@@ -9,7 +9,7 @@ import type { BoardArt, BoardSkin, FrameDef } from '../lib/cosmetics';
 
 type Deco = (p: { i: number; hot: boolean; s: BoardSkin }) => ReactNode;
 type Part = { shape?: CSSProperties; deco?: Deco; wall?: (s: BoardSkin) => ReactNode; splash: Splash; trail?: 'glow' | 'dash' | 'beads' };
-type Splash = 'blood' | 'water' | 'ink' | 'drops' | 'notes' | 'shards' | 'wax' | 'mud' | 'feathers' | 'gears' | 'petals' | 'embers' | 'goo' | 'runes' | 'wisps' | 'rust' | 'dust';
+type Splash = 'blood' | 'water' | 'ink' | 'drops' | 'notes' | 'shards' | 'wax' | 'mud' | 'feathers' | 'gears' | 'petals' | 'embers' | 'goo' | 'runes' | 'wisps' | 'rust' | 'dust' | 'snow' | 'coins' | 'stars' | 'hearts';
 
 const R = (n: number) => { let a = (n * 2654435761) >>> 0; return () => { a = (Math.imul(a ^ (a >>> 15), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909)) >>> 0; return a / 4294967296; }; };
 const svg = (children: ReactNode, cls = '') => <svg viewBox="0 0 100 100" className={`pointer-events-none absolute inset-0 h-full w-full ${cls}`} aria-hidden>{children}</svg>;
@@ -266,6 +266,135 @@ export const PARTS: Record<BoardArt, Part> = {
     wall: () => wallSvg(<g>{[160, 360, 560].map((y, r) => <g key={y}><rect x="20" y={y} width="360" height="8" fill="#1a2a1a" />{[0, 1, 2, 3, 4].map((c) => <g key={c} className="nb-jar" style={{ animationDelay: `${(r * 5 + c) * 0.37}s` }}><rect x={40 + c * 70} y={y - 70} width="40" height="70" rx="8" fill="rgba(122,255,106,0.12)" stroke="rgba(122,255,106,0.4)" strokeWidth="2" /><rect x={44 + c * 70} y={y - 40} width="32" height="36" rx="5" fill="rgba(122,255,106,0.3)" /></g>)}</g>)}</g>)
   },
 
+  /* ---------------------------------------------------------------- Legendary, from the events (each its own banner) */
+  // Silent Night: ice blocks with holly frozen in them; a frosted chapel window, a wreath, and snow
+  frost: {
+    splash: 'snow',
+    trail: 'dash',
+    shape: { borderRadius: '12%' },
+    deco: ({ i }) => svg(<>
+      <path d="M0 0 H100 V10 Q88 16 78 9 Q66 17 54 9 Q42 16 30 9 Q18 17 8 10 Q4 13 0 10 Z" fill="#f4faff" opacity="0.85" />
+      <path d={`M${60 + (i % 3) * 6} 14 l-4 20 l8 12 l-5 16`} fill="none" stroke="#e8f6ff" strokeWidth="1.2" opacity="0.7" />
+      <g transform={`translate(${i % 2 ? 76 : 24} 78) rotate(${i % 2 ? -20 : 20})`} opacity="0.85">
+        <path d="M0 0 C-10 -10 -20 -6 -22 -2 C-16 -2 -16 4 -20 6 C-12 8 -6 5 0 0 Z" fill="#1f7a3a" stroke="#0d4a21" strokeWidth="1" />
+        <path d="M0 0 C10 -10 20 -6 22 -2 C16 -2 16 4 20 6 C12 8 6 5 0 0 Z" fill="#26914a" stroke="#0d4a21" strokeWidth="1" />
+        <circle cx="-3" cy="3" r="3.4" fill="#d0142c" /><circle cx="3.5" cy="3.5" r="3.1" fill="#e8323c" /><circle cx="0" cy="-2" r="2.9" fill="#b3102a" />
+      </g>
+      {/* a cold glint slides over the ice */}
+      <rect className="nb-gleam" x="-60" y="0" width="40" height="100" fill="url(#nb-frostg)" style={{ animationDelay: `${(i % 6) * 0.5}s` }} />
+      <defs><linearGradient id="nb-frostg" x1="0" x2="1"><stop offset="0" stopColor="#ffffff" stopOpacity="0" /><stop offset="0.5" stopColor="#ffffff" stopOpacity="0.45" /><stop offset="1" stopColor="#ffffff" stopOpacity="0" /></linearGradient></defs>
+    </>),
+    wall: () => <>
+      <svg viewBox="0 0 120 180" className="absolute left-1/2 top-[5%] h-[30vh] -translate-x-1/2" aria-hidden>
+        <path d="M8 180 V58 Q60 -14 112 58 V180 Z" fill="#0e1c2a" stroke="#22384e" strokeWidth="5" />
+        <path d="M16 176 V60 Q60 0 104 60 V176 Z" fill="url(#nb-frostwin)" />
+        <path d="M60 6 V176 M16 104 H104" stroke="#0a1420" strokeWidth="4" />
+        <path d="M16 176 q12 -16 26 -6 q10 -14 22 -4 q12 -12 22 -2 q8 -8 18 -2 V176 Z" fill="#e8f4ff" opacity="0.5" />
+        <ellipse className="nb-ember" cx="60" cy="150" rx="7" ry="11" fill="#ffcf7a" opacity="0.8" />
+        <defs><radialGradient id="nb-frostwin" cx="50%" cy="78%" r="70%"><stop offset="0" stopColor="#ffcf8a" stopOpacity="0.55" /><stop offset="0.45" stopColor="#3a5a7a" stopOpacity="0.5" /><stop offset="1" stopColor="#0a1622" /></radialGradient></defs>
+      </svg>
+      <svg viewBox="0 0 80 110" className="nb-swing absolute right-[6%] top-0 h-[16vh]" style={{ transformOrigin: '50% 0', animationDuration: '6s' }} aria-hidden>
+        <line x1="40" y1="0" x2="40" y2="36" stroke="#c8a05a" strokeWidth="1.5" />
+        <circle cx="40" cy="70" r="28" fill="none" stroke="#1f6a34" strokeWidth="12" />
+        <circle cx="40" cy="70" r="28" fill="none" stroke="#2f8a44" strokeWidth="4" strokeDasharray="3 5" />
+        {[0, 72, 144, 216, 288].map((a) => <circle key={a} cx={40 + 28 * Math.cos((a * Math.PI) / 180)} cy={70 + 28 * Math.sin((a * Math.PI) / 180)} r="3.6" fill="#d0142c" />)}
+        <path d="M32 44 l8 6 l8 -6 l-2 10 l-6 -2 l-6 2 Z" fill="#b3102a" />
+      </svg>
+      {Array.from({ length: 14 }, (_, k) => <span key={k} className="nb-snow absolute rounded-full bg-white" style={{ left: `${(k * 37) % 100}%`, width: 3 + (k % 3), height: 3 + (k % 3), opacity: 0.55 + (k % 3) * 0.12, animationDelay: `${(k * 0.83) % 7}s`, animationDuration: `${6 + (k % 4)}s` }} />)}
+      <div className="absolute inset-0" style={{ background: 'radial-gradient(60% 45% at 0% 0%, rgba(230,245,255,0.18), transparent 60%), radial-gradient(60% 45% at 100% 100%, rgba(230,245,255,0.14), transparent 60%)' }} />
+    </>
+  },
+  // Lantern Night: red lacquer stones under a gold seal, a tassel swaying from each; rows of lanterns and paper charms
+  lantern: {
+    splash: 'coins',
+    trail: 'beads',
+    shape: { borderRadius: '10%' },
+    deco: ({ i, s }) => svg(<>
+      <rect x="6" y="6" width="88" height="88" rx="8" fill="none" stroke={s.rim} strokeWidth="2" />
+      <rect x="11" y="11" width="78" height="78" rx="6" fill="none" stroke={s.rim} strokeWidth="0.8" opacity="0.6" />
+      {/* a knotted seal, glowing in turn */}
+      <g className="nb-runeglow" style={{ animationDelay: `${(i * 0.37) % 3}s` }} opacity="0.4" fill="none" stroke={s.rim} strokeWidth="2.2">
+        <rect x="34" y="34" width="32" height="32" transform="rotate(45 50 50)" />
+        <path d="M50 30 V70 M30 50 H70" /><circle cx="50" cy="50" r="6" />
+      </g>
+      <g className="nb-swing" style={{ transformOrigin: '50px 86px', animationDuration: `${2.6 + (i % 3) * 0.4}s`, animationDelay: `${(i % 4) * 0.3}s` }}>
+        <line x1="50" y1="86" x2="50" y2="92" stroke={s.rim} strokeWidth="1.4" /><path d="M46 92 h8 l2 8 h-12 Z" fill="#ffd25a" />
+      </g>
+    </>),
+    wall: (s) => <>
+      {[[14, 0], [38, 1], [62, 0], [86, 1]].map(([x, row], k) => (
+        <svg key={k} viewBox="0 0 60 110" className="nb-swing absolute top-0 h-[17vh]" style={{ left: `calc(${x}% - 4.5vh)`, top: row ? '9%' : 0, transformOrigin: '50% 0', animationDelay: `${k * 0.7}s`, animationDuration: `${4 + (k % 2)}s` }} aria-hidden>
+          <line x1="30" y1="0" x2="30" y2="26" stroke="#3a1a0a" strokeWidth="2" />
+          <rect x="18" y="24" width="24" height="5" rx="2" fill="#c8901a" />
+          <ellipse cx="30" cy="54" rx="24" ry="26" fill="#d4142c" />
+          <ellipse className="nb-ember" cx="30" cy="54" rx="14" ry="18" fill="#ffb43a" opacity="0.55" />
+          <path d="M14 54 q16 -30 32 0 M14 54 q16 30 32 0 M30 28 V80" stroke="#8a0a14" strokeWidth="1.2" fill="none" opacity="0.7" />
+          <rect x="18" y="78" width="24" height="5" rx="2" fill="#c8901a" />
+          <path d="M26 83 h8 l1 22 h-10 Z" fill="#ffd25a" opacity="0.9" />
+        </svg>
+      ))}
+      {/* paper charms on a cord, fluttering */}
+      <svg viewBox="0 0 400 60" preserveAspectRatio="none" className="absolute inset-x-0 top-[34%] h-[9vh] w-full" aria-hidden>
+        <path d="M0 6 Q200 34 400 6" stroke="#3a1a0a" strokeWidth="2" fill="none" />
+      </svg>
+      {[10, 30, 50, 70, 90].map((x, k) => <span key={x} className="nb-swing absolute h-[7vh] w-[2.6vh] rounded-[2px]" style={{ left: `${x}%`, top: `calc(34% + ${Math.round(Math.sin((x / 100) * Math.PI) * 3.4)}vh)`, transformOrigin: '50% 0', animationDuration: `${2 + (k % 3) * 0.5}s`, background: 'linear-gradient(180deg, #f4d86a, #d8b040)', boxShadow: `inset 0 0 0 1px #8a1010, 0 0 12px ${s.glow}44` }} />)}
+      {[18, 44, 66, 88].map((x, k) => <span key={x} className="nb-float absolute bottom-[6%] h-1.5 w-1.5 rounded-full" style={{ left: `${x}%`, background: '#ffd25a', boxShadow: '0 0 8px #ffb43a', animationDelay: `${k * 1.3}s` }} />)}
+    </>
+  },
+  // Ramadan Nights: tiles with an eight-point star in gold that turns slowly; the crescent, lamps, and a dome
+  crescent: {
+    splash: 'stars',
+    trail: 'glow',
+    shape: { borderRadius: '14%' },
+    deco: ({ i, s }) => svg(<>
+      <g className="nb-spin" style={{ transformOrigin: '50px 50px', animationDuration: `${22 + (i % 4) * 4}s`, animationDirection: i % 2 ? 'reverse' : 'normal' }} fill="none" stroke={s.rim} strokeWidth="1.6" opacity="0.5">
+        <rect x="26" y="26" width="48" height="48" /><rect x="26" y="26" width="48" height="48" transform="rotate(45 50 50)" />
+        <circle cx="50" cy="50" r="12" strokeWidth="1" />
+      </g>
+      {[[8, 8], [92, 8], [8, 92], [92, 92]].map(([x, y]) => <path key={`${x}${y}`} d={`M${x} ${y - 5} L${x + 2} ${y - 2} L${x + 5} ${y} L${x + 2} ${y + 2} L${x} ${y + 5} L${x - 2} ${y + 2} L${x - 5} ${y} L${x - 2} ${y - 2} Z`} fill={s.rim} opacity="0.55" />)}
+    </>),
+    wall: (s) => <>
+      <svg viewBox="0 0 100 100" className="absolute right-[8%] top-[5%] h-[22vh]" aria-hidden>
+        <path d="M62 8 A42 42 0 1 0 62 92 A34 34 0 1 1 62 8 Z" fill="#ffe9a8" style={{ filter: 'drop-shadow(0 0 14px rgba(255,220,140,0.6))' }} />
+      </svg>
+      {[[10, 14], [26, 30], [48, 10], [70, 34], [84, 52], [16, 50], [40, 44]].map(([x, y], k) => <span key={k} className="nb-twinkle absolute h-1 w-1 rounded-full bg-[#fff6d8]" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${k * 0.6}s`, boxShadow: '0 0 6px #ffe9a8' }} />)}
+      {[18, 40, 62].map((x, k) => (
+        <svg key={x} viewBox="0 0 40 110" className="nb-swing absolute top-0 h-[16vh]" style={{ left: `${x}%`, transformOrigin: '50% 0', animationDelay: `${k * 0.9}s`, animationDuration: `${5 + k * 0.6}s` }} aria-hidden>
+          <line x1="20" y1="0" x2="20" y2="40" stroke="#c8962a" strokeWidth="1.2" />
+          <path d="M12 40 h16 l4 10 l-4 34 h-16 l-4 -34 Z" fill="#1a2a2a" stroke="#c8962a" strokeWidth="1.6" />
+          <path className="nb-ember" d="M13 52 h14 l-2 30 h-10 Z" fill={s.glow} opacity="0.7" />
+          <path d="M16 40 l4 -8 l4 8 M14 84 h12 l-6 10 Z" fill="#c8962a" />
+        </svg>
+      ))}
+      <svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMax slice" className="absolute inset-x-0 bottom-0 h-[22vh] w-full" aria-hidden>
+        <path d="M0 140 V110 H120 V90 Q170 20 220 90 V110 H260 V60 h8 V110 H400 V140 Z" fill="#020a0c" />
+        <path d="M168 34 l2 -12 l2 12 M264 60 l4 -10 l4 10" stroke="#020a0c" strokeWidth="3" />
+      </svg>
+    </>
+  },
+  // Valentine's Night: velvet stones with a beating heart under thorns; vines climbing the wall, petals falling
+  thorns: {
+    splash: 'hearts',
+    trail: 'dash',
+    shape: { borderRadius: '24%' },
+    deco: ({ i, s }) => svg(<>
+      <path d="M8 30 C20 10 40 8 52 14 M92 70 C80 90 60 92 48 86" fill="none" stroke="#2a0a10" strokeWidth="3" strokeLinecap="round" />
+      {[[22, 14], [36, 10], [78, 86], [64, 90]].map(([x, y]) => <path key={`${x}${y}`} d={`M${x} ${y} l3 -5 l1 6 Z`} fill="#2a0a10" />)}
+      <path className="nb-beat" d="M50 70 C30 56 26 42 36 36 C42 32 48 36 50 42 C52 36 58 32 64 36 C74 42 70 56 50 70 Z" fill={s.rim} opacity="0.38" style={{ animationDelay: `${(i * 0.17) % 1.2}s` }} />
+    </>),
+    wall: () => <>
+      {[0, 1].map((r) => (
+        <svg key={r} viewBox="0 0 120 800" preserveAspectRatio="none" className="absolute inset-y-0 h-full w-[18%]" style={r ? { right: 0, transform: 'scaleX(-1)' } : { left: 0 }} aria-hidden>
+          <path d="M10 800 C60 700 0 620 50 540 C100 460 10 400 40 300 C70 200 10 140 30 0" fill="none" stroke="#2a0810" strokeWidth="6" />
+          {[700, 560, 420, 280, 140].map((y, k) => <g key={y} transform={`translate(${k % 2 ? 50 : 30} ${y})`}><circle r="14" fill="#9a0a2a" /><circle r="9" fill="#c8143a" /><circle r="4" fill="#6a0418" /><path d="M-14 6 l-12 4 l10 4 Z M14 -4 l12 -6 l-8 10 Z" fill="#1a4a1a" /></g>)}
+          {[740, 610, 480, 350, 210, 80].map((y, k) => <path key={y} d={`M${k % 2 ? 46 : 22} ${y} l8 -6 l-2 10 Z`} fill="#2a0810" />)}
+        </svg>
+      ))}
+      <div className="absolute left-1/2 top-[14%] h-[20vh] w-[20vh] -translate-x-1/2 rounded-full" style={{ background: 'radial-gradient(circle, rgba(255,60,110,0.22), transparent 70%)' }} />
+      {Array.from({ length: 10 }, (_, k) => <span key={k} className="nb-petal absolute" style={{ left: `${(k * 41 + 8) % 100}%`, width: 9, height: 13, borderRadius: '80% 10% 80% 10%', background: k % 3 ? '#c8143a' : '#ff6a8f', animationDelay: `${(k * 0.97) % 8}s`, animationDuration: `${7 + (k % 3)}s` }} />)}
+    </>
+  },
+
   /* ---------------------------------------------------------------- Mythical: whole scenes */
   moonrite: {
     splash: 'runes',
@@ -350,6 +479,10 @@ export function SetSplash({ s, seed }: { s: BoardSkin; seed: number }) {
       case 'mud': return <ellipse key={k} cx={x} cy={y} rx={5 * b.z} ry={3.4 * b.z} fill="#3a4a1a" />;
       case 'ink': return <circle key={k} cx={x} cy={y} r={3.6 * b.z} fill="#141210" />;
       case 'rust': return <circle key={k} cx={x} cy={y} r={3 * b.z} fill={col} />;
+      case 'snow': return <path key={k} transform={T} d="M0 -6 V6 M-5.2 -3 L5.2 3 M-5.2 3 L5.2 -3" stroke="#f4faff" strokeWidth="1.6" strokeLinecap="round" />;
+      case 'coins': return <g key={k} transform={T}><circle r="5" fill="#ffd25a" stroke="#a8701a" strokeWidth="1" /><rect x="-1.6" y="-1.6" width="3.2" height="3.2" fill="#8a0a14" /></g>;
+      case 'stars': return <g key={k} transform={T} fill={k % 2 ? '#ffe9a8' : s.glow}><rect x="-3.6" y="-3.6" width="7.2" height="7.2" /><rect x="-3.6" y="-3.6" width="7.2" height="7.2" transform="rotate(45)" /></g>;
+      case 'hearts': return <path key={k} transform={T} d="M0 4 C-6 -1 -6 -7 -2.5 -7 C-1 -7 0 -6 0 -5 C0 -6 1 -7 2.5 -7 C6 -7 6 -1 0 4 Z" fill={k % 3 ? '#e8143e' : '#ff8aa8'} />;
       default: return <circle key={k} cx={x} cy={y} r={2 + b.z * 2.5} fill={col} />;
     }
   };

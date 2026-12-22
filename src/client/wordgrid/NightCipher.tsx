@@ -10,7 +10,7 @@ import { getPrefs, setPrefs } from '../lib/prefs';
 import { ROOMS_AVAILABLE } from '../lib/env';
 import { connect, send, useOnline } from '../online/socket';
 import { DEFAULT_ROUND, ROUNDS, daySeed, makeBoard, tryPath, wordScore } from '../../wordgrid/engine';
-import { ASH, BLOOD, BONE, BloodTitle, Board, Candle, Countdown, DISPLAY, DemoBoard, FRESH, GLOW, Label, MONO, SOFT, SPRING, Scratch, Sheet, Slab, Wall, codebook, codebookNow, num, useBoardSkin, press, rise, stagger, useCount } from './CipherKit';
+import { ASH, BLOOD, BONE, BloodTitle, Board, Candle, Countdown, DISPLAY, DemoBoard, FRESH, GLOW, Label, MONO, SOFT, SPRING, Scratch, Sheet, Slab, Wall, codebook, codebookNow, eventCoins, eventPay, num, useBoardSkin, press, rise, stagger, useCount } from './CipherKit';
 import { isCalm } from '../lib/motion';
 import { Jumpscare } from './Jumpscare';
 import { giveFates, type BoardSkin } from '../lib/cosmetics';
@@ -63,7 +63,7 @@ export function NightCipher() {
     const today = dayKey();
     let paid = 0;
     const first = g.daily && s.daily[today] === undefined;
-    if (first) { paid = dailyPay(score); if (paid) grant({ coins: paid }); }
+    if (first) { paid = eventCoins(dailyPay(score)); if (paid) grant({ coins: paid }); }
     if (g.daily) s.daily[today] = Math.max(s.daily[today] ?? 0, score);
     const best = score > s.best;
     s.best = Math.max(s.best, score);
@@ -75,6 +75,7 @@ export function NightCipher() {
     // Shards of Blood for the board-set banner: two for the day's first cipher, one for any other round
     const shards = first ? 2 : 1;
     giveFates('blood', shards);
+    eventPay();
     setTimeout(() => toast(t('+{n} Shards of Blood', { n: shards }), 'success'), 1800);
     sfx.success();
     setGame(null);

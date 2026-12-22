@@ -1107,9 +1107,18 @@ html.calm .nc-in, html.calm .nc-in-zoom, html.calm .nc-in-pop, html.calm .nc-in-
 @keyframes nb-wisp { from { transform: translate3d(0, 10px, 0) scale(0.5); opacity: 0; } 30% { opacity: 0.9; } to { transform: translate3d(0, -40px, 0) scale(1.1); opacity: 0; } }
 .nb-trail-dash { animation: nb-trail-dash 0.8s linear infinite; }
 @keyframes nb-trail-dash { to { stroke-dashoffset: -12; } }
+/* the event board sets: snow, petals, stars and a heartbeat */
+.nb-snow { top: -3%; animation: nb-snow 7s linear infinite; }
+@keyframes nb-snow { from { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(14px, 55vh, 0); } to { transform: translate3d(-6px, 110vh, 0); } }
+.nb-petal { top: -4%; animation: nb-petal 8s linear infinite; }
+@keyframes nb-petal { from { transform: translate3d(0, 0, 0) rotate(0deg); } 50% { transform: translate3d(-30px, 55vh, 0) rotate(260deg); } to { transform: translate3d(20px, 110vh, 0) rotate(540deg); } }
+.nb-twinkle { animation: nb-twinkle 3s ease-in-out infinite; }
+@keyframes nb-twinkle { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+.nb-beat { transform-box: fill-box; transform-origin: 50% 50%; animation: nb-beat 1.2s ease-in-out infinite; }
+@keyframes nb-beat { 0%, 40%, 100% { transform: scale(1); } 14% { transform: scale(1.16); } 26% { transform: scale(1.06); } }
 html.calm [class*="nb-"] { animation: none !important; }
 html.calm .nb-haunt { opacity: 0.4; }
-html.calm .nb-fly, html.calm .nb-drift, html.calm .nb-float, html.calm .nb-bubble { display: none; }
+html.calm .nb-fly, html.calm .nb-drift, html.calm .nb-float, html.calm .nb-bubble, html.calm .nb-snow, html.calm .nb-petal { display: none; }
 /* the jumpscare: the face lunges, the screen shakes, then red ice */
 /* jumpscare: two flashes only (well under three a second), a stuttering shake, a lunge, torn strips, scanlines */
 .nc-scare { animation: nc-scare-flick 1.15s steps(1, end) both; }
