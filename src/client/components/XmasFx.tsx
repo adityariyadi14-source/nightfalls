@@ -116,7 +116,7 @@ export function XmasIntroLayer() {
  *     presents for Cold Case, bells for Sketch Artist, stockings for Case of the Day)
  *  C3 holly in the bottom corners                  C4 an aurora rippling across the top
  *  C5 golden sparkles                              C6 Santa's sleigh crossing the sky now and then */
-const HANG: Record<XGame, ConsCharm> = { mafia: 'bauble', uc: 'cane', cc: 'gift', sk: 'bell', cases: 'stocking', dc: 'bauble' };
+const HANG: Record<XGame, ConsCharm> = { mafia: 'bauble', uc: 'cane', cc: 'gift', sk: 'bell', cases: 'stocking', dc: 'bauble', nc: 'cane' };
 const HANG_COL = ['#ff4d5a', '#ffd24a', '#4dd68a', '#5ab4ff', '#ff8af0'];
 
 export function XmasGameFx({ game, z = 25 }: { game: XGame; z?: number }) {

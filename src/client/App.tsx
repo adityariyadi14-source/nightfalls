@@ -29,6 +29,7 @@ const CasesHub = lazy(() => load(() => import('./cases/Cases')).then((m) => ({ d
 const DeepCoverHub = lazy(() => load(() => import('./deepcover/DeepCover')).then((m) => ({ default: m.DeepCoverHub })));
 const DeepCoverRun = lazy(() => load(() => import('./deepcover/DeepCover')).then((m) => ({ default: m.DeepCoverRun })));
 const ProfilerHub = lazy(() => load(() => import('./profiler/Profiler')).then((m) => ({ default: m.ProfilerHub })));
+const NightCipher = lazy(() => load(() => import('./wordgrid/NightCipher')).then((m) => ({ default: m.NightCipher })));
 const DeepCoverBoard = lazy(() => load(() => import('./deepcover/Board')).then((m) => ({ default: m.DeepCoverBoard })));
 const GachaScreen = lazy(() => load(() => import('./screens/GachaScreen')).then((m) => ({ default: m.GachaScreen })));
 const AdminScreen = lazy(() => load(() => import('./screens/AdminScreen')).then((m) => ({ default: m.AdminScreen })));
@@ -67,6 +68,7 @@ import { CorkBoard } from './undercover/kit';
 import { bootCloud } from './lib/cloud';
 import { ROOMS_AVAILABLE } from './lib/env';
 import { LobbyDemo } from './components/LobbySeats';
+import { LevelUpHost } from './components/LevelUp';
 
 export default function App() {
   // friends can see you online, add you by your code and invite you, whenever the app is open
@@ -117,6 +119,7 @@ export default function App() {
           {route.name === 'coldcase' && <><ColdCaseHub /><TutorialGate game="coldcase" /><GameIntro game="coldcase" /></>}
           {route.name === 'sketch' && <><SketchHub /><TutorialGate game="sketch" /><GameIntro game="sketch" /></>}
           {route.name === 'profiler' && <ProfilerHub />}
+          {route.name === 'cipher' && <NightCipher />}
           {route.name === 'cases' && <><CasesHub /><TutorialGate game="cases" /><GameIntro game="cases" /></>}
           {route.name === 'deepcover' && !route.mode && <><DeepCoverHub /><TutorialGate game="deepcover" /><GameIntro game="deepcover" /></>}
           {route.name === 'deepcover' && route.mode === 'board' && <DeepCoverBoard />}
@@ -144,17 +147,19 @@ export default function App() {
   );
   return (
     <MotionConfig reducedMotion={calm ? 'always' : 'never'}>
-      {!inGame && route.name !== 'landing' && route.name !== 'deepcover' && route.name !== 'profiler' && route.name !== 'local-setup' && route.name !== 'gacha' && route.name !== 'closet' && route.name !== 'profile' && route.name !== 'admin' && route.name !== 'join' && route.name !== 'undercover-join' && route.name !== 'shop' && route.name !== 'account' && route.name !== 'rewards' && route.name !== 'christmas' && route.name !== 'newyear' && route.name !== 'friends' && <Background uc={ucRoute} rain={route.name === 'menu'} />}
+      {!inGame && route.name !== 'landing' && route.name !== 'deepcover' && route.name !== 'profiler' && route.name !== 'cipher' && route.name !== 'local-setup' && route.name !== 'gacha' && route.name !== 'closet' && route.name !== 'profile' && route.name !== 'admin' && route.name !== 'join' && route.name !== 'undercover-join' && route.name !== 'shop' && route.name !== 'account' && route.name !== 'rewards' && route.name !== 'christmas' && route.name !== 'newyear' && route.name !== 'friends' && <Background uc={ucRoute} rain={route.name === 'menu'} />}
       <Toasts />
       {(window as unknown as { __nfPreview?: boolean }).__nfPreview && <LobbyDemo />}
       {/* no snow over the closet: its collection scrolls in a box of its own, and a falling layer above it is drawn again on every frame of the scroll */}
-      <XmasLayer route={route.name} inGame={inGame || route.name === 'profiler' || route.name === 'closet'} />
+      <XmasLayer route={route.name} inGame={inGame || route.name === 'profiler' || route.name === 'cipher' || route.name === 'closet'} />
       <FpsMeter />
       <NewYearLayer inGame={inGame} />
       <InvitePopup />
       <FriendRequestPopup />
       <ProfileHost />
+      <LevelUpHost />
       {route.name === 'undercover-local' && <XmasGameFx game="uc" />}
+      {route.name === 'cipher' && <XmasGameFx game="nc" />}
       {initialRoute === 'landing' && <><Intro /><XmasIntroLayer /></>}
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.28, ease: 'easeOut' }} key={route.name + ('table' in route ? route.table ?? '' : '') + ('mode' in route ? `${route.mode ?? ''}${'n' in route ? route.n ?? '' : ''}` : '')} className={`min-h-full ${ucRoute ? 'uc' : ''}`}>
           {ucRoute ? <CorkBoard>{routes()}</CorkBoard> : routes()}

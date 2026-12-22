@@ -201,9 +201,9 @@ export const deedWaiting = () => ramadanOn() && deedList().some((j) => deedDone(
 /* ------------------------------------------------------------ Ramadan Nights skins at work
  * Wearing a game's Ramadan Nights skin (or one of the two Mythical frames, which show everywhere) pays
  * half as many dates again for a game finished there. */
-export type RGame = 'mafia' | 'uc' | 'cc' | 'sk' | 'cases' | 'dc';
-const FIELD: Record<RGame, 'cardSkin' | 'polaroid' | 'ccSkin' | 'skSkin' | 'caseSkin' | 'lunaSkin'> = { mafia: 'cardSkin', uc: 'polaroid', cc: 'ccSkin', sk: 'skSkin', cases: 'caseSkin', dc: 'lunaSkin' };
-export const RMD_SKIN: Record<RGame, string> = { mafia: 'card-rmd', uc: 'pol-rmd', cc: 'cc-rmd', sk: 'sk-rmd', cases: 'cf-rmd', dc: 'moth-rmd' };
+export type RGame = 'mafia' | 'uc' | 'cc' | 'sk' | 'cases' | 'dc' | 'nc';
+const FIELD: Record<RGame, 'cardSkin' | 'polaroid' | 'ccSkin' | 'skSkin' | 'caseSkin' | 'lunaSkin' | 'boardSkin'> = { mafia: 'cardSkin', uc: 'polaroid', cc: 'ccSkin', sk: 'skSkin', cases: 'caseSkin', dc: 'lunaSkin', nc: 'boardSkin' };
+export const RMD_SKIN: Record<RGame, string> = { mafia: 'card-rmd', uc: 'pol-rmd', cc: 'cc-rmd', sk: 'sk-rmd', cases: 'cf-rmd', dc: 'moth-rmd', nc: 'nb-rmd' };
 export const RMD_FRAMES = ['rmd-hilal', 'rmd-maghrib'];
 export function rmdBonus(g?: RGame) {
   const f = parseFrame(getPrefs().frame)?.def.id;

@@ -91,9 +91,9 @@ export function openBox(rng = Math.random, now = Date.now()): number {
 
 /* ------------------------------------------------------------ Valentine's Night skins at work
  * Wearing a game's Valentine's Night skin pays half as many chocolates again for a game finished there. */
-export type VGame = 'mafia' | 'uc' | 'cc' | 'sk' | 'cases' | 'dc' | 'pf';
-const FIELD: Record<VGame, 'cardSkin' | 'polaroid' | 'ccSkin' | 'skSkin' | 'caseSkin' | 'lunaSkin' | 'clueSkin'> = { mafia: 'cardSkin', uc: 'polaroid', cc: 'ccSkin', sk: 'skSkin', cases: 'caseSkin', dc: 'lunaSkin', pf: 'clueSkin' };
-export const VDAY_SKIN: Record<VGame, string> = { mafia: 'card-vday', uc: 'pol-vday', cc: 'cc-vday', sk: 'sk-vday', cases: 'cf-vday', dc: 'moth-vday', pf: 'clue-vday' };
+export type VGame = 'mafia' | 'uc' | 'cc' | 'sk' | 'cases' | 'dc' | 'pf' | 'nc';
+const FIELD: Record<VGame, 'cardSkin' | 'polaroid' | 'ccSkin' | 'skSkin' | 'caseSkin' | 'lunaSkin' | 'clueSkin' | 'boardSkin'> = { mafia: 'cardSkin', uc: 'polaroid', cc: 'ccSkin', sk: 'skSkin', cases: 'caseSkin', dc: 'lunaSkin', pf: 'clueSkin', nc: 'boardSkin' };
+export const VDAY_SKIN: Record<VGame, string> = { mafia: 'card-vday', uc: 'pol-vday', cc: 'cc-vday', sk: 'sk-vday', cases: 'cf-vday', dc: 'moth-vday', pf: 'clue-vday', nc: 'nb-vday' };
 export const VDAY_FRAMES = ['vday-rosemoon'];
 export function vdayBonus(g?: VGame) {
   const f = parseFrame(getPrefs().frame)?.def.id;

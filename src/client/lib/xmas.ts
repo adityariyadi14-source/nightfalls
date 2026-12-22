@@ -130,9 +130,9 @@ export const listWaiting = () => xmasOn() && santaList().some((j) => jobDone(j.i
 /* ------------------------------------------------------------ Silent Night skins at work
  * Wearing a game's Silent Night skin (or the Frostlight wreath, which shows everywhere) pays +50% candy
  * and +10% coins in that game, and dresses the game up for Christmas, more with every constellation. */
-export type XGame = 'mafia' | 'uc' | 'cc' | 'sk' | 'cases' | 'dc';
-const FIELD: Record<XGame, 'cardSkin' | 'polaroid' | 'ccSkin' | 'skSkin' | 'caseSkin' | 'lunaSkin'> = { mafia: 'cardSkin', uc: 'polaroid', cc: 'ccSkin', sk: 'skSkin', cases: 'caseSkin', dc: 'lunaSkin' };
-export const SN_SKIN: Record<XGame, string> = { mafia: 'card-xmas', uc: 'pol-xmas', cc: 'cc-xmas', sk: 'sk-xmas', cases: 'cf-xmas', dc: 'moth-xmas' };
+export type XGame = 'mafia' | 'uc' | 'cc' | 'sk' | 'cases' | 'dc' | 'nc';
+const FIELD: Record<XGame, 'cardSkin' | 'polaroid' | 'ccSkin' | 'skSkin' | 'caseSkin' | 'lunaSkin' | 'boardSkin'> = { mafia: 'cardSkin', uc: 'polaroid', cc: 'ccSkin', sk: 'skSkin', cases: 'caseSkin', dc: 'lunaSkin', nc: 'boardSkin' };
+export const SN_SKIN: Record<XGame, string> = { mafia: 'card-xmas', uc: 'pol-xmas', cc: 'cc-xmas', sk: 'sk-xmas', cases: 'cf-xmas', dc: 'moth-xmas', nc: 'nb-xmas' };
 const wreathOn = () => parseFrame(getPrefs().frame)?.def.id === 'xmas-wreath';
 /** Is the game's own Silent Night skin worn? */
 export const snSkinOn = (g: XGame) => getPrefs()[FIELD[g]] === SN_SKIN[g];

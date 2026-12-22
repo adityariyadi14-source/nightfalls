@@ -56,6 +56,9 @@ export interface Prefs {
   caseSkin?: string;
   /** the Profiler clue card skin worn */
   clueSkin?: string;
+  /** the Night Cipher board set worn, and Shards of Blood (its banner's currency) */
+  boardSkin?: string;
+  bloodShards?: number;
   bannerPity?: Record<string, { leg: number; myth: number }>;
   /** per limited banner: the featured Mythical the player chose to get when they win the 50/50 */
   mythicTargets?: Record<string, string>;
@@ -82,7 +85,7 @@ export interface Prefs {
   /** a daily reminder from the installed app (this device only) */
   reminders?: boolean;
   /** New Year 2027: the gift taken, what the exchange sold, whether the fireworks played */
-  ny?: { gift?: boolean; bought?: string[]; seenFireworks?: boolean; eve?: boolean };
+  ny?: { gift?: boolean; bought?: string[]; seenFireworks?: boolean; eve?: boolean; rockets?: number[] };
   achClaimed?: string[];
   /** level milestones and complete collections already claimed ('lv10', 'set-carnival') */
   mileClaimed?: string[];
@@ -130,6 +133,8 @@ export interface Prefs {
   /** Casino Heist: chips (never coins), heat, records */
   casino?: { chips: number; day: string; heat: number; best: number; heists: number; caught: number; spins: number };
   /** Deep Cover: results by date (depth and the answers given) and the deepest day */
+  /** Night Cipher's counters for the achievements (lib/cipherStats.ts) */
+  cipher?: Record<string, number>;
   deepcover?: { daily: Record<string, { depth: number; picks: (string | null)[]; tiers: number[]; typed?: (string | null)[]; placed?: { rank: number | null; total: number } }>; best: number; ascent?: Record<string, number> };
   /** reduce motion: looping effects stop (unset = follow the phone's own setting) */
   calm?: boolean;

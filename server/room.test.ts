@@ -34,3 +34,40 @@ describe('watching a running Mafia game', () => {
     if (r.status === 'playing') expect(r.addPlayer(client('late', 'Late'))).toMatch(/in progress/);
   });
 });
+
+describe('Night Cipher in a room', () => {
+  it('starts after a countdown, scores words, keeps through a save, and ends on the clock', async () => {
+    const { snapshotRoom, restoreRoom } = await import('./hub');
+    const { buildTrie, solve, SIZE } = await import('../src/wordgrid/engine');
+    const { WORDS } = await import('../src/wordgrid/words');
+    const r = new Room('NCNCN', false, 'p1');
+    r.addPlayer(client('p1', 'P1'));
+    expect(r.setGameType('p1', 'cipher')).toBeNull();
+    expect(r.startGame('p1')).toMatch(/at least 2/);
+    r.addPlayer(client('p2', 'P2'));
+    expect(r.updateNcSettings('p1', { seconds: 60 })).toBeNull();
+    expect(r.startGame('p1')).toBeNull();
+    expect(r.view('p1').maxPlayers).toBe(8);
+    const g = r.nc!;
+    expect(r.view('p2').nc?.board.every((l) => l === '')).toBe(true);
+    g.startsAt = Date.now() - 1; // skip the countdown
+    // the longest word on the board, traced
+    const word = solve(g.board, buildTrie(WORDS.split('\n')))[0];
+    const nb = (i: number) => [-1, 0, 1].flatMap((dr) => [-1, 0, 1].map((dc) => [Math.floor(i / SIZE) + dr, (i % SIZE) + dc])).filter(([a, b]) => a >= 0 && b >= 0 && a < SIZE && b < SIZE).map(([a, b]) => a * SIZE + b).filter((j) => j !== i);
+    const go = (p: number[]): number[] | null => { if (p.length === word.length) return p; for (const j of p.length ? nb(p[p.length - 1]) : g.board.map((_, i) => i)) if (!p.includes(j) && g.board[j] === word[p.length]) { const q = go([...p, j]); if (q) return q; } return null; };
+    expect(r.ncAction('p2', { a: 'word', path: go([])! })).toBeNull();
+    const v = r.view('p1').nc!;
+    expect(v.players[0].id).toBe('p2');
+    expect(v.players[0].found).toBeNull();
+    // a server restart keeps the round
+    const fresh = new Room('NCNCN', false, 'p1');
+    restoreRoom(fresh, snapshotRoom(r));
+    expect(fresh.nc?.players.find((p) => p.id === 'p2')?.found).toEqual([word]);
+    g.endsAt = Date.now() - 1;
+    r.tick(Date.now());
+    expect(r.status).toBe('ended');
+    expect(r.view('p1').nc?.players[0].found).toEqual([word]);
+    expect(r.playAgain('p1')).toBeNull();
+    expect(r.nc).toBeNull();
+  });
+});

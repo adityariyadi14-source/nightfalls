@@ -292,3 +292,87 @@ export function ChampagneToast({ id, small }: { id: string; small: boolean }) {
     </>
   );
 }
+
+/* ---------------------------------------------------------------- Eternal: Nine Nights */
+/** Nine sparklers fanned over the photo, one for each night before the new year, each over its own number (9 down
+ *  to 1). They catch one after another from the left, crackling; once the ninth is lit they all flare together, a
+ *  star bursts at the top, "2027" lights up on the ribbon, and they go out at once to start again. */
+export function NineNights({ id, small }: { id: string; small: boolean }) {
+  const T = 11; // one round, in seconds
+  const ang = Array.from({ length: 9 }, (_, k) => -168 + k * 19.5);
+  const lit = (k: number) => (0.6 + k * 0.85) / T;
+  const flare = 8.4 / T, peak = flare + 0.03, out = 9.6 / T;
+  const f = (n: number) => n.toFixed(3);
+  const rays = small ? 6 : 10;
+  return (
+    <>
+      <defs>
+        <radialGradient id={`${id}-halo`} cx="50%" cy="50%" r="50%"><stop offset="0.55" stopColor="#2a1a5e" stopOpacity="0" /><stop offset="0.75" stopColor="#3a2380" stopOpacity="0.55" /><stop offset="1" stopColor="#0a0620" stopOpacity="0" /></radialGradient>
+        <linearGradient id={`${id}-gold`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff3c4" /><stop offset="0.45" stopColor="#e8b544" /><stop offset="0.8" stopColor="#a8761f" /><stop offset="1" stopColor="#ffe08a" /></linearGradient>
+        <radialGradient id={`${id}-spark`} cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#ffffff" /><stop offset="0.35" stopColor="#fff0b8" stopOpacity="0.95" /><stop offset="1" stopColor="#ffb347" stopOpacity="0" /></radialGradient>
+        <linearGradient id={`${id}-ribbon`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#4a2f9a" /><stop offset="1" stopColor="#1e1250" /></linearGradient>
+      </defs>
+      <circle cx="50" cy="50" r="90" fill={`url(#${id}-halo)`} />
+      <circle cx="50" cy="50" r="52.5" fill="none" stroke={`url(#${id}-gold)`} strokeWidth="2.6" />
+      {!small && <circle cx="50" cy="50" r="56.5" fill="none" stroke="#ffe9a8" strokeWidth="1.1" strokeDasharray="0.1 4.4" strokeLinecap="round" opacity="0.7" />}
+      {ang.map((a, k) => {
+        const [bx, by] = P(a, 55), [hx, hy] = P(a, 61), [tx, ty] = P(a, 79), [nx, ny] = P(a, 88);
+        const t0 = lit(k);
+        const kt = `0;${f(t0)};${f(t0 + 0.02)};${f(flare)};${f(peak)};${f(out)};1`;
+        return (
+          <g key={k}>
+            {/* the wire, its gold grip resting on the ring */}
+            <line x1={hx} y1={hy} x2={tx} y2={ty} stroke="#9aa0ae" strokeWidth="1.1" strokeLinecap="round" />
+            <line x1={bx} y1={by} x2={hx} y2={hy} stroke={`url(#${id}-gold)`} strokeWidth="2" strokeLinecap="round" />
+            <text x={nx} y={ny + 2} textAnchor="middle" fontFamily="Georgia, 'Times New Roman', serif" fontWeight="700" fontSize={small ? 0 : 6} fill="#ffe9a8" opacity="0.4">
+              {9 - k}
+              <animate attributeName="opacity" values="0.4;0.4;1;1;1;0.4;0.4" keyTimes={kt} dur={`${T}s`} repeatCount="indefinite" />
+            </text>
+            {/* the burning tip: a glow and crackling rays, flaring with the others at the end */}
+            <g transform={`translate(${tx} ${ty})`}>
+              <circle r="4" fill={`url(#${id}-spark)`} opacity="0">
+                <animate attributeName="opacity" values="0;0;1;1;1;0;0" keyTimes={kt} dur={`${T}s`} repeatCount="indefinite" />
+                <animate attributeName="r" values="4;4;5.5;5.5;10;3;3" keyTimes={kt} dur={`${T}s`} repeatCount="indefinite" />
+              </circle>
+              <g opacity="0">
+                <animate attributeName="opacity" values="0;0;1;1;1;0;0" keyTimes={kt} dur={`${T}s`} repeatCount="indefinite" />
+                <g>
+                  <animateTransform attributeName="transform" type="rotate" values={`0;${k % 2 ? -360 : 360}`} dur={`${0.5 + (k % 3) * 0.15}s`} repeatCount="indefinite" />
+                  {Array.from({ length: rays }, (_, j) => {
+                    const ra = (j * 360) / rays + k * 11, r2 = 5 + (j % 3) * 2.2;
+                    const c = Math.cos((ra * Math.PI) / 180), s = Math.sin((ra * Math.PI) / 180);
+                    return <line key={j} x1={c * 2} y1={s * 2} x2={c * r2} y2={s * r2} stroke={j % 2 ? '#fff3c4' : '#ffd36b'} strokeWidth="0.7" strokeLinecap="round" />;
+                  })}
+                </g>
+              </g>
+            </g>
+          </g>
+        );
+      })}
+      {/* the star that bursts over the top when all nine are lit */}
+      <g transform="translate(50 -36)">
+        <g opacity="0">
+          <animate attributeName="opacity" values="0;0;1;0;0" keyTimes={`0;${f(flare)};${f(peak)};${f(out)};1`} dur={`${T}s`} repeatCount="indefinite" />
+          <g>
+            <animateTransform attributeName="transform" type="scale" values="0.2;0.2;1.3;0.9;0.2" keyTimes={`0;${f(flare)};${f(peak)};${f(out)};1`} dur={`${T}s`} repeatCount="indefinite" />
+            <path d="M0 -9 Q1.4 -1.4 9 0 Q1.4 1.4 0 9 Q-1.4 1.4 -9 0 Q-1.4 -1.4 0 -9 Z" fill="#fff7d6" />
+            <circle r="5" fill={`url(#${id}-spark)`} />
+          </g>
+        </g>
+      </g>
+      {/* the ribbon: 2027 lights up at the flare */}
+      <g transform="translate(50 122)">
+        <path d="M-36 -6 L-28 0 L-36 6 L-20 6 L-20 -6 Z" fill="#1e1250" />
+        <path d="M36 -6 L28 0 L36 6 L20 6 L20 -6 Z" fill="#1e1250" />
+        <rect x="-24" y="-7.5" width="48" height="15" rx="2" fill={`url(#${id}-ribbon)`} stroke={`url(#${id}-gold)`} strokeWidth="1" />
+        <text x="0" y="3.6" textAnchor="middle" fontFamily="Georgia, 'Times New Roman', serif" fontWeight="700" fontSize="9" letterSpacing="1" fill="#c9a24e">2027</text>
+        <text x="0" y="3.6" textAnchor="middle" fontFamily="Georgia, 'Times New Roman', serif" fontWeight="700" fontSize="9" letterSpacing="1" fill="#fff7d6" opacity="0">
+          2027
+          <animate attributeName="opacity" values="0;0;1;0.7;0;0" keyTimes={`0;${f(flare)};${f(peak)};${f(out - 0.03)};${f(out)};1`} dur={`${T}s`} repeatCount="indefinite" />
+        </text>
+      </g>
+      {!small && <Twinkle x={-14} y={70} s={2.6} dur={2.2} c="#ffe9a8" />}
+      {!small && <Twinkle x={116} y={64} s={2.4} dur={2.6} begin={1.1} c="#ffffff" />}
+    </>
+  );
+}

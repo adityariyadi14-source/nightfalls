@@ -166,9 +166,9 @@ export const wishWaiting = () => lanternOn() && wishList().some((j) => wishDone(
 /* ------------------------------------------------------------ Lantern Night skins at work
  * Wearing a game's Lantern Night skin (or one of the two Mythical frames, which show everywhere) pays
  * half as many oranges again for a game finished there. */
-export type LGame = 'mafia' | 'uc' | 'cc' | 'sk' | 'cases' | 'dc';
-const FIELD: Record<LGame, 'cardSkin' | 'polaroid' | 'ccSkin' | 'skSkin' | 'caseSkin' | 'lunaSkin'> = { mafia: 'cardSkin', uc: 'polaroid', cc: 'ccSkin', sk: 'skSkin', cases: 'caseSkin', dc: 'lunaSkin' };
-export const LN_SKIN: Record<LGame, string> = { mafia: 'card-lny', uc: 'pol-lny', cc: 'cc-lny', sk: 'sk-lny', cases: 'cf-lny', dc: 'moth-lny' };
+export type LGame = 'mafia' | 'uc' | 'cc' | 'sk' | 'cases' | 'dc' | 'nc';
+const FIELD: Record<LGame, 'cardSkin' | 'polaroid' | 'ccSkin' | 'skSkin' | 'caseSkin' | 'lunaSkin' | 'boardSkin'> = { mafia: 'cardSkin', uc: 'polaroid', cc: 'ccSkin', sk: 'skSkin', cases: 'caseSkin', dc: 'lunaSkin', nc: 'boardSkin' };
+export const LN_SKIN: Record<LGame, string> = { mafia: 'card-lny', uc: 'pol-lny', cc: 'cc-lny', sk: 'sk-lny', cases: 'cf-lny', dc: 'moth-lny', nc: 'nb-lny' };
 export const LN_FRAMES = ['lny-dragon', 'lny-sky'];
 export function lnBonus(g?: LGame) {
   const f = parseFrame(getPrefs().frame)?.def.id;

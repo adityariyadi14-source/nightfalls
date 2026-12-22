@@ -314,6 +314,81 @@ export const sfx = {
     [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.9, { type: 'triangle', gain: 0.06, when: i * 0.1, wet: 0.5 }));
     for (let i = 0; i < 4; i++) tone(3200 + Math.random() * 800, 0.06, { gain: 0.02, when: 0.6 + i * 0.12, slide: 4200, wet: 0.4 }); // birds
   },
+  /** Level up: a quick climb, then the pop and a shimmer. */
+  levelUp: () => {
+    noise(0.05, { gain: 0.3, type: 'bandpass', freq: 2400, q: 1.2, wet: 0.1 });
+    thump(120, 0.3, 0.45, 0, 4);
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => pluck(f, i * 0.06, 0.07, 0.5));
+    tone(1046.5, 1.2, { type: 'triangle', gain: 0.06, when: 0.24, wet: 0.6 });
+    tone(1568, 1.2, { type: 'sine', gain: 0.04, when: 0.28, wet: 0.7 });
+    glints(6, 0.2);
+  },
+  /** Night Cipher's jumpscare: a roar that tears upward into a screech, with static stuttering over it. Synthesised here, nobody else's. */
+  scream: () => {
+    if (!on()) return;
+    const c = ctx!;
+    const t0 = now();
+    const end = t0 + 1.35;
+    // the throat: detuned saws, a fast wobble for the rasp, and a rattle on the volume
+    const mix = c.createGain();
+    mix.gain.value = 0.22;
+    const oscs: OscillatorNode[] = [];
+    const wob = c.createOscillator();
+    wob.frequency.value = 33;
+    const wobDepth = c.createGain();
+    wobDepth.gain.value = 70;
+    wob.connect(wobDepth);
+    [0, -23, 17, 41].forEach((det) => {
+      const o = c.createOscillator();
+      o.type = 'sawtooth';
+      o.detune.value = det;
+      o.frequency.setValueAtTime(160, t0);
+      o.frequency.exponentialRampToValueAtTime(820, t0 + 0.11);
+      o.frequency.exponentialRampToValueAtTime(1350, t0 + 0.55);
+      o.frequency.exponentialRampToValueAtTime(980, t0 + 0.9);
+      o.frequency.exponentialRampToValueAtTime(520, end);
+      wobDepth.connect(o.frequency);
+      o.connect(mix);
+      oscs.push(o);
+    });
+    const rattle = c.createOscillator();
+    rattle.frequency.value = 57;
+    const rattleDepth = c.createGain();
+    rattleDepth.gain.value = 0.12;
+    rattle.connect(rattleDepth).connect(mix.gain);
+    const shaper = c.createWaveShaper();
+    const curve = new Float32Array(2048);
+    for (let i = 0; i < 2048; i++) curve[i] = Math.tanh(((i / 2047) * 2 - 1) * 28);
+    shaper.curve = curve;
+    shaper.oversample = '4x';
+    // two mouths: an open "aa" and a shrill edge
+    const f1 = c.createBiquadFilter();
+    f1.type = 'bandpass';
+    f1.frequency.setValueAtTime(900, t0);
+    f1.frequency.exponentialRampToValueAtTime(1700, t0 + 0.4);
+    f1.Q.value = 1.4;
+    const f2 = c.createBiquadFilter();
+    f2.type = 'bandpass';
+    f2.frequency.setValueAtTime(2600, t0);
+    f2.frequency.exponentialRampToValueAtTime(3600, t0 + 0.5);
+    f2.Q.value = 2.2;
+    const env = c.createGain();
+    env.gain.setValueAtTime(0.0001, t0);
+    env.gain.exponentialRampToValueAtTime(0.9, t0 + 0.02);
+    env.gain.setValueAtTime(0.9, t0 + 0.7);
+    env.gain.exponentialRampToValueAtTime(0.0001, end);
+    mix.connect(shaper);
+    shaper.connect(f1).connect(env);
+    shaper.connect(f2).connect(env);
+    out(env, 0.35);
+    [...oscs, wob, rattle].forEach((o) => { o.start(t0); o.stop(end + 0.05); });
+    // breath and grit behind the voice, the hit in the chest, and static that stutters
+    noise(1.2, { gain: 0.32, type: 'bandpass', freq: 1800, endFreq: 4200, q: 0.9, attack: 0.01, wet: 0.3 });
+    thump(55, 1, 0.85, 0, 10);
+    noise(0.06, { gain: 0.5, type: 'highpass', freq: 2000, wet: 0.1 });
+    for (let i = 0; i < 9; i++) noise(0.022 + Math.random() * 0.02, { gain: 0.28, type: 'highpass', freq: 2500 + Math.random() * 3000, when: 0.05 + i * 0.09 + Math.random() * 0.03, wet: 0, pan: Math.random() * 1.4 - 0.7 });
+    tone(68, 1.5, { type: 'sawtooth', gain: 0.12, slide: 38, filter: 380, wet: 0.45, when: 0.1 });
+  },
   stab: () => { noise(0.12, { gain: 0.25, type: 'highpass', freq: 2500, wet: 0.2 }); thump(90, 0.35, 0.5, 0.05, 6); tone(620, 1.1, { type: 'sawtooth', gain: 0.03, slide: 180, when: 0.08, filter: 1800, wet: 0.7 }); },
   gunshot: () => { noise(0.05, { gain: 0.6, type: 'lowpass', freq: 6000, wet: 0 }); thump(70, 0.5, 0.6, 0, 8); noise(1.6, { gain: 0.12, type: 'lowpass', freq: 1200, endFreq: 200, wet: 0.8, when: 0.03 }); },
   explosion: () => { thump(38, 1.6, 0.8, 0, 9); noise(2.2, { gain: 0.5, type: 'lowpass', freq: 3000, endFreq: 120, attack: 0.01, wet: 0.6 }); noise(0.5, { gain: 0.2, type: 'highpass', freq: 3000, wet: 0.3, when: 0.05 }); },
@@ -478,7 +553,7 @@ const HAPTIC: Partial<Record<keyof typeof sfx, number | number[]>> = {
   click: 6, select: 12, notify: [30, 60, 30], vote: 20, gavel: [45], tick: 5, stamp: 30, scan: [8, 40, 8],
   stab: [60, 30, 120], knife: [40, 20, 80], gunshot: [90], gunCock: [12, 30, 12], explosion: [220, 60, 220],
   death: [250, 80, 400], heartbreak: [40, 90, 40], shield: [30, 40, 60], angel: [15, 60, 15, 60, 15], lock: 25,
-  glitch: [10, 20, 10], night: [20], day: [20], reveal: [30, 50, 80], dice: [8, 30, 8, 30, 8],
+  glitch: [10, 20, 10], scream: [140, 50, 220, 40, 300], levelUp: [20, 40, 20, 40, 60], night: [20], day: [20], reveal: [30, 50, 80], dice: [8, 30, 8, 30, 8],
   success: [10, 40, 10, 40, 25], chip: 6, cardDeal: 5, reelStop: 12, jackpot: [30, 40, 30, 40, 60], tumbler: 18, vault: [60, 60, 120], pop: 8, yes: [12, 50, 12], no: [35], maybe: [8, 30, 8], unlock: [10, 50, 20], shutter: [6, 60, 6], match: [10, 40, 25], nomatch: [30, 60, 30], error: [25, 40, 25],
   wishFanfare: [40, 60, 40, 60, 140], wishItem: [18], coin: 10, whoosh: [12]
 };

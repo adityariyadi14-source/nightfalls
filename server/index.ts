@@ -129,7 +129,7 @@ wss.on('connection', (ws) => {
             try { otherWs.close(4000, 'Replaced'); } catch { /* noop */ }
           }
         }
-        client = { ws, guestId, name, avatar, photo: cleanPhoto(msg.photo), frame: cleanFrame(msg.frame), fid: cleanFid(msg.fid), luna: cleanLuna(msg.luna), clue: cleanLuna(msg.clue), best: cleanBest(msg.best), roomCode: null, alive: true };
+        client = { ws, guestId, name, avatar, photo: cleanPhoto(msg.photo), frame: cleanFrame(msg.frame), fid: cleanFid(msg.fid), luna: cleanLuna(msg.luna), clue: cleanLuna(msg.clue), board: cleanLuna(msg.board), best: cleanBest(msg.best), roomCode: null, alive: true };
         clients.set(ws, client);
         // Auto-reconnect to a room the player was in
         const prev = roomByPlayer.get(guestId);
@@ -202,10 +202,11 @@ wss.on('connection', (ws) => {
           c.fid = cleanFid(msg.fid) ?? c.fid;
           c.luna = cleanLuna(msg.luna) ?? c.luna;
           c.clue = cleanLuna(msg.clue) ?? c.clue;
+          c.board = cleanLuna(msg.board) ?? c.board;
           c.best = cleanBest(msg.best) ?? c.best;
           store.upsertIdentity(c.guestId, store.getIdentity(c.guestId)?.secret ?? randomId(24), c.name, c.avatar);
           if (room) {
-            room.updateProfile(c.guestId, c.name, c.avatar, c.photo, c.frame, c.fid, { luna: c.luna, clue: c.clue, best: c.best });
+            room.updateProfile(c.guestId, c.name, c.avatar, c.photo, c.frame, c.fid, { luna: c.luna, clue: c.clue, board: c.board, best: c.best });
             room.broadcast();
           }
           break;
@@ -268,6 +269,8 @@ wss.on('connection', (ws) => {
       case 'dc': err = room.dcAction(c.guestId, msg.action); break;
       case 'updatePfSettings': err = room.updatePfSettings(c.guestId, msg.settings ?? {}); break;
       case 'pf': err = room.pfAction(c.guestId, msg.action); break;
+      case 'updateNcSettings': err = room.updateNcSettings(c.guestId, msg.settings ?? {}); break;
+      case 'nc': err = room.ncAction(c.guestId, msg.action); break;
           }
           if (err) fail(err);
           // Immediate broadcast for responsiveness; the tick loop also catches changes.
