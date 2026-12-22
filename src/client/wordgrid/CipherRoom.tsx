@@ -12,6 +12,7 @@ import { passGame } from '../lib/pass';
 import { send, useOnline } from '../online/socket';
 import { ROUNDS, solve, tryPath, wordScore } from '../../wordgrid/engine';
 import type { NcPlayerView, NcView } from '../../wordgrid/multi';
+import { NC_FREEZE_MS } from '../../wordgrid/multi';
 import { ASH, BLOOD, BONE, BloodTitle, Board, Candle, Countdown, DISPLAY, FRESH, GLOW, Label, MONO, SOFT, SPRING, Scratch, Slab, Wall, codebook, codebookNow, num, press, rise, stagger, useBoardSkin, useCount } from './CipherKit';
 import { Jumpscare } from './Jumpscare';
 import { MiniBoard } from './BoardSets';
@@ -199,7 +200,7 @@ function Play({ view, me, offset, onLow, skin }: { view: NcView; me: string; off
   const onTry = (p: number[]) => {
     const r = tryPath(view.board, p, book?.set ?? new Set(), foundSet);
     if (r.ok) { setLocal((f) => [r.word, ...f]); send({ t: 'nc', action: { a: 'word', path: p } }); }
-    else if (r.why === 'unknown' && view.mode === 'jumpscare' && !isFrozen) { setFrozen(Date.now() + 3000); send({ t: 'nc', action: { a: 'miss' } }); }
+    else if (r.why === 'unknown' && view.mode === 'jumpscare' && !isFrozen) { setFrozen(Date.now() + NC_FREEZE_MS); send({ t: 'nc', action: { a: 'miss' } }); }
     return r;
   };
   const board = counting ? view.board.map(() => '') : view.board;

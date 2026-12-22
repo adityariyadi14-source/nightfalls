@@ -221,7 +221,7 @@ function PreviewScare() {
   const [until, setUntil] = useState(0);
   return (
     <div className="mx-auto mt-3 max-w-sm md:mx-0">
-      <Slab ghost className="w-full !py-2 text-[13px] font-bold" onClick={() => setUntil(Date.now() + 3700)}>👁️ {t('Try the jumpscare (preview)')}</Slab>
+      <Slab ghost className="w-full !py-2 text-[13px] font-bold" onClick={() => setUntil(Date.now() + 4200)}>👁️ {t('Try the jumpscare (preview)')}</Slab>
       {until > 0 && <Jumpscare until={until} onDone={() => setUntil(0)} />}
     </div>
   );

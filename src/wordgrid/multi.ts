@@ -11,7 +11,8 @@ export type NcMode = 'classic' | 'jumpscare';
 export const NC_MODES: NcMode[] = ['classic', 'jumpscare'];
 export type NcSettings = { seconds: number; mode?: NcMode };
 /** how long a wrong word freezes a player in jumpscare mode */
-export const NC_FREEZE_MS = 3000;
+/** a miss in jumpscare mode: about a second of the face, then three seconds of red ice */
+export const NC_FREEZE_MS = 4200;
 export const NC_MIN_PLAYERS = 2;
 export const NC_MAX_PLAYERS = 8;
 /** the countdown before the board turns over */
