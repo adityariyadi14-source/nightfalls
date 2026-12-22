@@ -128,6 +128,10 @@ export interface Prefs {
   alibi?: { daily: Record<string, { score: number; of: number; ms: number }> };
   /** the game opened most recently, for the home screen */
   lastGame?: string;
+  recentGames?: string[];
+  favouriteSkins?: string[];
+  profileScene?: 'skyline' | 'aurora' | 'eclipse';
+  profileBio?: string;
   /** vibrate on taps and events (phones that support it) */
   haptics?: boolean;
   /** Casino Heist: chips (never coins), heat, records */

@@ -1,3 +1,5 @@
+import { GAME_LINKS, rememberGame } from '../lib/recentGames';
+import { NightScene } from '../components/NightScene';
 import { useEffect, useState } from 'react';
 import { MiniClue } from '../profiler/ClueSkins';
 import { MiniBoard } from '../wordgrid/BoardSets';
@@ -14,7 +16,7 @@ import { ThemedCard, ThemeAura } from '../components/ProfileThemes';
 import { FRAMES, collectibleFrames, countedOwned, isReleased, itemById, myFrame, RARITY, slotOf, wallet, type Slot } from '../lib/cosmetics';
 import { myFlex, useSocial, type FlexItem } from '../lib/social';
 import { ACHIEVEMENTS, XP_EACH, achState, nextLevelMilestone, playerLevel, playerXp, stats } from '../lib/progress';
-import { usePrefs, type Prefs } from '../lib/prefs';
+import { setPrefs, usePrefs, type Prefs } from '../lib/prefs';
 import { navigate } from '../lib/router';
 import { sfx } from '../lib/audio';
 import { t } from '../lib/i18n';
@@ -256,13 +258,15 @@ function Stage({ items, sel, setSel, size, onFlex, compact }: { items: FlexItem[
   const calm = useCalm();
   const cur = items[sel];
   const def = cur ? itemById(cur.id) : undefined;
-  const col = def ? RCOL[def.rarity] : '#9db8ff';
+  const col = def ? RARITY[def.rarity].color : '#9db8ff';
   const step = (d: number) => { if (items.length < 2) return; sfx.select(); setSel((sel + d + items.length) % items.length); };
   // a short screen (a phone on its side) or an upright phone: icon-only side buttons, the pedestal higher so the name fits under it
   const short = !!compact || (typeof window !== 'undefined' && window.innerHeight < 520);
   const side = `flex ${short ? 'w-[44px] py-1.5' : 'w-[64px] py-2'} flex-col items-center gap-1 rounded-[12px] border border-white/10 bg-black/35 text-[10px] font-semibold text-white/85 backdrop-blur-sm transition active:scale-95`;
   return (
-    <div data-stage className="relative h-full min-h-0 overflow-hidden">
+    <div data-stage className="relative h-full min-h-0 overflow-hidden rounded-[20px]">
+      <NightScene scene={prefs.profileScene} />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#090712] via-transparent to-[#0b0814]/20" />
       <div className="absolute inset-y-0 left-0" style={{ right: short ? 56 : 80 }}>
       {/* the spotlight from above */}
       <div className="nf-glow pointer-events-none absolute left-1/2 top-[-10%] h-[85%] -translate-x-1/2" style={{ width: `min(70%, ${Math.round(size * 4.2)}px)`, filter: 'blur(10px)' }}>
@@ -332,7 +336,7 @@ function ProfileTab({ accent, display, onPick, onEdit }: { accent: string; displ
   const flex = myFlex();
   const worn = myFrame();
   const wornDef = worn ? itemById(worn.split(/[@#]/)[0]) : undefined;
-  const tint = wornDef ? RCOL[wornDef.rarity] : accent;
+  const tint = wornDef ? RARITY[wornDef.rarity].color : accent;
   const id = prefs.friendId ?? '';
   const copy = () => { sfx.click(); navigator.clipboard?.writeText(id).then(() => toast(t('Copied'), 'success'), () => {}); };
   const medals: { icon: string; tier: number; value: string; label: string }[] = [
@@ -343,9 +347,12 @@ function ProfileTab({ accent, display, onPick, onEdit }: { accent: string; displ
     { icon: 'witness', tier: tierOf(st.ucGames, [5, 20, 50, 100, 200, 400, 800]), value: fmt(st.ucGames), label: t('Undercover games') },
     { icon: 'detective', tier: tierOf(n.caseStars, [3, 10, 25, 50, 100, 200, 400]), value: `${n.caseStars} ★`, label: t('Case stars') }
   ];
+  const opened = (prefs.recentGames ?? (prefs.lastGame ? [prefs.lastGame] : [])).filter(id => Object.hasOwn(GAME_LINKS, id));
   const recent = (prefs.recent ?? []).slice(0, 6);
   const big = typeof window !== 'undefined' && window.innerWidth >= 1100 && window.innerHeight >= 760;
   const av = big ? 80 : 64;
+  const [editing, setEditing] = useState(false);
+  const [bio, setBio] = useState(prefs.profileBio ?? '');
   return (
     <div className="flex flex-1 flex-col gap-3">
       {/* the pass: the frame gets its own room, the name sits clear of it */}
@@ -371,13 +378,59 @@ function ProfileTab({ accent, display, onPick, onEdit }: { accent: string; displ
             {!prefs.cloudUid && <button type="button" data-showcase-signin onClick={() => { sfx.click(); onEdit(); }} className="mt-2 text-left text-[11px] text-white/55 underline decoration-white/25 underline-offset-2">{t('Guest · sign in to keep your progress')}</button>}
           </div>
         </div>
-        {/* likes, followers and games along the bottom */}
-        <div className="relative grid grid-cols-3 border-t border-white/10 text-center">
-          {[[so.likers.length, t('Likes')], [so.followers.length, t('Followers')], [n.games, t('Games')]].map(([v, l], k) => (
-            <div key={String(l)} className={`py-2 ${k ? 'border-l border-white/10' : ''}`}><div className="text-[17px] font-bold tabular-nums text-white">{fmt(Number(v))}</div><div className="text-[10px] uppercase tracking-wider text-white/50">{l}</div></div>
+        <div className="relative border-t border-white/10 px-4 py-3">
+        {editing ? <form onSubmit={e => { e.preventDefault(); setPrefs({ profileBio: bio.trim() }); setEditing(false); }}>
+          <input autoFocus data-bio-input className="w-full rounded-[10px] border border-white/20 bg-black/40 p-2 text-base" maxLength={84} value={bio} aria-label={t('About me')} onChange={e => setBio(e.target.value)} />
+          <div className="mt-2 flex items-center gap-4 text-[12px]"><span className="mr-auto text-white/60">{bio.length}/84</span>
+            <button type="button" onClick={() => setEditing(false)}>{t('Cancel')}</button>
+            <button type="submit" className="rounded-full bg-[#ffdfa0] px-4 py-2 font-bold text-black">{t('Save')}</button>
+          </div>
+        </form> : <button type="button" data-edit-bio onClick={() => { setBio(prefs.profileBio ?? ''); setEditing(true); }}
+          className="flex min-h-9 w-full items-center justify-between gap-3 text-left text-[13px] text-white/85">
+          <span className="break-words [overflow-wrap:anywhere]">{prefs.profileBio || t('Add a short bio')}</span><span aria-hidden>✎</span>
+        </button>}
+        <div role="group" aria-label={t('Showcase background')} className="mt-2 flex gap-1.5">
+          {(['skyline','aurora','eclipse'] as const).map((scene, i) => (
+            <button type="button" key={scene} data-scene={scene} onClick={() => setPrefs({ profileScene: scene })}
+              aria-pressed={(prefs.profileScene ?? 'skyline') === scene}
+              className="relative h-12 min-w-0 flex-1 overflow-hidden rounded-[10px] border border-white/20 aria-pressed:border-[#ffde96] aria-pressed:ring-1 aria-pressed:ring-[#ffde96]">
+              <NightScene scene={scene} />
+              <span className="absolute inset-0 flex items-end justify-center bg-gradient-to-t from-black to-transparent pb-1 text-[11px] font-semibold">{t(['Skyline','Aurora','Eclipse'][i])}</span>
+            </button>
           ))}
         </div>
+        <p className="mt-2 text-[10px] text-white/60">{t('Bio and backdrop are local to this device.')}</p>
+      </div>
+      <div className="relative grid grid-cols-4 border-t border-white/10 text-center">
+        {[[fmt(so.likers.length), t('Likes')], [fmt(so.followers.length), t('Followers')], [fmt(n.games), t('Games')], [st.games ? Math.round(st.wins / st.games * 100) + '%' : '—', t('Win rate')]].map(([value,label], k) =>
+          <div key={label} className={`px-0.5 py-3 ${k ? 'border-l border-white/10' : ''}`}>
+            <div className="text-[17px] font-bold tabular-nums text-white">{value}</div><div className="text-[11px] text-white/70">{label}</div>
+          </div>)}
+      </div>
       </ThemedCard>
+      {/* the flex, big enough to see, and the people met lately; this card takes the rest of the height */}
+      <div className="flex flex-col rounded-[20px] border border-white/10 bg-black/30 p-3">
+        <div className="text-[11px] font-bold uppercase tracking-[0.15em] text-white/55">✨ {t('Flex')}</div>
+        {flex.length === 0 ? <p className="mt-2 text-[12px] text-white/45">{t('Pick the skins you want to show off on your profile.')}</p> : (
+          <div className="mt-2 grid grid-cols-3 gap-2">
+            {flex.map((f) => {
+              const d = itemById(f.id);
+              return (
+                <button key={f.id} type="button" data-flex-chip={f.id} aria-label={d ? t(d.name) : f.id} onClick={() => { sfx.select(); onPick(f.id); }} className="flex flex-col items-center gap-1 rounded-[12px] bg-white/[0.04] p-1.5" style={{ boxShadow: `inset 0 0 0 1px ${RCOL[d?.rarity ?? 'common']}55` }}>
+                  <span className="flex h-[74px] w-full items-center justify-center"><SkinView item={f} avatar={prefs.avatar} photo={prefs.photo} size={40} still /></span>
+                  {f.cons > 0 && <span className="rounded-full px-1 text-[9px] font-bold" style={{ background: `${RCOL[d?.rarity ?? 'common']}33`, color: RCOL[d?.rarity ?? 'common'] }}>C{f.cons}</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+      {opened.length > 0 && <div className="rounded-[20px] border border-white/10 bg-black/30 p-3">
+        <h3 className="mb-2 text-[11px] font-bold uppercase tracking-[.15em] text-white/65">{t('Recently opened')}</h3>
+        <div className="flex flex-wrap gap-2">
+          {opened.map(id => <button key={id} type="button" className="rounded-full bg-white/10 px-3 py-2.5 text-[12px]" onClick={() => { rememberGame(id); navigate(GAME_LINKS[id][1]); }}>{GAME_LINKS[id][0]} ↗</button>)}
+        </div>
+      </div>}
       {/* the medals */}
       <div data-medals className={`relative isolate grid grid-cols-3 gap-x-2 overflow-hidden rounded-[20px] border border-white/10 bg-black/30 p-3 ${big ? 'gap-y-6 py-6' : 'gap-y-4 py-4'}`}>
         {medals.map((m, k) => (
@@ -389,23 +442,8 @@ function ProfileTab({ accent, display, onPick, onEdit }: { accent: string; displ
           </motion.div>
         ))}
       </div>
-      {/* the flex, big enough to see, and the people met lately; this card takes the rest of the height */}
-      <div className="flex flex-1 flex-col rounded-[20px] border border-white/10 bg-black/30 p-3">
-        <div className="text-[11px] font-bold uppercase tracking-[0.15em] text-white/55">✨ {t('Flex')}</div>
-        {flex.length === 0 ? <p className="mt-2 text-[12px] text-white/45">{t('Pick the skins you want to show off on your profile.')}</p> : (
-          <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
-            {flex.map((f) => {
-              const d = itemById(f.id);
-              return (
-                <button key={f.id} type="button" data-flex-chip={f.id} onClick={() => { sfx.select(); onPick(f.id); }} className="flex flex-col items-center gap-1 rounded-[12px] bg-white/[0.04] p-1.5" style={{ boxShadow: `inset 0 0 0 1px ${RCOL[d?.rarity ?? 'common']}55` }}>
-                  <span className="flex h-14 w-full items-center justify-center"><SkinView item={f} avatar={prefs.avatar} photo={prefs.photo} size={30} still /></span>
-                  {f.cons > 0 && <span className="rounded-full px-1 text-[9px] font-bold" style={{ background: `${RCOL[d?.rarity ?? 'common']}33`, color: RCOL[d?.rarity ?? 'common'] }}>C{f.cons}</span>}
-                </button>
-              );
-            })}
-          </div>
-        )}
-        <div className="mt-auto pt-3">
+      <div className="rounded-[20px] border border-white/10 bg-black/30 p-3">
+        <div>
           <div className="border-t border-white/10 pt-3 text-[11px] font-bold uppercase tracking-[0.15em] text-white/55">{t('Played with')}</div>
           {recent.length === 0 ? <p className="mt-1.5 text-[12px] text-white/45">{t('Play a game in a room: the people you meet show up here.')}</p> : (
             <div className="mt-2 flex gap-2">
@@ -518,13 +556,13 @@ export function ProfileShowcase({ onEdit }: { onEdit: () => void }) {
   const [picking, setPicking] = useState(false);
   const items = myFlex();
   useEffect(() => { if (sel >= items.length) setSel(0); }, [items.length, sel]);
-  const accent = classic ? '#e6b04a' : '#8f9bff';
-  const display = classic ? "'Anton', sans-serif" : IOS.display;
+  const accent = classic ? '#ffdb92' : '#8f9bff';
+  const display = IOS.display;
   const stageSize = Math.round(phone ? Math.max(64, Math.min(h * 0.12, w * 0.24, 120))
     : Math.max(64, Math.min(land ? h * (h < 520 ? 0.2 : 0.24) : h * 0.13, land ? w * 0.11 : w * 0.17, w >= 1400 && h >= 800 ? 220 : 170)));
   const pick = (id: string) => { const k = items.findIndex((f) => f.id === id); if (k >= 0) setSel(k); };
   const bg = classic
-    ? 'radial-gradient(60% 70% at 78% 40%, rgba(230,176,74,0.16), transparent 70%), radial-gradient(120% 90% at 30% 20%, #221712, #090605 80%)'
+    ? 'radial-gradient(120% 90% at 35% 0%, #322147, #0b0813 80%)'
     : 'radial-gradient(60% 70% at 78% 40%, rgba(143,155,255,0.2), transparent 70%), radial-gradient(70% 60% at 20% 0%, rgba(191,90,242,0.18), transparent 70%), linear-gradient(180deg, #0b0a1c, #03030a)';
   const tabBtn = (on: boolean) => `relative flex items-center gap-2 rounded-[12px] ${phone ? 'px-2.5 py-2 text-[13px]' : 'px-3 py-2.5 text-[14px]'} text-left font-semibold transition ${on ? 'text-white' : 'text-white/55 hover:text-white/80'}`;
   const panel = (
@@ -538,7 +576,7 @@ export function ProfileShowcase({ onEdit }: { onEdit: () => void }) {
     </AnimatePresence>
   );
   return (
-    <div data-profile-showcase className={`fixed inset-0 z-[5] flex overflow-hidden text-white ${land ? 'flex-row' : 'flex-col'}`} style={{ background: bg, fontFamily: classic ? undefined : IOS.font, paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' }}>
+    <div data-profile-showcase className={`fixed inset-0 z-[5] flex overflow-hidden text-white ${land ? 'flex-row' : 'flex-col'}`} style={{ background: bg, fontFamily: IOS.font, paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' }}>
       {/* stars */}
       <div className="pointer-events-none absolute inset-0 opacity-60" style={{ backgroundImage: 'radial-gradient(1px 1px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 32% 72%, #fff, transparent), radial-gradient(1.5px 1.5px at 58% 12%, #fff, transparent), radial-gradient(1px 1px at 72% 58%, #fff, transparent), radial-gradient(1.5px 1.5px at 88% 22%, #fff, transparent), radial-gradient(1px 1px at 46% 40%, #fff, transparent), radial-gradient(1px 1px at 92% 82%, #fff, transparent)' }} />
       <ThemeAura frame={myFrame()} />
@@ -560,7 +598,7 @@ export function ProfileShowcase({ onEdit }: { onEdit: () => void }) {
           <div className={`mb-2 text-[11px] font-bold uppercase tracking-[0.3em] text-white/45 ${land ? '' : 'hidden'}`}>Nightfalls · {t('Profile')}</div>
           {panel}
         </div>
-        <div className={`min-w-0 ${land ? 'flex-1' : phone ? 'h-[36%] shrink-0' : 'h-[40%] shrink-0'}`}><Stage items={items} sel={Math.min(sel, Math.max(0, items.length - 1))} setSel={setSel} size={stageSize} onFlex={() => setPicking(true)} compact={phone} /></div>
+        <div className={`min-w-0 p-2 ${land ? 'flex-1' : phone ? 'h-[36%] shrink-0' : 'h-[40%] shrink-0'}`}><Stage items={items} sel={Math.min(sel, Math.max(0, items.length - 1))} setSel={setSel} size={stageSize} onFlex={() => setPicking(true)} compact={phone} /></div>
       </div>
       <AnimatePresence>{picking && <FlexPicker onClose={() => setPicking(false)} />}</AnimatePresence>
     </div>

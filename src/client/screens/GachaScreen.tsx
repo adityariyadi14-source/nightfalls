@@ -151,11 +151,11 @@ function MissingStrip({ items, classic }: { items: FrameDef[]; classic?: boolean
 }
 
 /** Your face wearing a frame, at a given star level. A Sovereign item is shown in its court of light. */
-function Preview(p: { frame?: FrameDef; level?: number; size?: number; plain?: boolean }) {
+function Preview(p: { previewCons?: number; frame?: FrameDef; level?: number; size?: number; plain?: boolean }) {
   const inner = <PreviewInner {...p} />;
   return p.frame?.rarity === 'sovereign' && !p.plain ? <SovereignHalo size={p.size ?? 72}>{inner}</SovereignHalo> : inner;
 }
-function PreviewInner({ frame, level = 1, size = 72 }: { frame?: FrameDef; level?: number; size?: number }) {
+function PreviewInner({ frame, level = 1, size = 72, previewCons }: { previewCons?: number; frame?: FrameDef; level?: number; size?: number }) {
   const prefs = usePrefs();
   if (frame && slotOf(frame) === 'card') return <div className="flex items-center justify-center" style={{ width: size, height: size }}><MiniCard def={frame} size={size} /></div>;
   if (frame?.moth) return <div className="flex items-center justify-center" style={{ width: size, height: size }}><MiniMoth def={frame} size={size} /></div>;
@@ -166,7 +166,7 @@ function PreviewInner({ frame, level = 1, size = 72 }: { frame?: FrameDef; level
   return (
     <div data-skin={size} className="relative" style={{ width: size, height: size }}>
       <Avatar index={prefs.avatar} photo={prefs.photo} size={size} ring={false} round={frame?.round} />
-      {frame && <FrameRing def={frame} size={size} level={level} cons={consOf(frame.id)} />}
+      {frame && <FrameRing def={frame} size={size} level={level} cons={previewCons ?? consOf(frame.id)} />}
     </div>
   );
 }
@@ -1618,6 +1618,50 @@ function SlideStrip({ children, data, active, calm, className = '' }: { children
 const STRIP_TAB = 'relative w-[78px] shrink-0 cursor-pointer rounded-[12px] sm:w-auto sm:min-w-[104px] sm:flex-1';
 const STRIP_SNAP: CSSProperties = { height: 58, scrollSnapAlign: 'center' };
 
+/** Local collection tools shared by both looks. Filters only touch the owned grid. */
+function useWardrobe(slot: Slot) {
+  const prefs = usePrefs();
+  const [query, setQuery] = useState('');
+  const [rarity, setRarity] = useState<Rarity | ''>('');
+  const [pinned, setPinned] = useState(false);
+  useEffect(() => { setQuery(''); setRarity(''); setPinned(false); }, [slot]);
+  const ids = new Set(prefs.owned);
+  const stars = new Set(prefs.favouriteSkins);
+  const all = FRAMES.filter(f => !f.tone && slotOf(f) === slot && ids.has(f.id));
+  const term = query.trim().toLowerCase();
+  const matches = all.filter(f => (!rarity || f.rarity === rarity) && (!pinned || stars.has(f.id))
+    && (t(f.name) + ' ' + f.name).toLowerCase().includes(term));
+  const controls = (
+    <div className="mb-3 mt-4 font-sans text-[13px]">
+      <div className="flex gap-2">
+        <input data-skin-search type="search" value={query} onChange={e => setQuery(e.target.value)}
+          aria-label={t('Search collection')} placeholder={t('Search collection')}
+          className="h-11 min-w-0 flex-1 rounded-[12px] border border-white/15 bg-black/25 px-3 text-[16px] text-white placeholder:text-white/55" />
+        <select data-rarity-filter value={rarity} onChange={e => setRarity(e.target.value as Rarity | '')}
+          aria-label={t('All rarities')} className="max-w-[36%] rounded-[12px] border border-white/15 bg-[#1b1726] px-2 text-white">
+          <option value="">{t('All rarities')}</option>
+          {[...RARITY_ORDER].reverse().filter(r => all.some(f => f.rarity === r)).map(r =>
+            <option key={r} value={r}>{t(RARITY[r].name)}</option>)}
+        </select>
+        <button type="button" data-favourites aria-label={t('Favourites')} title={t('Favourites')} aria-pressed={pinned}
+          className="h-11 w-11 shrink-0 rounded-full border border-white/15 text-xl text-[#ffe1a0] aria-pressed:bg-[#ffe1a0] aria-pressed:text-black"
+          onClick={() => setPinned(!pinned)}>{pinned ? '★' : '☆'}</button>
+      </div>
+      {!matches.length && (term || rarity || pinned) && <p role="status" className="py-6 text-center text-white/70">{t('No matches in this collection.')}</p>}
+    </div>
+  );
+  const pin = (f: FrameDef) => (
+    <button type="button" data-favourite={f.id} aria-pressed={stars.has(f.id)} aria-label={t('Favourites') + ' · ' + t(f.name)}
+      className="absolute left-0 top-0 z-10 grid h-8 w-8 place-items-center rounded-full text-[19px] text-white/65 drop-shadow-md aria-pressed:text-[#ffda83]"
+      onClick={() => {
+        const next = new Set(stars);
+        if (next.has(f.id)) next.delete(f.id); else next.add(f.id);
+        setPrefs({ favouriteSkins: [...next] });
+      }}>{stars.has(f.id) ? '★' : '☆'}</button>
+  );
+  return { matches, controls, pin, total: all.length };
+}
+
 export function GachaScreen({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
   return useLook() === 'classic' ? <GachaClassic initial={tab} /> : <GachaModern tab={tab} />;
 }
@@ -1625,12 +1669,12 @@ export function GachaScreen({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop'
 function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
   const prefs = usePrefs();
   const w = wallet();
-  const [ownedOnly, setOwnedOnly] = useState(false);
   const [results, setResults] = useState<PullResult[] | null>(null);
   const [buying, setBuying] = useState<1 | 10 | null>(null);
   const [consOf, setConsOf] = useState<string | null>(null);
   const [upgraded, setUpgraded] = useState<{ id: string; level: number } | null>(null);
   const [slot, setSlot] = useState<Slot>('frame');
+  const wardrobe = useWardrobe(slot);
   const worn = itemById(wornIn(slot));
   const SLOT_LABEL: Record<Slot, string> = { frame: 'Frames', card: 'Mafia cards', polaroid: 'Undercover photos', dossier: 'Cold Case folders', sketchbook: 'Sketch papers', casefile: 'Case notebooks', moth: 'Luna', clue: 'Profiler cards', board: 'Night Cipher boards' };
   const NONE_LABEL: Record<Slot, string> = { frame: 'No frame', card: 'Default card', polaroid: 'Default photo', dossier: 'Default folder', sketchbook: 'Default paper', casefile: 'Default notebook', moth: 'Classic Luna', clue: 'Default card', board: 'Blood wall' };
@@ -1701,9 +1745,8 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
           // a frame's second colour is picked on the frame, not shown or counted on its own
           const items = FRAMES.filter((f) => !f.tone && slotOf(f) === slot && (owned.has(f.id) || isReleased(f)));
           const have = items.filter((f) => owned.has(f.id)).length;
-          const shown = items.filter((f) => owned.has(f.id)).sort((a, b) => sortRank(b.rarity) - sortRank(a.rarity));
+          const shown = [...wardrobe.matches].sort((a, b) => sortRank(b.rarity) - sortRank(a.rarity));
           const missing = items.filter((f) => !owned.has(f.id));
-          void ownedOnly;
           return (
           <div className="pb-6 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[320px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-6 lg:pb-0">
             {/* on a tablet or laptop the screen is split in two that never move against each other: what you
@@ -1752,7 +1795,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
               </div>
             </div>
 
-            {/* the collection */}
+            {wardrobe.controls}
             <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-4 xl:grid-cols-5">
               {shown.map((f, k) => {
                 const mine = owned.has(f.id);
@@ -1762,6 +1805,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
                 const col = RARITY[f.rarity].color;
                 return (
                   <motion.div key={f.id} data-item={f.id} className="pane-row relative flex flex-col items-center rounded-[16px] px-2 pb-2.5 pt-2" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 170px', contain: 'layout paint style', background: on ? `linear-gradient(180deg, ${col}26, ${IOS.cell})` : IOS.cell, boxShadow: on ? `0 0 0 2px ${col} inset, 0 10px 24px -14px ${col}` : `inset 0 3px 0 ${col}, 0 0 0 0.5px rgba(255,255,255,0.08) inset` }}>
+                    {wardrobe.pin(f)}
                     <button type="button" disabled={!mine} onClick={() => { equip(f.id); sfx.select(); }} className="flex w-full flex-col items-center">
                       {/* the frame's art reaches well past the photo: give it room so the name stays clear */}
                       {mine ? <NearView className="flex w-full items-center justify-center" style={{ height: slot === 'frame' ? 96 : 84 }}><Still><Preview frame={f} level={lv} size={slot === 'frame' ? 52 : 70} /></Still></NearView> : (
@@ -1777,7 +1821,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
                       <button type="button" disabled={w.shards < cost} onClick={() => { if (upgradeFrame(f.id)) setUpgraded({ id: f.id, level: lv + 1 }); }} className="mt-1.5 flex h-6 items-center gap-1 rounded-full px-2 text-[11px] font-semibold disabled:opacity-40" style={{ background: 'rgba(100,210,255,0.16)', color: '#64d2ff' }}>▲ ★{lv + 1} · <ShardIcon size={10} />{cost}</button>
                     ) : <span className="mt-1.5 text-[11px] font-semibold" style={{ color: '#ffd60a' }}>{t('Max ★')}</span>)}
                     {mine && (f.rarity === 'legendary' || f.rarity === 'mythical') && (
-                      <button type="button" onClick={() => { sfx.click(); setConsOf(f.id); }} className="relative mt-1 flex h-6 items-center gap-1 rounded-full px-2 text-[11px] font-semibold" style={{ background: (w.stellas[f.id] ?? 0) > 0 ? 'rgba(255,214,10,0.25)' : 'rgba(255,214,10,0.1)', color: '#ffd60a' }}>✦ C{w.cons[f.id] ?? 0}{(w.stellas[f.id] ?? 0) > 0 && <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold text-white" style={{ background: '#ff453a' }}>{w.stellas[f.id]}</span>}</button>
+                      <button type="button" data-inspect={f.id} onClick={() => { sfx.click(); setConsOf(f.id); }} className="relative mt-1 flex h-6 items-center gap-1 rounded-full px-2 text-[11px] font-semibold" style={{ background: (w.stellas[f.id] ?? 0) > 0 ? 'rgba(255,214,10,0.25)' : 'rgba(255,214,10,0.1)', color: '#ffd60a' }}>✦ C{w.cons[f.id] ?? 0}{(w.stellas[f.id] ?? 0) > 0 && <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold text-white" style={{ background: '#ff453a' }}>{w.stellas[f.id]}</span>}</button>
                     )}
                     {on && <span className="absolute right-1.5 top-2 flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold" style={{ background: col, color: '#000' }}>✓</span>}
                     {!mine && <span className="absolute left-1/2 top-[34px] -translate-x-1/2 text-[18px]">🔒</span>}
@@ -1785,7 +1829,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
                 );
               })}
             </div>
-            {!shown.length && <p className="mt-8 text-center text-[15px]" style={{ color: IOS.label2 }}>{t('Nothing here yet. Wish on a banner to find some.')}</p>}
+            {!wardrobe.total && <p className="mt-8 text-center text-[15px]" style={{ color: IOS.label2 }}>{t('Nothing here yet. Wish on a banner to find some.')}</p>}
             <MissingStrip items={missing} />
             <div className="mt-6 flex justify-center"><IosButton size="medium" kind="gray" tint={IOS.label} onClick={() => navigate('/wish')}>✨ {t('Find more on WISH')}</IosButton></div>
             </div>
@@ -2303,6 +2347,8 @@ const CONS_NAMES = ['Shadow', 'Whisper', 'Footprint', 'Witness', 'Betrayal', 'Fa
 
 /** Six stars in a pattern of their own for every frame; the lit ones glow in the frame's colour. */
 export function ConstellationChart({ id, lit, highlight, size = 260, color }: { id: string; lit: number; highlight?: number; size?: number; color: string }) {
+  const still = useCalm();
+  const isFrame = !!frameById(id);
   const nodes = useMemo(() => {
     let h = 7;
     for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -2317,17 +2363,17 @@ export function ConstellationChart({ id, lit, highlight, size = 260, color }: { 
   const dust = useMemo(() => Array.from({ length: 26 }, (_, k) => ({ x: (k * 53 + 11) % 200, y: (k * 37 + 29) % 200, r: 0.4 + (k % 3) * 0.35, d: 1.6 + (k % 5) * 0.5 })), []);
   const fresh = highlight ? nodes[highlight - 1] : undefined;
   return (
-    <svg width={size} height={size} viewBox="0 0 200 200" className="overflow-visible" aria-hidden>
+    <svg width={size} height={size} viewBox="-16 -16 232 232" className="max-h-full max-w-full overflow-visible" aria-hidden>
       <defs>
         <radialGradient id={`cg-${id}`}><stop offset="0" stopColor={color} stopOpacity="0.35" /><stop offset="1" stopColor={color} stopOpacity="0" /></radialGradient>
       </defs>
-      {/* a sky of its own: dust twinkling, two rings turning against each other */}
+      {/* Keep the chart stationary around a frame so its own silhouette reads clearly. */}
       <circle cx="100" cy="100" r="100" fill={`url(#cg-${id})`} opacity={0.25 + lit * 0.1} />
-      {dust.map((d, k) => <circle key={k} cx={d.x} cy={d.y} r={d.r} fill="#fff"><animate attributeName="opacity" values="0.1;0.8;0.1" dur={`${d.d}s`} repeatCount="indefinite" /></circle>)}
-      <g><animateTransform attributeName="transform" type="rotate" from="0 100 100" to="360 100 100" dur="60s" repeatCount="indefinite" />
+      {!still && dust.map((d, k) => <circle key={k} cx={d.x} cy={d.y} r={d.r} fill="#fff"><animate attributeName="opacity" values="0.1;0.8;0.1" dur={`${d.d}s`} repeatCount="indefinite" /></circle>)}
+      {!isFrame && !still && <><g><animateTransform attributeName="transform" type="rotate" from="0 100 100" to="360 100 100" dur="60s" repeatCount="indefinite" />
         <circle cx="100" cy="100" r="96" fill="none" stroke={color} strokeOpacity="0.22" strokeDasharray="2 5" /></g>
       <g><animateTransform attributeName="transform" type="rotate" from="360 100 100" to="0 100 100" dur="90s" repeatCount="indefinite" />
-        <circle cx="100" cy="100" r="58" fill="none" stroke={color} strokeOpacity="0.12" strokeDasharray="1 7" /></g>
+        <circle cx="100" cy="100" r="58" fill="none" stroke={color} strokeOpacity="0.12" strokeDasharray="1 7" /></g></>}
       {nodes.map((n, i) => {
         const m = nodes[(i + 1) % nodes.length];
         const on = i + 1 < lit || lit === MAX_CONS;
@@ -2335,7 +2381,7 @@ export function ConstellationChart({ id, lit, highlight, size = 260, color }: { 
           <g key={`l${i}`}>
             <motion.line x1={n.x} y1={n.y} x2={m.x} y2={m.y} stroke={color} strokeWidth={on ? 1.4 : 0.6} strokeOpacity={on ? 0.85 : 0.18} strokeLinecap="round" initial={highlight === i + 2 ? { pathLength: 0 } : false} animate={{ pathLength: 1 }} transition={{ duration: 0.8, delay: 0.9 }} />
             {/* light running along every lit line */}
-            {on && <line x1={n.x} y1={n.y} x2={m.x} y2={m.y} stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeDasharray="3 70" opacity="0.9"><animate attributeName="stroke-dashoffset" values="73;0" dur={`${1.8 + i * 0.2}s`} repeatCount="indefinite" /></line>}
+            {on && !still && <line x1={n.x} y1={n.y} x2={m.x} y2={m.y} stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeDasharray="3 70" opacity="0.9"><animate attributeName="stroke-dashoffset" values="73;0" dur={`${1.8 + i * 0.2}s`} repeatCount="indefinite" /></line>}
           </g>
         );
       })}
@@ -2351,7 +2397,7 @@ export function ConstellationChart({ id, lit, highlight, size = 260, color }: { 
             {isFresh && [0, 1, 2].map((k) => (
               <motion.circle key={k} r="6" fill="none" stroke={color} strokeWidth="1.5" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: [0.5, 5], opacity: [1, 0] }} transition={{ duration: 1.4, delay: 0.85 + k * 0.3, repeat: Infinity, repeatDelay: 1 }} />
             ))}
-            {on && <circle r="7" fill={color} opacity="0.25"><animate attributeName="r" values="5;10;5" dur={`${2 + i * 0.3}s`} repeatCount="indefinite" /><animate attributeName="opacity" values="0.35;0.08;0.35" dur={`${2 + i * 0.3}s`} repeatCount="indefinite" /></circle>}
+            {on && !still && <circle r="7" fill={color} opacity="0.25"><animate attributeName="r" values="5;10;5" dur={`${2 + i * 0.3}s`} repeatCount="indefinite" /><animate attributeName="opacity" values="0.35;0.08;0.35" dur={`${2 + i * 0.3}s`} repeatCount="indefinite" /></circle>}
             {on && <circle r="4.5" fill={color} opacity="0.55" />}
             <motion.path d="M0 -9 L2 -2 L9 0 L2 2 L0 9 L-2 2 L-9 0 L-2 -2 Z" fill={on ? '#fff' : color} fillOpacity={on ? 1 : 0.22} initial={isFresh ? { scale: 0, opacity: 0, rotate: -180 } : false} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 9, delay: isFresh ? 0.8 : 0 }} />
             {/* the label sits outside the star, away from the centre, so no line runs through it */}
@@ -2381,6 +2427,14 @@ function ConstellationModal({ id, onClose }: { id: string; onClose: () => void }
   const f = itemById(id)!;
   const w = wallet();
   const lit = w.cons[id] ?? 0;
+  const [sample, setSample] = useState<number | null>(null);
+  useEffect(() => {
+    const dismiss = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', dismiss);
+    return () => window.removeEventListener('keydown', dismiss);
+  }, [onClose]);
+  const framePreview = slotOf(f) === 'frame';
+  const shown = sample ?? lit;
   const pending = w.stellas[id] ?? 0;
   const col = f.rarity === 'mythical' ? '#ff8a9a' : RARITY[f.rarity].color;
   const [fresh, setFresh] = useState<number | null>(null);
@@ -2388,35 +2442,50 @@ function ConstellationModal({ id, onClose }: { id: string; onClose: () => void }
   const light = () => {
     const n = constellate(id);
     if (!n) return;
+    setSample(null);
     setFresh(n);
     setRun((k) => k + 1);
     sfx.wishStep(2);
     setTimeout(() => sfx.wishFanfare(3), 800);
   };
   return (
-    <motion.div className="fixed inset-0 z-[65] flex items-center justify-center overflow-y-auto bg-black/85 px-5 py-8 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-      <motion.div key={`shake-${run}`} className="relative w-full max-w-sm overflow-hidden rounded-[18px] border border-white/15 p-5 text-center text-white sm:max-w-3xl sm:p-7" style={{ background: `radial-gradient(70% 50% at 50% 35%, ${col}22, #0b0814 75%)` }} initial={run ? { x: 0 } : { scale: 0.9, y: 20 }} animate={run ? { x: [0, -6, 5, -4, 3, 0], transition: { delay: 0.85, duration: 0.5 } } : { scale: 1, y: 0 }} onClick={(e) => e.stopPropagation()}>
+    <motion.div className="fixed inset-0 z-[65] flex items-start justify-center overflow-y-auto bg-black/85 px-5 py-8 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+      <motion.div role="dialog" aria-modal="true" aria-label={t(f.name)} key={`shake-${run}`} className="relative my-auto w-full max-w-sm overflow-hidden rounded-[18px] border border-white/15 p-5 text-center text-white sm:max-w-3xl sm:p-7" style={{ background: `radial-gradient(70% 50% at 50% 35%, ${col}22, #0b0814 75%), #0b0814` }} initial={run ? { x: 0 } : { scale: 0.9, y: 20 }} animate={run ? { x: [0, -6, 5, -4, 3, 0], transition: { delay: 0.85, duration: 0.5 } } : { scale: 1, y: 0 }} onClick={(e) => e.stopPropagation()}>
         {run > 0 && <motion.div key={`flash-${run}`} className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(circle at 50% 40%, ${col}, transparent 70%)` }} initial={{ opacity: 0 }} animate={{ opacity: [0, 0, 0.9, 0] }} transition={{ duration: 1.6, times: [0, 0.5, 0.58, 1] }} />}
         <div className="relative sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-6 sm:text-left">
         <div>
         <div className="relative text-[11px] uppercase tracking-[0.3em] sm:hidden"><RarityName r={f.rarity} /></div>
         <div className="relative font-['Anton'] text-[28px] uppercase leading-tight sm:hidden">{t(f.name)}</div>
         <div className="relative mx-auto mt-2 flex aspect-square w-full max-w-[280px] items-center justify-center sm:max-w-[360px]">
-          <div className="absolute inset-0 flex items-center justify-center"><ConstellationChart key={`c-${run}`} id={id} lit={lit} highlight={fresh ?? undefined} size={wideCons ? 360 : 280} color={col} /></div>
-          <motion.div key={`item-${run}`} className="relative" initial={run ? { scale: 1 } : false} animate={run ? { scale: [1, 0.85, 1.18, 1] } : {}} transition={{ duration: 1.2, times: [0, 0.4, 0.7, 1] }}><Preview frame={f} size={wideCons ? 84 : 66} /></motion.div>
+          <div className="absolute inset-0 flex items-center justify-center"><ConstellationChart key={`c-${run}`} id={id} lit={shown} highlight={sample === null ? fresh ?? undefined : undefined} size={wideCons ? 360 : 280} color={col} /></div>
+          <motion.div key={`item-${run}`} className="relative" initial={run ? { scale: 1 } : false} animate={run ? { scale: [1, 0.85, 1.18, 1] } : {}} transition={{ duration: 1.2, times: [0, 0.4, 0.7, 1] }}><Preview frame={f} level={w.levels[id]} previewCons={shown} size={wideCons ? 99 : 72} /></motion.div>
         </div>
         </div>
         <div>
         <div className="relative hidden text-[11px] uppercase tracking-[0.3em] sm:block"><RarityName r={f.rarity} /></div>
         <div className="relative hidden font-['Anton'] text-[34px] uppercase leading-tight sm:block">{t(f.name)}</div>
         <motion.div key={`lv-${run}`} className="relative font-['Anton'] text-[22px] tracking-wide" style={{ color: col }} initial={run ? { scale: 2.2, opacity: 0, letterSpacing: '0.5em' } : false} animate={{ scale: 1, opacity: 1, letterSpacing: '0.04em' }} transition={{ delay: run ? 1 : 0, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}>{t('Constellation')} C{lit}{fresh ? ` · ${t(CONS_NAMES[fresh - 1])}` : ''}</motion.div>
-        <div className="relative mt-3 grid grid-cols-3 gap-1.5">
+        <div className="relative mt-3">
+          {framePreview ? <>
+            <div className="mb-1.5 flex items-center justify-between text-[13px] font-semibold">
+              <span>{t('Preview')} · C{shown}</span>
+              <button type="button" className="px-2 py-1 text-[#ffdb97]" onClick={() => setSample(null)}>{t('Current level')} · C{lit}</button>
+            </div>
+            <div className="grid grid-cols-7 gap-1" role="group" aria-label={t('Preview')}>
+              {Array.from({ length: MAX_CONS + 1 }, (_, i) => (
+                <button type="button" key={i} data-preview-level={i} aria-pressed={shown === i} onClick={() => setSample(i)}
+                  className="h-10 rounded-[8px] bg-white/10 text-[13px] font-semibold text-white aria-pressed:bg-[#ffde98] aria-pressed:text-[#211731]">C{i}</button>
+              ))}
+            </div>
+            <p className="mt-2 text-[12px] text-white/75">{t('Preview only. Your frame and Stellas stay unchanged.')}</p>
+          </> : <div className="grid grid-cols-3 gap-1.5">
           {CONS_NAMES.map((n, i) => (
             <motion.div key={n} className={`flex min-h-[46px] flex-col items-center justify-center rounded-[8px] border px-1 py-1 text-center ${i < lit ? 'border-white/30 bg-white/10 text-white' : 'border-white/10 text-white/35'}`} animate={fresh === i + 1 ? { boxShadow: [`0 0 0 ${col}00`, `0 0 18px ${col}`, `0 0 6px ${col}`] } : {}} transition={{ delay: 1, duration: 1 }}>
               <span className="font-['Anton'] text-[13px] leading-none tracking-wide" style={i < lit ? { color: col } : undefined}>C{i + 1}</span>
               <span className="mt-1 w-full truncate text-[11px] leading-none">{t(n)}</span>
             </motion.div>
           ))}
+          </div>}
         </div>
         {f.clue && (
           <div className="relative mt-3 space-y-1 text-left text-[12px] leading-snug">
@@ -2556,6 +2625,7 @@ function CountClassic({ icon, n }: { icon: JSX.Element; n: number }) {
 }
 
 function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'shop' }) {
+  const calmCloset = useCalm();
   const prefs = usePrefs();
   const w = wallet();
   const [tab, setTab] = useState<'wish' | 'closet' | 'shop'>(initial);
@@ -2564,6 +2634,7 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
   const [consOf, setConsOf] = useState<string | null>(null);
   const [upgraded, setUpgraded] = useState<{ id: string; level: number } | null>(null);
   const [slot, setSlot] = useState<Slot>('frame');
+  const wardrobe = useWardrobe(slot);
   const worn = itemById(wornIn(slot));
   const SLOT_LABEL: Record<Slot, string> = { frame: 'Frames', card: 'Mafia cards', polaroid: 'Undercover photos', dossier: 'Cold Case folders', sketchbook: 'Sketch papers', casefile: 'Case notebooks', moth: 'Luna', clue: 'Profiler cards', board: 'Night Cipher boards' };
   const NONE_LABEL: Record<Slot, string> = { frame: 'No frame', card: 'Default card', polaroid: 'Default photo', dossier: 'Default folder', sketchbook: 'Default paper', casefile: 'Default notebook', moth: 'Classic Luna', clue: 'Default card', board: 'Blood wall' };
@@ -2633,34 +2704,38 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
         {tab === 'closet' && (
           <div className="mt-4 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-6">
             <div className="lg:sticky lg:top-3">
-            <div className="mb-3 grid grid-cols-3 gap-1 rounded-[12px] bg-black/40 p-1">
-              {SLOTS.map((k) => (
-                <button key={k} type="button" onClick={() => { sfx.click(); setSlot(k); }} className={`rounded-[9px] px-1 py-2 text-[12px] font-bold leading-tight transition-colors ${slot === k ? 'bg-white/15 text-white' : 'text-[#9d93b4]'}`}>{t(SLOT_LABEL[k])}</button>
-              ))}
-            </div>
-            <div className="mb-3 flex items-center gap-4 rounded-[12px] border border-white/10 bg-white/5 p-3">
-              <Preview frame={worn} level={worn ? w.levels[worn.id] ?? 1 : 1} size={60} />
-              <div className="min-w-0 flex-1">
-                <div className="truncate font-['Anton'] text-[18px] uppercase tracking-wide text-[#f3ece0]">{prefs.name}</div>
-                <div className="text-[12px] text-[#c9bfe0]">{worn ? <><span style={{ color: RARITY[worn.rarity].color }}>{t(RARITY[worn.rarity].name)}</span> · {t(worn.name)} {slot === 'frame' ? '★'.repeat(w.levels[worn.id] ?? 1) : ''}</> : t(NONE_LABEL[slot])}</div>
+            <div className="relative mb-3 flex flex-col items-center overflow-hidden rounded-[22px] border border-white/10 px-4 pb-4 text-center font-sans"
+              style={{ background: `radial-gradient(ellipse at 50% 25%, ${worn ? RARITY[worn.rarity].color : '#b99af7'}36, transparent 65%), #151121` }}>
+              <div className="flex h-[182px] items-center justify-center">
+                <Preview frame={worn} level={worn ? w.levels[worn.id] ?? 1 : 1} size={slot === 'frame' ? 104 : 108} />
               </div>
-              <button type="button" onClick={() => { equip(undefined, slot); sfx.click(); }} className="rounded-full border border-white/20 px-3 py-1 text-[12px] text-[#c9bfe0]">{t(NONE_LABEL[slot])}</button>
+              <div className="text-[11px] font-bold uppercase tracking-[.17em]" style={{ color: worn ? RARITY[worn.rarity].color : '#cabbe7' }}>{worn ? t(RARITY[worn.rarity].name) : t('Wearing')}</div>
+              <h2 className="mt-1 text-xl font-bold">{worn ? t(worn.name) : prefs.name}</h2>
+              {worn && <button type="button" onClick={() => { equip(undefined, slot); sfx.click(); }} className="mt-2 rounded-full border border-white/20 px-4 py-2 text-[13px]">{t(NONE_LABEL[slot])}</button>}
             </div>
             {slot === 'frame' && <ColourPick classic id={wornIn('frame')} owned={owned} />}
             <p className="mb-3 text-[12px] text-[#c9bfe0] lg:hidden">{slot !== 'frame' && isSilentNight(wornIn(slot)) ? t('A Christmas skin from the Silent Night banner. In its game: +10% Stardust, +50% gingerbread, and Christmas all around, more with every constellation.') : slot === 'frame' ? (hasProfileTheme(wornIn('frame')) ? t('This Mythical frame also dresses your profile card, and friends see it too. Every constellation adds more: moving ornaments, a shine, its own pattern, and at C6 it fills your whole profile.') : t('Tap a frame to wear it. Spend shards to raise it to ★{n}: each star adds more light.', { n: MAX_LEVEL })) : slot === 'polaroid' ? t('Your photo on the Undercover board. Everyone at the table sees it. From the Under the Lup banner.') : t(SLOT_HELP[slot])}</p>
             </div>
             <div className="min-w-0">
-            {[...RARITY_ORDER].reverse().filter((r) => FRAMES.some((f) => !f.tone && f.rarity === r && slotOf(f) === slot && owned.has(f.id))).map((r) => (
+            <SlideStrip data="classic-slots" active={`[data-slot-tab="${slot}"]`} calm={calmCloset}>
+              {SLOTS.map(k => (
+                <button type="button" key={k} aria-pressed={slot === k} data-slot-tab={k} onClick={() => { sfx.click(); setSlot(k); }}
+                  className="min-h-11 shrink-0 rounded-[12px] px-4 font-sans text-[13px] font-semibold text-white/75 aria-pressed:bg-[#ffde98] aria-pressed:text-[#221731]">{t(SLOT_LABEL[k])}</button>
+              ))}
+            </SlideStrip>
+            {wardrobe.controls}
+            {[...RARITY_ORDER].reverse().filter(r => wardrobe.matches.some(f => f.rarity === r)).map((r) => (
               <div key={r} className="mb-4">
                 <div className="mb-2 font-['Anton'] text-[15px] uppercase tracking-[0.15em]" style={{ color: RARITY[r].color }}>{t(RARITY[r].name)}</div>
                 <div className="grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-4 xl:grid-cols-5">
-                  {FRAMES.filter((f) => !f.tone && f.rarity === r && slotOf(f) === slot && owned.has(f.id)).map((f) => {
+                  {wardrobe.matches.filter(f => f.rarity === r).map((f) => {
                     const have = owned.has(f.id);
                     const on = toneBase(wornIn(slot)) === f.id;
                     const lv = w.levels[f.id] ?? 1;
                     const cost = upgradeCost(f.id);
                     return (
-                      <div key={f.id} data-item className="relative flex flex-col items-center rounded-[10px] border bg-black/30 p-2 pt-4" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 140px', contain: 'layout paint', borderColor: on ? RARITY[r].color : 'rgba(255,255,255,0.1)', boxShadow: on ? `0 0 18px -4px ${RARITY[r].color}` : undefined }}>
+                      <div key={f.id} data-item={f.id} className="relative flex flex-col items-center rounded-[10px] border bg-black/30 p-2 pt-4" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 140px', contain: 'layout paint', borderColor: on ? RARITY[r].color : 'rgba(255,255,255,0.1)', boxShadow: on ? `0 0 18px -4px ${RARITY[r].color}` : undefined }}>
+                        {wardrobe.pin(f)}
                         <button type="button" disabled={!have} onClick={() => { equip(f.id); sfx.select(); }} className="flex w-full min-w-0 flex-col items-center">
                           {have ? <div className="flex items-center justify-center" style={{ height: slot === 'frame' ? 92 : 80 }}><Still><Preview frame={f} level={lv} size={slot === 'frame' ? 50 : 66} /></Still></div> : (
                             <div className="flex items-center justify-center" style={{ width: slot === 'frame' ? 50 : 66, height: slot === 'frame' ? 50 : 66 }}>
@@ -2675,7 +2750,7 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
                           </button>
                         ) : <span className="mt-1.5 text-[10px] text-[#f2b134]">{t('Max ★')}</span>)}
                         {have && (r === 'legendary' || r === 'mythical') && (
-                          <button type="button" onClick={() => { sfx.click(); setConsOf(f.id); }} className={`relative mt-1 flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] ${(w.stellas[f.id] ?? 0) > 0 ? 'border-[#ffe08a] bg-[#f2b134]/20 text-[#fff3c4] shadow-[0_0_12px_rgba(242,177,52,0.7)]' : 'border-[#f2b134]/50 text-[#ffe08a]'}`}>✦ C{w.cons[f.id] ?? 0}{(w.stellas[f.id] ?? 0) > 0 && <span className="absolute -right-2 -top-2 flex h-4 min-w-4 animate-pulse items-center justify-center rounded-full bg-[#d01f1f] px-1 text-[9px] font-bold text-white">{w.stellas[f.id]}</span>}</button>
+                          <button type="button" data-inspect={f.id} onClick={() => { sfx.click(); setConsOf(f.id); }} className={`relative mt-1 flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] ${(w.stellas[f.id] ?? 0) > 0 ? 'border-[#ffe08a] bg-[#f2b134]/20 text-[#fff3c4] shadow-[0_0_12px_rgba(242,177,52,0.7)]' : 'border-[#f2b134]/50 text-[#ffe08a]'}`}>✦ C{w.cons[f.id] ?? 0}{(w.stellas[f.id] ?? 0) > 0 && <span className="absolute -right-2 -top-2 flex h-4 min-w-4 animate-pulse items-center justify-center rounded-full bg-[#d01f1f] px-1 text-[9px] font-bold text-white">{w.stellas[f.id]}</span>}</button>
                         )}
                         {on && <span className="absolute right-1 top-1 rounded-full bg-[#a45cff] px-1.5 text-[9px] font-bold uppercase text-white">{t('Worn')}</span>}
                         {!have && <span className="absolute inset-0 flex items-center justify-center text-[22px]">🔒</span>}

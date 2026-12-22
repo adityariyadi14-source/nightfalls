@@ -1,3 +1,5 @@
+import { NightScene } from '../components/NightScene';
+import { rememberGame } from '../lib/recentGames';
 import { CityScape } from '../components/CityScape';
 import { StardustIcon } from '../components/Stardust';
 import { NY_YEAR, daysToNewYear, exchangeOn, nightsOn, nyEventOn, nyOn, nyStruck, rocketsReady } from '../lib/newyear';
@@ -130,10 +132,11 @@ export function SoftMoon({ size = 120, tint = '238,241,250', className = '', sty
 }
 
 function Card({ g, k, last }: { g: GameCard; k: number; last?: boolean }) {
-  const go = () => { sfx.click(); setPrefs({ lastGame: g.id }); navigate(g.to); };
+  const go = () => { sfx.click(); rememberGame(g.id); navigate(g.to); };
   return (
     <motion.article
-      data-game={g.id}
+      data-game={g.id} role="button" tabIndex={0}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }}
       initial={{ opacity: 0, y: 60 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '0px 0px -40px 0px' }}
@@ -165,6 +168,44 @@ function Card({ g, k, last }: { g: GameCard; k: number; last?: boolean }) {
       </div>
       <div className="px-4 pb-4 pt-3"><p className="overflow-hidden text-[15px] leading-5" style={{ color: IOS.label2, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{g.pitch}</p></div>
     </motion.article>
+  );
+}
+
+/** Keep each game in the same place while the player browses. Reopen the last game first. */
+export function GameSpotlight() {
+  const prefs = usePrefs();
+  const list = games();
+  const [selection, choose] = useState(() => Math.max(0, list.findIndex(g => g.id === prefs.lastGame)));
+  const game = list[selection];
+  const scene = ['mafia', 'cipher'].includes(game.id) ? 'eclipse'
+    : ['deepcover', 'coldcase', 'sketch'].includes(game.id) ? 'aurora' : 'skyline';
+  const pick = (i: number) => { sfx.select(); choose((i + list.length) % list.length); };
+  return (
+    <section data-spotlight className="relative mb-6 overflow-hidden rounded-[24px] border border-white/15 bg-[#100d19] text-left font-sans text-white">
+      <div className="absolute inset-y-0 right-0 w-full sm:w-[72%]">
+        <NightScene wide scene={scene} tint={game.tint} />
+        <div className="absolute inset-0" style={{ background: `linear-gradient(90deg, #100d19, transparent 70%), linear-gradient(transparent 30%, ${game.to2} 99%)` }}/>
+        <div aria-hidden className="absolute right-[10%] top-[16%] w-[27%] opacity-75 mix-blend-overlay sm:right-[15%] sm:w-[19%]">{game.glyph}</div>
+      </div>
+      <div className="relative bg-gradient-to-r from-[#0e0c1a]/90 via-[#0e0c1a]/65 to-[#0e0c1a]/30 px-4 pt-5 sm:bg-none sm:px-7 sm:pt-7">
+        <div className="text-[11px] font-bold uppercase tracking-[.14em] text-white/80">{prefs.lastGame === game.id ? t('Last played') : game.kicker}</div>
+        <h2 className="my-2 max-w-[78%] text-[clamp(28px,5vw,52px)] font-black leading-[1.04] tracking-tight drop-shadow-lg">{game.name}</h2>
+        <p className="max-w-[29rem] text-[13px] [text-shadow:0_1px_4px_black] leading-relaxed text-white/90 sm:w-[60%] sm:text-[15px]">{game.pitch}</p>
+        <div className="mt-4 flex items-center gap-2">
+          <button type="button" data-spotlight-play={game.id} onClick={() => { sfx.click(); rememberGame(game.id); navigate(game.to); }}
+            className="mr-auto rounded-full bg-[#fff0d2] px-5 py-3 text-[14px] font-bold text-[#191429] hover:bg-white">{t('Play now')} →</button>
+          {[-1, 1].map(n => <button type="button" key={n} aria-label={n < 0 ? t('Previous game') : t('Next game')} data-cycle={n}
+            onClick={() => pick(selection + n)} className="h-11 w-11 rounded-full border border-white/25 bg-black/40 text-2xl hover:bg-white/15">{n < 0 ? '‹' : '›'}</button>)}
+        </div>
+      </div>
+      <div className="relative mt-5 grid grid-cols-4 bg-black/40 sm:grid-cols-8">
+        {list.map((g, i) => <button type="button" data-quick-game={g.id} key={g.id} onClick={() => pick(i)} aria-pressed={selection === i}
+          className="flex min-h-[72px] flex-col items-center justify-center gap-1.5 border-t-2 px-1 py-2 text-[11px] font-semibold leading-tight transition-colors hover:bg-white/10"
+          style={{ background: selection === i ? g.tint + '26' : undefined, borderColor: selection === i ? g.tint : 'transparent', color: selection === i ? '#fff' : '#ccc5d6' }}>
+          <span aria-hidden className="h-6 w-6">{g.glyph}</span><span>{g.name}</span>
+        </button>)}
+      </div>
+    </section>
   );
 }
 
@@ -247,11 +288,11 @@ export function Home() {
       <IosPage wide>
         {/* top bar: profile on the left, wallet and menu on the right */}
         <motion.div className="relative z-10 flex items-center justify-between pt-[env(safe-area-inset-top)]" style={{ height: 'calc(52px + env(safe-area-inset-top))' }} initial={false} animate={{ y: revealed ? 0 : -70 }} transition={SPRING}>
-          <button type="button" onClick={() => { sfx.click(); navigate('/profile'); }} className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 active:opacity-60" style={{ background: IOS.fill2 }} aria-label={t('Profile')}>
+          <button type="button" onClick={() => { sfx.click(); navigate('/profile'); }} className="flex min-w-0 items-center gap-2 rounded-full py-1 pl-1 pr-3 active:opacity-60" style={{ background: IOS.fill2 }} aria-label={t('Profile')}>
             <Avatar index={prefs.avatar} photo={prefs.photo} frame={myFrame()} size={28} ring={false} />
             <span className="max-w-[8rem] truncate text-[15px] font-medium">{prefs.name}</span>
           </button>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <button type="button" data-home-wish onClick={() => { sfx.click(); navigate('/gacha'); }} className="flex h-9 w-9 items-center justify-center rounded-full text-[16px] active:opacity-60" style={{ background: IOS.fill2 }} aria-label="WISH" title="WISH">✨</button>
             <button type="button" data-home-rewards onClick={() => { sfx.click(); navigate('/rewards'); }} className="relative flex h-9 w-9 items-center justify-center rounded-full text-[16px] active:opacity-60" style={{ background: IOS.fill2 }} aria-label={t('Rewards')} title={t('Rewards')}>🎁{!!gifts && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full" style={{ background: '#ff453a', boxShadow: '0 0 0 2px #000' }} />}</button>
             <button type="button" onClick={() => { sfx.click(); navigate('/shop'); }} className="flex h-9 items-center gap-1.5 rounded-full px-3 text-[15px] font-semibold tabular-nums active:opacity-60" style={{ background: IOS.fill2 }} aria-label={t('Shop')}><StardustIcon size={15} />{coins.toLocaleString('id-ID')}</button>
@@ -265,6 +306,7 @@ export function Home() {
           <p className="mt-1 max-w-[calc(100%-72px)] text-[17px] leading-[22px] sm:max-w-[30rem]" style={{ color: IOS.label2 }}>{t('Eight games for one long night. Pick one.')}</p>
         </motion.header>
 
+        {revealed && <GameSpotlight />}
         {/* today: a rail of things waiting for you */}
         {revealed && (
           <section className="-mx-4 sm:-mx-5">

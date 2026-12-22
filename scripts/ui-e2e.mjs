@@ -19,7 +19,7 @@ await ctx.addInitScript(() => {
   if (sessionStorage.seeded) return;
   sessionStorage.seeded = 1;
   localStorage.setItem('nightfall.tut.test', '1');
-  localStorage.setItem('nightfall.prefs.v1', JSON.stringify({ name: 'Uji', avatar: 2, theme: 'blood', sfx: false, music: false, volume: 0.5, lang: 'en', localId: 'uiabc', onboarded: true, introSeen: true, coins: 1000, look: 'modern' }));
+  localStorage.setItem('nightfall.prefs.v1', JSON.stringify({ name: 'Uji', avatar: 2, theme: 'blood', sfx: false, music: false, volume: 0.5, lang: 'en', localId: 'uiabc', onboarded: true, introSeen: true, owned: ['gold', 'galaxy'], cons: { gold: 2 }, coins: 1000, look: 'modern' }));
 });
 const p = await ctx.newPage();
 const errs = [];
@@ -30,9 +30,12 @@ try {
   assert((await p.locator('[data-intro]').count()) === 1, 'the intro plays on the first visit');
   await p.click('text=Skip');
   await p.waitForSelector('[data-intro]', { state: 'detached' });
-  assert((await p.locator('[data-game]').count()) === 6, 'six game cards on the home screen');
-  assert((await p.locator('[data-shelf="party"] [data-game]').count()) === 4 && (await p.locator('[data-shelf="solo"] [data-game]').count()) === 2, 'two shelves: four to play together, two on your own');
+  assert((await p.locator('[data-game]').count()) === 8, 'eight game cards on the home screen');
+  assert((await p.locator('[data-shelf="party"] [data-game]').count()) === 4 && (await p.locator('[data-shelf="solo"] [data-game]').count()) === 4, 'two shelves of four games each');
   assert((await p.locator('[data-today]').count()) >= 3, 'the Today rail has cards');
+  assert(await p.locator('[data-quick-game]').count() === 8, 'the spotlight includes every game');
+  await p.click('[data-quick-game="profiler"]');
+  assert(await p.locator('[data-spotlight-play="profiler"]').count() === 1, 'selection changes the featured game');
   // two columns on a laptop
   const shelf = p.locator('[data-shelf="party"] [data-game]');
   for (const k of [0, 1, 3]) { await shelf.nth(k).scrollIntoViewIfNeeded(); await sleep(900); }
@@ -48,6 +51,15 @@ try {
   // the frames you own are listed; the rest are summed up, and open into small locked tiles
   await p.click('[data-missing] button');
   assert((await p.locator('[data-item]').count()) + (await p.locator('[data-locked]').count()) > 10, 'the closet lists the frames, owned and still to find');
+  await p.click('[data-favourite="gold"]');
+  await p.click('[data-favourites]');
+  assert(await p.locator('[data-item]').count() === 1, 'favourites filter the collection');
+  await p.click('[data-inspect="gold"]');
+  await p.click('[data-preview-level="6"]');
+  assert(await p.locator('[role="dialog"] [data-evolution="gold"][data-level="6"]').count() === 1, 'preview shows C6');
+  assert((await prefs()).cons.gold === 2, 'preview leaves the saved level alone');
+  await p.keyboard.press('Escape');
+  await p.waitForSelector('[data-preview-level]', { state: 'detached' });
   // the shop: buy one Standard Fate
   await p.goto(BASE + '#shop');
   await p.waitForSelector('[data-buy="standard-1"]');

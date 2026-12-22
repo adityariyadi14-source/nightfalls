@@ -44,7 +44,7 @@ try {
   await B.waitForSelector('text=Lobby', { timeout: 20000 }); await sleep(1500);
   // Ben taps Ava's card
   assert((await B.locator('[data-add-friend="friend0abcd"]').count()) === 1, 'the (+) sits on Ava\'s card');
-  await B.locator('.card-player', { hasText: 'Ava' }).first().click(); await sleep(800);
+  await B.locator('[title="Ava"] + [data-seat]').first().click(); await sleep(800);
   assert((await B.locator('[data-mini-profile]').count()) === 1, 'tapping a player opens their small card');
   await B.screenshot({ path: '/tmp/nf-shots/profile-mini.png' });
   await B.click('[data-view-profile]');
