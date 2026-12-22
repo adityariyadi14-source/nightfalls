@@ -12,7 +12,8 @@ export const ROOM_GAMES: { id: GameType; name: string; icon: string; tint: strin
   { id: 'coldcase', name: 'Cold Case', icon: '🗂️', tint: '#64d2ff', who: 'Ask anything, they answer yes or no. 2+ players.', min: 2 },
   { id: 'sketch', name: 'Sketch Artist', icon: '✏️', tint: '#ff9f5a', who: 'One draws, the rest race to guess. 2+ players.', min: 2 },
   { id: 'deepcover', name: 'Deep Cover', icon: '🌙', tint: '#9db8ff', who: 'Rare answers fly highest. 2–6 players.', min: 2, max: 6 },
-  { id: 'profiler', name: 'Profiler', icon: '🔎', tint: '#e8b45a', who: 'Five clues, one suspect, everyone at once. 2–8 players.', min: 2, max: 8 }
+  { id: 'profiler', name: 'Profiler', icon: '🔎', tint: '#e8b45a', who: 'Five clues, one suspect, everyone at once. 2–8 players.', min: 2, max: 8 },
+  { id: 'cipher', name: 'Night Cipher', icon: '🩸', tint: '#c8141f', who: 'One board, one candle, everyone racing for words. 2–8 players.', min: 2, max: 8 }
 ];
 
 /** A row in the lobby showing the current game; the host taps it to switch. */
@@ -33,7 +34,7 @@ export function GamePickerRow({ tint, square }: { tint: string; square?: boolean
         </button>
       ) : (
         <Group header={t('Game')} footer={isHost ? t('You can switch the room to another game at any time in the lobby.') : t('Only the host can change these.')}>
-          <Row id="switch-game" icon={cur.icon} iconBg={`${cur.tint}33`} title={cur.name} subtitle={t(cur.who)} value={isHost ? t('Change') : undefined} tint={isHost ? undefined : undefined} onClick={isHost ? () => setOpen(true) : undefined} />
+          <Row id="switch-game" icon={cur.icon} iconBg={`${cur.tint}33`} title={t(cur.name)} subtitle={t(cur.who)} value={isHost ? t('Change') : undefined} tint={isHost ? undefined : undefined} onClick={isHost ? () => setOpen(true) : undefined} />
         </Group>
       )}
       <AnimatePresence>
@@ -43,7 +44,7 @@ export function GamePickerRow({ tint, square }: { tint: string; square?: boolean
               {ROOM_GAMES.map((g) => {
                 const tooMany = !!g.max && players > g.max;
                 return (
-                  <Row key={g.id} id={`pick-${g.id}`} icon={g.icon} iconBg={`${g.tint}33`} title={<span style={{ color: tooMany ? IOS.label3 : undefined }}>{g.name}</span>} subtitle={tooMany ? t('Too many players for this game ({n} max)', { n: g.max! }) : t(g.who)} value={g.id === room.gameType ? <span style={{ color: tint }}>✓</span> : undefined}
+                  <Row key={g.id} id={`pick-${g.id}`} icon={g.icon} iconBg={`${g.tint}33`} title={<span style={{ color: tooMany ? IOS.label3 : undefined }}>{t(g.name)}</span>} subtitle={tooMany ? t('Too many players for this game ({n} max)', { n: g.max! }) : t(g.who)} value={g.id === room.gameType ? <span style={{ color: tint }}>✓</span> : undefined}
                     onClick={tooMany || g.id === room.gameType ? undefined : () => { send({ t: 'setGameType', gameType: g.id }); setOpen(false); }} />
                 );
               })}

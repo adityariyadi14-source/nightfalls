@@ -1002,3 +1002,25 @@ html.calm .xg-swing, html.calm .xg-aurora, html.calm .xg-spark, html.calm .xg-sl
 .mf-lobby .btn-primary { background: radial-gradient(120% 140% at 30% 20%, #e0303c, #8a0a18 70%); color: #ffe9d6; border-radius: 999px; box-shadow: 0 5px 0 #4a0408, 0 12px 22px -10px rgb(208 31 50 / 0.7); }
 .mf-lobby .btn-primary:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #4a0408; }
 .mf-lobby .btn-ghost { border-radius: 999px; border-color: rgb(212 175 55 / 0.55); color: #f6e7c1; }
+
+/* Night Cipher (Sandi Malam): a message written in blood on a wall, under one bare bulb */
+.nc-flicker { animation: nc-flicker 9s steps(1) infinite; }
+@keyframes nc-flicker { 0%, 60%, 66%, 87%, 91%, 100% { opacity: 1; } 61% { opacity: 0.35; } 62% { opacity: 0.9; } 63% { opacity: 0.15; } 64% { opacity: 0.8; } 88% { opacity: 0.5; } 89% { opacity: 1; } 90% { opacity: 0.6; } }
+.nc-sway { transform-origin: 50% 0; animation: nc-sway 7s ease-in-out infinite; }
+@keyframes nc-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+.nc-drip { animation: nc-drip var(--d, 9s) cubic-bezier(0.55, 0, 0.9, 0.5) var(--w, 0s) infinite; }
+@keyframes nc-drip { 0% { transform: translate3d(0, 0, 0); opacity: 0; } 6% { opacity: 1; } 72% { transform: translate3d(0, var(--fall, 60vh), 0); opacity: 1; } 100% { transform: translate3d(0, var(--fall, 60vh), 0); opacity: 0; } }
+.nc-grow { transform-origin: 50% 0; animation: nc-grow var(--d, 6s) ease-in-out var(--w, 0s) infinite alternate; }
+@keyframes nc-grow { from { transform: scaleY(0.75); } to { transform: scaleY(1.12); } }
+.nc-shake { animation: nc-shake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@keyframes nc-shake { 10%, 90% { transform: translate3d(-1px, 0, 0); } 20%, 80% { transform: translate3d(3px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-5px, 0, 0); } 40%, 60% { transform: translate3d(5px, 0, 0); } }
+.nc-splat { animation: nc-splat 0.9s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+@keyframes nc-splat { 0% { transform: scale(0.2); opacity: 0; } 18% { transform: scale(1.05); opacity: 1; } 65% { transform: scale(1); opacity: 0.9; } 100% { transform: scale(1); opacity: 0; } }
+.nc-flame { transform-origin: 50% 100%; animation: nc-flame 1.7s ease-in-out infinite; }
+@keyframes nc-flame { 0%, 100% { transform: scale(1, 1) rotate(-2deg); } 30% { transform: scale(0.9, 1.1) rotate(2deg); } 60% { transform: scale(1.06, 0.93) rotate(-1deg); } }
+.nc-pulse { animation: nc-pulse 0.9s ease-in-out infinite; }
+@keyframes nc-pulse { 50% { opacity: 0.3; } }
+.nc-rise { animation: nc-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes nc-rise { from { transform: translate3d(0, 6px, 0) scale(0.9); opacity: 0; } 20% { opacity: 1; } to { transform: translate3d(0, -26px, 0); opacity: 0; } }
+html.calm .nc-flicker, html.calm .nc-sway, html.calm .nc-drip, html.calm .nc-grow, html.calm .nc-flame, html.calm .nc-pulse { animation: none !important; }
+html.calm .nc-drip { opacity: 0; }

@@ -146,7 +146,7 @@ export default function App() {
   );
   return (
     <MotionConfig reducedMotion={calm ? 'always' : 'never'}>
-      {!inGame && route.name !== 'landing' && route.name !== 'deepcover' && route.name !== 'profiler' && route.name !== 'local-setup' && route.name !== 'gacha' && route.name !== 'closet' && route.name !== 'profile' && route.name !== 'admin' && route.name !== 'join' && route.name !== 'undercover-join' && route.name !== 'shop' && route.name !== 'account' && route.name !== 'rewards' && route.name !== 'christmas' && route.name !== 'newyear' && route.name !== 'friends' && <Background uc={ucRoute} rain={route.name === 'menu'} />}
+      {!inGame && route.name !== 'landing' && route.name !== 'deepcover' && route.name !== 'profiler' && route.name !== 'cipher' && route.name !== 'local-setup' && route.name !== 'gacha' && route.name !== 'closet' && route.name !== 'profile' && route.name !== 'admin' && route.name !== 'join' && route.name !== 'undercover-join' && route.name !== 'shop' && route.name !== 'account' && route.name !== 'rewards' && route.name !== 'christmas' && route.name !== 'newyear' && route.name !== 'friends' && <Background uc={ucRoute} rain={route.name === 'menu'} />}
       <Toasts />
       {(window as unknown as { __nfPreview?: boolean }).__nfPreview && <LobbyDemo />}
       {/* no snow over the closet: its collection scrolls in a box of its own, and a falling layer above it is drawn again on every frame of the scroll */}

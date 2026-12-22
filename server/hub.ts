@@ -48,13 +48,16 @@ export interface SavedRoom {
   pfSettings?: Room['pfSettings'];
   pf?: Room['pf'];
   pfRecent?: number[];
+  ncSettings?: Room['ncSettings'];
+  nc?: Room['nc'];
+  ncRecent?: number[];
   lobbyChat: Room['lobbyChat'];
   seats: { id: string; name: string; avatar: number; photo?: string; frame?: string; fid?: string }[];
   savedAt: number;
 }
 
 export function snapshotRoom(r: Room): SavedRoom {
-  return { code: r.code, hostId: r.hostId, status: r.status, settings: r.settings, game: r.game, gameType: r.gameType, ucSettings: r.ucSettings, ucAuto: r.ucAuto, ucScores: r.ucScores, ucScoredGame: r.ucScoredGame, uc: r.uc, ccSettings: r.ccSettings, cc: r.cc, skSettings: r.skSettings, sk: r.sk, dcSettings: r.dcSettings, dc: r.dc, pfSettings: r.pfSettings, pf: r.pf, pfRecent: r.pfRecent, lobbyChat: r.lobbyChat, seats: r.seats.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, fid: s.fid, luna: s.luna, clue: s.clue, best: s.best })), savedAt: Date.now() };
+  return { code: r.code, hostId: r.hostId, status: r.status, settings: r.settings, game: r.game, gameType: r.gameType, ucSettings: r.ucSettings, ucAuto: r.ucAuto, ucScores: r.ucScores, ucScoredGame: r.ucScoredGame, uc: r.uc, ccSettings: r.ccSettings, cc: r.cc, skSettings: r.skSettings, sk: r.sk, dcSettings: r.dcSettings, dc: r.dc, pfSettings: r.pfSettings, pf: r.pf, pfRecent: r.pfRecent, ncSettings: r.ncSettings, nc: r.nc, ncRecent: r.ncRecent, lobbyChat: r.lobbyChat, seats: r.seats.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, fid: s.fid, luna: s.luna, clue: s.clue, best: s.best })), savedAt: Date.now() };
 }
 
 /** Pours a saved room back into a fresh Room; everyone starts as disconnected until they say hello. */
@@ -79,14 +82,17 @@ export function restoreRoom(room: Room, saved: SavedRoom, hostId = saved.hostId)
     pfSettings: saved.pfSettings ?? room.pfSettings,
     pf: saved.pf ?? null,
     pfRecent: saved.pfRecent ?? [],
+    ncSettings: saved.ncSettings ?? room.ncSettings,
+    nc: saved.nc ?? null,
+    ncRecent: saved.ncRecent ?? [],
     lobbyChat: saved.lobbyChat ?? [],
     seats: saved.seats.map((s) => ({ ...s, connected: false, socket: null, disconnectedAt: Date.now() }))
   });
-  for (const g of [room.game, room.uc, room.cc, room.sk, room.dc, room.pf]) g?.players.forEach((p) => (p.connected = false));
+  for (const g of [room.game, room.uc, room.cc, room.sk, room.dc, room.pf, room.nc]) g?.players.forEach((p) => (p.connected = false));
   if (saved.hostId !== hostId) {
     // taking over someone else's room
     room.hostId = hostId;
-    for (const g of [room.game, room.uc, room.cc, room.sk, room.dc, room.pf]) g?.players.forEach((p) => ((p as { isHost?: boolean }).isHost = p.id === hostId));
+    for (const g of [room.game, room.uc, room.cc, room.sk, room.dc, room.pf, room.nc]) g?.players.forEach((p) => ((p as { isHost?: boolean }).isHost = p.id === hostId));
   }
 }
 
@@ -131,6 +137,8 @@ export function roomAction(room: Room, c: Client, msg: C2S): string | null | und
     case 'dc': return room.dcAction(c.guestId, msg.action);
     case 'updatePfSettings': return room.updatePfSettings(c.guestId, msg.settings ?? {});
     case 'pf': return room.pfAction(c.guestId, msg.action);
+    case 'updateNcSettings': return room.updateNcSettings(c.guestId, msg.settings ?? {});
+    case 'nc': return room.ncAction(c.guestId, msg.action);
     default: return undefined;
   }
 }

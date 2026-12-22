@@ -28,7 +28,7 @@ import type { ChatMessage } from '../src/engine';
 import type { Verdict } from '../src/engine';
 import type { GameSettings, GameState } from '../src/engine';
 import type { NightActionKind } from '../src/engine/game';
-import type { CcAction, DcAction, PfAction, SkAction, GameType, LobbyPlayerInfo, MatchRecord, RoomStatus, RoomView, S2C, UcAction } from '../src/shared/protocol';
+import type { CcAction, DcAction, NcAction, PfAction, SkAction, GameType, LobbyPlayerInfo, MatchRecord, RoomStatus, RoomView, S2C, UcAction } from '../src/shared/protocol';
 import { buildCcView, ccAccept, ccAnswer, ccAsk, ccGiveUp, ccGuess, ccNext, ccPass, ccRemovePlayer, ccSet, ccTick, createCcGame, defaultCcSettings, sanitizeCcSettings, validateCc } from '../src/coldcase/engine';
 import type { CcSettings, CcState } from '../src/coldcase/engine';
 import { buildSkView, createSkGame, defaultSkSettings, sanitizeSkSettings, skChoose, skClear, skGuess, skRemovePlayer, skStroke, skTick, skUndo, validateSk } from '../src/sketch/engine';
@@ -37,6 +37,8 @@ import { buildDcView, createDcGame, dcChecking, dcEmote, dcGuess, dcNext, dcRemo
 import type { DcSettings, DcState } from '../src/deepcover/multi';
 import { buildPfView, createPfGame, defaultPfSettings, pfAct, pfRemovePlayer, pfSetConnected, pfTick, PF_MAX_PLAYERS, sanitizePfSettings, validatePf } from '../src/profiler/multi';
 import type { PfSettings, PfState } from '../src/profiler/multi';
+import { buildNcView, createNcGame, defaultNcSettings, ncAct, ncRemovePlayer, ncSetConnected, ncTick, NC_MAX_PLAYERS, sanitizeNcSettings, validateNc } from '../src/wordgrid/multi';
+import type { NcSettings, NcState } from '../src/wordgrid/multi';
 import { buildUcView, createUcGame, defaultUcSettings, suggestedCounts, ucPoints, sanitizeUcSettings, ucAck, ucAdvance, ucChat, ucClue, ucGuess, ucRemovePlayer, ucTick, ucVote, validateUc } from '../src/undercover/engine';
 import type { UcSettings, UcState } from '../src/undercover/engine';
 
@@ -158,6 +160,10 @@ export class Room {
   pf: PfState | null = null;
   /** the Profiler cases this room has played, oldest first, so none repeats until 135 others have */
   pfRecent: number[] = [];
+  ncSettings: NcSettings = defaultNcSettings();
+  nc: NcState | null = null;
+  /** the Night Cipher boards this room has played, so they don't come back soon */
+  ncRecent: number[] = [];
   createdAt = Date.now();
   lastActivity = Date.now();
   private dirty = false;
@@ -200,6 +206,7 @@ export class Room {
     if (this.seats.length >= MAX_ONLINE_PLAYERS) return 'This room is full.';
     if (this.gameType === 'deepcover' && this.seats.length >= DC_MAX_PLAYERS ) return 'This room is full.';
     if (this.gameType === 'profiler' && this.seats.length >= PF_MAX_PLAYERS) return 'This room is full.';
+    if (this.gameType === 'cipher' && this.seats.length >= NC_MAX_PLAYERS) return 'This room is full.';
     this.seats.push({ id: c.guestId, name: c.name, avatar: c.avatar, photo: c.photo, frame: c.frame, fid: c.fid, luna: c.luna, clue: c.clue, best: c.best, connected: true, socket: c.ws, disconnectedAt: null });
     this.touch();
     this.systemToast(`${c.name} joined the room.`, 'info', c.guestId);
@@ -227,6 +234,7 @@ export class Room {
     const dp = this.dc?.players.find((p) => p.id === c.guestId);
     if (dp) dp.connected = true;
     if (this.pf) pfSetConnected(this.pf, c.guestId, true, Date.now());
+    if (this.nc) ncSetConnected(this.nc, c.guestId, true);
     this.touch();
     return null;
   }
@@ -246,6 +254,7 @@ export class Room {
     const dp = this.dc?.players.find((p) => p.id === guestId);
     if (dp) dp.connected = false;
     if (this.pf && this.status === 'playing') { pfSetConnected(this.pf, guestId, false, Date.now()); if (this.pf.phase === 'gameOver') this.status = 'ended'; }
+    if (this.nc && this.status === 'playing') { ncSetConnected(this.nc, guestId, false); if (this.nc.phase === 'gameOver') this.status = 'ended'; }
     this.touch();
   }
 
@@ -274,6 +283,10 @@ export class Room {
       pfRemovePlayer(this.pf, guestId, Date.now());
       if (this.pf.phase === 'gameOver') this.status = 'ended';
     }
+    if (this.nc && this.status === 'playing') {
+      ncRemovePlayer(this.nc, guestId);
+      if (this.nc.phase === 'gameOver') this.status = 'ended';
+    }
     if (this.cc && this.status === 'playing') {
       ccRemovePlayer(this.cc, guestId, Date.now());
       if (this.cc.phase === 'gameOver') this.status = 'ended';
@@ -286,6 +299,7 @@ export class Room {
       if (this.sk) this.sk.players.forEach((p) => (p.isHost = p.id === this.hostId));
       if (this.dc) this.dc.players.forEach((p) => (p.isHost = p.id === this.hostId));
       if (this.pf) this.pf.players.forEach((p) => (p.isHost = p.id === this.hostId));
+      if (this.nc) this.nc.players.forEach((p) => (p.isHost = p.id === this.hostId));
     }
     this.systemToast(`${s.name} ${reason === 'kicked' ? 'was removed from' : 'left'} the room.`, 'warn');
     this.touch();
@@ -303,7 +317,8 @@ export class Room {
   setGameType(by: string, type: GameType): string | null {
     if (by !== this.hostId) return 'Only the host can choose the game.';
     if (this.status === 'playing') return 'Cannot switch games mid-game.';
-    if (type !== 'mafia' && type !== 'undercover' && type !== 'coldcase' && type !== 'sketch' && type !== 'deepcover' && type !== 'profiler') return 'Unknown game.';
+    if (type !== 'mafia' && type !== 'undercover' && type !== 'coldcase' && type !== 'sketch' && type !== 'deepcover' && type !== 'profiler' && type !== 'cipher') return 'Unknown game.';
+    if (type === 'cipher' && this.seats.length > NC_MAX_PLAYERS) return `Night Cipher fits at most ${NC_MAX_PLAYERS} players.`;
     if (type === 'profiler' && this.seats.length > PF_MAX_PLAYERS) return `Profiler fits at most ${PF_MAX_PLAYERS} players.`;
     if (type === 'deepcover' && this.seats.length > DC_MAX_PLAYERS) return `Deep Cover fits at most ${DC_MAX_PLAYERS} players.`;
     this.gameType = type;
@@ -342,6 +357,23 @@ export class Room {
     this.pfSettings = sanitizePfSettings(this.pfSettings, patch ?? {});
     this.touch();
     return null;
+  }
+
+  updateNcSettings(by: string, patch: Partial<NcSettings>): string | null {
+    if (by !== this.hostId) return 'Only the host can change settings.';
+    if (this.status === 'playing') return 'Cannot change settings mid-game.';
+    this.ncSettings = sanitizeNcSettings(this.ncSettings, patch ?? {});
+    this.touch();
+    return null;
+  }
+
+  ncAction(id: string, action: NcAction): string | null {
+    const g = this.nc;
+    if (!g || this.status !== 'playing') return 'No game.';
+    const err = ncAct(g, id, action, Date.now());
+    if (g.phase === 'gameOver') this.status = 'ended';
+    this.touch();
+    return err;
   }
 
   pfAction(id: string, action: PfAction): string | null {
@@ -508,6 +540,17 @@ export class Room {
     this.tutorial = false;
     if (this.status === 'playing') return 'Game already running.';
     const players = this.seats.filter((s) => s.connected);
+    if (this.gameType === 'cipher') {
+      const err = validateNc(players.length);
+      if (err) return err;
+      this.seats = players;
+      this.game = null; this.uc = null; this.cc = null; this.sk = null; this.dc = null; this.pf = null;
+      this.nc = createNcGame(players.map((s) => ({ id: s.id, name: s.name, avatar: s.avatar, photo: s.photo, frame: s.frame, isHost: s.id === this.hostId, connected: true })), this.ncSettings, Date.now(), this.ncRecent);
+      this.ncRecent = [...this.ncRecent, this.nc.seed].slice(-150);
+      this.status = 'playing';
+      this.touch();
+      return null;
+    }
     if (this.gameType === 'profiler') {
       const err = validatePf(players.length, this.pfSettings.mode);
       if (err) return err;
@@ -598,6 +641,7 @@ export class Room {
     this.sk = null;
     this.dc = null;
     this.pf = null;
+    this.nc = null;
     this.status = 'lobby';
     this.lobbyChat = [];
     this.seats = this.seats.filter((s) => s.connected);
@@ -715,6 +759,10 @@ export class Room {
       if (pfTick(this.pf, now)) this.touch();
       if (this.pf.phase === 'gameOver') this.status = 'ended';
     }
+    if (this.nc && this.status === 'playing') {
+      if (ncTick(this.nc, now)) this.touch();
+      if (this.nc.phase === 'gameOver') this.status = 'ended';
+    }
     if (this.cc && this.status === 'playing') {
       if (ccTick(this.cc, now)) this.touch();
       if (this.cc.phase === 'gameOver') this.status = 'ended';
@@ -791,6 +839,8 @@ export class Room {
       dc: this.dc ? buildDcView(this.dc, forId) : null,
       pfSettings: this.pfSettings,
       pf: this.pf ? buildPfView(this.pf, forId) : null,
+      ncSettings: this.ncSettings,
+      nc: this.nc ? buildNcView(this.nc, forId) : null,
       chat: this.lobbyChat,
       code: this.code,
       isPublic: this.isPublic,
@@ -801,7 +851,7 @@ export class Room {
       settings: this.settings,
       game,
       serverNow: Date.now(),
-      maxPlayers: this.gameType === 'deepcover' ? DC_MAX_PLAYERS : this.gameType === 'profiler' ? PF_MAX_PLAYERS : MAX_ONLINE_PLAYERS
+      maxPlayers: this.gameType === 'deepcover' ? DC_MAX_PLAYERS : this.gameType === 'profiler' ? PF_MAX_PLAYERS : this.gameType === 'cipher' ? NC_MAX_PLAYERS : MAX_ONLINE_PLAYERS
     };
   }
 

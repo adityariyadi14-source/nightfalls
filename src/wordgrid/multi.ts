@@ -1,0 +1,99 @@
+import { DEFAULT_ROUND, MIN_LEN, ROUNDS, SIZE, drawBoard, isPath, wordOf, wordScore } from './engine';
+import { SEEDS } from './seeds';
+import { WORDS } from './words';
+
+/* Night Cipher in a room: everyone gets the same board at the same moment and races the same clock. Each player
+ * finds words on their own (two players can both score the same word); scores show live, so the table always knows
+ * who leads. When the clock runs out, everyone's words open and the highest score wins. */
+
+export type NcSettings = { seconds: number };
+export const NC_MIN_PLAYERS = 2;
+export const NC_MAX_PLAYERS = 8;
+/** the countdown before the board turns over */
+export const NC_COUNT_MS = 3000;
+export const defaultNcSettings = (): NcSettings => ({ seconds: DEFAULT_ROUND });
+export function sanitizeNcSettings(cur: NcSettings, patch: Partial<NcSettings>): NcSettings {
+  const seconds = ROUNDS.includes(Number(patch.seconds) as 60) ? Number(patch.seconds) : cur.seconds;
+  return { seconds };
+}
+export const validateNc = (n: number): string | null =>
+  n < NC_MIN_PLAYERS ? `Night Cipher needs at least ${NC_MIN_PLAYERS} players.` : n > NC_MAX_PLAYERS ? `Night Cipher fits at most ${NC_MAX_PLAYERS} players.` : null;
+
+type Seat = { id: string; name: string; avatar: number; photo?: string; frame?: string; isHost: boolean; connected: boolean };
+export type NcPlayer = Seat & { found: string[]; score: number; /** when their score last went up, for ties */ last: number };
+export type NcPhase = 'count' | 'play' | 'gameOver';
+export type NcState = { seed: number; board: string[]; settings: NcSettings; phase: NcPhase; startsAt: number; endsAt: number; players: NcPlayer[] };
+export type NcAction = { a: 'word'; path: number[] };
+
+let book: Set<string> | null = null;
+const codebook = () => (book ??= new Set(WORDS.split('\n')));
+
+/** `recent`: the seeds this room has played; none of them comes back until the list runs dry */
+export function createNcGame(seats: Seat[], settings: NcSettings, now: number, recent: number[] = [], rand: () => number = Math.random): NcState {
+  const fresh = SEEDS.filter((s) => !recent.includes(s));
+  const pool = fresh.length ? fresh : SEEDS;
+  const seed = pool[Math.floor(rand() * pool.length)];
+  const startsAt = now + NC_COUNT_MS;
+  return {
+    seed, board: drawBoard(seed), settings: { ...settings }, phase: 'count', startsAt, endsAt: startsAt + settings.seconds * 1000,
+    players: seats.map((s) => ({ ...s, found: [], score: 0, last: 0 }))
+  };
+}
+
+export function ncAct(g: NcState, id: string, action: NcAction, now: number): string | null {
+  const p = g.players.find((x) => x.id === id);
+  if (!p) return 'You are not in this round.';
+  if (action?.a !== 'word') return 'Unknown action.';
+  ncTick(g, now);
+  if (g.phase !== 'play') return g.phase === 'count' ? 'The board is not open yet.' : 'Time is up.';
+  const path = Array.isArray(action.path) ? action.path.slice(0, SIZE * SIZE).map(Number) : [];
+  if (!path.every((n) => Number.isInteger(n)) || !isPath(path)) return 'Those letters are not joined.';
+  const word = wordOf(g.board, path);
+  if (word.length < MIN_LEN) return 'At least 3 letters.';
+  if (p.found.includes(word)) return null; // already counted: a double send, not an error
+  if (!codebook().has(word)) return 'Not in the codebook.';
+  p.found.push(word);
+  p.score += wordScore(word.length);
+  p.last = now;
+  return null;
+}
+
+export function ncTick(g: NcState, now: number): boolean {
+  if (g.phase === 'count' && now >= g.startsAt) { g.phase = 'play'; return true; }
+  if (g.phase === 'play' && now >= g.endsAt) { g.phase = 'gameOver'; return true; }
+  return false;
+}
+export function ncRemovePlayer(g: NcState, id: string) {
+  g.players = g.players.filter((p) => p.id !== id);
+  if (!g.players.length) g.phase = 'gameOver';
+}
+export function ncSetConnected(g: NcState, id: string, on: boolean) {
+  const p = g.players.find((x) => x.id === id);
+  if (p) p.connected = on;
+  if (!g.players.some((x) => x.connected)) g.phase = 'gameOver';
+}
+
+export type NcPlayerView = {
+  id: string; name: string; avatar: number; photo?: string; frame?: string; isHost: boolean; connected: boolean;
+  score: number; words: number; rank: number;
+  /** the player's own words while playing; everyone's once time is up */
+  found: string[] | null;
+};
+export type NcView = { phase: NcPhase; startsAt: number; endsAt: number; seconds: number; board: string[]; players: NcPlayerView[] };
+
+/** highest score first; on a tie, whoever got there first */
+export const ncOrder = (players: NcPlayer[]) => [...players].sort((a, b) => b.score - a.score || (a.last || Infinity) - (b.last || Infinity) || a.name.localeCompare(b.name));
+
+export function buildNcView(g: NcState, forId: string): NcView {
+  const over = g.phase === 'gameOver';
+  return {
+    phase: g.phase, startsAt: g.startsAt, endsAt: g.endsAt, seconds: g.settings.seconds,
+    // the board stays face down through the countdown
+    board: g.phase === 'count' ? g.board.map(() => '') : g.board,
+    players: ncOrder(g.players).map((p, i) => ({
+      id: p.id, name: p.name, avatar: p.avatar, photo: p.photo, frame: p.frame, isHost: p.isHost, connected: p.connected,
+      score: p.score, words: p.found.length, rank: i + 1,
+      found: over || p.id === forId ? p.found : null
+    }))
+  };
+}

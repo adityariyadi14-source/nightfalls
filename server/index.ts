@@ -268,6 +268,8 @@ wss.on('connection', (ws) => {
       case 'dc': err = room.dcAction(c.guestId, msg.action); break;
       case 'updatePfSettings': err = room.updatePfSettings(c.guestId, msg.settings ?? {}); break;
       case 'pf': err = room.pfAction(c.guestId, msg.action); break;
+      case 'updateNcSettings': err = room.updateNcSettings(c.guestId, msg.settings ?? {}); break;
+      case 'nc': err = room.ncAction(c.guestId, msg.action); break;
           }
           if (err) fail(err);
           // Immediate broadcast for responsiveness; the tick loop also catches changes.

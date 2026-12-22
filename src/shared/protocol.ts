@@ -11,7 +11,10 @@ import type { SkSettings, SkStroke, SkView } from '../sketch/engine';
 import type { DcSettings, DcView } from '../deepcover/multi';
 import type { PfSettings, PfView } from '../profiler/multi';
 
-export type GameType = 'mafia' | 'undercover' | 'coldcase' | 'sketch' | 'deepcover' | 'profiler';
+import type { NcAction, NcSettings, NcView } from '../wordgrid/multi';
+
+export type GameType = 'mafia' | 'undercover' | 'coldcase' | 'sketch' | 'deepcover' | 'profiler' | 'cipher';
+export type { NcAction };
 import type { PfAction } from '../profiler/multi';
 export type { PfAction };
 export type DcAction = { a: 'guess'; text: string; ai?: { name: string; tier: number } | null } | { a: 'checking'; off?: boolean } | { a: 'emote'; e: string } | { a: 'skin'; skin: string } | { a: 'next' };
@@ -66,6 +69,8 @@ export interface RoomView {
   dc: DcView | null;
   pfSettings: PfSettings;
   pf: PfView | null;
+  ncSettings: NcSettings;
+  nc: NcView | null;
   /** Lobby chat (before a game exists). */
   chat: ChatMessage[];
   serverNow: number;
@@ -118,6 +123,8 @@ export type C2S =
   | { t: 'dc'; action: DcAction }
   | { t: 'updatePfSettings'; settings: Partial<PfSettings> }
   | { t: 'pf'; action: PfAction }
+  | { t: 'updateNcSettings'; settings: Partial<NcSettings> }
+  | { t: 'nc'; action: NcAction }
   | { t: 'updateProfile'; name: string; avatar: number; photo?: string | null; frame?: string | null; fid?: string | null; luna?: string | null; clue?: string | null; best?: number | null }
   | { t: 'kick'; playerId: string }
   | { t: 'startGame' }

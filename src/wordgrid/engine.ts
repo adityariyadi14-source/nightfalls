@@ -103,6 +103,9 @@ export function solve(board: string[], trie: Trie): string[] {
   return [...found].sort((a, b) => b.length - a.length || a.localeCompare(b));
 }
 
+/** the first board a seed draws (for seeds known to be good: see seeds.ts) */
+export const drawBoard = (seed: number) => rawBoard(rng(seed));
+
 /** A board with plenty to find: boards are drawn from the seed until one holds at least `min` words and a word of
  *  six letters or more (after 40 draws the richest one is kept). */
 export function makeBoard(seed: number, trie: Trie, min = 45): { board: string[]; words: string[] } {
