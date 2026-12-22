@@ -234,7 +234,17 @@ export function Board({ board, onTry, faceDown, disabled }: { board: string[]; o
   useEffect(() => { if (wasDown.current && !faceDown) setFlip((f) => f + 1); wasDown.current = faceDown; }, [faceDown]);
   const [flash, setFlash] = useState<Flash>(null);
   const [flashPath, setFlashPath] = useState<{ cells: number[]; kind: Tone; at: number; points?: number } | null>(null);
-  const [shake, setShake] = useState(0);
+  /* a miss shakes the board. The shake is restarted on the same element: giving the board a new key would build
+   * a new element, and the touch and mouse listeners below (attached once) would be left on the old one, so the
+   * board would stop answering after the first miss */
+  const shakeRef = useRef<HTMLDivElement>(null);
+  const setShake = (_: number) => {
+    const el = shakeRef.current;
+    if (!el) return;
+    el.classList.remove('nc-shake');
+    void el.offsetWidth; // let the browser forget the last shake so the next one plays
+    el.classList.add('nc-shake');
+  };
   const boardRef = useRef<HTMLDivElement>(null);
   const down = useRef(false);
   const pathRef = useRef<number[]>([]);
@@ -363,7 +373,7 @@ export function Board({ board, onTry, faceDown, disabled }: { board: string[]; o
           : flash && <span key={flash.at} className="pane-pop rounded-[4px] px-3 py-1 text-[14px] font-bold uppercase tracking-[0.06em]" style={{ fontFamily: MONO, background: flash.kind === 'ok' ? 'rgba(200,20,31,0.22)' : 'rgba(0,0,0,0.55)', color: flash.kind === 'ok' ? '#ff8a80' : flash.kind === 'found' ? '#d9c49a' : ASH, boxShadow: `inset 0 0 0 1px ${flash.kind === 'ok' ? 'rgba(255,59,48,0.45)' : 'rgba(234,223,200,0.15)'}` }}>{flash.text}</span>}
       </div>
       {/* the board: stones set into the wall */}
-      <div key={shake} className={`mx-auto mt-1 w-full max-w-[430px] rounded-[14px] p-2.5 ${shake ? 'nc-shake' : ''}`} style={{ background: 'linear-gradient(160deg, #1c1416, #0a0607)', boxShadow: '0 24px 50px -20px rgba(0,0,0,0.95), inset 0 0 0 1px rgba(234,223,200,0.06), inset 0 0 40px rgba(125,9,18,0.25)' }}>
+      <div ref={shakeRef} onAnimationEnd={(e) => { if (e.target === e.currentTarget) e.currentTarget.classList.remove('nc-shake'); }} className="mx-auto mt-1 w-full max-w-[430px] rounded-[14px] p-2.5" style={{ background: 'linear-gradient(160deg, #1c1416, #0a0607)', boxShadow: '0 24px 50px -20px rgba(0,0,0,0.95), inset 0 0 0 1px rgba(234,223,200,0.06), inset 0 0 40px rgba(125,9,18,0.25)' }}>
         <div ref={boardRef} data-cipher-board className="relative grid aspect-square select-none grid-cols-5" style={{ WebkitUserSelect: 'none', WebkitTouchCallout: 'none', touchAction: 'none' }}>
           <svg className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible" viewBox="0 0 100 100" aria-hidden>
             {shown.length > 1 && (
