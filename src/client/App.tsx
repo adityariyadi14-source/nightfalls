@@ -29,6 +29,7 @@ const CasesHub = lazy(() => load(() => import('./cases/Cases')).then((m) => ({ d
 const DeepCoverHub = lazy(() => load(() => import('./deepcover/DeepCover')).then((m) => ({ default: m.DeepCoverHub })));
 const DeepCoverRun = lazy(() => load(() => import('./deepcover/DeepCover')).then((m) => ({ default: m.DeepCoverRun })));
 const ProfilerHub = lazy(() => load(() => import('./profiler/Profiler')).then((m) => ({ default: m.ProfilerHub })));
+const NightCipher = lazy(() => load(() => import('./wordgrid/NightCipher')).then((m) => ({ default: m.NightCipher })));
 const DeepCoverBoard = lazy(() => load(() => import('./deepcover/Board')).then((m) => ({ default: m.DeepCoverBoard })));
 const GachaScreen = lazy(() => load(() => import('./screens/GachaScreen')).then((m) => ({ default: m.GachaScreen })));
 const AdminScreen = lazy(() => load(() => import('./screens/AdminScreen')).then((m) => ({ default: m.AdminScreen })));
@@ -117,6 +118,7 @@ export default function App() {
           {route.name === 'coldcase' && <><ColdCaseHub /><TutorialGate game="coldcase" /><GameIntro game="coldcase" /></>}
           {route.name === 'sketch' && <><SketchHub /><TutorialGate game="sketch" /><GameIntro game="sketch" /></>}
           {route.name === 'profiler' && <ProfilerHub />}
+          {route.name === 'cipher' && <NightCipher />}
           {route.name === 'cases' && <><CasesHub /><TutorialGate game="cases" /><GameIntro game="cases" /></>}
           {route.name === 'deepcover' && !route.mode && <><DeepCoverHub /><TutorialGate game="deepcover" /><GameIntro game="deepcover" /></>}
           {route.name === 'deepcover' && route.mode === 'board' && <DeepCoverBoard />}

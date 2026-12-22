@@ -46,11 +46,12 @@ const G = {
   sketch: <svg viewBox="0 0 32 32" className="h-full w-full"><path {...stroke} d="M21 5.5 26.5 11 12 25.5 5 27l1.5-7L21 5.5Z" /><path {...stroke} d="m18 8.5 5.5 5.5" /></svg>,
   cases: <svg viewBox="0 0 32 32" className="h-full w-full"><path {...stroke} d="M4 9.5C4 8 5 7 6.5 7H12l2.5 3h11c1.4 0 2.5 1.1 2.5 2.5v11c0 1.4-1.1 2.5-2.5 2.5h-19C5 26 4 25 4 23.5v-14Z" /><path {...stroke} d="m12 18 3 3 5.5-6" /></svg>,
   profiler: <svg viewBox="0 0 32 32" className="h-full w-full"><path {...stroke} d="M6 5h13l5 5v8" /><path {...stroke} d="M6 5v22h9" /><path {...stroke} d="M10 12h8M10 16h5" /><circle {...stroke} cx="21" cy="22" r="4.5" /><path {...stroke} d="m24.5 25.5 3.5 3.5" /></svg>,
+  cipher: <svg viewBox="0 0 32 32" className="h-full w-full"><path {...stroke} d="M8.5 9.5 16 18l7.5-6" /><circle {...stroke} cx="8.5" cy="9.5" r="3.5" /><circle {...stroke} cx="16" cy="18" r="3.5" /><circle {...stroke} cx="23.5" cy="12" r="3.5" /><path {...stroke} d="M6 26h20" /></svg>,
   deepcover: <svg viewBox="0 0 32 32" className="h-full w-full"><path {...stroke} d="M22 4.5A11.5 11.5 0 1 0 27.5 22 9 9 0 0 1 22 4.5Z" /><path {...stroke} strokeWidth={1.8} d="M13 19c-2.5-2.5-5.5-2-6 0s3 3 6 0Zm0 0c2.5-2.5 5.5-2 6 0s-3 3-6 0Zm0 0v3" /></svg>,
 };
 
 /** which shelf each game sits on */
-const SHELF: Record<string, 'party' | 'solo'> = { mafia: 'party', undercover: 'party', coldcase: 'party', sketch: 'party', deepcover: 'solo', cases: 'solo', profiler: 'solo' };
+const SHELF: Record<string, 'party' | 'solo'> = { mafia: 'party', undercover: 'party', coldcase: 'party', sketch: 'party', deepcover: 'solo', cases: 'solo', profiler: 'solo', cipher: 'solo' };
 /** the six icons, for the intro */
 export const GAME_ICONS = [['#ff453a', 'mafia'], ['#ff9f0a', 'undercover'], ['#8fb8ff', 'deepcover'], ['#64d2ff', 'coldcase'], ['#ff9f5a', 'sketch'], ['#30d158', 'cases']] as const;
 export const GLYPHS = G;
@@ -61,6 +62,7 @@ function games(): GameCard[] {
     { modes: t('Online · one phone'), id: 'undercover', to: '/undercover', name: 'Undercover', kicker: t('Party · 3+ players'), pitch: t('Everyone gets a secret word. One of you got a different one. Give clues, spot the odd one out, vote them away.'), from: '#3b2a12', to2: '#140f08', tint: '#ff9f0a', glyph: G.undercover },
     { modes: t('Daily · Ascent · Rooms'), id: 'deepcover', to: '/deepcover', name: 'Deep Cover', kicker: t('Daily · solo or up to 6'), pitch: t('Help Luna the moth fly to the red moon. Rare answers send her soaring. Now with rooms: fly together.'), from: '#1b2a55', to2: '#070a1a', tint: '#8fb8ff', glyph: G.deepcover },
     { modes: t('Daily · practice'), id: 'profiler', to: '/profiler', name: 'Profiler', kicker: t('Solo · words'), pitch: t('Five clues, one suspect. Every clue narrows the profile; name a word that fits them all.'), from: '#3a2810', to2: '#120c05', tint: '#e8b45a', glyph: G.profiler, isNew: true },
+    { modes: t('Daily · practice'), id: 'cipher', to: '/cipher', name: 'Night Cipher', kicker: t('Solo · words'), pitch: t('A board of letters and a ticking clock. Trace words in any direction; the longer the word, the bigger the score.'), from: '#3a2416', to2: '#120a06', tint: '#f2c46b', glyph: G.cipher, isNew: true },
     { modes: t('Online · one phone'), id: 'coldcase', to: '/coldcase', name: 'Cold Case', kicker: t('Party · 2+ players'), pitch: t('Someone hides a word. Ask anything; they can only answer yes, no, maybe or don’t know.'), from: '#16324a', to2: '#081019', tint: '#64d2ff', glyph: G.coldcase },
     { modes: t('Online · one phone'), id: 'sketch', to: '/sketch', name: 'Sketch Artist', kicker: t('Party · 2+ players'), pitch: t('One player draws the word, live. Everyone else races to name it. Faster guesses, more points.'), from: '#44230f', to2: '#140a05', tint: '#ff9f5a', glyph: G.sketch },
     { modes: t('Story · daily case'), id: 'cases', to: '/cases', name: 'Case of the Day', kicker: t('Solo · logic'), pitch: t('A detective story in six cases, then a new logic case every day. Read the clues, fill the grid, name the culprit.'), from: '#173a26', to2: '#07120b', tint: '#30d158', glyph: G.cases },
