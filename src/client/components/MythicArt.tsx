@@ -1,4 +1,5 @@
-import { useEffect, useId, useMemo, useRef } from 'react';
+import { useContext, useEffect, useId, useMemo, useRef } from 'react';
+import { StillCtx } from './Still';
 import { CandyCane, FrostlightWreath, Gingerbread, Reindeer, Santa, SnowGlobe } from './XmasFrames';
 import { AuroraVeil, FrostFern, Glacier, IceCrown, MidnightSky, MintAurora, PineFrost, PolarStar, Snowdrift, SnowFox } from './AuroraFrames';
 import { ClockworkMoon, CometCrown, CometTail, Moonstone, MoonlitLace, NebulaBloom, SmokeRing, StarfallRing, StarlitDots } from './ObservatoryFrames';
@@ -306,7 +307,9 @@ export function MythicArt({ kind, size, still }: { kind: Kind; size: number; sti
     el.setCurrentTime?.(3.2);
     el.pauseAnimations?.();
   }, [still, kind]);
-  const small = size < 48;
+  // A collection thumbnail needs the same silhouette, but fewer individual particles.
+  const thumbnail = useContext(StillCtx);
+  const small = size < 48 || (thumbnail && size <= 60);
   const pad = size * 0.45;
   return (
     <svg ref={ref} aria-hidden className="pointer-events-none absolute" style={{ left: -pad, top: -pad, width: size + pad * 2, height: size + pad * 2, overflow: 'visible' }} viewBox="-45 -45 190 190">

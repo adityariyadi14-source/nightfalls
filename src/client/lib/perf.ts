@@ -222,10 +222,11 @@ function setOff(el: Element, off: boolean) {
 
 let smilOn = true;
 function look(svg: SVGSVGElement) {
+  if (svg.closest('.fx-still')) return; // Still already pauses these and owns their timeline.
   const hasSmil = svg.querySelector(SMIL);
   if (hasSmil && smilOn) convertSvg(svg);
   if (!io || watched.has(svg)) return;
-  if (hasSmil || svg.querySelector('[class*="skin-"],[class*="cons-"],[class*="luna-"],[class*="xmas-"],[style*="animation"]') || /skin-|cons-|luna-/.test(svg.getAttribute('class') ?? '')) { watched.add(svg); io.observe(svg); }
+  if (hasSmil || svg.hasAttribute('data-evolution') || svg.querySelector('[class*="skin-"],[class*="cons-"],[class*="luna-"],[class*="xmas-"],[style*="animation"]') || /skin-|cons-|luna-/.test(svg.getAttribute('class') ?? '')) { watched.add(svg); io.observe(svg); }
 }
 /** the outermost drawing an element sits in (itself when it is one), or null outside any drawing */
 function outerSvg(el: Element): SVGSVGElement | null {
@@ -377,6 +378,7 @@ const coarse = () => typeof window !== 'undefined' && !!window.matchMedia?.('(po
 export const saverOn = () => saverLevel() >= 1;
 
 function restSkin(el: Element, rest: boolean) {
+  if (el.closest('.fx-still')) return;
   if (rest === el.hasAttribute('data-rest')) return;
   if (rest) el.setAttribute('data-rest', ''); else el.removeAttribute('data-rest');
   for (const a of el.getAnimations({ subtree: true })) {

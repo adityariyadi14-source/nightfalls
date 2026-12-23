@@ -4,7 +4,7 @@ import { MiniClue } from '../profiler/ClueSkins';
 import { MiniBoard } from '../wordgrid/BoardSets';
 import { StardustIcon } from '../components/Stardust';
 import { hasProfileTheme } from '../components/ProfileThemes';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import type { Target, TargetAndTransition, Transition, Variants } from 'framer-motion';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -31,7 +31,7 @@ import type { Banner, BannerId, FateKind, FrameDef, PullResult, Rarity, Slot, Wi
 import { AccountChip } from './AccountScreen';
 import { claimable } from '../lib/progress';
 import { useLook } from '../lib/look';
-import { saverLevel, useLite, useCalm, useSaverLevel } from '../lib/motion';
+import { saverLevel, useLite, useCalm } from '../lib/motion';
 import { MOON_SHOP, MOON_PACKS, buyMoon, packBonus, packFirst, DAILY_MS, msClaimedToday, claimDailyMs, WEEK_PACK_COST, WEEK_PACK_DAYS, weekPackDay, weekPackReady, buyWeekPack, claimWeekPack } from '../lib/shop';
 import type { MoonItem, MoonPack } from '../lib/shop';
 import { MoonstoneIcon } from '../components/Moonstone';
@@ -885,7 +885,7 @@ const SLICE_WORD: Record<string, string> = { c150: 'Stardust', c300: 'Stardust',
 const SLICE_SHORT: Record<string, string> = { c150: 'Stardust', c300: 'Stardust', ms50: 'Moonstone', sh90: 'shards', std: 'Standard', enh: 'Enhanced', xp: 'card', coin: 'Stardust' };
 function Roulette() {
   usePrefs();
-  const calm = useCalm() || useSaverLevel() >= 3;
+  const calm = useCalm() || saverLevel() >= 3;
   const [turn, setTurn] = useState(0);
   const [won, setWon] = useState<number | null>(null);
   const [rolling, setRolling] = useState(false);
@@ -1070,7 +1070,7 @@ function PassTaskRow({ task, open }: { task: PassTask; open: boolean }) {
 function PassTasks({ open }: { open: boolean }) {
   usePrefs();
   const [period, setPeriod] = useState<Period>('daily');
-  const calm = useCalm() || useSaverLevel() >= 3;
+  const calm = useCalm() || saverLevel() >= 3;
   const periodBar = useRef<HTMLDivElement>(null);
   const holdP = useRef<(() => void) | null>(null);
   useLayoutEffect(() => runHold(holdP), [period]);
@@ -1201,7 +1201,7 @@ function BattlePass() {
   const [tab, setTab] = useState<'rewards' | 'tasks'>(() => (waiting === 0 && (tasksReady() > 0 || !checkedIn()) ? 'tasks' : 'rewards'));
   const [party, setParty] = useState<null | boolean>(null);
   const [allSkins, setAllSkins] = useState(false);
-  const calm = useCalm() || useSaverLevel() >= 3;
+  const calm = useCalm() || saverLevel() >= 3;
   const row = useRef<HTMLDivElement>(null);
   // the Tasks / Rewards switch stays exactly where it was on screen when you switch
   const tabBar = useRef<HTMLDivElement>(null);
@@ -1689,7 +1689,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
   };
   const today = new Date().toISOString().slice(0, 10);
   const dailyReady = prefs.lastDaily !== today;
-  const calmCloset = useCalm() || useSaverLevel() >= 3;
+  const calmCloset = useCalm() || saverLevel() >= 3;
 
   // first visit: a starting purse
   useEffect(() => {
@@ -1797,18 +1797,18 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
 
             <div className="mt-4">{wardrobe.controls}</div>
             <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-4 xl:grid-cols-5">
-              {shown.map((f, k) => {
+              {shown.map((f) => {
                 const mine = owned.has(f.id);
                 const on = toneBase(wornIn(slot)) === f.id;
                 const lv = w.levels[f.id] ?? 1;
                 const cost = upgradeCost(f.id);
                 const col = RARITY[f.rarity].color;
                 return (
-                  <motion.div key={f.id} data-item={f.id} className="pane-row relative flex flex-col items-center rounded-[16px] px-2 pb-2.5 pt-2" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 170px', contain: 'layout paint style', background: on ? `linear-gradient(180deg, ${col}26, ${IOS.cell})` : IOS.cell, boxShadow: on ? `0 0 0 2px ${col} inset, 0 10px 24px -14px ${col}` : `inset 0 3px 0 ${col}, 0 0 0 0.5px rgba(255,255,255,0.08) inset` }}>
+                  <div key={f.id} data-item={f.id} className={`${!closetCalm && shown.length <= 12 ? 'pane-row' : ''} relative flex flex-col items-center rounded-[16px] px-2 pb-2.5 pt-2`} style={{ contain: 'layout paint style', background: on ? `linear-gradient(180deg, ${col}26, ${IOS.cell})` : IOS.cell, boxShadow: on ? `0 0 0 2px ${col} inset, 0 10px 24px -14px ${col}` : `inset 0 3px 0 ${col}, 0 0 0 0.5px rgba(255,255,255,0.08) inset` }}>
                     {wardrobe.pin(f)}
                     <button type="button" disabled={!mine} onClick={() => { equip(f.id); sfx.select(); }} className="flex w-full flex-col items-center">
                       {/* the frame's art reaches well past the photo: give it room so the name stays clear */}
-                      {mine ? <NearView className="flex w-full items-center justify-center" style={{ height: slot === 'frame' ? 96 : 84 }}><Still><Preview frame={f} level={lv} size={slot === 'frame' ? 52 : 70} /></Still></NearView> : (
+                      {mine ? <ClosetThumbnail frame={f} level={lv} height={slot === 'frame' ? 96 : 84} size={slot === 'frame' ? 52 : 70} /> : (
                         // not yours yet: a still silhouette (an animated frame under a grey filter repaints every frame)
                         <div className="flex items-center justify-center" style={{ width: slot === 'frame' ? 54 : 70, height: slot === 'frame' ? 54 : 70 }}>
                           <div className={slot === 'frame' ? 'h-full w-full rounded-[10px]' : 'h-[80%] w-[64%] rounded-[6px]'} style={{ background: 'rgba(118,118,128,0.14)', boxShadow: `0 0 0 2px ${col}40 inset` }} />
@@ -1825,7 +1825,7 @@ function GachaModern({ tab = 'wish' }: { tab?: 'wish' | 'closet' | 'shop' }) {
                     )}
                     {on && <span className="absolute right-1.5 top-2 flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold" style={{ background: col, color: '#000' }}>✓</span>}
                     {!mine && <span className="absolute left-1/2 top-[34px] -translate-x-1/2 text-[18px]">🔒</span>}
-                  </motion.div>
+                  </div>
                 );
               })}
             </div>
@@ -2113,24 +2113,28 @@ function WishHistory({ onClose, classic }: { onClose: () => void; classic?: bool
   );
 }
 
-/** Draws its children only while it is on screen or close to it, and an empty box of the same size otherwise.
- *  A frame thumbnail is a few hundred SVG nodes with glows: a closet tab can hold over a hundred of them, and
- *  keeping them all on the page made scrolling stutter on a tablet. It watches the box that scrolls (the closet
- *  column on a tablet or laptop, the page on a phone). */
-function NearView({ children, className = '', style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
+/** Keep every card and its controls in place, but mount expensive skin art only near the
+ * viewport. A stable box also keeps scrolling and keyboard navigation independent of the SVG. */
+const ClosetThumbnail = memo(function ClosetThumbnail({ frame, level, size, height }: {
+  frame: FrameDef; level: number; size: number; height: number;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === 'undefined') { setNear(true); return; }
-    const box = el.closest('[data-closet-scroll]') as HTMLElement | null;
-    const root = box && box.scrollHeight > box.clientHeight + 1 && getComputedStyle(box).overflowY !== 'visible' ? box : null;
+    const box = el.closest<HTMLElement>('[data-closet-scroll]');
+    const root = box && getComputedStyle(box).overflowY !== 'visible' ? box : null;
     const io = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { root, rootMargin: '360px 0px' });
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  return <div ref={ref} className={className} style={style}>{near ? children : null}</div>;
-}
+  return (
+    <div ref={ref} className="flex w-full items-center justify-center" style={{ height }}>
+      {near && <Still><Preview frame={frame} level={level} size={size} /></Still>}
+    </div>
+  );
+});
 
 /** Which WISH game each closet slot belongs to, so both screens use one icon and one short name. */
 const SLOT_GAME: Record<Slot, WishGame> = { frame: 'profile', card: 'mafia', polaroid: 'uc', dossier: 'cc', sketchbook: 'sk', casefile: 'cases', moth: 'dc', clue: 'pf', board: 'nc' };
@@ -2211,7 +2215,7 @@ function WishTab({ game, setGame, bannerId, setBannerId, pity, mpity, guaranteed
   useEffect(() => { const on = () => setWideCard(window.innerWidth >= 640); window.addEventListener('resize', on); return () => window.removeEventListener('resize', on); }, []);
   // motion: springs that settle like iOS, and the way you moved (left or right) so the banner slides with you.
   // Reduce motion and the Battery saver from Medium up get plain fades instead.
-  const calm = useCalm() || useSaverLevel() >= 3;
+  const calm = useCalm() || saverLevel() >= 3;
   const gameIdx = WISH_GAMES.findIndex((g) => g.id === game);
   const shownIds = wishBanners(game);
   const bIdx = shownIds.indexOf(bannerId);
@@ -2738,10 +2742,10 @@ function GachaClassic({ initial = 'wish' }: { initial?: 'wish' | 'closet' | 'sho
                     const lv = w.levels[f.id] ?? 1;
                     const cost = upgradeCost(f.id);
                     return (
-                      <div key={f.id} data-item={f.id} className="relative flex flex-col items-center rounded-[10px] border bg-black/30 p-2 pt-4" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 140px', contain: 'layout paint', borderColor: on ? RARITY[r].color : 'rgba(255,255,255,0.1)', boxShadow: on ? `0 0 18px -4px ${RARITY[r].color}` : undefined }}>
+                      <div key={f.id} data-item={f.id} className="relative flex flex-col items-center rounded-[10px] border bg-black/30 p-2 pt-4" style={{ contain: 'layout paint style', borderColor: on ? RARITY[r].color : 'rgba(255,255,255,0.1)', boxShadow: on ? `0 0 18px -4px ${RARITY[r].color}` : undefined }}>
                         {wardrobe.pin(f)}
                         <button type="button" disabled={!have} onClick={() => { equip(f.id); sfx.select(); }} className="flex w-full min-w-0 flex-col items-center">
-                          {have ? <div className="flex items-center justify-center" style={{ height: slot === 'frame' ? 92 : 80 }}><Still><Preview frame={f} level={lv} size={slot === 'frame' ? 50 : 66} /></Still></div> : (
+                          {have ? <ClosetThumbnail frame={f} level={lv} height={slot === 'frame' ? 92 : 80} size={slot === 'frame' ? 50 : 66} /> : (
                             <div className="flex items-center justify-center" style={{ width: slot === 'frame' ? 50 : 66, height: slot === 'frame' ? 50 : 66 }}>
                               <div className={slot === 'frame' ? 'h-full w-full rounded-[10px]' : 'h-[80%] w-[64%] rounded-[6px]'} style={{ background: 'rgba(118,118,128,0.14)', boxShadow: `0 0 0 2px ${RARITY[r].color}40 inset` }} />
                             </div>

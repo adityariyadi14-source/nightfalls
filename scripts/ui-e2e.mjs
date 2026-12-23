@@ -103,6 +103,30 @@ try {
   await p.fill('[data-skin-search]', 'gold');
   await p.click('[data-favourites]');
   assert(await p.locator('[data-item="gold"]').count() === 1 && await p.locator('[data-item]').count() === 1, 'Classic search and saved favourites work together');
+  // Scroll a full collection in both directions. Only the nearby cards should mount their art.
+  for (const look of ['classic', 'modern']) {
+    await p.setViewportSize({ width: 390, height: 720 });
+    await p.evaluate((look) => {
+      const key = 'nightfall.prefs.v1';
+      const owned = ['gold', 'blood-moon', 'ghost', 'spy', 'eclipse', 'galaxy', 'astrolabe', 'constellation', 'royal',
+        'godfather', 'wraith', 'swan-black', 'swan-koi', 'witch-cat', 'rain-boat', 'carn-thunder', 'abyss-jelly', 'obs-nebula',
+        'obs-clockmoon', 'obs-cometcrown', 'obs-comettail', 'obs-starfall', 'obs-moonlace', 'xmas-wreath'];
+      localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)), look, owned, cons: Object.fromEntries(owned.map(id => [id, 6])) }));
+    }, look);
+    await p.reload();
+    const cards = p.locator('[data-item]');
+    const first = cards.first().locator('[data-evolution]');
+    const last = cards.last().locator('[data-evolution]');
+    await first.waitFor();
+    assert(await cards.count() === 24 && await last.count() === 0, look + ' keeps distant frames unmounted');
+    await cards.last().scrollIntoViewIfNeeded();
+    await last.waitFor();
+    await first.waitFor({ state: 'detached' });
+    await cards.first().scrollIntoViewIfNeeded();
+    await first.waitFor();
+    await last.waitFor({ state: 'detached' });
+    assert(await first.getAttribute('data-level') === '6', look + ' restores the C6 preview on return');
+  }
   assert(errs.length === 0, 'no page errors ' + JSON.stringify(errs));
 } catch (e) {
   failed = true;

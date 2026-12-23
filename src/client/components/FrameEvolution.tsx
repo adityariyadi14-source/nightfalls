@@ -1,4 +1,6 @@
-import { useCalm } from '../lib/motion';
+import { useContext } from 'react';
+import { StillCtx } from './Still';
+import { useCalm, useSaverLevel } from '../lib/motion';
 import { consTheme, type FrameDef } from '../lib/cosmetics';
 
 // Draw in portrait coordinates (0..100). Each path grows out of the edge, never across the face.
@@ -109,9 +111,11 @@ const finales: Record<keyof typeof crests, [string, string]> = {
 
 export function FrameEvolution({ def, size, level, subtle }: { def: FrameDef; size: number; level: number; subtle?: boolean }) {
   const calm = useCalm();
+  const still = useContext(StillCtx);
+  const save = useSaverLevel() >= 2;
   const [left, right, crest, custom] = FRAME_DESIGNS[def.tone?.of ?? def.id] ?? ['trail', 'trail', 'star'];
   const color = custom ?? consTheme(def).color;
-  const animate = !calm && !subtle && size >= 48;
+  const animate = !still && !calm && !subtle && size >= 48;
   const [finale, effect] = finales[crest];
   const inset = def.round ? 5 : -2;
   const swan = def.id === 'swan-black';
@@ -124,7 +128,7 @@ export function FrameEvolution({ def, size, level, subtle }: { def: FrameDef; si
       <g transform={outer ? 'translate(-9 94) scale(.76 -.8)' : undefined}>
         <g className={animate ? 'evo-' + movement : undefined} style={{ transformOrigin: '0px 52px', animationDelay: flip && kind !== 'wing' ? '-.7s' : undefined }}>
           <path d={path} fill={wire ? 'none' : color} fillOpacity={outer ? .32 : .68} stroke={color} strokeWidth={wire ? 2 : 1.4} />
-          {level >= 6 && <path d={path} fill="none" stroke="#fff8dc" strokeWidth={wire ? 1.5 : 1.1} pathLength={100} strokeDasharray="25 12" className={animate ? 'evo-flow' : undefined} />}
+          {level >= 6 && <path d={path} fill="none" stroke="#fff8dc" strokeWidth={wire ? 1.5 : 1.1} pathLength={100} strokeDasharray="25 12" className={animate && !save ? 'evo-flow' : undefined} />}
         </g>
       </g>
     </g>;
@@ -132,7 +136,7 @@ export function FrameEvolution({ def, size, level, subtle }: { def: FrameDef; si
   return (
     <svg data-evolution={def.id} data-level={level} aria-hidden viewBox="0 0 100 100"
       className="pointer-events-none absolute inset-0 z-[8] h-full w-full overflow-visible"
-      strokeLinejoin="round" strokeLinecap="round" style={{ filter: subtle || size < 40 ? undefined : `drop-shadow(0 0 ${size * .035}px ${color}aa)` }}>
+      strokeLinejoin="round" strokeLinecap="round" style={{ filter: subtle || size < 40 || (save && (still || animate)) ? undefined : `drop-shadow(0 0 ${size * .035}px ${color}aa)` }}>
       {level >= 5 && <>{limb(left, false, true)}{limb(right, true, true)}</>}
       {limb(left, false)}
       {level >= 2 && limb(right, true)}
